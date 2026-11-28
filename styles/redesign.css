@@ -538,7 +538,6 @@ select.ef {
   position: relative;
   min-height: 105px;
   overflow: hidden;
-  resize: vertical;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.48);
@@ -1554,9 +1553,6 @@ select.ef {
 .appearance-panel-content > .markdown-field {
   min-height: 96px;
 }
-.appearance-panel-content > .markdown-field > textarea.ef {
-  resize: vertical;
-}
 .avatar-hat-card {
   display: grid;
   gap: 8px;
@@ -1631,7 +1627,7 @@ select.ef {
 .equipment-notes { margin-top: 16px; }
 .equipment-notes .meta-label { margin-bottom: 6px; }
 .equipment-notes .markdown-field { min-height: 96px; }
-.equipment-notes textarea.ef { min-height: 96px; resize: vertical; }
+.equipment-notes textarea.ef { min-height: 96px; }
 .summary-spell-notes { white-space: pre-wrap; }
 
 @media (max-width: 700px) {
@@ -1682,7 +1678,7 @@ select.ef {
 .spell-facts .ef { width: 100%; }
 .spell-flags { display: flex; gap: 12px; }
 .spell-notes-field .markdown-field { min-height: 72px; }
-.spell-notes-field textarea.spell-notes-input { min-height: 72px; resize: vertical; }
+.spell-notes-field textarea.spell-notes-input { min-height: 72px; }
 .combat-include-toggle {
   display: inline-flex;
   align-items: center;
@@ -1764,8 +1760,8 @@ select.ef {
   color: var(--ink-light);
   font: 700 10px var(--ui-font);
 }
-.weapon-notes-row .markdown-field { width: 100%; height: 60px; min-height: 60px; resize: vertical; }
-.weapon-notes-row textarea.weapon-notes-input { height: 60px; min-height: 60px; resize: none; }
+.weapon-notes-row .markdown-field { width: 100%; min-height: 60px; }
+.weapon-notes-row textarea.weapon-notes-input { min-height: 60px; }
 @media (max-width: 760px) {
   .weapon-facts > .weapon-damage-fields,
   .weapon-facts > .weapon-control-fields { gap: 8px; }
@@ -1831,10 +1827,9 @@ select.ef {
 .compact-list .weapon-facts label,
 .compact-list .weapon-notes-field > label { margin-bottom: 2px; }
 .compact-list .spell-notes-field .markdown-field,
-.compact-list .weapon-notes-field .markdown-field { height: 80px; min-height: 80px; }
+.compact-list .weapon-notes-field .markdown-field { min-height: 80px; }
 .compact-list .spell-notes-field textarea.spell-notes-input,
 .compact-list .weapon-notes-field textarea.weapon-notes-input {
-  height: 80px;
   min-height: 80px;
   padding: 7px 40px 30px 10px;
 }

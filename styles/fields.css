@@ -54,11 +54,15 @@ textarea.ef {
 .markdown-field.short {
   min-height: 60px;
 }
+/* The field grows to show all its text: a minimum height stays a floor, never a cap. */
 .markdown-field > textarea.ef,
 .markdown-field > .markdown-preview {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 0;
   width: 100%;
+}
+.markdown-field > textarea.ef {
+  field-sizing: content;
 }
 .markdown-field > textarea.ef:focus {
   background: transparent;
@@ -85,10 +89,17 @@ textarea.ef {
   visibility: hidden;
   pointer-events: none;
 }
+/* in preview mode the rendered text sets the height, and the hidden text area lies under it */
 .markdown-field[data-mode='visual'] > textarea.ef {
+  position: absolute;
+  inset: 0;
+  height: 100%;
   visibility: hidden;
 }
 .markdown-field[data-mode='visual'] > .markdown-preview {
+  position: relative;
+  inset: auto;
+  overflow-y: visible;
   visibility: visible;
   pointer-events: auto;
 }
