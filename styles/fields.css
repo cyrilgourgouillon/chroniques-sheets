@@ -37,6 +37,8 @@ textarea.ef {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
+  /* the text sets the height only: a long word must wrap, not widen the field */
+  contain: inline-size;
   display: flex;
   flex-direction: column;
   background-color: var(--parch-dark);
@@ -99,7 +101,6 @@ textarea.ef {
 .markdown-field[data-mode='visual'] > .markdown-preview {
   position: relative;
   inset: auto;
-  overflow-y: visible;
   visibility: visible;
   pointer-events: auto;
 }
