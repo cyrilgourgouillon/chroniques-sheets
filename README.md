@@ -35,6 +35,7 @@ npm run dev      # http://localhost:5173/fiche-perso/
 npm run lint
 npm run typecheck
 npm test
+npm run test:e2e
 npm run build
 npm run preview
 ```
@@ -43,6 +44,10 @@ Les dépendances sont React 19 et Vite. ESLint applique les règles Airbnb adapt
 et React, et `npm run typecheck` vérifie les types avec `tsc` (la CI lance les deux). Les tests
 utilisent le runner natif de Node.js. Les polices sont embarquées via Fontsource, sans appel
 réseau, pour que l’application fonctionne hors ligne dès le premier lancement.
+
+Les tests E2E utilisent Playwright sur Chromium bureau et mobile émulé. `npm run test:e2e`
+construit l’application et la sert en local pour vérifier aussi le chemin de production et le mode hors ligne.
+Installez le navigateur une fois avec `npx playwright install chromium`.
 
 ## Organisation du code
 

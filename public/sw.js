@@ -87,7 +87,9 @@ const handleNavigation = async (request) => {
 };
 
 const handleHashedAsset = async (request) => {
-  const cached = await caches.match(request);
+  // Hashed build files are immutable. Ignore Vary metadata because precache requests
+  // and browser module/style requests can differ in fetch headers such as Sec-Fetch-Dest.
+  const cached = await caches.match(request, { ignoreVary: true });
   if (cached) return cached;
   return cacheCopy(request, await fetch(request));
 };
