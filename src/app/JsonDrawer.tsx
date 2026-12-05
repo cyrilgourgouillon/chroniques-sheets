@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { parseSheet, serializeSheet } from '@/shared/sheet/model';
 import './JsonDrawer.css';
 
-const tokenPattern = /(\"(?:\\.|[^\"\\])*\"(?=\s*:)|\"(?:\\.|[^\"\\])*\"|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b(?:true|false|null)\b|[{}\[\],:])/g;
+const tokenPattern = /("(?:\\.|[^"\\])*"(?=\s*:)|"(?:\\.|[^"\\])*"|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b(?:true|false|null)\b|[{}:,]|\x5B|\x5D)/g;
 
 function highlightJson(text: string) {
   const nodes: React.ReactNode[] = [];
@@ -17,7 +17,7 @@ function highlightJson(text: string) {
       kind = /^\s*:/.test(text.slice(start + token.length)) ? 'json-key' : 'json-string';
     } else if (/^(true|false|null)$/.test(token)) kind = 'json-literal';
     else if (/^-?\d/.test(token)) kind = 'json-number';
-    else if (/^[{}\[\],:]$/.test(token)) kind = 'json-punctuation';
+    else if (/^(?:[{}:,]|\x5B|\x5D)$/.test(token)) kind = 'json-punctuation';
     nodes.push(kind ? <span className={kind} key={index}>{token}</span> : token);
     cursor = start + token.length;
   });
@@ -62,7 +62,6 @@ export default function JsonDrawer({ data, onApply, onClose }) {
         <aside
           id="sheet-json-drawer"
           className="json-drawer"
-          role="complementary"
           aria-labelledby="sheet-json-title"
         >
           <header className="json-drawer-header">
