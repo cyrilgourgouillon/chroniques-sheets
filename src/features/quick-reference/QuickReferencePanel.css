@@ -1,0 +1,183 @@
+/* Floating live reference for ability scores, saves and skill bonuses. */
+.quick-reference-widget { display: flex; min-width: 0; align-items: flex-end; }
+.quick-reference-launcher {
+  border-color: color-mix(in srgb, #367d78 34%, var(--border));
+  color: #286a68;
+  background: #f4fbf8;
+}
+.quick-reference-launcher:hover {
+  border-color: #367d78;
+  background: #e8f5f1;
+}
+.quick-reference-launcher svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sheet-tools .app-modal-popup--reference .quick-reference-panel { border-color: color-mix(in srgb, #367d78 32%, var(--border)); }
+.quick-reference-content { display: grid; }
+.quick-reference-prof {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, #367d78 22%, var(--border));
+  border-radius: 10px;
+  color: #286a68;
+  background: color-mix(in srgb, #367d78 7%, white);
+  font-family: var(--ui-font);
+}
+.quick-reference-prof strong { font-variant-numeric: tabular-nums; }
+.quick-reference-section { display: grid; }
+.quick-reference-section > h3 {
+  margin: 0;
+  font-family: var(--ui-font);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.quick-reference-skill-sort {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.quick-reference-skill-sort .skill-sort-select {
+  min-height: 34px;
+  max-width: 205px;
+}
+.quick-ability-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.quick-ability-card {
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, #367d78 18%, var(--border));
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.62);
+}
+.quick-ability-name {
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-weight: 700;
+}
+.quick-ability-values { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 5px; }
+.quick-ability-score,
+.quick-ability-modifier { display: grid; gap: 1px; }
+.quick-ability-score strong { line-height: 1; font-variant-numeric: tabular-nums; }
+.quick-ability-modifier strong { color: #286a68; line-height: 1; font-variant-numeric: tabular-nums; }
+.quick-ability-score span,
+.quick-ability-modifier span,
+.quick-ability-save span {
+  color: var(--ink-light);
+  font-family: var(--ui-font);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.quick-ability-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-top: 1px solid color-mix(in srgb, #367d78 16%, var(--border));
+}
+.quick-ability-save strong { color: #286a68; font-variant-numeric: tabular-nums; }
+.quick-skill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quick-skill-row {
+  display: grid;
+  min-width: 0;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, #367d78 14%, var(--border));
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.46);
+}
+.quick-skill-name { color: var(--ink); font-family: var(--ui-font); font-weight: 600; }
+.quick-skill-ability { color: var(--ink-light); font-family: var(--ui-font); font-weight: 700; text-align: center; }
+.quick-skill-bonus {
+  border-radius: 6px;
+  color: #286a68;
+  background: color-mix(in srgb, #367d78 10%, white);
+  font-family: var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .quick-ability-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sheet-tools .quick-reference-panel { padding: 15px 13px; border-radius: 14px; }
+  .quick-skill-row { padding-inline: 5px; }
+}
+/* Improve scanability in the live ability and skill reference. */
+.quick-reference-content { gap: 18px; }
+.quick-reference-prof { min-height: 48px; padding: 10px 14px; font-size: 13px; }
+.quick-reference-prof strong { font-size: 21px; }
+.quick-reference-section { gap: 10px; }
+.quick-reference-section > h3 { color: #286a68; font-size: 12px; letter-spacing: 0.09em; }
+.quick-ability-grid { gap: 10px; }
+.quick-ability-card { padding: 11px 12px 10px; }
+.quick-ability-name { min-height: 31px; font-size: 13px; line-height: 1.25; }
+.quick-ability-score strong { font-size: 25px; }
+.quick-ability-modifier strong { font-size: 22px; }
+.quick-ability-score span,
+.quick-ability-modifier span,
+.quick-ability-save span { font-size: 10px; }
+.quick-ability-save { margin-top: 10px; padding-top: 8px; }
+.quick-ability-save strong { font-size: 14px; }
+.quick-skill-grid { gap: 6px 10px; }
+.quick-skill-row { min-height: 40px; grid-template-columns: minmax(0, 1fr) 38px 44px 26px; gap: 7px; padding: 6px 9px; }
+.quick-skill-name { overflow: visible; font-size: 12px; line-height: 1.2; text-overflow: clip; white-space: normal; }
+.quick-skill-ability { padding: 3px 4px; border-radius: 999px; background: color-mix(in srgb, #367d78 8%, white); font-size: 10px; }
+.quick-skill-bonus { padding: 4px 6px; font-size: 13px; }
+@media (max-width: 480px) {
+  .quick-skill-grid { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .quick-skill-row { min-height: 42px; grid-template-columns: minmax(0, 1fr) 42px 48px 28px; padding: 7px 9px; }
+  .quick-skill-name { font-size: 13px; }
+  .quick-skill-bonus { font-size: 14px; }
+}
+/* Keep ability colors consistent between the full sheet and quick reference. */
+.stat-card[data-ability='force'], .quick-ability-card[data-ability='force'], .characteristic-select[data-ability='force'], .characteristic-select option[data-ability='force'] { --ability-accent: #a3472f; }
+.stat-card[data-ability='dexterite'], .quick-ability-card[data-ability='dexterite'], .characteristic-select[data-ability='dexterite'], .characteristic-select option[data-ability='dexterite'] { --ability-accent: #356b95; }
+.stat-card[data-ability='constitution'], .quick-ability-card[data-ability='constitution'], .characteristic-select[data-ability='constitution'], .characteristic-select option[data-ability='constitution'] { --ability-accent: #3f7556; }
+.stat-card[data-ability='intelligence'], .quick-ability-card[data-ability='intelligence'], .characteristic-select[data-ability='intelligence'], .characteristic-select option[data-ability='intelligence'] { --ability-accent: #7653a6; }
+.stat-card[data-ability='sagesse'], .quick-ability-card[data-ability='sagesse'], .characteristic-select[data-ability='sagesse'], .characteristic-select option[data-ability='sagesse'] { --ability-accent: #946c20; }
+.stat-card[data-ability='charisme'], .quick-ability-card[data-ability='charisme'], .characteristic-select[data-ability='charisme'], .characteristic-select option[data-ability='charisme'] { --ability-accent: #a04263; }
+.stat-card[data-ability] { border-top: 3px solid var(--ability-accent); }
+.stat-card[data-ability] .stat-mod { color: var(--ability-accent); }
+.characteristic-select[data-ability],
+.characteristic-select option[data-ability] { color: var(--ability-accent); }
+.characteristic-select[data-ability] {
+  border: 1px solid color-mix(in srgb, var(--ability-accent) 32%, transparent);
+  background: color-mix(in srgb, var(--ability-accent) 10%, white);
+  font-family: var(--ui-font);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+.quick-ability-card[data-ability] { border-top: 3px solid var(--ability-accent); }
+.quick-ability-card[data-ability] .quick-ability-name,
+.quick-ability-card[data-ability] .quick-ability-modifier strong,
+.quick-ability-card[data-ability] .quick-ability-save strong { color: var(--ability-accent); }
+.skill-stat[data-ability],
+.quick-skill-ability[data-ability] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 3px 6px;
+  border: 1px solid color-mix(in srgb, var(--ability-accent) 32%, transparent);
+  border-radius: 999px;
+  color: var(--ability-accent);
+  background: color-mix(in srgb, var(--ability-accent) 10%, white);
+  font-family: var(--ui-font);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+}
+.skill-stat[data-ability='force'], .quick-skill-ability[data-ability='force'] { --ability-accent: #a3472f; }
+.skill-stat[data-ability='dexterite'], .quick-skill-ability[data-ability='dexterite'] { --ability-accent: #356b95; }
+.skill-stat[data-ability='constitution'], .quick-skill-ability[data-ability='constitution'] { --ability-accent: #3f7556; }
+.skill-stat[data-ability='intelligence'], .quick-skill-ability[data-ability='intelligence'] { --ability-accent: #7653a6; }
+.skill-stat[data-ability='sagesse'], .quick-skill-ability[data-ability='sagesse'] { --ability-accent: #946c20; }
+.skill-stat[data-ability='charisme'], .quick-skill-ability[data-ability='charisme'] { --ability-accent: #a04263; }
+.quick-skill-ability[data-ability] { font-size: 10px; }

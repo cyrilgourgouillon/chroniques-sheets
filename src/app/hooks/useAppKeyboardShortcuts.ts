@@ -1,0 +1,81 @@
+import { useEffect } from 'react';
+import { KEYBOARD_SHORTCUTS } from '@/features/shortcuts';
+
+interface AppKeyboardShortcutsOptions {
+  activeTool: string | null;
+  setActiveTool: (tool: string | null) => void;
+  showCombatSummary: boolean;
+  showShortcuts: boolean;
+  setShowShortcuts: (visible: boolean) => void;
+  toggleTool: (tool: string) => void;
+  requestSearchQuery: (query: string) => void;
+}
+
+export function useAppKeyboardShortcuts({
+  activeTool,
+  setActiveTool,
+  showCombatSummary,
+  showShortcuts,
+  setShowShortcuts,
+  toggleTool,
+  requestSearchQuery,
+}: AppKeyboardShortcutsOptions) {
+  useEffect(() => {
+    const toolByKey = Object.fromEntries(KEYBOARD_SHORTCUTS
+      .filter(({ command }) => ['sections', 'quick-reference', 'appearance', 'dice'].includes(command))
+      .map(({ key, command }) => [key.toLowerCase(), command]));
+    const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (
+      target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"]')
+    );
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (key === 'escape' && (showShortcuts || activeTool)) {
+        event.preventDefault();
+        if (showShortcuts) setShowShortcuts(false);
+        else setActiveTool(null);
+        return;
+      }
+      if (showShortcuts) {
+        if (key === '?') setShowShortcuts(false);
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && key === 'k') {
+        if (!showCombatSummary) {
+          event.preventDefault();
+          setActiveTool('search');
+        }
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && (event.key === '>' || (event.code === 'Period' && event.shiftKey))) {
+        if (!showCombatSummary) {
+          event.preventDefault();
+          setActiveTool('search');
+          requestSearchQuery('>');
+        }
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
+      if (key === '/' && !showCombatSummary) {
+        event.preventDefault();
+        setActiveTool('search');
+      } else if (key === '?') {
+        event.preventDefault();
+        setShowShortcuts(true);
+      } else if (key === 'd') {
+        toggleTool('dice');
+      } else if (!showCombatSummary && toolByKey[key]) {
+        toggleTool(toolByKey[key]);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    activeTool,
+    requestSearchQuery,
+    setActiveTool,
+    setShowShortcuts,
+    showCombatSummary,
+    showShortcuts,
+    toggleTool,
+  ]);
+}

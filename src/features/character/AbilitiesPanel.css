@@ -1,0 +1,98 @@
+/* ── ABILITIES ── */
+.abilities-layout {
+  display: grid;
+  align-items: stretch;
+}
+.ability-controls {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+}
+.inspiration-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 5px;
+}
+.control-label {
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+}
+.stats-row {
+  display: grid;
+  align-items: stretch;
+}
+.proficiency-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.proficiency-box .val {
+  font-family: var(--display-font);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.proficiency-box .lbl {
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 2px;
+  text-align: center;
+}
+.prof-val {
+  color: var(--yellow);
+}
+
+.stat-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 50px;
+  grid-template-areas: 'name mod' 'save score';
+  column-gap: 5px;
+  align-items: center;
+  container-type: inline-size;
+}
+.stat-name {
+  text-transform: uppercase;
+  margin-bottom: 1px;
+  grid-area: name;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stat-mod {
+  grid-area: mod;
+  line-height: 1;
+  text-align: right;
+}
+.stat-val {
+  grid-area: score;
+  margin-top: 1px;
+}
+.saves-list {
+  grid-area: save;
+}
+/* The save row does not wrap and needs ~135px: in a narrower card it ran under the score box. */
+@container (max-width: 199px) {
+  .saves-list { grid-column: 1 / -1; grid-row: 2; }
+  .stat-val { grid-column: 1 / -1; grid-row: 3; }
+}
+.save-item {
+  display: flex;
+  align-items: center;
+  padding: 1px 0;
+  white-space: nowrap;
+}
+.save-item input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.save-val {
+  margin-right: 2px;
+}

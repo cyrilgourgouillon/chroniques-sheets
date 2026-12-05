@@ -1,0 +1,100 @@
+.equipment-panel { min-height: 330px; }
+.equipment-panel > .markdown-field { min-height: 210px; }
+.equipment-panel .tall textarea.ef { min-height: 210px; }
+
+.magic-items {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+}
+
+.magic-items .meta-label { margin-bottom: 7px; }
+.magic-item-row { gap: 8px; }
+.magic-item-row + .magic-item-row { margin-top: 6px; }
+
+.money-grid { gap: 8px; }
+
+.coin-block {
+  padding: 9px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.coin-label {
+  color: var(--gold-text);
+  font-family: var(--ui-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.coin-block .ef {
+  min-height: 33px;
+  padding: 3px;
+  color: var(--red);
+  font-family: var(--display-font);
+  font-size: 21px;
+}
+
+.proficiencies-grid { gap: 14px; }
+.proficiency-item {
+  gap: 8px;
+  padding: 3px 0;
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 11px;
+}
+
+.quest-list { gap: 9px; }
+
+.quest-card {
+  position: relative;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.47);
+}
+
+.quest-card[data-statut='terminee'] { border-left-color: var(--success); }
+.quest-card[data-statut='echouee'] { border-left-color: var(--failure); }
+.quest-card[data-statut='abandonnee'] { border-left-color: var(--ink-light); }
+
+.quest-head {
+  grid-template-columns: minmax(0, 1fr) minmax(115px, 170px) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.quest-head > div:first-child .meta-label { margin-bottom: 4px; }
+.quest-head > div:first-child .ef { font-weight: 600; }
+.quest-card .meta-label { margin-top: 12px; }
+
+.quest-meta { gap: 10px; }
+.quest-card .markdown-field { min-height: 190px; }
+
+.fold-button {
+  border-radius: 8px;
+}
+
+.fold-button:hover {
+  border-color: var(--border);
+  background: white;
+}
+
+.ornament {
+  margin: -3px 0 0;
+  color: color-mix(in srgb, var(--yellow) 72%, transparent);
+  font-size: 17px;
+  letter-spacing: 0.65em;
+}
+
+.sheet-footer {
+  margin: -12px 0 10px;
+  color: rgba(255, 250, 240, 0.72);
+  font-family: var(--ui-font);
+  font-size: 11px;
+}
+
+.sheet-footer a { color: #fffaf0; }
