@@ -41,7 +41,7 @@ function LinkFileButton({
 }
 
 export default function FileActionsPanel({
-  open, onToggle, onLoad, onSave, linkedFile,
+  open, onToggle, onLoad, onSave, onOpenJson, linkedFile,
 }) {
   return (
     <div className="file-actions-widget">
@@ -99,6 +99,21 @@ export default function FileActionsPanel({
                   <span aria-hidden="true">↓</span>
                   {' '}
                   Sauvegarder
+                </button>
+              </div>
+            </section>
+            <section className="file-actions-group file-actions-json-group" aria-labelledby="file-json-heading">
+              <div className="file-actions-group-copy">
+                <h3 id="file-json-heading" className="file-actions-group-title">Édition JSON brute</h3>
+                <p className="file-actions-group-description">
+                  Ouvrir et modifier directement le JSON de la fiche dans un panneau latéral.
+                </p>
+              </div>
+              <div className="file-actions-buttons">
+                <button type="button" className="sheet-button file-action-button" onClick={onOpenJson}>
+                  <span aria-hidden="true">{'{}'}</span>
+                  {' '}
+                  Ouvrir l’éditeur JSON
                 </button>
               </div>
             </section>

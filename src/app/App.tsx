@@ -12,6 +12,7 @@ import { SheetHistoryModal } from '@/features/history';
 import { useLinkedFile, useSheetFile } from '@/features/file-actions';
 import AppProviders from './providers';
 import Toolbar from './Toolbar';
+import JsonDrawer from './JsonDrawer';
 import CharacterSheet from './CharacterSheet';
 import { useStatusMessage } from './hooks/useStatusMessage';
 import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
@@ -21,6 +22,7 @@ export default function App() {
   const [toolbarHidden, setToolbarHidden] = useState(false);
   const [activeTool, setActiveTool] = useState(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
   const [searchRequest, setSearchRequest] = useState({ id: 0, query: '' });
   const [restRequest, setRestRequest] = useState({ id: 0, rest: null });
   const [sectionRevealRequest, setSectionRevealRequest] = useState({ id: 0, section: null });
@@ -110,20 +112,23 @@ export default function App() {
         data-theme={theme}
         data-view={showCombatSummary ? 'combat-summary' : 'sheet'}
         data-toolbar-hidden={toolbarHidden ? 'true' : undefined}
+        data-json-drawer-open={jsonDrawerOpen ? 'true' : undefined}
       >
         <Toolbar
           onOpenSettings={() => setActiveTool('settings')}
           onOpenHistory={() => setActiveTool('history')}
-          onToggleCombatSummary={() => setShowCombatSummary((current) => !current)}
+          onToggleCombatSummary={() => { setJsonDrawerOpen(false); setShowCombatSummary((current) => !current); }}
           combatSummaryOpen={showCombatSummary}
           fileActions={!showCombatSummary ? {
             open: activeTool === 'file',
             onToggle: () => toggleTool('file'),
             onLoad: openPicker,
             onSave: exportFile,
+            onOpenJson: () => { setActiveTool(null); setJsonDrawerOpen(true); },
             linkedFile,
           } : null}
         />
+        {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} onClose={() => setJsonDrawerOpen(false)} />}
         <span
           ref={statusRef}
           id="save-status"
