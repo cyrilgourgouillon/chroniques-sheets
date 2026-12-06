@@ -1,0 +1,74 @@
+import { expect, test as base } from '@playwright/test';
+
+/** Minimal but representative sheet; each test gets a fresh browser context. */
+export const SHEET_FIXTURE = {
+  nom_personnage: 'Kaela',
+  classe: 'Guerrière',
+  niveau: '5',
+  points_vie_max: '42',
+  points_vie_actuel: '20',
+  points_vie_temp: '5',
+  des_vie: '3',
+  des_vie_max: '5',
+  force: '16',
+  dexterite: '14',
+  constitution: '12',
+  intelligence: '10',
+  sagesse: '12',
+  charisme: '8',
+  bonus_maitrise: '3',
+  perception: 'true',
+  save_force: 'true',
+  mort_succes_1: 'true',
+  mort_echecs_1: 'true',
+  armes_lignes: '1',
+  arme1_nom: 'Épée longue',
+  arme1_degats_de: '1d8',
+  arme1_type_degats: 'tranchant',
+  arme1_combat: 'true',
+  sorts_lignes: '1',
+  sort1_nom: 'Bouclier',
+  sort1_niveau: '1',
+  inventaire_lignes: '1',
+  inventaire1_nom: 'Potion de soin',
+  inventaire1_quantite: '2',
+  quetes_lignes: '2',
+  quete1_titre: 'Retrouver le médaillon',
+  quete1_statut: 'en_cours',
+  capacites_lignes: '1',
+  capacite1: 'Second souffle',
+  capacite1_repos_court: 'true',
+  capacite_utilisee1: 'true',
+  emplacements_sorts_niveau_1: '2',
+  emplacement_sort_1_1: 'true',
+};
+
+export const APP_PATH = '/fiche-perso/';
+
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    await context.addInitScript((sheet) => {
+      if (localStorage.getItem('perso_sheet') === null) {
+        localStorage.setItem('perso_sheet', JSON.stringify(sheet));
+      }
+    }, SHEET_FIXTURE);
+    await use(context);
+  },
+  page: async ({ page }, use) => {
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await use(page);
+    expect(pageErrors, 'uncaught browser errors').toEqual([]);
+  },
+});
+
+export { expect };
+
+export async function openApp(page) {
+  await page.goto(APP_PATH);
+  await expect(page.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela');
+}
+
+export function field(page, name) {
+  return page.locator(`[data-field="${name}"]`);
+}

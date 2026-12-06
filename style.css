@@ -1,72 +1,68 @@
 /*
  * Entry point of the stylesheet: nothing but imports, in cascade order.
  *
- * Later files override earlier ones at equal specificity: tokens and themes
- * first, shared components next, then responsive rules and the final redesign
- * layer that brings every panel onto the same visual system.
+ * Foundations and shared components load first, followed by responsive rules
+ * and feature styles. Later files override earlier ones at equal
+ * specificity, so keep the import sequence intentional.
  */
 /*
  * Fonts, bundled locally from @fontsource (offline-capable, no render-blocking
  * request). Only the latin and latin-ext subsets: enough for French and every
  * Latin-script name; other scripts fall back to the next font in the stack.
  */
-@import '@fontsource/dm-sans/latin-400.css';
-@import '@fontsource/dm-sans/latin-ext-400.css';
-@import '@fontsource/dm-sans/latin-500.css';
-@import '@fontsource/dm-sans/latin-ext-500.css';
-@import '@fontsource/dm-sans/latin-600.css';
-@import '@fontsource/dm-sans/latin-ext-600.css';
-@import '@fontsource/dm-sans/latin-700.css';
-@import '@fontsource/dm-sans/latin-ext-700.css';
-@import '@fontsource/literata/latin-400.css';
-@import '@fontsource/literata/latin-ext-400.css';
-@import '@fontsource/literata/latin-400-italic.css';
-@import '@fontsource/literata/latin-ext-400-italic.css';
-@import '@fontsource/literata/latin-500.css';
-@import '@fontsource/literata/latin-ext-500.css';
-@import '@fontsource/literata/latin-600.css';
-@import '@fontsource/literata/latin-ext-600.css';
-@import '@fontsource/marcellus/latin-400.css';
-@import '@fontsource/marcellus/latin-ext-400.css';
+@import './src/styles/foundations/fonts.css';
 
-/* palette and themes */
-@import './styles/tokens.css';
-@import './styles/themes.css';
+/* foundations */
+@import './src/styles/foundations/tokens.css';
+@import './src/styles/foundations/themes.css';
 
-/* shell */
-@import './styles/base.css';
-@import './styles/toolbar.css';
-@import './styles/sheet.css';
-@import './styles/nav.css';
-@import './styles/layout.css';
-@import './styles/buttons.css';
-@import './styles/fields.css';
+/* application shell */
+@import './src/styles/foundations/base.css';
+@import './src/app/Toolbar.css';
+@import './src/features/character/SheetSurface.css';
+@import './src/features/navigation/Nav.css';
+@import './src/features/character/SheetLayout.css';
+@import './src/shared/ui/common/Buttons.css';
+@import './src/shared/ui/fields/Fields.css';
 
-/* panels, in the order they appear on the sheet */
-@import './styles/header.css';
-@import './styles/hp.css';
-@import './styles/death-saves.css';
-@import './styles/rest.css';
-@import './styles/combat.css';
-@import './styles/abilities.css';
-@import './styles/inspiration.css';
-@import './styles/skills.css';
-@import './styles/class-features.css';
-@import './styles/spells.css';
-@import './styles/gear.css';
-@import './styles/quests.css';
+/* character sheet components */
+@import './src/features/character/HeaderPanel.css';
+@import './src/features/character/VitalsBlock.css';
+@import './src/features/character/DeathSaves.css';
+@import './src/features/character/RestControls.css';
+@import './src/features/combat/CombatPanel.css';
+@import './src/features/character/AbilitiesPanel.css';
+@import './src/features/character/Inspiration.css';
 
-/* interactive bits */
-@import './styles/dice.css';
-@import './styles/controls.css';
-@import './styles/footer.css';
+@import './src/features/character/SkillList.css';
+@import './src/features/campaign/ClassFeaturesPanel.css';
+@import './src/features/magic/SpellsPanel.css';
+@import './src/features/inventory/EquipmentPanel.css';
+@import './src/features/campaign/QuestsPanel.css';
 
-/* breakpoints, followed by final visual layers */
-@import './styles/responsive.css';
-/* final design layer: responsive polish and unified theme overrides */
-@import './styles/redesign.css';
-@import './styles/combat-summary.css';
-@import './styles/avatar.css';
+/* dice component and shared interactions */
+@import './src/features/dice/components/Dice.css';
+@import './src/shared/ui/common/Controls.css';
+@import './src/features/character/SheetFooter.css';
 
-@import './styles/quick-controls.css';
-@import './styles/scroll-toolbar.css';
+/* shell responsive rules, followed by sheet refinements */
+@import './src/features/character/SheetResponsive.css';
+/* character sheet styles: preserve this cascade order. */
+@import './src/app/CharacterSheet.css';
+@import './src/features/character/CharacterVitals.css';
+@import './src/features/combat/CombatAbilities.css';
+@import './src/features/magic/FeaturePanels.css';
+@import './src/features/inventory/CampaignDetails.css';
+@import './src/features/character/SheetResponsiveLayout.css';
+@import './src/features/navigation/NavigationDock.css';
+@import './src/features/appearance/AppearanceInventory.css';
+@import './src/features/magic/SpellsWeapons.css';
+@import './src/features/navigation/SheetNav.css';
+@import './src/features/quick-reference/QuickReferencePanel.css';
+@import './src/app/ToolLaunchers.css';
+@import './src/app/ToolPopups.css';
+@import './src/features/combat/CombatSummary.css';
+@import './src/features/appearance/Avatar.css';
+
+@import './src/features/character/QuickControls.css';
+@import './src/app/ScrollToolbar.css';

@@ -1,0 +1,106 @@
+.appearance-widget {
+  display: flex;
+  min-width: 0;
+  align-items: flex-end;
+}
+.appearance-launcher > span:first-child {
+  font-size: 18px;
+}
+.appearance-panel-content {
+  display: grid;
+  gap: 12px;
+}
+.appearance-panel-content > .markdown-field {
+  min-height: 96px;
+}
+.appearance-panel-content > .markdown-field > textarea.ef {
+  resize: vertical;
+}
+
+.avatar-hat-card {
+  display: grid;
+  gap: 8px;
+}
+
+#section-equipement {
+  grid-column: auto;
+  min-height: 0;
+}
+.inventory-list {
+  display: grid;
+  gap: 7px;
+}
+.inventory-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px auto;
+  gap: 8px;
+  align-items: center;
+}
+.inventory-header {
+  padding: 0 4px 5px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-light);
+  font-family: var(--ui-font);
+  font-size: 10px;
+  font-weight: 700;
+}
+.inventory-header span:nth-child(2) { text-align: center; }
+.inventory-header span:nth-child(3) { text-align: center; }
+.inventory-row > div:first-child { min-width: 0; }
+.inventory-name { width: 100%; }
+.inventory-quantity {
+  min-width: 44px;
+  text-align: center;
+  font-family: var(--ui-font);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.inventory-quantity-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--parch);
+  color: var(--red);
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.inventory-quantity-button:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--parch-mid);
+}
+.inventory-quantity-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.equipment-panel > .add-row { align-self: start; }
+.equipment-notes { margin-top: 16px; }
+.equipment-notes .meta-label { margin-bottom: 6px; }
+.equipment-notes .markdown-field { min-height: 96px; }
+.equipment-notes textarea.ef { min-height: 96px; resize: vertical; }
+
+@media (max-width: 700px) {
+  .inventory-row { grid-template-columns: minmax(0, 1fr) 46px auto; gap: 5px; }
+  .inventory-actions { gap: 3px; }
+  .inventory-quantity-button { width: 31px; height: 32px; }
+}
+
+#section-quetes {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 700px) {
+  #section-quetes { grid-column: 1 / -1; }
+}
+
+.summary-spell-notes { white-space: pre-wrap; }

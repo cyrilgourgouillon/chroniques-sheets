@@ -1,0 +1,151 @@
+/* A single compact dock keeps the floating tools together and off the page edge. */
+.sheet-tools {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+.sheet-tools-launcher,
+.sheet-tools .dice-launcher {
+  border-color: transparent;
+  white-space: nowrap;
+}
+.sheet-tools .appearance-launcher { color: var(--red); }
+.sheet-tools .sheet-search-launcher {
+  border-color: color-mix(in srgb, #356b95 48%, var(--border));
+  color: #356b95;
+  background: #f0f6fb;
+}
+.sheet-tools .quick-reference-launcher {
+  border-color: color-mix(in srgb, #367d78 22%, transparent);
+}
+.sheet-tools .sheet-nav-widget,
+.sheet-tools .file-actions-widget,
+.sheet-tools .appearance-widget,
+.sheet-tools .quick-reference-widget,
+.sheet-tools .dice-widget,
+.sheet-tools .sheet-search-widget,
+.sheet-tools .shortcuts-widget { min-width: 0; }
+
+@media (max-width: 600px) {
+  .sheet-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sheet-tools-launcher,
+  .sheet-tools .dice-launcher {
+    justify-content: flex-start;
+    padding-inline: 9px;
+  }
+  .sheet-tools .sheet-nav { width: calc(100vw - 24px); }
+}
+/* Keep the tool launchers light: separate icon buttons, with no shared backdrop. */
+.sheet-tools {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  max-height: none;
+  gap: 8px;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+.sheet-tools-launcher,
+.sheet-tools .dice-launcher {
+  position: relative;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--parch);
+  box-shadow: 0 5px 16px rgba(8, 14, 10, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  color: var(--red);
+  font-size: 0;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+.sheet-tools-launcher:hover,
+.sheet-tools .dice-launcher:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  background: var(--parch-mid);
+  box-shadow: 0 8px 20px rgba(8, 14, 10, 0.24);
+}
+.sheet-tools-launcher:focus-visible,
+.sheet-tools .dice-launcher:focus-visible { outline-offset: 2px; }
+.sheet-tools-launcher > span:not([aria-hidden='true']),
+.sheet-tools .dice-launcher > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.sheet-tools .appearance-launcher > span[aria-hidden='true'] { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 21px; }
+.sheet-tools .quick-reference-launcher {
+  border-color: color-mix(in srgb, #367d78 48%, var(--border));
+  color: #286a68;
+  background: #f1f8f5;
+}
+.sheet-tools .quick-reference-launcher:hover { background: #e4f1ec; }
+.sheet-tools .sheet-nav-launcher::after,
+.sheet-tools .file-actions-launcher::after,
+.sheet-tools .appearance-launcher::after,
+.sheet-tools .quick-reference-launcher::after,
+.sheet-tools .sheet-search-launcher::after,
+.sheet-tools .shortcuts-launcher::after,
+.sheet-tools .dice-launcher::after {
+  position: absolute;
+  right: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 101;
+  padding: 6px 9px;
+  transform: translate(50%, 3px);
+  border-radius: 7px;
+  color: #fffaf0;
+  background: #26352e;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  font-family: var(--ui-font);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.sheet-tools .sheet-nav-launcher::after { content: 'Sections'; }
+.sheet-tools .file-actions-launcher::after { content: 'Fichier'; }
+.sheet-tools .appearance-launcher::after { content: 'Apparence'; }
+.sheet-tools .quick-reference-launcher::after { content: 'Caract. et comp.'; }
+.sheet-tools .sheet-search-launcher::after { content: 'Rechercher et commandes'; }
+.sheet-tools .shortcuts-launcher::after { content: 'Raccourcis'; }
+.sheet-tools .dice-launcher::after { content: 'Lancer de dés'; }
+.sheet-tools-launcher:hover::after,
+.sheet-tools-launcher:focus-visible::after,
+.sheet-tools .dice-launcher:hover::after,
+.sheet-tools .dice-launcher:focus-visible::after { transform: translate(50%, 0); opacity: 1; }
+@media (max-width: 600px) {
+  .sheet-tools {
+    display: flex;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    gap: 6px;
+    border: 0;
+    background: transparent;
+  }
+  .sheet-tools .sheet-nav-widget,
+  .sheet-tools .file-actions-widget,
+  .sheet-tools .appearance-widget,
+  .sheet-tools .quick-reference-widget,
+  .sheet-tools .dice-widget,
+  .sheet-tools .sheet-search-widget,
+  .sheet-tools .shortcuts-widget { width: auto; }
+  .sheet-tools-launcher,
+  .sheet-tools .dice-launcher { width: 44px; min-width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
+}

@@ -27,12 +27,15 @@ ou importée au format JSON. L’interface est entièrement en français.
 
 ## Démarrage rapide
 
+Le projet utilise Node.js 26.14.0 (voir `.nvmrc`).
+
 ```bash
 npm install
 npm run dev      # http://localhost:5173/fiche-perso/
 npm run lint
 npm run typecheck
 npm test
+npm run test:e2e
 npm run build
 npm run preview
 ```
@@ -42,23 +45,38 @@ et React, et `npm run typecheck` vérifie les types avec `tsc` (la CI lance les 
 utilisent le runner natif de Node.js. Les polices sont embarquées via Fontsource, sans appel
 réseau, pour que l’application fonctionne hors ligne dès le premier lancement.
 
+Les tests E2E utilisent Playwright sur Chromium bureau et mobile émulé. `npm run test:e2e`
+construit l’application et la sert en local pour vérifier aussi le chemin de production et le mode hors ligne.
+Installez le navigateur une fois avec `npx playwright install chromium`.
+
 ## Organisation du code
 
-- `src/components/` contient les composants d’interface, regroupés par domaine (`sheet`, `dice`, `fields`).
-- `src/context/` expose les contextes partagés de la fiche et des dés.
-- `src/data/` rassemble les listes et constantes utilisées par l’interface.
-- `src/hooks/` contient les intégrations React réutilisables.
-- `src/services/` regroupe les calculs, la persistance, l’import/export et les intégrations navigateur.
-- `src/utils/` contient les utilitaires génériques sans dépendance au domaine de la fiche.
-- `styles/` contient les feuilles de style par zone. `style.css` est leur point d’entrée : l’ordre des imports
-  définit la cascade et doit être conservé lors de changements CSS.
-- les fichiers `*.test.ts` (dans `src/services/` et `src/data/`) contiennent les tests du runner natif
-  Node.js. `npm test` les exécute.
-- `public/` contient les ressources statiques copiées telles quelles dans la sortie de production.
+Le code suit une organisation par fonctionnalité, inspirée de Bulletproof React : le code d’une
+fonctionnalité vit ensemble, tandis que l’application et le code réellement partagé ont leurs propres
+espaces.
 
-Gardez la logique métier hors des composants lorsque celle-ci peut être partagée ou testée seule, et
-ajoutez les nouvelles règles de données près des modules qui les consomment. Les fichiers de `dist/`
-sont générés par Vite et ne doivent pas être modifiés à la main.
+- `src/app/` assemble l’application : écran principal, barre d’outils, fournisseurs React, gestion
+  globale des raccourcis, limite d’erreur et intégrations navigateur comme le service worker.
+- `src/features/` contient les domaines fonctionnels (`character`, `campaign`, `combat`, `inventory`,
+  `magic`, `appearance`, `navigation`, `quick-reference`, `search`, `file-actions`, `history`,
+  `settings`, `shortcuts` et `dice`). Les modèles, hooks, données et API propres à un domaine restent
+  dans son dossier. Les composants publics sont exposés par `index.ts`, et les opérations métier pures
+  par `model/index.ts` quand le domaine en a besoin.
+- `src/shared/` contient le code utilisé par plusieurs fonctionnalités. `shared/ui/` regroupe les
+  éléments d’interface, `shared/sheet/` le modèle et l’état de fiche partagés, `shared/hooks/` les hooks
+  communs et `shared/utils/` les utilitaires indépendants du domaine.
+- Une fonctionnalité peut utiliser les exports publics d’une autre fonctionnalité ou les modules de
+  `shared/`. Évitez d’importer ses fichiers internes directement ; si un module est utilisé par
+  plusieurs domaines, déplacez-le vers `shared/` ou exposez-le depuis l’index du domaine propriétaire.
+- Les fichiers `*.test.ts` restent près des modules qu’ils couvrent. `npm test` les exécute avec le
+  runner natif de Node.js.
+- `src/styles/foundations/` contient les styles globaux. Les styles associés aux fonctionnalités
+  vivent dans leur dossier. `style.css` reste le manifeste CSS : son ordre d’import définit la cascade.
+- `public/` contient les ressources statiques copiées telles quelles dans la sortie de production.
+  Les fichiers de `dist/` sont générés par Vite et ne doivent pas être modifiés à la main.
+
+Les imports `@/…` partent de `src/`. Gardez les modules proches du domaine qui en est responsable et
+limitez `shared/` au code qui a réellement plusieurs consommateurs.
 
 ## Fonctionnement des données
 
@@ -117,4 +135,4 @@ du focus. À la liaison ou à la reconnexion, si la fiche du navigateur diffère
 laquelle garder. Pendant la liaison, si le fichier change ailleurs, le fichier sur disque prévaut. Le lien est mémorisé dans IndexedDB ;
 après redémarrage, utilisez « Reconnecter » si le navigateur redemande l’autorisation. Sur les
 autres navigateurs, l’import et l’export JSON habituels restent disponibles.
-  
+

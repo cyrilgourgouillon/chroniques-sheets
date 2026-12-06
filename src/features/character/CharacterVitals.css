@@ -1,0 +1,316 @@
+.header-panel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 22px);
+  align-items: stretch;
+}
+
+.header-panel .meta-label,
+.meta-label {
+  margin-bottom: 5px;
+  color: var(--ink-light);
+  font-family: var(--ui-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.header-vitals-panel {
+  min-width: 0;
+}
+
+.header-panel .section-title {
+  margin-top: 8px;
+}
+
+.char-name-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.char-name-block::before {
+  margin: 0 0 10px;
+  color: var(--gold-text);
+  content: 'FICHE D’AVENTURIER';
+  font-family: var(--ui-font);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.char-name {
+  max-width: 100%;
+  color: var(--red);
+  font-family: var(--display-font);
+  font-size: clamp(32px, 4vw, 54px);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.char-name.unnamed {
+  color: color-mix(in srgb, var(--ink-light) 76%, transparent);
+}
+
+.char-name-sub {
+  margin-top: 6px;
+  color: var(--ink-light);
+  font-family: var(--ui-font);
+  font-size: 13px;
+  font-style: normal;
+}
+
+.identity-fields {
+  width: 100%;
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.meta-label.center {
+  text-align: center;
+}
+.ef {
+  min-height: 39px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.58);
+  font-family: var(--ui-font);
+  font-size: 16px;
+  line-height: 1.4;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.ef:focus {
+  border-color: color-mix(in srgb, var(--red) 65%, white);
+  background: white;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 12%, transparent);
+}
+
+.ef::placeholder {
+  color: color-mix(in srgb, var(--ink-light) 66%, transparent);
+}
+
+.ef.big,
+.ef.medium {
+  min-height: 53px;
+  padding: 4px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--red);
+  background: transparent;
+  font-family: var(--ui-font);
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ef.medium {
+  min-height: 44px;
+  font-size: 25px;
+}
+
+.ef.big:focus,
+.ef.medium:focus {
+  background: color-mix(in srgb, var(--red) 7%, transparent);
+  box-shadow: none;
+}
+
+textarea.ef {
+  min-height: 105px;
+  padding: 11px 12px;
+  font-family: var(--body-font);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+select.ef {
+  height: auto;
+  min-height: 39px;
+  padding-right: 28px;
+  font-size: 13px;
+}
+
+.markdown-field {
+  position: relative;
+  min-height: 105px;
+  overflow: hidden;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.markdown-field:focus-within {
+  border-color: color-mix(in srgb, var(--red) 62%, white);
+  background: white;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 10%, transparent);
+}
+
+.markdown-field > textarea.ef,
+.markdown-field > .markdown-preview {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--body-font);
+  font-size: 16px;
+  line-height: 1.65;
+  padding: 11px 42px 40px 12px;
+}
+
+.markdown-field > textarea.ef {
+  resize: none;
+}
+
+.markdown-toggle {
+  right: 22px;
+  bottom: 7px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--red);
+  font-family: var(--ui-font);
+  background: var(--parch);
+}
+
+.markdown-toggle svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.markdown-toggle:hover,
+.markdown-toggle:focus-visible {
+  border-color: color-mix(in srgb, var(--red) 62%, white);
+  background: var(--parch-dark);
+  outline: 0;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 12%, transparent);
+}
+
+.vitals-top-grid {
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.vitals-top-grid > div,
+.vitals-top-grid > div > div:first-child {
+  min-width: 0;
+}
+
+.vitals-top-grid > div {
+  padding: 10px 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.hp-row {
+  gap: 9px;
+}
+
+.hp-row > div {
+  min-width: 0;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.hp-row > div:nth-child(2) {
+  border-color: color-mix(in srgb, var(--red) 42%, var(--border));
+  background: color-mix(in srgb, var(--red) 9%, var(--parch));
+}
+
+.hit-dice-grid {
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.hit-dice-grid > div {
+  min-width: 0;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.hit-dice-grid > div:nth-child(2) {
+  border-color: color-mix(in srgb, var(--red) 42%, var(--border));
+  background: color-mix(in srgb, var(--red) 9%, var(--parch));
+}
+
+.death-row {
+  justify-content: flex-start;
+}
+
+.death-label {
+  margin-bottom: 6px;
+}
+
+.death-boxes input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  accent-color: var(--red);
+}
+
+.rest-row {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.rest-button.armed,
+.rest-button.armed:hover {
+  border-color: var(--red);
+  color: white;
+  background: var(--red);
+}
+
+.sheet-button,
+.add-row {
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.58);
+  font-family: var(--ui-font);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  text-transform: none;
+  transition: color 150ms ease, background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.sheet-button:hover:not(:disabled),
+.add-row:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--red) 42%, var(--border));
+  color: var(--red);
+  background: white;
+}
+
+.sheet-button:disabled {
+  opacity: 0.48;
+}
+
+.add-row {
+  display: block;
+  margin: 12px auto 0;
+  border-style: dashed;
+  color: var(--red);
+  background: transparent;
+}
