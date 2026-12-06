@@ -1,6 +1,6 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
-import { STORAGE_KEY } from '@/shared/sheet/model';
+import { downloadRawFile, STORAGE_KEY } from '@/shared/sheet/model';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -18,14 +18,7 @@ const downloadRawSheet = () => {
   } catch {
     // storage unavailable: an empty file still tells the player there was nothing to save
   }
-  const url = URL.createObjectURL(new Blob([raw], { type: 'application/json;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'fiche-secours.json';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  downloadRawFile(raw, 'fiche-secours.json');
 };
 
 /**

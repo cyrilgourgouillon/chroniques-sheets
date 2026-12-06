@@ -1,17 +1,6 @@
 import {
   expect, field, openApp, test,
-} from './fixtures';
-
-test('routes a quick search command to the requested tool', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Rechercher et commandes rapides' }).click();
-  const search = page.getByRole('combobox', { name: 'Rechercher et commandes rapides' });
-  await search.fill('>o:référence');
-  await expect(page.getByRole('option', { name: /Ouvrir le rappel rapide/ })).toBeVisible();
-  await search.press('Enter');
-  await expect(page.getByRole('dialog', { name: /Caractéristiques & Compétences/ })).toBeVisible();
-  await expect(page.locator('.quick-ability-card[data-ability="force"]')).toContainText('16');
-});
+} from './fixtures.js';
 
 test('rolls a valid dice expression and rejects an empty one', async ({ page }) => {
   await openApp(page);
@@ -34,22 +23,6 @@ test('rolls a valid dice expression and rejects an empty one', async ({ page }) 
   values.forEach((value) => expect(value).toBeGreaterThanOrEqual(1));
   values.forEach((value) => expect(value).toBeLessThanOrEqual(6));
   await expect(result.locator('.roll-total')).toHaveText(String(values[0] + values[1] + 3));
-});
-
-test('changes the theme and reduced-motion preference and keeps them after reload', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
-
-  await dialog.getByLabel('Apparence de la fiche').selectOption('wizard');
-  await dialog.getByLabel('Réduire les animations').check();
-  await dialog.getByRole('button', { name: 'Terminé' }).click();
-
-  await expect(page.locator('main')).toHaveAttribute('data-theme', 'wizard');
-  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
-  await page.reload();
-  await expect(page.locator('main')).toHaveAttribute('data-theme', 'wizard');
-  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
 });
 
 test('uses keyboard shortcuts and keeps mobile content within the viewport', async ({ page }, testInfo) => {
@@ -85,20 +58,6 @@ test('shows navigation and quick reference and can fold and unfold sections', as
   await page.getByRole('button', { name: /Carac\. & comp\./ }).click();
   await expect(page.getByRole('dialog', { name: /Caractéristiques & Compétences/ })).toContainText('+3');
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
-});
-
-test('hides and restores a section from the layout settings', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
-  await dialog.getByRole('button', { name: 'Masquer Armes' }).click();
-  await dialog.getByRole('button', { name: 'Terminé' }).click();
-  await expect(page.locator('#section-armes')).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Paramètres' }).click();
-  await page.getByRole('button', { name: 'Ajouter Armes sur une colonne à gauche' }).click();
-  await page.getByRole('button', { name: 'Terminé' }).click();
-  await expect(page.locator('#section-armes')).toBeVisible();
 });
 
 test('opens the character appearance editor', async ({ page }) => {

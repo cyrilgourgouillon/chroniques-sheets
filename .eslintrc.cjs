@@ -67,7 +67,7 @@ module.exports = {
   overrides: [
     {
       // build configuration and tests only run with the dev dependencies installed
-      files: ['vite.config.ts', '**/*.test.ts'],
+      files: ['vite.config.ts', '**/*.test.ts', '**/*.test.tsx', 'src/test/**'],
       rules: {
         'import/no-extraneous-dependencies': ['error', { devDependencies: true }],
       },

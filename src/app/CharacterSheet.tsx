@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
-import { useSheet } from '@/shared/sheet/SheetContext';
-import { normalizeTileLayout } from '@/shared/sheet/tileLayout';
+import type { TileId } from '@/shared/sheet/tileLayout';
+import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import {
   AbilitiesPanel, HeaderPanel, ProficienciesPanel, SheetFooter,
 } from '@/features/character';
@@ -20,42 +19,48 @@ const TILE_COMPONENTS = {
   pieces: MoneyPanel,
   equipement: EquipmentPanel,
   maitrises: ProficienciesPanel,
-  quetes: QuestsPanel,
   notes: NotesPanel,
+  quetes: QuestsPanel,
+} satisfies Record<TileId, React.ComponentType<any>>;
+
+/** Props a tile needs beyond the sheet context. */
+type TileProps = {
+  onOpenAppearance?: () => void;
+  restRequest?: unknown;
+  sectionRevealRequest?: unknown;
 };
 
-export default function CharacterSheet({ onOpenAppearance, restRequest, sectionRevealRequest }) {
-  const { data } = useSheet();
-  const layout = useMemo(
-    () => normalizeTileLayout(data.tile_layout, data.tile_order, data.tile_sides, data.tile_widths),
-    [data.tile_layout, data.tile_order, data.tile_sides, data.tile_widths],
-  );
-  const renderWideTile = (id) => {
-    const Tile = TILE_COMPONENTS[id];
-    return (
-      <div key={id} className="tile-frame tile-frame-wide">
-        <Tile {...{ ...(id === 'header' ? { onOpenAppearance, restRequest } : {}), ...(id === 'sorts' || id === 'quetes' ? { sectionRevealRequest } : {}) }} />
-      </div>
-    );
+export default function CharacterSheet({
+  onOpenAppearance, restRequest, sectionRevealRequest,
+}: {
+  onOpenAppearance: () => void;
+  restRequest: unknown;
+  sectionRevealRequest: unknown;
+}) {
+  const layout = useTileLayout();
+
+  const renderTile = (id: TileId) => {
+    const Tile = TILE_COMPONENTS[id] as React.ComponentType<TileProps>;
+    const tileProps = {
+      ...(id === 'header' ? { onOpenAppearance, restRequest } : {}),
+      ...(id === 'sorts' || id === 'quetes' ? { sectionRevealRequest } : {}),
+    };
+    return <Tile key={id} {...tileProps} />;
   };
 
   return (
     <div className="sheet sheet-custom-order">
-      {layout.top.map(renderWideTile)}
+      {layout.top.map((id) => <div key={id} className="tile-frame tile-frame-wide">{renderTile(id)}</div>)}
       {(layout.left.length > 0 || layout.right.length > 0) && (
         <div className="tile-columns">
-          {['left', 'right'].map((side) => (
+          {(['left', 'right'] as const).map((side) => (
             <div key={side} className="tile-column" data-side={side}>
-              {layout[side].map((id) => {
-                const Tile = TILE_COMPONENTS[id];
-                const props = ['sorts', 'quetes'].includes(id) ? { sectionRevealRequest } : {};
-                return <div key={id} className="tile-frame"><Tile {...props} /></div>;
-              })}
+              {layout[side].map((id) => <div key={id} className="tile-frame">{renderTile(id)}</div>)}
             </div>
           ))}
         </div>
       )}
-      {layout.bottom.map(renderWideTile)}
+      {layout.bottom.map((id) => <div key={id} className="tile-frame tile-frame-wide">{renderTile(id)}</div>)}
       <div className="ornament">&#10022; &#9876; &#10022;</div>
       <SheetFooter />
     </div>

@@ -61,14 +61,14 @@ describe('searchCommands', () => {
 
     test('should add a magic link rather than an inventory item named "magique"', () => {
       const { action } = resolve('>a:objet magique');
-      assert.equal(action?.type === 'add' && action.fieldPrefix, 'lien_magique');
+      assert.equal(action?.type === 'add' && action.listKey, 'liens_magiques');
     });
 
     test('should create a new inventory row with its quantity when the item is unknown', () => {
       const { action } = resolve('>a:équipement Potion 3');
       assert.equal(action?.type, 'add');
       if (action?.type !== 'add') return;
-      assert.equal(action.fieldPrefix, 'inventaire');
+      assert.equal(action.listKey, 'inventaire');
       assert.equal(action.prefillValue, 'Potion');
       assert.equal(action.prefillQuantity, 3);
     });

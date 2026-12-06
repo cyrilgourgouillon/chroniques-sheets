@@ -11,53 +11,24 @@ import FoldButton from '@/shared/ui/fields/FoldButton';
 import ListFoldControls from '@/shared/ui/lists/ListFoldControls';
 import ListOrderItem from '@/shared/ui/lists/ListOrderItem';
 import { CLASS_FEATURES, CLASS_FEATURES_USED } from '@/shared/sheet/sheetLists';
-import { useListRows } from '@/shared/hooks/useListRows';
-import { useListFolding } from '@/shared/hooks/useListFolding';
+import { useListPanel } from '@/shared/hooks/useListPanel';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
-import { range } from '@/shared/utils/range';
 
 export default function ClassFeaturesPanel() {
   const { data } = useSheet();
   const {
-    rowCount,
-    removable,
-    isRowEmpty,
-    addRow,
-    removeRow,
-    isOrdering,
-    order,
-    startOrdering,
-    cancelOrdering,
-    saveOrdering,
-    moveRow,
-  } = useListRows(CLASS_FEATURES);
-  const { foldedCount, foldAll, unfoldAll } = useListFolding(CLASS_FEATURES, rowCount);
+    addRow, isOrdering, displayRows, controls, rowProps,
+  } = useListPanel(CLASS_FEATURES);
 
   return (
     <Panel id="capacites" title="Capacités de Classe">
-      <ListFoldControls
-        foldedCount={foldedCount}
-        rowCount={rowCount}
-        foldAll={foldAll}
-        unfoldAll={unfoldAll}
-        isOrdering={isOrdering}
-        onStartOrdering={startOrdering}
-        onSaveOrdering={saveOrdering}
-        onCancelOrdering={cancelOrdering}
-      />
+      <ListFoldControls {...controls} />
       <ul className="capacite-list">
-        {(isOrdering ? order : range(rowCount)).map((index, position) => (
+        {displayRows().map((index, position) => (
           <ClassFeatureRow
             key={index}
-            index={index}
             title={data[CLASS_FEATURES.field(index)]}
-            isOrdering={isOrdering}
-            position={position}
-            rowCount={rowCount}
-            moveRow={moveRow}
-            removable={removable}
-            isRowEmpty={isRowEmpty}
-            removeRow={removeRow}
+            {...rowProps(index, position)}
           />
         ))}
       </ul>

@@ -6,16 +6,11 @@ interface UseSheetFileOptions {
   data: Record<string, any>;
   onImport: (sheet: Record<string, any>) => void;
   notify: NotifyStatus;
-  /** Asks before the current sheet is replaced; `window.confirm` by default. */
-  confirmReplace?: (message: string) => boolean;
 }
-
-// eslint-disable-next-line no-alert -- the native dialog is enough for this rare, blocking choice
-const askBrowser = (message: string) => window.confirm(message);
 
 /** Wires the hidden file input to sheet import, and the toolbar button to sheet export. */
 export function useSheetFile({
-  data, onImport, notify, confirmReplace = askBrowser,
+  data, onImport, notify,
 }: UseSheetFileOptions) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -35,14 +30,15 @@ export function useSheetFile({
         return;
       }
       const name = String(sheet.nom_personnage || file.name);
-      if (!confirmReplace(`Remplacer la fiche actuelle par « ${name} » ?\n\nLa fiche actuelle sera perdue si vous ne l’avez pas sauvegardée.`)) {
+      // eslint-disable-next-line no-alert -- the native dialog is enough for this rare, blocking choice
+      if (!window.confirm(`Remplacer la fiche actuelle par « ${name} » ?\n\nLa fiche actuelle sera perdue si vous ne l’avez pas sauvegardée.`)) {
         notify('Chargement annulé', 'info');
         return;
       }
       onImport(sheet);
       notify('✓ Fichier chargé', 'success');
     },
-    [onImport, notify, confirmReplace],
+    [onImport, notify],
   );
 
   const exportFile = useCallback(() => notify(`✓ ${downloadSheet(data)} téléchargé`, 'success'), [data, notify]);

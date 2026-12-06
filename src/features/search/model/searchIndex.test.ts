@@ -29,6 +29,24 @@ describe('searchIndex', () => {
     assert.deepEqual(weapon.badges.map(({ label, value }) => `${label} ${value}`), ['Dégâts 8']);
   });
 
+  test('should use the spell domain legacy level-zero cantrip rule in badges', () => {
+    const entries = buildSearchIndex({
+      sort1_nom: 'Lumière',
+      sort1_niveau: '0',
+      sort2_nom: 'Bouclier',
+      sort2_niveau: '1',
+      sort3_nom: 'Prestidigitation',
+      sort3_niveau: '1',
+      sort3_cantrip: 'false',
+    });
+    const badges = (title: string) => entries.find((entry) => entry.title === title)?.badges.map(({ value }) => value);
+
+    assert.deepEqual(badges('Lumière'), ['Mineur']);
+    assert.deepEqual(badges('Bouclier'), ['1']);
+    assert.deepEqual(badges('Prestidigitation'), ['1']);
+    assert.deepEqual(badges('Prestidigitation'), ['1']);
+  });
+
   test('should read inventory quantities stored as numbers or text', () => {
     assert.deepEqual(
       inventoryItems({

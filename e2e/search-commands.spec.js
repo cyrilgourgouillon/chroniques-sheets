@@ -1,0 +1,98 @@
+import {
+  expect, field, openApp, test,
+} from './fixtures.js';
+import { runCommand, searchQuery } from './helpers/commands.js';
+
+test('routes a quick command to the requested tool', async ({ page }) => {
+  await openApp(page);
+  await searchQuery(page, '>o:référence');
+  await expect(page.getByRole('option', { name: /Ouvrir le rappel rapide/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: /Caractéristiques & Compétences/ })).toBeVisible();
+  await expect(page.locator('.quick-ability-card[data-ability="force"]')).toContainText('16');
+});
+
+test('rolls a skill, a saving throw and a custom expression from quick commands', async ({ page }) => {
+  await openApp(page);
+
+  await runCommand(page, '>t:acrobaties');
+  const flash = page.locator('.dice-flash');
+  await expect(flash).toContainText('Acrobaties');
+  await expect(flash.locator('.dice-flash-total')).toHaveText(/\d+/);
+  await expect(flash.getByRole('status')).toContainText(/^Acrobaties : \d+/);
+
+  await runCommand(page, '>t:dextérité');
+  await expect(flash).toContainText('Dextérité · Sauvegarde');
+  await expect(flash.getByRole('status')).toContainText(/^Dextérité · Sauvegarde : \d+/);
+
+  await runCommand(page, '>t:2d6+3');
+  await expect(flash).toContainText('2d6+3');
+  await expect(flash.getByRole('status')).toContainText(/^2d6\+3 : \d+/);
+});
+
+test('adds inventory stock and coins through quick commands', async ({ page }) => {
+  await openApp(page);
+
+  await runCommand(page, '>a:équipement potion de soin 3');
+  const potionRow = page.locator('.inventory-row').filter({ has: page.locator('[data-field="inventaire1_nom"]') });
+  await expect(potionRow.locator('output')).toHaveText('5');
+
+  await runCommand(page, '>a:pièces 12 PA');
+  await expect(field(page, 'pa')).toHaveValue('12');
+});
+
+test('removes inventory stock and coins through quick commands', async ({ page }) => {
+  await openApp(page);
+  const potionRow = page.locator('.inventory-row').filter({ has: page.locator('[data-field="inventaire1_nom"]') });
+
+  await runCommand(page, '>r:équipement potion de soin 1');
+  await expect(potionRow.locator('output')).toHaveText('1');
+
+  await runCommand(page, '>a:pièces 5 po');
+  await expect(field(page, 'po')).toHaveValue('5');
+  await runCommand(page, '>r:pièces 1 po');
+  await expect(field(page, 'po')).toHaveValue('4');
+
+  // The action refuses to remove more than the available stock.
+  await runCommand(page, '>r:équipement potion de soin 9');
+  await expect(potionRow.locator('output')).toHaveText('1');
+  await expect(field(page, 'inventaire1_nom')).toHaveValue('Potion de soin');
+});
+
+test('adds a new row through quick search and focuses it without relying on button labels', async ({ page }) => {
+  await openApp(page);
+  await runCommand(page, '>a:équipement Potion de vitesse 3');
+
+  await expect(field(page, 'inventaire2_nom')).toHaveValue('Potion de vitesse');
+  await expect(field(page, 'inventaire2_nom')).toBeFocused();
+  const row = page.locator('.inventory-row').filter({ has: page.locator('[data-field="inventaire2_nom"]') });
+  await expect(row.locator('output')).toHaveText('3');
+});
+
+test('navigates to a section with a quick command', async ({ page }) => {
+  await openApp(page);
+  await runCommand(page, '>g:quêtes');
+  await expect(page.locator('#section-quetes')).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Journal de Quêtes' })).toBeVisible();
+});
+
+test('searches the sheet and scopes results to a section', async ({ page }) => {
+  await openApp(page);
+
+  const search = await searchQuery(page, 'épée');
+  await expect(page.getByRole('option', { name: /Épée longue/ })).toBeVisible();
+  await search.press('Enter');
+  await expect(field(page, 'arme1_nom')).toBeFocused();
+
+  const scoped = await searchQuery(page, 'sort: bouclier');
+  await expect(scoped).toHaveValue('sort: bouclier');
+  await expect(page.getByRole('option', { name: /Bouclier/ })).toBeVisible();
+  await expect(page.getByRole('option', { name: /Épée longue/ })).toHaveCount(0);
+});
+
+test('opens the AideDD search for a named entry', async ({ page }) => {
+  await openApp(page);
+  const link = page.getByRole('link', { name: 'Rechercher « Épée longue » sur AideDD' });
+  await expect(link).toHaveAttribute('href', 'https://www.aidedd.org/search/?q=%C3%89p%C3%A9e+longue');
+  await expect(link).toHaveAttribute('target', '_blank');
+});

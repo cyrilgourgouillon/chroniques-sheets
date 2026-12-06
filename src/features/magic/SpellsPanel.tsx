@@ -13,8 +13,7 @@ import FoldButton from '@/shared/ui/fields/FoldButton';
 import ListFoldControls from '@/shared/ui/lists/ListFoldControls';
 import ListOrderItem from '@/shared/ui/lists/ListOrderItem';
 import { SPELLS } from '@/shared/sheet/sheetLists';
-import { useListRows } from '@/shared/hooks/useListRows';
-import { useListFolding } from '@/shared/hooks/useListFolding';
+import { useListPanel } from '@/shared/hooks/useListPanel';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
 import { isCantrip } from '@/features/magic/model';
 import { range } from '@/shared/utils/range';
@@ -51,19 +50,8 @@ const SPELL_FLAGS = [
 
 export default function SpellsPanel({ sectionRevealRequest }) {
   const {
-    rowCount,
-    removable,
-    isRowEmpty,
-    addRow,
-    removeRow,
-    isOrdering,
-    order,
-    startOrdering,
-    cancelOrdering,
-    saveOrdering,
-    moveRow,
-  } = useListRows(SPELLS);
-  const { foldedCount, foldAll, unfoldAll } = useListFolding(SPELLS, rowCount);
+    rowCount, addRow, isOrdering, displayRows, controls, rowProps,
+  } = useListPanel(SPELLS);
   const { data, update } = useSheet();
   const [nameFilter, setNameFilter] = useState('');
   const [levelFilter, setLevelFilter] = useState('all');
@@ -152,30 +140,10 @@ export default function SpellsPanel({ sectionRevealRequest }) {
           </span>
         </div>
       )}
-      <ListFoldControls
-        foldedCount={foldedCount}
-        rowCount={rowCount}
-        foldAll={foldAll}
-        unfoldAll={unfoldAll}
-        isOrdering={isOrdering}
-        orderingDisabled={visibleSpells.length !== rowCount}
-        onStartOrdering={startOrdering}
-        onSaveOrdering={saveOrdering}
-        onCancelOrdering={cancelOrdering}
-      />
+      <ListFoldControls {...controls} orderingDisabled={visibleSpells.length !== rowCount} />
       <ul className={`capacite-list spell-list${data.compact_spells === 'true' ? ' compact-list' : ''}`}>
-        {(isOrdering ? order : visibleSpells).map((index, position) => (
-          <SpellRow
-            key={index}
-            index={index}
-            position={position}
-            rowCount={rowCount}
-            isOrdering={isOrdering}
-            moveRow={moveRow}
-            removable={removable}
-            isRowEmpty={isRowEmpty}
-            removeRow={removeRow}
-          />
+        {displayRows(visibleSpells).map((index, position) => (
+          <SpellRow key={index} {...rowProps(index, position)} />
         ))}
       </ul>
       {!isOrdering && visibleSpells.length === 0 && <p className="filter-empty">Aucun sort ne correspond à ces filtres.</p>}

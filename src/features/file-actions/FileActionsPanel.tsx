@@ -1,7 +1,30 @@
 import { useEffect, useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
-import { canShowRawJsonEditor } from './desktopJsonAccess';
+
+const JSON_EDITOR_MIN_WIDTH = 1200;
+const canShowRawJsonEditor = (viewportWidth: number) => viewportWidth >= JSON_EDITOR_MIN_WIDTH;
+
+function LinkedConflict({ conflict, onKeepLocal, onLoadExternal }) {
+  return (
+    <div className="file-link-conflict" role="alert">
+      <p>
+        <strong>{conflict.fileName}</strong>
+        {' '}
+        a été modifié ailleurs pendant vos propres changements.
+      </p>
+      <p>Aucune version n’a été écrasée. Choisissez celle à conserver.</p>
+      <div className="file-actions-buttons">
+        <button type="button" className="sheet-button file-action-button" onClick={onKeepLocal}>
+          Garder la fiche du navigateur
+        </button>
+        <button type="button" className="sheet-button file-action-button" onClick={onLoadExternal}>
+          Charger le fichier
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function LinkFileButton({
   status, fileName, link, reconnect, unlink,
@@ -90,6 +113,13 @@ export default function FileActionsPanel({
               <div className="file-actions-buttons file-actions-link-buttons">
                 <LinkFileButton {...linkedFile} />
               </div>
+              {linkedFile.conflict && (
+                <LinkedConflict
+                  conflict={linkedFile.conflict}
+                  onKeepLocal={linkedFile.keepLocal}
+                  onLoadExternal={linkedFile.loadExternal}
+                />
+              )}
             </section>
             )}
             <section className="file-actions-group" aria-labelledby="file-transfer-heading">

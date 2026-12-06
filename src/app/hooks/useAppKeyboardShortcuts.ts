@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { KEYBOARD_SHORTCUTS } from '@/features/shortcuts';
 
+const TOOL_BY_KEY = Object.fromEntries(KEYBOARD_SHORTCUTS
+  .filter(({ command }) => ['sections', 'quick-reference', 'appearance', 'dice'].includes(command))
+  .map(({ key, command }) => [key.toLowerCase(), command]));
+
 interface AppKeyboardShortcutsOptions {
   activeTool: string | null;
   setActiveTool: (tool: string | null) => void;
@@ -21,9 +25,6 @@ export function useAppKeyboardShortcuts({
   requestSearchQuery,
 }: AppKeyboardShortcutsOptions) {
   useEffect(() => {
-    const toolByKey = Object.fromEntries(KEYBOARD_SHORTCUTS
-      .filter(({ command }) => ['sections', 'quick-reference', 'appearance', 'dice'].includes(command))
-      .map(({ key, command }) => [key.toLowerCase(), command]));
     const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (
       target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"]')
     );
@@ -63,8 +64,8 @@ export function useAppKeyboardShortcuts({
         setShowShortcuts(true);
       } else if (key === 'd') {
         toggleTool('dice');
-      } else if (!showCombatSummary && toolByKey[key]) {
-        toggleTool(toolByKey[key]);
+      } else if (!showCombatSummary && TOOL_BY_KEY[key]) {
+        toggleTool(TOOL_BY_KEY[key]);
       }
     };
     window.addEventListener('keydown', handleKeyDown);

@@ -1,0 +1,58 @@
+.save-recovery-banner {
+  position: fixed;
+  z-index: 600;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(620px, calc(100vw - 28px));
+  padding: 12px 14px;
+  border: 1px solid #ca7474;
+  border-radius: 8px;
+  color: #842f2f;
+  background: #fdeaea;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  font: 600 13px/1.45 var(--ui-font);
+  transform: translateX(-50%);
+}
+
+.save-recovery-banner .sheet-button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-color: #a74747;
+  color: #fffaf0;
+  background: #a74747;
+}
+
+.app-modal--recovery {
+  width: min(560px, calc(100vw - 28px));
+  border-color: #ca7474;
+}
+
+.save-recovery-copy p {
+  margin-bottom: 12px;
+  font: 14px/1.55 var(--ui-font);
+}
+
+.save-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.save-recovery-discard {
+  border-color: #a74747;
+  color: #fffaf0;
+  background: #a74747;
+}
+
+@media (max-width: 560px) {
+  .save-recovery-banner {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+  }
+}

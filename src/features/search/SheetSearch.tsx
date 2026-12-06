@@ -5,7 +5,7 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { INVENTORY, QUESTS } from '@/shared/sheet/sheetLists';
 import { SECTIONS, foldField, sectionAnchor } from '@/shared/sheet/sections';
-import { normalizeTileLayout } from '@/shared/sheet/tileLayout';
+import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { withRowRemoved } from '@/shared/sheet/model';
 import { savingThrowBonus, skillBonus } from '@/features/character/model';
 import {
@@ -92,6 +92,7 @@ export default function SheetSearch({
   open, onToggle, notify, onOpenTool, onOpenRest, onRevealSection, searchRequest,
 }: SheetSearchProps) {
   const { data, apply } = useSheet();
+  const layout = useTileLayout();
   const { roll, rollExpression } = useDice();
   const [query, setQuery] = useState('');
   const [searchHelpOpen, setSearchHelpOpen] = useState(true);
@@ -106,9 +107,8 @@ export default function SheetSearch({
   // Everything below is only computed while the panel is open: the component stays mounted.
   const visibleSections = useMemo(() => {
     if (!open) return NO_SECTIONS;
-    const layout = normalizeTileLayout(data.tile_layout, data.tile_order, data.tile_sides, data.tile_widths);
     return new Set<string>([...layout.top, ...layout.left, ...layout.right, ...layout.bottom]);
-  }, [open, data.tile_layout, data.tile_order, data.tile_sides, data.tile_widths]);
+  }, [open, layout]);
   const entries = useMemo(() => (open ? buildSearchIndex(data) : NO_ENTRIES), [open, data]);
   const parsed = useMemo(() => parseCommand(query), [query]);
   const isQuickCommand = Boolean(parsed);
@@ -209,11 +209,7 @@ export default function SheetSearch({
         setPendingTarget({
           selector: `#${sectionAnchor(action.section)}`,
           action: 'add',
-          stage: 'add',
-          buttonLabel: action.buttonLabel,
-          fieldPrefix: action.fieldPrefix,
-          fieldSuffix: action.fieldSuffix,
-          fieldPattern: action.fieldPattern,
+          listKey: action.listKey,
           prefillValue: action.prefillValue,
           prefillQuantity: action.prefillQuantity,
         });
