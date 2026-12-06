@@ -20,9 +20,6 @@ export const SECTIONS = [
   { id: 'notes', label: 'Notes' },
 ];
 
-/** Sections that can be folded — points de vie, combat and caractéristiques stay open. */
-export const FOLDABLE_SECTIONS = SECTIONS.filter((section) => section.foldable !== false);
-
 /** The sheet field holding one section's fold state. */
 export const foldField = (id) => `section_${id}_replie`;
 

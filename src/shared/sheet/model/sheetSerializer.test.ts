@@ -338,4 +338,53 @@ describe('sheetSerializer', () => {
       niveau: '3',
     });
   });
+
+  test('should never write imported section names through the object prototype', () => {
+    const payload = {
+      life: {},
+      settings: { sections: { __proto__: { folded: 'true' } } },
+      other: {
+        section___proto___replie: 'true',
+        safe_field: 'conservé',
+      },
+    };
+    const parsed = parseSheet(JSON.stringify(payload));
+    serializeSheet(parsed);
+
+    assert.equal(({} as Record<string, unknown>).folded, undefined);
+    assert.equal((Object.prototype as Record<string, unknown>).folded, undefined);
+    assert.equal(parsed.safe_field, 'conservé');
+    assert.equal(parsed.section___proto___replie, 'true');
+    assert.equal(Object.prototype.hasOwnProperty.call(parsed, 'section___proto___replie'), true);
+  });
+
+  test('should ignore dangerous paths and keep a safe "other" payload', () => {
+    const parsed = parseSheet(JSON.stringify({
+      life: {},
+      other: JSON.parse('{"__proto__":{"polluted":true},"constructor":"x","safe":"ok"}'),
+    }));
+    const serialized = JSON.parse(serializeSheet(parsed));
+    const prototype = Object.prototype as Record<string, unknown>;
+
+    assert.equal(({} as Record<string, unknown>).polluted, undefined);
+    assert.equal(prototype.polluted, undefined);
+    // Unknown `other` keys are forwarded as top-level legacy fields, so the
+    // dangerous ones are dropped before the write path can ever see them.
+    assert.equal(parsed.safe, 'ok');
+    assert.equal(serialized.other.safe, 'ok');
+    assert.equal(Object.prototype.hasOwnProperty.call(parsed, '__proto__'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(parsed, 'constructor'), false);
+  });
+
+  test('should bound huge row counts and sparse row indexes when serializing', () => {
+    const legacy = { armes_lignes: '999999', arme250_nom: 'Arc' };
+    const serialized = JSON.parse(serializeSheet(legacy));
+
+    assert.equal(serialized.weapons.length, 200);
+    assert.equal(serialized.weapons[199].nom, undefined);
+
+    const hostile = JSON.parse('{"arme999999999_nom":"Arc"}');
+    assert.equal(JSON.parse(serializeSheet(hostile)).weapons.length, 200);
+    assert.equal(JSON.parse(serializeSheet({ trait999999999: 'x' })).character.traits.length, 200);
+  });
 });

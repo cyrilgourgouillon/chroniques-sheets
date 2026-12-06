@@ -15,6 +15,7 @@ import {
   abilityModifier, formatModifier, savingThrowBonus, skillBonus,
 } from '../../character/model/characterMath';
 import { matchingEntries, normalized, scopedSearch } from './search';
+import { isCantrip } from '../../magic/model/spells';
 
 export type SheetValues = Record<string, unknown>;
 
@@ -176,10 +177,9 @@ export function buildSearchIndex(data: SheetValues): SearchEntry[] {
     previewFields: ['notes'],
     largeTextFields: ['notes'],
     hideDetail: true,
-    badges: (row) => {
-      const cantrip = data[SPELLS.field(row, 'cantrip')] === 'true';
-      return [badge('Niveau', cantrip ? 'Mineur' : cell(data, SPELLS.field(row, 'niveau')) || '—', 'score')];
-    },
+    badges: (row) => [
+      badge('Niveau', isCantrip(data, row) ? 'Mineur' : cell(data, SPELLS.field(row, 'niveau')) || '—', 'score'),
+    ],
   });
   addRows(WEAPONS, 'armes', 'nom', {
     detailFields: ['notes'],

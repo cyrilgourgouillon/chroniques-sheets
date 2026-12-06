@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useCallback, useEffect, useMemo, useRef, useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { serializeSheet } from '@/shared/sheet/model';
 import { JSON_AUTOSAVE_DELAY_MS, parseJsonDraft, scheduleJsonAutosave } from '@/features/file-actions/jsonAutosave';
@@ -31,6 +33,12 @@ export default function JsonDrawer({ data, onApply, onClose }) {
   const [message, setMessage] = useState('');
   const [dirty, setDirty] = useState(false);
   const parsed = useMemo(() => parseJsonDraft(draft), [draft]);
+  const draftRef = useRef(draft);
+  const dirtyRef = useRef(dirty);
+  const parsedRef = useRef(parsed);
+  draftRef.current = draft;
+  dirtyRef.current = dirty;
+  parsedRef.current = parsed;
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -40,6 +48,23 @@ export default function JsonDrawer({ data, onApply, onClose }) {
       setMessage('Modifications enregistrées.');
     }, JSON_AUTOSAVE_DELAY_MS);
   }, [dirty, draft, onApply]);
+
+  const requestClose = useCallback(() => {
+    if (!dirtyRef.current) {
+      onClose();
+      return;
+    }
+    const result = parsedRef.current;
+    if (result.value) {
+      onApply(result.value);
+      dirtyRef.current = false;
+      setDirty(false);
+      onClose();
+      return;
+    }
+    // eslint-disable-next-line no-alert -- an invalid draft would otherwise be lost silently
+    if (window.confirm('Le JSON est invalide : fermer sans appliquer les modifications ?')) onClose();
+  }, [onApply, onClose]);
 
   const copy = async () => {
     try {
@@ -63,7 +88,7 @@ export default function JsonDrawer({ data, onApply, onClose }) {
               <p>Édition avancée</p>
               <h2 id="sheet-json-title">JSON de la fiche</h2>
             </div>
-            <button type="button" className="json-drawer-close" aria-label="Fermer le JSON" onClick={onClose}>×</button>
+            <button type="button" className="json-drawer-close" aria-label="Fermer le JSON" onClick={requestClose}>×</button>
           </header>
           <div className="json-drawer-editor" aria-label="Éditeur JSON">
             <pre aria-hidden="true">{highlightJson(draft)}</pre>

@@ -3,13 +3,13 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 import {
   DEFAULT_TILE_LAYOUT,
   hiddenTiles,
-  normalizeTileLayout,
   TILE_BY_ID,
   type TileGroup,
   type TileId,
   type TileLayout,
 } from '@/shared/sheet/tileLayout';
 import { DEFAULT_TEXTAREA_MODE } from '@/shared/sheet/model';
+import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import type { Theme } from './data/themes';
 import { THEMES } from './data/themes';
 
@@ -52,7 +52,7 @@ export default function SettingsModal({
   onThemeChange,
 }: SettingsModalProps) {
   const { data, update, apply } = useSheet();
-  const layout = normalizeTileLayout(data.tile_layout, data.tile_order, data.tile_sides, data.tile_widths);
+  const layout = useTileLayout();
   const hidden = hiddenTiles(layout);
 
   const saveLayout = (nextLayout: TileLayout) => update('tile_layout', nextLayout);

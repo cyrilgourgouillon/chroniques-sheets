@@ -12,6 +12,8 @@ interface ModalProps {
   presentation?: 'modal' | 'popup';
   className?: string;
   id?: string;
+  /** False for mandatory decisions: hides the close button, Escape and backdrop dismissal. */
+  dismissible?: boolean;
   children: React.ReactNode;
 }
 
@@ -26,6 +28,7 @@ export default function Modal({
   presentation = 'modal',
   className = '',
   id,
+  dismissible = true,
   children,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -51,7 +54,9 @@ export default function Modal({
         </div>
         <div className="app-modal-actions">
           {headerActions}
-          <button type="button" className="app-modal-close" aria-label={closeLabel} onClick={onClose}>&times;</button>
+          {dismissible && (
+            <button type="button" className="app-modal-close" aria-label={closeLabel} onClick={onClose}>&times;</button>
+          )}
         </div>
       </header>
       {children}
@@ -81,8 +86,8 @@ export default function Modal({
       id={id}
       className={`app-modal ${className}`.trim()}
       aria-labelledby={titleId}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      onCancel={(event) => { event.preventDefault(); if (dismissible) onClose(); }}
+      onClick={(event) => { if (dismissible && event.target === event.currentTarget) onClose(); }}
     >
       {content}
     </dialog>,

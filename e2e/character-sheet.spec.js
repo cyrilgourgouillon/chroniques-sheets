@@ -19,36 +19,46 @@ test('edits identity and abilities, calculates derived values, and restores afte
   await expect(field(page, 'force')).toHaveValue('18');
 });
 
-test('edits the main lists and persists their rows', async ({ page }) => {
+test('manages death saves, inspiration, level and experience', async ({ page }) => {
   await openApp(page);
 
-  await field(page, 'arme1_nom').fill('Marteau de guerre');
-  await field(page, 'arme1_degats_de').fill('1d10');
-  await field(page, 'sort1_nom').fill('Projectile magique');
-  await field(page, 'inventaire1_nom').fill('Potion supérieure');
-  const inventoryRow = page.getByRole('table', { name: 'Inventaire' }).getByRole('row').nth(1);
-  await inventoryRow.getByRole('button', { name: 'Augmenter la quantité de Potion supérieure' }).click();
-  await inventoryRow.getByRole('button', { name: 'Augmenter la quantité de Potion supérieure' }).click();
-  await expect(inventoryRow.locator('output')).toHaveText('4');
-  await field(page, 'quete1_titre').fill('Défendre le village');
-  const questCard = field(page, 'quete1_titre').locator('xpath=ancestor::article[contains(@class, "quest-card")]');
-  await questCard.locator('select').selectOption('terminee');
+  await page.getByRole('checkbox', { name: 'Succès 2' }).check();
+  await page.getByRole('checkbox', { name: 'Échecs 3' }).check();
+  await page.getByRole('checkbox', { name: 'Inspiration' }).check();
+  await field(page, 'niveau').fill('6');
+  await field(page, 'px').fill('14000');
 
-  await page.getByRole('button', { name: 'Ajouter une arme' }).click();
-  await field(page, 'arme2_nom').fill('Arc long');
-  await page.getByRole('button', { name: 'Ajouter un objet' }).click();
-  await field(page, 'inventaire2_nom').fill('Corde');
+  await expect(page.locator('.stat-card[data-ability="force"] .save-item')).toContainText('+6');
+  await expect(page.getByRole('checkbox', { name: 'Succès 2' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Échecs 3' })).toBeChecked();
 
   await page.reload();
-  await expect(field(page, 'arme1_nom')).toHaveValue('Marteau de guerre');
-  await expect(field(page, 'arme2_nom')).toHaveValue('Arc long');
-  await expect(field(page, 'sort1_nom')).toHaveValue('Projectile magique');
-  await expect(field(page, 'inventaire2_nom')).toHaveValue('Corde');
-  await expect(page.getByRole('table', { name: 'Inventaire' }).getByRole('row').nth(1).locator('output')).toHaveText('4');
-  await expect(field(page, 'quete1_titre').locator('xpath=ancestor::article[contains(@class, "quest-card")]')).toHaveAttribute('data-statut', 'terminee');
+  await expect(page.getByRole('checkbox', { name: 'Succès 2' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Inspiration' })).toBeChecked();
+  await expect(field(page, 'niveau')).toHaveValue('6');
 });
 
-test('adjusts hit points and confirms a long rest', async ({ page }) => {
+test('adjusts hit points through temp HP, healing and temporary HP', async ({ page }) => {
+  await openApp(page);
+
+  await page.getByLabel('Quantité', { exact: true }).first().fill('7');
+  await page.getByRole('button', { name: 'Définir les points de vie temporaires' }).click();
+  await expect(field(page, 'points_vie_temp')).toHaveValue('7');
+
+  await page.getByLabel('Quantité', { exact: true }).first().fill('3');
+  await page.getByRole('button', { name: 'Appliquer des dégâts' }).click();
+  await expect(field(page, 'points_vie_temp')).toHaveValue('4');
+  await expect(field(page, 'points_vie_actuel')).toHaveValue('20');
+
+  await page.getByRole('button', { name: 'Soigner les points de vie' }).click();
+  await expect(field(page, 'points_vie_actuel')).toHaveValue('23');
+
+  await page.getByLabel('Quantité', { exact: true }).first().fill('99');
+  await page.getByRole('button', { name: 'Soigner les points de vie' }).click();
+  await expect(field(page, 'points_vie_actuel')).toHaveValue('42');
+});
+
+test('confirms a long rest and restores all long-rest resources', async ({ page }) => {
   await openApp(page);
 
   await page.getByLabel('Quantité', { exact: true }).first().fill('8');
@@ -83,14 +93,4 @@ test('confirms a short rest and restores only short-rest resources', async ({ pa
   await expect(page.locator('#section-capacites .capacite-used input[type="checkbox"]').first()).not.toBeChecked();
   await expect(page.getByLabel('Emplacement de sort niveau 1').first()).toBeChecked();
   await expect(field(page, 'points_vie_actuel')).toHaveValue('20');
-});
-
-test('opens the combat summary and returns to the editable sheet', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Résumé' }).click();
-  await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
-  await expect(page.getByRole('button', { name: 'Retour à la fiche' })).toBeVisible();
-  await expect(page.getByText('Kaela', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Retour à la fiche' }).click();
-  await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
 });

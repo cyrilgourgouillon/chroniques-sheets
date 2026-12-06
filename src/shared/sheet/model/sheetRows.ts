@@ -1,17 +1,27 @@
 /** Row counts and row shuffling for the sheet's growable lists. */
 
 const MIN_ROWS = 1;
+/** A hand-edited or hostile file must not be able to ask for an unbounded render. */
+export const MAX_LIST_ROWS = 200;
 
 export const rowCountField = (list) => `${list.key}_lignes`;
 
 /**
  * A stored count wins outright — it is how many rows the player wants, whether
  * that is more or fewer than the list's default size. Sheets saved before a
- * list could grow have no count and fall back to that default.
+ * list could grow have no count and fall back to that default. Fractional,
+ * exponential and excessive counts are rejected instead of reaching `range()`.
  */
 export const listRowCount = (data, list) => {
-  const stored = Number(data[rowCountField(list)]);
-  return Number.isFinite(stored) && stored > 0 ? stored : list.defaultRows;
+  const raw = data[rowCountField(list)];
+  // Only the plain decimal notation is accepted: `1e2` is refused even though
+  // `Number` would silently turn it into a valid-looking count.
+  if (typeof raw === 'string' && !/^\d+$/u.test(raw)) return list.defaultRows;
+  if (typeof raw !== 'string' && typeof raw !== 'number') return list.defaultRows;
+  const stored = Number(raw);
+  return Number.isSafeInteger(stored) && stored >= MIN_ROWS && stored <= MAX_LIST_ROWS
+    ? stored
+    : list.defaultRows;
 };
 
 /** A row counts as empty when every field is blank (an unticked box included). */

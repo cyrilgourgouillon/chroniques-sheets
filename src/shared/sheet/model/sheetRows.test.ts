@@ -17,6 +17,13 @@ describe('sheetRows', () => {
     assert.equal(listRowCount({ armes_lignes: '3' }, WEAPONS), 3);
     assert.equal(listRowCount({ armes_lignes: '0' }, WEAPONS), 6);
     assert.equal(listRowCount({ armes_lignes: 'invalid' }, WEAPONS), 6);
+    assert.equal(listRowCount({ armes_lignes: '2.5' }, WEAPONS), 6);
+    assert.equal(listRowCount({ armes_lignes: '1e2' }, WEAPONS), 6);
+    assert.equal(listRowCount({ armes_lignes: '1e9' }, WEAPONS), 6);
+    assert.equal(listRowCount({ armes_lignes: Number.MAX_SAFE_INTEGER }, WEAPONS), 6);
+    assert.equal(listRowCount({ armes_lignes: '201' }, WEAPONS), 6);
+    assert.equal(listRowCount({ armes_lignes: '200' }, WEAPONS), 200);
+    assert.equal(listRowCount({ armes_lignes: 200 }, WEAPONS), 200);
   });
 
   test('should recognize rows as empty when fields are blank or checkboxes are unchecked', () => {

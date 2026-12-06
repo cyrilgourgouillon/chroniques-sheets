@@ -16,6 +16,9 @@ import {
   findInventoryItem, inventoryItems, safeText, sectionLabel, withoutIcon,
 } from './searchIndex';
 import type { SheetValues } from './searchIndex';
+import {
+  ADD_TARGETS, LIST_TARGETS, type AddListKey, type ListTarget,
+} from './listTargets';
 
 const MAX_SUGGESTIONS = 8;
 
@@ -30,24 +33,16 @@ type Ability = (typeof ABILITIES)[number];
 
 /* ----------------------------------------------------------------- actions */
 
-export type AddTarget = {
-  section: string;
-  names: string[];
-  buttonLabel: string;
-  fieldPrefix: string;
-  fieldSuffix?: string;
-  fieldPattern?: RegExp;
-  title: string;
-  detail: string;
-};
-
 type ActionBase = { title: string; detail: string; searchText?: string };
 
 export type ExpressionAction = ActionBase & { type: 'expression'; value: string };
 export type SkillAction = ActionBase & { type: 'skill'; skill: Skill };
 export type SaveAction = ActionBase & { type: 'save'; ability: Ability };
-export type AddAction = ActionBase & Omit<AddTarget, 'title' | 'detail'> & {
+export type AddAction = ActionBase & {
   type: 'add';
+  listKey: AddListKey;
+  section: string;
+  names: readonly string[];
   prefillValue?: string;
   prefillQuantity?: number;
 };
@@ -76,29 +71,8 @@ export type QuickAction =
   | RestAction
   | ToolAction;
 
-export const ADD_TARGETS: AddTarget[] = [
-  {
-    section: 'armes', names: ['arme', 'armes', 'weapon', 'weapons'], buttonLabel: 'Ajouter une arme', fieldPrefix: 'arme', fieldSuffix: '_nom', title: 'Ajouter une arme', detail: 'Nouvelle entrée · Armes',
-  },
-  {
-    section: 'capacites', names: ['capacite', 'capacites', 'competence de classe', 'class feature'], buttonLabel: 'Ajouter une capacité', fieldPrefix: 'capacite', fieldPattern: /^capacite\d+$/, title: 'Ajouter une capacité', detail: 'Nouvelle entrée · Capacités',
-  },
-  {
-    section: 'sorts', names: ['sort', 'sorts', 'spell', 'spells'], buttonLabel: 'Ajouter un sort', fieldPrefix: 'sort', fieldSuffix: '_nom', title: 'Ajouter un sort', detail: 'Nouvelle entrée · Sorts',
-  },
-  {
-    section: 'equipement', names: ['equipement', 'equipment', 'objet', 'objets', 'inventaire', 'item', 'items'], buttonLabel: 'Ajouter un objet', fieldPrefix: 'inventaire', fieldSuffix: '_nom', title: 'Ajouter un objet', detail: 'Nouvelle entrée · Équipement',
-  },
-  {
-    section: 'equipement', names: ['lien', 'lien magique', 'liens magiques', 'objet magique', 'objets magiques', 'magic item', 'magic items'], buttonLabel: 'Ajouter un lien magique', fieldPrefix: 'lien_magique', fieldPattern: /^lien_magique\d+$/, title: 'Ajouter un lien magique', detail: 'Nouvelle entrée · Équipement',
-  },
-  {
-    section: 'quetes', names: ['quete', 'quetes', 'quest', 'quests'], buttonLabel: 'Ajouter une quête', fieldPrefix: 'quete', fieldSuffix: '_titre', title: 'Ajouter une quête', detail: 'Nouvelle entrée · Quêtes',
-  },
-];
-
 /** The inventory target: its names also prefix `>r:` removals. */
-export const EQUIPMENT_TARGET = ADD_TARGETS.find(({ fieldPrefix }) => fieldPrefix === 'inventaire');
+export const EQUIPMENT_TARGET = LIST_TARGETS.inventaire;
 
 const COIN_NAMES = ['piece', 'pieces', 'monnaie', 'gold', 'coin', 'coins'];
 const COIN_SECTION = 'pieces';
@@ -155,8 +129,14 @@ const coinAction = (direction: 'add' | 'remove', amount = 1, coin: Coin = 'po'):
   detail: direction === 'add' ? 'Ajouter une quantité à la bourse' : 'Retirer une quantité de la bourse',
 });
 
-const addAction = ({ title, detail, ...target }: AddTarget, extra: Partial<AddAction> = {}): AddAction => ({
-  type: 'add', ...target, title, detail, ...extra,
+const addAction = (target: ListTarget, extra: Partial<AddAction> = {}): AddAction => ({
+  type: 'add',
+  listKey: target.key,
+  section: target.section,
+  names: target.names,
+  title: target.title,
+  detail: target.detail,
+  ...extra,
 });
 
 /** The section an action writes to or opens, when it has one. */
@@ -181,7 +161,7 @@ export function quickActionKey(action: QuickAction): string {
     case 'expression': return `expression-${action.value}`;
     case 'skill': return `skill-${action.skill.key}`;
     case 'save': return `save-${action.ability.key}`;
-    case 'add': return `add-${action.buttonLabel}`;
+    case 'add': return `add-${action.listKey}-${action.prefillValue ?? ''}`;
     case 'inventory-add': return `inventory-add-${action.row}`;
     case 'coin': return `coin-${action.direction}-${action.coin}`;
     case 'inventory': return `inventory-${action.row}`;
@@ -275,7 +255,7 @@ function matchPrefix<T>(raw: string, candidates: NamedCandidate<T>[]): PrefixMat
   return { target: match.target, label: text.slice(0, length), remainder: text.slice(length) };
 }
 
-type AddKeywordTarget = AddTarget | typeof COIN_TARGET;
+type AddKeywordTarget = ListTarget | typeof COIN_TARGET;
 
 const ADD_KEYWORDS = byLongestKeyword<AddKeywordTarget>([...ADD_TARGETS, COIN_TARGET]
   .flatMap((target) => target.names.map((keyword) => ({ keyword, target }))));
@@ -374,7 +354,7 @@ function resolveAdd(raw: string, data: SheetValues): CommandResolution {
     return coin ? { action: coin } : NONE;
   }
 
-  const target = keyword.target as AddTarget;
+  const target = keyword.target as ListTarget;
   const remainder = keyword.remainder.trim();
   if (target !== EQUIPMENT_TARGET || !remainder) return { action: addAction(target, { prefillValue: remainder }) };
 

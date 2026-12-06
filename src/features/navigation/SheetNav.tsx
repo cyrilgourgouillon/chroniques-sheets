@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SECTIONS, foldField, sectionAnchor } from '@/shared/sheet/sections';
-import { normalizeTileLayout } from '@/shared/sheet/tileLayout';
+import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { isFlagged } from '@/features/character/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Modal from '@/shared/ui/common/Modal';
@@ -38,10 +38,7 @@ const withAllSections = (data, collapsed, foldableSections) => ({
 /** Quick jumps and section controls, grouped into easy-to-scan navigation cards. */
 export default function SheetNav({ open, onToggle, onOpenSettings }) {
   const { data, apply } = useSheet();
-  const layout = useMemo(
-    () => normalizeTileLayout(data.tile_layout, data.tile_order, data.tile_sides, data.tile_widths),
-    [data.tile_layout, data.tile_order, data.tile_sides, data.tile_widths],
-  );
+  const layout = useTileLayout();
   const sections = useMemo(() => {
     const orderedIds = [
       ...layout.top,

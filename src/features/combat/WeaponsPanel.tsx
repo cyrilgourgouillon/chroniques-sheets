@@ -12,9 +12,7 @@ import ListFoldControls from '@/shared/ui/lists/ListFoldControls';
 import ListOrderItem from '@/shared/ui/lists/ListOrderItem';
 import { WEAPONS } from '@/shared/sheet/sheetLists';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
-import { useListRows } from '@/shared/hooks/useListRows';
-import { useListFolding } from '@/shared/hooks/useListFolding';
-import { range } from '@/shared/utils/range';
+import { useListPanel } from '@/shared/hooks/useListPanel';
 import {
   legacyWeaponDamage,
   weaponDamageRoll,
@@ -26,46 +24,20 @@ import CombatIncludeToggle from './CombatIncludeToggle';
 
 export default function WeaponsPanel() {
   const { data } = useSheet();
+  const panel = useListPanel(WEAPONS);
   const {
-    rowCount,
-    removable,
-    isRowEmpty,
-    addRow,
-    removeRow,
-    isOrdering,
-    order,
-    startOrdering,
-    cancelOrdering,
-    saveOrdering,
-    moveRow,
-  } = useListRows(WEAPONS);
-  const { foldedCount, foldAll, unfoldAll } = useListFolding(WEAPONS, rowCount);
+    rowCount, isRowEmpty, addRow, isOrdering, displayRows, controls, rowProps,
+  } = panel;
 
   return (
     <Panel id="armes" title="Armes">
       <p className="combat-include-help">Cochez &quot;R&eacute;sum&eacute; combat&quot; pour ajouter une arme au r&eacute;sum&eacute; de combat.</p>
-      <ListFoldControls
-        foldedCount={foldedCount}
-        rowCount={rowCount}
-        foldAll={foldAll}
-        unfoldAll={unfoldAll}
-        isOrdering={isOrdering}
-        onStartOrdering={startOrdering}
-        onSaveOrdering={saveOrdering}
-        onCancelOrdering={cancelOrdering}
-      />
+      <ListFoldControls {...controls} />
       <ul className={`capacite-list weapon-list${data.compact_weapons === 'true' ? ' compact-list' : ''}`}>
-        {(isOrdering ? order : range(rowCount)).map((index, position) => (
+        {displayRows().map((index, position) => (
           <WeaponRow
             key={index}
-            index={index}
-            position={position}
-            rowCount={rowCount}
-            isOrdering={isOrdering}
-            moveRow={moveRow}
-            removable={removable}
-            isRowEmpty={isRowEmpty}
-            removeRow={removeRow}
+            {...rowProps(index, position)}
           />
         ))}
       </ul>
@@ -84,7 +56,7 @@ function WeaponRow({
   isRowEmpty,
   removeRow,
 }) {
-  const { data, update } = useSheet();
+  const { data, apply } = useSheet();
   const [folded, setFolded] = useSheetFlag(WEAPONS.field(index, 'replie'));
   const weapon = weaponDetails(data, index);
   const damageRoll = weaponDamageRoll(data, index);
@@ -104,8 +76,11 @@ function WeaponRow({
       damageDice: field === 'degats_de' ? value : weapon.damageDice,
       damageType: field === 'type_degats' ? value : weapon.damageType,
     };
-    update(WEAPONS.field(index, field), value);
-    update(WEAPONS.field(index, 'degats'), legacyWeaponDamage(next.damageDice, next.damageType));
+    apply((current) => ({
+      ...current,
+      [WEAPONS.field(index, field)]: value,
+      [WEAPONS.field(index, 'degats')]: legacyWeaponDamage(next.damageDice, next.damageType),
+    }), `weapon-damage-${index}`);
   };
   return (
     <ListItem

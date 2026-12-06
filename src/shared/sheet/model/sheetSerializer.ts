@@ -9,7 +9,7 @@ import {
   WEAPONS,
 } from '../sheetLists';
 import { ABILITIES, SKILLS } from '../abilities';
-import { listRowCount } from './sheetRows';
+import { listRowCount, MAX_LIST_ROWS } from './sheetRows';
 
 const FORMAT_VERSION = '2.0';
 const FALLBACK_FILE_NAME = 'kresk';
@@ -169,35 +169,48 @@ addFieldMap(['settings'], {
 });
 
 const isRecord = (value: unknown): value is Record<string, any> => value !== null && typeof value === 'object' && !Array.isArray(value);
+const hasOwn = (value: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(value, key);
+const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'prototype', 'constructor']);
+const isSafePathSegment = (segment: unknown) => typeof segment === 'string' && !FORBIDDEN_PATH_SEGMENTS.has(segment);
 
+/** Refuses prototype-mutating names instead of writing through the object prototype. */
 const setPath = (target, path, value) => {
+  if (!path.length || path.some((key) => !isSafePathSegment(key))) return;
   let current = target;
   path.slice(0, -1).forEach((key) => {
-    if (!isRecord(current[key])) current[key] = {};
+    if (!isRecord(current[key])) {
+      Object.defineProperty(current, key, {
+        value: {}, enumerable: true, configurable: true, writable: true,
+      });
+    }
     current = current[key];
   });
-  current[path.at(-1)] = value;
+  Object.defineProperty(current, path.at(-1), {
+    value, enumerable: true, configurable: true, writable: true,
+  });
 };
 
 const getPath = (target, path) => {
   let current = target;
   for (const key of path.slice(0, -1)) {
     if (current === undefined || current === null) return undefined;
-    if (!isRecord(current)) throw new TypeError(`Expected "${path.join('.')}" to contain an object`);
+    if (!isRecord(current) || !hasOwn(current, key)) return undefined;
     current = current[key];
   }
   if (current === undefined || current === null) return undefined;
   if (!isRecord(current)) throw new TypeError(`Expected "${path.join('.')}" to contain an object`);
-  return current[path.at(-1)];
+  return hasOwn(current, path.at(-1)) ? current[path.at(-1)] : undefined;
 };
 
 export const DEFAULT_TEXTAREA_MODE = 'edit';
 export const DEFAULT_REDUCE_MOTION = 'false';
 
 const serializedRowCount = (data, list, rowPattern) => {
+  // A hostile or legacy sheet may name a huge row index. Rendering and
+  // serializing stay bounded; the UI's list count is authoritative below it.
   const highestStoredRow = Object.keys(data).reduce((highest, key) => {
     const match = key.match(rowPattern);
-    return match ? Math.max(highest, Number(match[1])) : highest;
+    return match ? Math.min(MAX_LIST_ROWS, Math.max(highest, Number(match[1]))) : highest;
   }, 0);
   return Math.max(listRowCount(data, list), highestStoredRow);
 };
@@ -271,7 +284,8 @@ export const serializeSheet = (data, { timestamp = false }: { timestamp?: boolea
     .map(([key]) => key.match(TRAIT_FIELD_PATTERN))
     .filter(Boolean)
     .map((match) => Number(match[1]));
-  setPath(modules, ['character', 'traits'], Array.from({ length: Math.max(0, ...traitRows) }, (_, index) => normalized[`trait${index + 1}`] || ''));
+  const traitCount = Math.min(MAX_LIST_ROWS, traitRows.reduce((highest, row) => Math.max(highest, row), 0));
+  setPath(modules, ['character', 'traits'], Array.from({ length: traitCount }, (_, index) => normalized[`trait${index + 1}`] || ''));
 
   const spellSlots = [];
   const slotNumbers = new Map();
@@ -377,10 +391,10 @@ const objectRowFields = (rows, {
   list, fields, field = list.field,
 }, where): Record<string, unknown> => {
   if (!Array.isArray(rows)) throw new TypeError(`Expected "${where}" to be an array`);
-  const rowCount = Math.max(1, rows.length);
+  const rowCount = Math.min(MAX_LIST_ROWS, Math.max(1, rows.length));
   return Object.fromEntries([
     [`${list.key}_lignes`, rowCount === list.defaultRows ? undefined : String(rowCount)],
-    ...rows.flatMap((row, index) => {
+    ...rows.slice(0, MAX_LIST_ROWS).flatMap((row, index) => {
       if (!isRecord(row)) throw new TypeError(`Expected "${where}[${index}]" to be an object`);
       return fields.filter((name) => name in row).map((name) => [field(index, name), row[name]]);
     }),
@@ -389,10 +403,10 @@ const objectRowFields = (rows, {
 
 const stringRowFields = (rows, list, where): Record<string, unknown> => {
   if (!Array.isArray(rows)) throw new TypeError(`Expected "${where}" to be an array`);
-  const rowCount = Math.max(1, rows.length);
+  const rowCount = Math.min(MAX_LIST_ROWS, Math.max(1, rows.length));
   return Object.fromEntries([
     [`${list.key}_lignes`, rowCount === list.defaultRows ? undefined : String(rowCount)],
-    ...rows.map((value, index) => {
+    ...rows.slice(0, MAX_LIST_ROWS).map((value, index) => {
       if (typeof value !== 'string') throw new TypeError(`Expected "${where}[${index}]" to be a string`);
       return [list.field(index), value];
     }),
@@ -401,7 +415,7 @@ const stringRowFields = (rows, list, where): Record<string, unknown> => {
 
 const traitFields = (traits, where): Record<string, unknown> => {
   if (!Array.isArray(traits)) throw new TypeError(`Expected "${where}" to be an array`);
-  return Object.fromEntries(traits.map((value, index) => {
+  return Object.fromEntries(traits.slice(0, MAX_LIST_ROWS).map((value, index) => {
     if (typeof value !== 'string') throw new TypeError(`Expected "${where}[${index}]" to be a string`);
     return [`trait${index + 1}`, value];
   }));
@@ -484,7 +498,11 @@ const flattenModules = (modules) => {
   }
 
   if (modules.other !== undefined && !isRecord(modules.other)) throw new TypeError('Expected "other" to be an object');
-  if (isRecord(modules.other)) Object.assign(flattened, modules.other);
+  if (isRecord(modules.other)) {
+    Object.entries(modules.other).forEach(([key, value]) => {
+      if (isSafePathSegment(key)) flattened[key] = value;
+    });
+  }
   return withoutUndefined(flattened);
 };
 
@@ -497,6 +515,7 @@ const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 't
  * (`5` → `'5'`, `true` → `'true'`), anything else is dropped instead of crashing a panel.
  */
 export const coerceFieldValues = (data: Record<string, unknown>) => Object.fromEntries(Object.entries(data).flatMap(([key, value]): [string, unknown][] => {
+  if (FORBIDDEN_PATH_SEGMENTS.has(key)) return [];
   if (typeof value === 'string') return [[key, value]];
   if (typeof value === 'number' && Number.isFinite(value)) return [[key, String(value)]];
   if (typeof value === 'boolean') return [[key, String(value)]];
