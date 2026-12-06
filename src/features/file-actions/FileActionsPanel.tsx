@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
+import { canShowRawJsonEditor } from './desktopJsonAccess';
 
 function LinkFileButton({
   status, fileName, link, reconnect, unlink,
@@ -43,6 +45,14 @@ function LinkFileButton({
 export default function FileActionsPanel({
   open, onToggle, onLoad, onSave, onOpenJson, linkedFile,
 }) {
+  const [showJsonEditor, setShowJsonEditor] = useState(() => canShowRawJsonEditor(window.innerWidth));
+
+  useEffect(() => {
+    const updateViewport = () => setShowJsonEditor(canShowRawJsonEditor(window.innerWidth));
+    window.addEventListener('resize', updateViewport);
+    return () => window.removeEventListener('resize', updateViewport);
+  }, []);
+
   return (
     <div className="file-actions-widget">
       <button
@@ -102,6 +112,7 @@ export default function FileActionsPanel({
                 </button>
               </div>
             </section>
+            {showJsonEditor && (
             <section className="file-actions-group file-actions-json-group" aria-labelledby="file-json-heading">
               <div className="file-actions-group-copy">
                 <h3 id="file-json-heading" className="file-actions-group-title">Édition JSON brute</h3>
@@ -117,6 +128,7 @@ export default function FileActionsPanel({
                 </button>
               </div>
             </section>
+            )}
           </div>
         </section>
       </Modal>

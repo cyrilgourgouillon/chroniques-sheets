@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { parseSheet, serializeSheet } from '@/shared/sheet/model';
+import { serializeSheet } from '@/shared/sheet/model';
+import { JSON_AUTOSAVE_DELAY_MS, parseJsonDraft, scheduleJsonAutosave } from '@/features/file-actions/jsonAutosave';
 import './JsonDrawer.css';
 
 const tokenPattern = /("(?:\\.|[^"\\])*"(?=\s*:)|"(?:\\.|[^"\\])*"|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b(?:true|false|null)\b|[{}:,]|\x5B|\x5D)/g;
@@ -29,23 +30,16 @@ export default function JsonDrawer({ data, onApply, onClose }) {
   const [draft, setDraft] = useState(() => serializeSheet(data));
   const [message, setMessage] = useState('');
   const [dirty, setDirty] = useState(false);
-  const parsed = useMemo(() => {
-    try {
-      return { value: parseSheet(draft), error: '' };
-    } catch (error) {
-      return { value: null, error: error instanceof Error ? error.message : 'JSON invalide' };
-    }
-  }, [draft]);
+  const parsed = useMemo(() => parseJsonDraft(draft), [draft]);
 
   useEffect(() => {
-    if (!dirty || parsed.error) return undefined;
-    const timer = window.setTimeout(() => {
-      onApply(parsed.value);
+    if (!dirty) return undefined;
+    return scheduleJsonAutosave(draft, (nextData) => {
+      onApply(nextData);
       setDirty(false);
       setMessage('Modifications enregistrées.');
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [dirty, onApply, parsed]);
+    }, JSON_AUTOSAVE_DELAY_MS);
+  }, [dirty, draft, onApply]);
 
   const copy = async () => {
     try {

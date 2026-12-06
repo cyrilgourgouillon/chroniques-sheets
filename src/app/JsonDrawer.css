@@ -1,8 +1,6 @@
-.file-actions-json-group { display: none; }
 .json-drawer { display: none; }
 
 @media (min-width: 1200px) {
-  .app-modal--file .file-actions-json-group { display: grid; }
   main[data-json-drawer-open='true'] {
     width: calc(100% - min(680px, 38vw));
   }
