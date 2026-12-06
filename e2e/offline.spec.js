@@ -7,7 +7,7 @@ test('serves the app shell and lazy markdown preview offline', async ({ page, co
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   const cacheState = await page.evaluate(async () => {
-    const shell = await caches.match(`${location.origin}/fiche-perso/`);
+    const shell = await caches.match(`${location.origin}/chroniques-sheets/`);
     const cacheNames = await caches.keys();
     const cache = cacheNames.length ? await caches.open(cacheNames[0]) : null;
     const cachedUrls = cache ? (await cache.keys()).map((request) => request.url) : [];
