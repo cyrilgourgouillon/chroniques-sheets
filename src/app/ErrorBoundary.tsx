@@ -1,6 +1,6 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
-import { downloadRawFile, STORAGE_KEY } from '@/shared/sheet/model';
+import { COLLECTION_KEY, downloadRawFile, STORAGE_KEY } from '@/shared/sheet/model';
 
 import { t } from '@/shared/i18n';
 
@@ -16,7 +16,7 @@ interface ErrorBoundaryState {
 const downloadRawSheet = () => {
   let raw = '{}';
   try {
-    raw = localStorage.getItem(STORAGE_KEY) || '{}';
+    raw = localStorage.getItem(COLLECTION_KEY) ?? localStorage.getItem(STORAGE_KEY) ?? '{}';
   } catch {
     // storage unavailable: an empty file still tells the player there was nothing to save
   }

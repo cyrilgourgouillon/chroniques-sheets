@@ -7,6 +7,7 @@ const TOOL_BY_KEY = Object.fromEntries(KEYBOARD_SHORTCUTS
 
 interface AppKeyboardShortcutsOptions {
   activeTool: string | null;
+  enabled?: boolean;
   setActiveTool: (tool: string | null) => void;
   showCombatSummary: boolean;
   showShortcuts: boolean;
@@ -17,6 +18,7 @@ interface AppKeyboardShortcutsOptions {
 
 export function useAppKeyboardShortcuts({
   activeTool,
+  enabled = true,
   setActiveTool,
   showCombatSummary,
   showShortcuts,
@@ -25,6 +27,7 @@ export function useAppKeyboardShortcuts({
   requestSearchQuery,
 }: AppKeyboardShortcutsOptions) {
   useEffect(() => {
+    if (!enabled) return undefined;
     const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (
       target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"]')
     );
@@ -72,6 +75,7 @@ export function useAppKeyboardShortcuts({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     activeTool,
+    enabled,
     requestSearchQuery,
     setActiveTool,
     setShowShortcuts,

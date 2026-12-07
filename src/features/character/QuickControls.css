@@ -451,20 +451,6 @@
 }
 .app-modal-popup--navigation .sheet-nav { position: static; top: auto; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; width: auto; min-height: 0; max-height: none; overflow: visible; margin: 0; padding: 16px 0 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
 
-.app-modal--file { width: min(540px, calc(100vw - 28px)); }
-.app-modal--file .file-actions-panel {
-  position: static;
-  width: auto;
-  margin: 0;
-  padding-top: 18px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.app-modal--file .file-actions-group-title { color: var(--red); font-size: 14px; letter-spacing: .09em; }
-.app-modal--file .file-actions-group-description { font: 14px/1.5 var(--ui-font); }
-.app-modal--file .file-action-button { min-height: 44px; font-size: 13px; }
-
 @media (max-width: 700px) {
   #toolbar .file-actions-widget { grid-area: file; width: 100%; }
   #toolbar .file-actions-launcher { width: 100%; }

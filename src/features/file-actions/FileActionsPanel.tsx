@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 
 import { t } from '@/shared/i18n';
+import './FileActionsPanel.css';
 
 const JSON_EDITOR_MIN_WIDTH = 1200;
 const canShowRawJsonEditor = (viewportWidth: number) => viewportWidth >= JSON_EDITOR_MIN_WIDTH;
@@ -64,8 +65,11 @@ function LinkFileButton({
 }
 
 export default function FileActionsPanel({
-  open, onToggle, onLoad, onSave, onOpenJson, linkedFile,
+  open, onToggle, onLoad, onSave, onOpenJson, linkedFile, hasCharacter,
 }) {
+  const [menu, setMenu] = useState<'load' | 'save' | null>(null);
+  const choices = useRef<HTMLDivElement>(null);
+  const saveTrigger = useRef<HTMLButtonElement>(null);
   const [showJsonEditor, setShowJsonEditor] = useState(() => canShowRawJsonEditor(window.innerWidth));
 
   useEffect(() => {
@@ -73,6 +77,27 @@ export default function FileActionsPanel({
     window.addEventListener('resize', updateViewport);
     return () => window.removeEventListener('resize', updateViewport);
   }, []);
+
+  useEffect(() => {
+    if (!open) setMenu(null);
+  }, [open]);
+
+  useEffect(() => {
+    if (menu) choices.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [menu]);
+
+  const close = () => { setMenu(null); onToggle(); };
+
+  const transfer = (kind: 'character' | 'collection') => {
+    if (menu === 'load') {
+      close();
+      onLoad(kind);
+    } else {
+      saveTrigger.current?.focus();
+      setMenu(null);
+      onSave(kind);
+    }
+  };
 
   return (
     <div className="file-actions-widget">
@@ -90,21 +115,48 @@ export default function FileActionsPanel({
       <Modal
         id="file-actions-dialog"
         isOpen={open}
-        onClose={onToggle}
+        onClose={close}
         title={t('file')}
-        eyebrow={t('chronicles')}
         closeLabel={t('closeFileMenu')}
         className="app-modal--file"
       >
-        <section className="file-actions-panel" aria-label={t('fileActions')}>
-          <div id="file-actions-content" className="file-actions-content">
-            {linkedFile.available && (
-            <section className="file-actions-group" aria-labelledby="file-link-heading">
-              <div className="file-actions-group-copy">
-                <h3 id="file-link-heading" className="file-actions-group-title">{t('automaticFileSync')}</h3>
-                <p className="file-actions-group-description">{t('fileSyncHelp')}</p>
-              </div>
-              <div className="file-actions-buttons file-actions-link-buttons">
+        <div className="file-actions-panel">
+          <section className="file-transfer" aria-label={t('importAndExport')}>
+            <div className="file-transfer-triggers">
+              {(['load', 'save'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  ref={mode === 'save' ? saveTrigger : undefined}
+                  type="button"
+                  className="sheet-button file-transfer-trigger"
+                  aria-expanded={menu === mode}
+                  aria-controls="file-transfer-options"
+                  onClick={() => setMenu(menu === mode ? null : mode)}
+                >
+                  <span className="file-tool-icon" aria-hidden="true">{mode === 'load' ? '↑' : '↓'}</span>
+                  <span>{t(mode)}</span>
+                  <span className="file-chevron" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <div ref={choices} id="file-transfer-options" className="file-transfer-options" hidden={!menu}>
+              <button type="button" className="sheet-button file-transfer-option" disabled={menu === 'save' && !hasCharacter} onClick={() => transfer('character')}>
+                <span aria-hidden="true">◇</span>
+                {t(menu === 'load' ? 'importCharacter' : 'exportCharacter')}
+              </button>
+              <button type="button" className="sheet-button file-transfer-option" onClick={() => transfer('collection')}>
+                <span aria-hidden="true">▤</span>
+                {t(menu === 'load' ? 'importAllCharacters' : 'exportAllCharacters')}
+              </button>
+            </div>
+          </section>
+          {hasCharacter && linkedFile.available && (
+            <section className="file-tool" aria-labelledby="file-link-heading">
+              <div className="file-tool-row">
+                <div>
+                  <h3 id="file-link-heading">{t('automaticFileSync')}</h3>
+                  <p className="file-tool-detail">{linkedFile.fileName || t('fileSyncHelp')}</p>
+                </div>
                 <LinkFileButton {...linkedFile} />
               </div>
               {linkedFile.conflict && (
@@ -115,42 +167,17 @@ export default function FileActionsPanel({
                 />
               )}
             </section>
-            )}
-            <section className="file-actions-group" aria-labelledby="file-transfer-heading">
-              <div className="file-actions-group-copy">
-                <h3 id="file-transfer-heading" className="file-actions-group-title">{t('importAndExport')}</h3>
-                <p className="file-actions-group-description">{t('fileActionsHelp')}</p>
-              </div>
-              <div className="file-actions-buttons">
-                <button type="button" className="sheet-button file-action-button" onClick={onLoad}>
-                  <span aria-hidden="true">↥</span>
-                  {' '}
-                  {t('load')}
-                </button>
-                <button type="button" className="sheet-button file-action-button file-action-save" onClick={onSave}>
-                  <span aria-hidden="true">↓</span>
-                  {' '}
-                  {t('save')}
-                </button>
-              </div>
-            </section>
-            {showJsonEditor && (
-            <section className="file-actions-group file-actions-json-group" aria-labelledby="file-json-heading">
-              <div className="file-actions-group-copy">
-                <h3 id="file-json-heading" className="file-actions-group-title">{t('rawJsonEditor')}</h3>
-                <p className="file-actions-group-description">{t('jsonEditorHelp')}</p>
-              </div>
-              <div className="file-actions-buttons">
-                <button type="button" className="sheet-button file-action-button" onClick={onOpenJson}>
-                  <span aria-hidden="true">{'{}'}</span>
-                  {' '}
-                  {t('openJsonEditor')}
-                </button>
-              </div>
-            </section>
-            )}
-          </div>
-        </section>
+          )}
+          {hasCharacter && showJsonEditor && (
+            <div className="file-tool file-actions-json-group">
+              <button type="button" className="sheet-button file-tool-editor" onClick={onOpenJson}>
+                <span className="file-tool-icon" aria-hidden="true">{'{}'}</span>
+                <span>{t('openJsonEditor')}</span>
+                <span className="file-editor-arrow" aria-hidden="true">↗</span>
+              </button>
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );

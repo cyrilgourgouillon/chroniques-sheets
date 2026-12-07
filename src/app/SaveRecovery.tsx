@@ -1,55 +1,23 @@
-import Modal from '@/shared/ui/common/Modal';
+import { t } from '@/shared/i18n';
 import './SaveRecovery.css';
 
-import { t } from '@/shared/i18n';
-
 interface SaveRecoveryProps {
-  saveFailed: boolean;
+  state: 'saved' | 'failed' | 'conflict';
   onRetrySave: () => void;
-  corruptRecovery: { raw: string; preserved: boolean } | null;
-  onDownloadCorrupt: () => void;
-  onDiscardCorrupt: () => void;
+  onDownload: () => void;
+  onDiscard: () => void;
 }
 
-/**
- * Persistent save/recovery controls. Unlike a transient toast, these stay
- * available until the user acts: a failed save needs a retry and a corrupt
- * payload must not be overwritten without an explicit decision.
- */
 export default function SaveRecovery({
-  saveFailed, onRetrySave, corruptRecovery, onDownloadCorrupt, onDiscardCorrupt,
+  state, onRetrySave, onDownload, onDiscard,
 }: SaveRecoveryProps) {
+  if (state === 'saved') return null;
   return (
-    <>
-      {saveFailed && !corruptRecovery && (
-        <div className="save-recovery-banner" role="alert">
-          <span>{t('saveFailed')}</span>
-          <button type="button" className="sheet-button" onClick={onRetrySave}>{t('retry')}</button>
-        </div>
-      )}
-      <Modal
-        isOpen={Boolean(corruptRecovery)}
-        onClose={() => {}}
-        title={t('unreadableSave')}
-        eyebrow={t('recovery')}
-        className="app-modal--recovery"
-        dismissible={false}
-      >
-        <div className="save-recovery-copy">
-          <p>
-            {t('damagedSaveMessage')}
-            {' '}
-            {corruptRecovery?.preserved
-              ? t('rawBackupStored')
-              : t('rawBackupFailed')}
-          </p>
-          <p>{t('backupRecoveryHelp')}</p>
-          <div className="save-recovery-actions">
-            <button type="button" className="sheet-button" onClick={onDownloadCorrupt}>{t('downloadRawBackup')}</button>
-            <button type="button" className="sheet-button save-recovery-discard" onClick={onDiscardCorrupt}>{t('startWithABlankSheet')}</button>
-          </div>
-        </div>
-      </Modal>
-    </>
+    <div className="save-recovery-banner" role="alert">
+      <span>{t(state === 'conflict' ? 'characterDraftConflict' : 'saveFailed')}</span>
+      <button type="button" className="sheet-button" onClick={onDownload}>{t('exportDraft')}</button>
+      {state === 'failed' && <button type="button" className="sheet-button" onClick={onRetrySave}>{t('retry')}</button>}
+      <button type="button" className="sheet-button" onClick={onDiscard}>{t('useSavedCharacter')}</button>
+    </div>
   );
 }

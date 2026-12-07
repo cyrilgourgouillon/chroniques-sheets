@@ -1,7 +1,7 @@
 import {
-  useCallback, useEffect, useRef, useState,
+  useCallback, useEffect, useLayoutEffect, useRef, useState,
 } from 'react';
-import { parseSheet, serializeSheet } from '@/shared/sheet/model';
+import { parseSheet, sameJson, serializeSheet } from '@/shared/sheet/model';
 import {
   canLinkFile,
   forgetHandle,
@@ -53,19 +53,30 @@ export type LinkedFileApi = typeof fileApi;
 
 interface UseLinkedFileOptions {
   data: Record<string, unknown>;
-  onLoad: (sheet: Record<string, unknown>) => void;
+  savedData?: Record<string, unknown>;
+  onLoad: (sheet: Record<string, unknown>) => unknown;
   notify: NotifyStatus;
+  characterId?: string | null;
+  legacyOwner?: boolean;
+  otherScopes?: () => string[];
   /** Injectable for tests; defaults to the File System Access API helpers. */
   api?: Partial<LinkedFileApi>;
 }
 
 export function useLinkedFile({
-  data, onLoad, notify, api = {},
+  data, savedData = data, onLoad, notify, characterId, legacyOwner = false, otherScopes, api = {},
 }: UseLinkedFileOptions) {
   const {
-    canLinkFile: canLink, forgetHandle: forget, hasWritePermission: hasPermission,
+    canLinkFile: supported, forgetHandle: forget, hasWritePermission: hasPermission,
     pickSheetFile: pickFile, readFile: read, readStoredHandle: readStored, storeHandle: store, writeFile: write,
   } = { ...fileApi, ...api };
+  const canLink = supported && characterId !== null;
+  const scope = legacyOwner ? undefined : characterId;
+  const ownerVersion = useRef(0);
+  const onLoadRef = useRef(onLoad);
+  onLoadRef.current = onLoad;
+  const scopesRef = useRef(otherScopes);
+  scopesRef.current = otherScopes;
   const [handle, setHandle] = useState(null);
   const [status, setStatus] = useState('none');
   const [conflict, setConflict] = useState<LinkedFileConflict | null>(null);
@@ -73,10 +84,23 @@ export function useLinkedFile({
   const baselineText = useRef(null);
   const loadedSheet = useRef(null);
   const busy = useRef(false);
-  const restored = useRef(false);
   const connectionVersion = useRef(0);
   const currentData = useRef(data);
   currentData.current = data;
+
+  useLayoutEffect(() => {
+    ownerVersion.current += 1;
+    setHandle(null);
+    setStatus('none');
+    setConflict(null);
+    conflictRef.current = null;
+    baselineText.current = null;
+    loadedSheet.current = null;
+    return () => {
+      ownerVersion.current += 1;
+      connectionVersion.current += 1;
+    };
+  }, [scope, canLink]);
 
   const showConflict = useCallback((next: LinkedFileConflict | null) => {
     conflictRef.current = next;
@@ -86,57 +110,54 @@ export function useLinkedFile({
   const load = useCallback(async (target, fileContents, isCurrent: IsCurrent = always) => {
     const { text, modifiedAt } = fileContents || await read(target);
     const sheet = parseSheet(text);
-    if (!isCurrent()) return false;
+    if (!isCurrent() || onLoadRef.current(sheet) === false) return false;
     baselineText.current = text;
     loadedSheet.current = sheet;
-    onLoad(sheet);
     log.info(`lu ${target.name}`, {
       champs: Object.keys(sheet).length,
       octets: text.length,
       modifié: formatTime(modifiedAt),
     });
     return true;
-  }, [onLoad, read]);
+  }, [read]);
 
   /**
    * Reads the file on connection. When it disagrees with the sheet in the browser the
    * player chooses which one wins, instead of silently losing the browser edits.
    */
-  const loadOrKeepLocal = useCallback(async (target, isCurrent) => {
-    const fileContents = await read(target);
-    const local = currentData.current;
-    const differs = hasContent(local)
-      && serializeSheet(parseSheet(fileContents.text)) !== serializeSheet(local);
-    if (differs && askBrowser(
-      t('linkDifferentSheetPrompt', { name: target.name }),
-    )) {
-      if (!isCurrent()) return false;
-      baselineText.current = fileContents.text;
-      // `data` is not what the file holds: the write effect saves it on connection
-      loadedSheet.current = null;
-      log.info(`fiche du navigateur conservée, ${target.name} sera réécrit`);
-      return true;
-    }
-    return load(target, fileContents, isCurrent);
-  }, [load, read]);
-
-  const connect = useCallback(async (target) => {
+  const connect = useCallback(async (target, remembered = false) => {
     connectionVersion.current += 1;
     const version = connectionVersion.current;
+    const isCurrent = () => version === connectionVersion.current;
+    let fileConflict: LinkedFileConflict | null = null;
     try {
-      if (!(await loadOrKeepLocal(target, () => version === connectionVersion.current))) return false;
+      const contents = await read(target);
+      if (!isCurrent()) return false;
+      const local = currentData.current;
+      const differs = serializeSheet(parseSheet(contents.text)) !== serializeSheet(local);
+
+      if (differs && remembered && characterId !== undefined) {
+        // There is no common baseline after a reload or a switch. Keep both versions.
+        fileConflict = { fileName: target.name, file: { fileName: target.name, text: contents.text } };
+      } else if (differs && hasContent(local) && askBrowser(t('linkDifferentSheetPrompt', { name: target.name }))) {
+        baselineText.current = contents.text;
+        loadedSheet.current = null;
+      } else if (!(await load(target, contents, isCurrent))) return false;
     } catch (error) {
+      if (!isCurrent()) return false;
       log.error(`lecture de ${target.name} impossible`, error);
       notify(t('unreadableFile', { name: target.name }), 'error');
       return false;
     }
-    showConflict(null);
+    if (!isCurrent()) return false;
+    showConflict(fileConflict);
     setHandle(target);
     setStatus('linked');
-    notify(t('fileLinked', { name: target.name }), 'success');
+    if (fileConflict) notify(t('linkedFileChanged', { name: target.name }), 'warning');
+    else notify(t('fileLinked', { name: target.name }), 'success');
     log.info(`lié à ${target.name} — vérification toutes les ${POLL_INTERVAL_MS / 1000} s et au focus`);
     return true;
-  }, [loadOrKeepLocal, notify, showConflict]);
+  }, [characterId, load, notify, read, showConflict]);
 
   /**
    * Reads the file without ever replacing dirty browser data. A real divergence
@@ -167,7 +188,7 @@ export function useLinkedFile({
       connu: baselineText.current === null ? 'inconnu' : 'chargé',
       disque: formatTime(fileContents.modifiedAt),
     });
-    if (!(await load(target, fileContents, isCurrent))) return 'unchanged';
+    if (!(await load(target, fileContents, isCurrent))) return 'blocked';
     showConflict(null);
     notify(message, 'info');
     return 'loaded';
@@ -175,11 +196,14 @@ export function useLinkedFile({
 
   const keepLocal = useCallback(async () => {
     if (!handle || !conflict) return;
+    const owner = ownerVersion.current;
     try {
-      const text = serializeSheet(currentData.current);
+      const snapshot = currentData.current;
+      const text = serializeSheet(snapshot);
       await write(handle, text);
+      if (owner !== ownerVersion.current) return;
       baselineText.current = text;
-      loadedSheet.current = currentData.current;
+      loadedSheet.current = snapshot;
       showConflict(null);
       notify(t('fileReplaced', { name: handle.name }), 'success');
     } catch (error) {
@@ -201,77 +225,81 @@ export function useLinkedFile({
   }, [conflict, handle, load, notify, showConflict]);
 
   useEffect(() => {
-    if (restored.current) return;
-    restored.current = true;
-    if (!canLink) return;
+    if (!canLink) return undefined;
+    let cancelled = false;
 
-    readStored()
+    readStored(scope)
       .then(async (stored) => {
+        if (cancelled) return;
         if (!stored) {
           log.info('aucun fichier lié');
           return;
         }
         setHandle(stored);
         try {
-          if (await hasPermission(stored)) {
+          const permission = await hasPermission(stored);
+          if (cancelled) return;
+          if (permission) {
             log.info(`permission accordée pour ${stored.name}, restauration du lien`);
-            if (!(await connect(stored))) setStatus('reconnect');
+            if (!(await connect(stored, true)) && !cancelled) setStatus('reconnect');
           } else {
             log.warn(`permission à renouveler pour ${stored.name}`);
             setStatus('reconnect');
           }
         } catch (error) {
+          if (cancelled) return;
           log.error(`restauration du lien vers ${stored.name} impossible`, error);
           setStatus('reconnect');
           notify(t('reconnectRequired', { name: stored.name }), 'warning');
         }
       })
       .catch((error) => {
+        if (cancelled) return;
         log.error('lecture du lien mémorisé impossible', error);
         notify(t('couldNotReadTheSavedLink'), 'error');
       });
-  }, [connect, notify, readStored, hasPermission, canLink]);
+    return () => { cancelled = true; };
+  }, [connect, notify, readStored, hasPermission, canLink, scope]);
 
-  useEffect(() => {
-    if (status !== 'linked' || data === loadedSheet.current || conflict) return undefined;
+  const sync = useCallback(async (snapshot: Record<string, unknown>) => {
+    if (status !== 'linked' || !handle || snapshot === loadedSheet.current || conflictRef.current
+      || busy.current || !sameJson(snapshot, currentData.current)) return;
     const version = connectionVersion.current;
-    let timer;
-    const writeWhenIdle = async () => {
-      if (version !== connectionVersion.current) return;
-      if (busy.current) {
-        timer = window.setTimeout(writeWhenIdle, 100);
-        return;
-      }
-      busy.current = true;
-      try {
-        const refreshResult = await refresh(
-          handle,
-          t('linkedFileReloadedExternally', { name: handle.name }),
-          () => version === connectionVersion.current,
-        );
-        if (refreshResult === 'loaded') {
-          log.info('modification externe chargée, aucune écriture locale nécessaire');
-          return;
-        }
-        if (refreshResult === 'conflict' || conflictRef.current) return;
-        if (version !== connectionVersion.current) return;
-        if (baselineText.current !== null && !hasLocalChanges(data, baselineText.current)) return;
-        const text = serializeSheet(data);
-        await write(handle, text);
-        if (version !== connectionVersion.current) return;
-        baselineText.current = text;
-        loadedSheet.current = data;
-        log.info(`écrit ${handle.name}`, { octets: text.length });
-      } catch (error) {
+    const isCurrent = () => version === connectionVersion.current;
+    busy.current = true;
+    try {
+      const refreshed = await refresh(handle, t('linkedFileReloadedExternally', { name: handle.name }), isCurrent);
+      if (refreshed !== 'unchanged' || !isCurrent() || conflictRef.current
+        || !sameJson(snapshot, currentData.current)) return;
+      if (baselineText.current !== null && !hasLocalChanges(snapshot, baselineText.current)) return;
+      const text = serializeSheet(snapshot);
+      await write(handle, text);
+      if (!isCurrent()) return;
+      baselineText.current = text;
+      loadedSheet.current = snapshot;
+      log.info(`écrit ${handle.name}`, { octets: text.length });
+    } catch (error) {
+      if (isCurrent()) {
         log.error(`écriture de ${handle.name} impossible`, error);
         notify(t('fileWriteFailed', { name: handle.name }), 'error');
-      } finally {
-        busy.current = false;
       }
+    } finally {
+      busy.current = false;
+    }
+  }, [status, handle, refresh, notify, write]);
+
+  useEffect(() => {
+    if (status !== 'linked' || savedData === loadedSheet.current || conflict) return undefined;
+    const version = connectionVersion.current;
+    let timer;
+    const writeWhenIdle = () => {
+      if (version !== connectionVersion.current) return;
+      if (busy.current) timer = window.setTimeout(writeWhenIdle, 100);
+      else sync(savedData);
     };
     timer = window.setTimeout(writeWhenIdle, WRITE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [data, status, handle, refresh, notify, conflict, write]);
+  }, [savedData, status, conflict, sync]);
 
   useEffect(() => {
     if (status !== 'linked') return undefined;
@@ -297,6 +325,8 @@ export function useLinkedFile({
   }, [status, handle, refresh, notify]);
 
   const link = useCallback(async () => {
+    const owner = ownerVersion.current;
+    const isCurrent = () => owner === ownerVersion.current;
     let picked;
     try {
       picked = await pickFile();
@@ -310,24 +340,41 @@ export function useLinkedFile({
       return;
     }
 
+    if (!isCurrent()) return;
     try {
       if (!(await hasPermission(picked, true))) {
         log.warn(`permission d’écriture refusée pour ${picked.name}`);
         notify(t('fileAccessDenied', { name: picked.name }), 'warning');
         return;
       }
-      await store(picked);
-      if (!(await connect(picked))) {
-        await forget();
+      const claim = async () => {
+        if (!isCurrent()) return false;
+        if (scopesRef.current && typeof picked.isSameEntry === 'function') {
+          const handles = await Promise.all(scopesRef.current().map(readStored));
+          const matches = await Promise.all(handles.map((other) => other && picked.isSameEntry(other)));
+          if (!isCurrent()) return false;
+          if (matches.some(Boolean)) {
+            notify(t('fileLinkedElsewhere'), 'warning');
+            return false;
+          }
+        }
+        await store(picked, scope);
+        return true;
+      };
+      const claimed = navigator.locks ? await navigator.locks.request('perso_linked_files', claim) : await claim();
+      if (!claimed || !isCurrent()) return;
+      if (!(await connect(picked)) && isCurrent()) {
+        await forget(scope);
       }
     } catch (error) {
       log.error(`liaison de ${picked.name} impossible`, error);
       notify(t('fileLinkFailed', { name: picked.name }), 'error');
     }
-  }, [connect, notify, pickFile, hasPermission, store, forget]);
+  }, [connect, notify, pickFile, hasPermission, store, forget, readStored, scope]);
 
   const reconnect = useCallback(async () => {
     if (!handle) return;
+    const owner = ownerVersion.current;
     log.info(`reconnexion à ${handle.name}`);
     try {
       if (!(await hasPermission(handle, true))) {
@@ -335,7 +382,7 @@ export function useLinkedFile({
         notify(t('fileAccessDenied', { name: handle.name }), 'warning');
         return;
       }
-      await connect(handle);
+      if (owner === ownerVersion.current) await connect(handle, true);
     } catch (error) {
       log.error(`reconnexion à ${handle.name} impossible`, error);
       notify(t('reconnectFailed', { name: handle.name }), 'error');
@@ -343,8 +390,10 @@ export function useLinkedFile({
   }, [handle, connect, notify, hasPermission]);
 
   const unlink = useCallback(async () => {
+    const owner = ownerVersion.current;
     try {
-      await forget();
+      await forget(scope);
+      if (owner !== ownerVersion.current) return;
       connectionVersion.current += 1;
       log.info(`délié de ${handle?.name || 'la fiche'}`);
       setHandle(null);
@@ -357,10 +406,11 @@ export function useLinkedFile({
       log.error('suppression du lien mémorisé impossible', error);
       notify(t('couldNotUnlinkTheFile'), 'error');
     }
-  }, [handle, notify, forget]);
+  }, [handle, notify, forget, scope]);
 
   return {
     available: canLink,
+    sync,
     status,
     fileName: handle?.name,
     conflict,

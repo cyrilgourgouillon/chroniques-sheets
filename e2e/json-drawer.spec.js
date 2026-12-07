@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  expect, field, openApp, readActiveCharacter, test,
 } from './fixtures.js';
 import { openJsonEditor } from './helpers/commands.js';
 
@@ -66,10 +66,7 @@ test('applies a valid JSON draft when the drawer closes before autosave fires', 
 
   await expect(drawer).toHaveCount(0);
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela fermeture');
-  await expect.poll(() => page.evaluate(() => {
-    const stored = localStorage.getItem('perso_sheet');
-    return stored ? JSON.parse(stored).character?.identity?.characterName : undefined;
-  })).toBe('Kaela fermeture');
+  await expect.poll(async () => (await readActiveCharacter(page)).nom_personnage).toBe('Kaela fermeture');
 });
 
 test('asks before discarding an invalid draft on close', async ({ page }, testInfo) => {

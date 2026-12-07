@@ -43,9 +43,12 @@ const withStore = <T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => 
   };
 });
 
-export const storeHandle = (handle) => withStore('readwrite', (store) => store.put(handle, HANDLE_KEY));
-export const readStoredHandle = () => withStore<FileSystemFileHandle | undefined>('readonly', (store) => store.get(HANDLE_KEY));
-export const forgetHandle = () => withStore('readwrite', (store) => store.delete(HANDLE_KEY));
+const handleKey = (characterId?: string) => (characterId ? `${HANDLE_KEY}:${characterId}` : HANDLE_KEY);
+export const storeHandle = (handle, characterId?: string) => withStore('readwrite', (store) => store.put(handle, handleKey(characterId)));
+export const readStoredHandle = (characterId?: string) => (
+  withStore<FileSystemFileHandle | undefined>('readonly', (store) => store.get(handleKey(characterId)))
+);
+export const forgetHandle = (characterId?: string) => withStore('readwrite', (store) => store.delete(handleKey(characterId)));
 
 export const pickSheetFile = async () => {
   const [handle] = await window.showOpenFilePicker({

@@ -1,3 +1,4 @@
+import { version as APP_VERSION } from '../../../../package.json';
 import { DEFAULT_THEME } from '../defaults';
 import {
   CLASS_FEATURES,
@@ -46,6 +47,7 @@ const SIMPLE_ARRAY_LISTS = [
   },
 ];
 const LIST_FIELD_PATTERN = /^(?:arme\d+_|sort\d+_|capacite\d+(?:_|$)|capacite_utilisee\d+$|inventaire\d+_|quete\d+_|lien_magique\d+$|trait\d+$|(?:armes|sorts|capacites|inventaire|quetes|liens_magiques)_lignes$)/;
+const EXTRA_SETTINGS = 'extra_settings';
 const TRAIT_FIELD_PATTERN = /^trait(\d+)$/;
 const SPELL_SLOT_PATTERN = /^emplacement_sort_(\d+)_(\d+)$/;
 const SPELL_SLOT_OVERRIDE_PATTERN = /^emplacements_sorts_niveau_(\d+)$/;
@@ -169,7 +171,7 @@ addFieldMap(['settings'], {
   tri_competences: 'skillSort',
 });
 
-const isRecord = (value: unknown): value is Record<string, any> => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const isRecord = (value: unknown): value is Record<string, any> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const hasOwn = (value: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(value, key);
 const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'prototype', 'constructor']);
 const isSafePathSegment = (segment: unknown) => typeof segment === 'string' && !FORBIDDEN_PATH_SEGMENTS.has(segment);
@@ -245,8 +247,14 @@ export const normalizeCompactLists = (data) => {
 export const serializeSheet = (data, { timestamp = false }: { timestamp?: boolean } = {}) => {
   const normalized = normalizeCompactLists(normalizeReducedMotion(normalizeTextAreaMode(data)));
   const modules = {};
+  if (isRecord(normalized[EXTRA_SETTINGS])) {
+    Object.entries(structuredClone(normalized[EXTRA_SETTINGS])).forEach(([key, value]) => {
+      setPath(modules, ['settings', key], value);
+    });
+  }
 
   Object.entries(normalized).forEach(([key, value]) => {
+    if (key === EXTRA_SETTINGS) return;
     const sectionFold = key.match(/^section_(.+)_replie$/);
     if (sectionFold) {
       setPath(modules, ['settings', 'sections', sectionFold[1], 'folded'], value);
@@ -326,7 +334,8 @@ export const serializeSheet = (data, { timestamp = false }: { timestamp?: boolea
         niveau: data.niveau || '',
         theme: data.theme || DEFAULT_THEME,
         ...(timestamp ? { generatedAt: new Date().toISOString() } : {}),
-        version: FORMAT_VERSION,
+        version: APP_VERSION,
+        formatVersion: FORMAT_VERSION,
       },
       ...modules,
     },
@@ -463,14 +472,23 @@ const flattenModules = (modules) => {
     if (rows !== undefined) Object.assign(flattened, stringRowFields(rows, list, path.join('.')));
   });
 
+  const extraSettings = Object.fromEntries(Object.entries(modules.settings ?? {}));
+  SCALAR_FIELDS.forEach(([module, name]) => {
+    if (module === 'settings') delete extraSettings[name];
+  });
   const foldedSections = modules.settings?.sections;
   if (foldedSections !== undefined) {
     if (!isRecord(foldedSections)) throw new TypeError('Expected "settings.sections" to be an object');
-    Object.entries(foldedSections).forEach(([section, state]) => {
+    const sectionSettings = Object.fromEntries(Object.entries(foldedSections).map(([section, state]) => {
       if (!isRecord(state)) throw new TypeError(`Expected "settings.sections.${section}" to be an object`);
-      if ('folded' in state) flattened[`section_${section}_replie`] = state.folded;
-    });
+      const { folded, ...extra } = state;
+      if ('folded' in state) flattened[`section_${section}_replie`] = folded;
+      return [section, extra] as const;
+    }).filter(([section, extra]) => Object.keys(extra).length || !('folded' in foldedSections[section])));
+    if (Object.keys(sectionSettings).length) extraSettings.sections = sectionSettings;
+    else delete extraSettings.sections;
   }
+  if (Object.keys(extraSettings).length) flattened[EXTRA_SETTINGS] = extraSettings;
 
   const slots = modules.spellSlots;
   if (slots !== undefined) {
@@ -508,7 +526,7 @@ const flattenModules = (modules) => {
 };
 
 /** Layout settings stored as JSON structures. */
-const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 'tile_widths', 'combat_summary_layout']);
+const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 'tile_widths', 'combat_summary_layout', EXTRA_SETTINGS]);
 
 /**
  * The interface reads every field as text. A hand-edited or foreign file can hold
@@ -525,23 +543,39 @@ export const coerceFieldValues = (data: Record<string, unknown>) => Object.fromE
 }));
 
 /** Accepts grouped v2, the previous in-progress v2 shape, legacy envelopes, and bare field maps. */
-export const parseSheet = (text) => {
+export const isSheetField = (key: string) => SCALAR_FIELDS.has(key) || STRUCTURED_FIELDS.has(key)
+  || LIST_FIELD_PATTERN.test(key) || SPELL_SLOT_PATTERN.test(key) || SPELL_SLOT_OVERRIDE_PATTERN.test(key)
+  || /^section_.+_replie$/.test(key);
+
+export const parseSheet = (text: string, { validateFields = false } = {}) => {
   const parsed = JSON.parse(text);
   if (!isRecord(parsed)) throw new TypeError('Expected a JSON object');
 
+  if (parsed.metadata?.type === 'collection' || ('schemaVersion' in parsed && 'characters' in parsed)) {
+    throw new TypeError('Expected an individual sheet');
+  }
+
+  const grouped = ['life', 'characteristics', 'spellSlots', 'character', 'settings', 'proficiencies', 'equipment']
+    .some((key) => key in parsed);
+  const historicalLists = 'lists' in parsed && 'character' in parsed;
   let data;
-  if ('lists' in parsed && 'character' in parsed) {
+  if (historicalLists) {
     if (!isRecord(parsed.character)) throw new TypeError('Expected "character" to be an object');
     const lists = parsed.lists ?? {};
     if (!isRecord(lists)) throw new TypeError('Expected "lists" to be an object');
     data = flattenArrayLists(parsed.character, lists);
-  } else if ('life' in parsed || 'characteristics' in parsed || 'spellSlots' in parsed) {
+  } else if (grouped) {
     data = flattenModules(parsed);
   } else {
     data = isRecord(parsed.data) ? parsed.data : parsed;
   }
 
-  return normalizeCompactLists(normalizeReducedMotion(normalizeTextAreaMode(normalizeClassFeatureNotes(coerceFieldValues(data)))));
+  const fields = coerceFieldValues(data);
+  if (validateFields && Object.keys(data).some((key) => isSheetField(key) && !Object.hasOwn(fields, key))) {
+    throw new TypeError('Invalid character field value');
+  }
+  const normalized = grouped && !historicalLists ? fields : normalizeClassFeatureNotes(fields);
+  return normalizeCompactLists(normalizeReducedMotion(normalizeTextAreaMode(normalized)));
 };
 
 export const sheetFileName = (data) => {

@@ -4,6 +4,7 @@ import { app } from './messages/app';
 import { appearance } from './messages/appearance';
 import { campaign } from './messages/campaign';
 import { character } from './messages/character';
+import { characters } from './messages/characters';
 import { combat } from './messages/combat';
 import { common } from './messages/common';
 import { dice } from './messages/dice';
@@ -37,6 +38,7 @@ const messages = {
   ...appearance,
   ...campaign,
   ...character,
+  ...characters,
   ...combat,
   ...common,
   ...dice,

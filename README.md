@@ -2,9 +2,9 @@
 
 <https://github.com/cyrilgourgouillon/chroniques-sheets>
 
-Chroniques est une fiche de personnage 100 % navigateur : aucune inscription, aucun serveur,
-aucune base de données. La fiche est enregistrée dans le navigateur et peut être exportée
-ou importée au format JSON. L’interface est entièrement en français.
+Chroniques permet de gérer plusieurs fiches de personnage dans un navigateur. Les fiches sont
+enregistrées localement et peuvent être exportées ou importées en JSON. L’interface est disponible
+en français et en anglais.
 
 ## Fonctionnalités
 
@@ -17,7 +17,13 @@ ou importée au format JSON. L’interface est entièrement en français.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
 
-### Nouveautés
+### Nouveautés de la 4.0.0
+
+- Sélecteur de personnages dans le header, avec création, duplication et suppression confirmée.
+- Sauvegarde JSON individuelle ou de la collection complète, avec fusion ou remplacement à l’import.
+- Migration automatique de la fiche 3.3.0 et compatibilité avec ses fichiers JSON.
+
+### Autres fonctionnalités récentes
 
 - Recherche rapide.
 - Navigation de sections.
@@ -80,16 +86,23 @@ limitez `shared/` au code qui a réellement plusieurs consommateurs.
 
 ## Fonctionnement des données
 
-La fiche est enregistrée sous la clé `perso_sheet` du navigateur, quelques centaines de millisecondes
-après la dernière frappe (et immédiatement quand l’onglet est masqué ou fermé). Une fiche modifiée
-dans un autre onglet est reprise automatiquement. Le format v2 regroupe les
-attributs selon les modules de la fiche : `character`, `life`, `characteristics`, `combat`,
-`spells`, `spellSlots`, `weapons`, `classFeatures`, `equipment`, `proficiencies`, `quests`, `notes`
-et `settings`. Les collections liées à un module sont stockées dans ce module sous forme de tableaux.
+Au premier lancement de la 4.0.0, l’application migre automatiquement la fiche de `perso_sheet` et la
+sélectionne. La valeur d’origine est conservée. La sauvegarde se poursuit dans `perso_characters`,
+qui contient `schemaVersion`, `activeCharacterId` et `characters`. Chaque entrée est identifiée par
+un UUID et contient `id`, `createdAt`, `updatedAt` et `data` (les champs de la fiche et ses
+réglages). Une collection vide est conservée après la suppression de la dernière fiche.
+
+Le menu **Fichier** permet de choisir une fiche individuelle ou la collection complète dans les
+menus **Charger** et **Sauvegarder**. L’import individuel ajoute une fiche et la sélectionne.
+L’import de collection propose la fusion par défaut. Une collision d’UUID entre deux fiches
+différentes crée un nouvel UUID. Le remplacement demande une confirmation et restaure le
+personnage actif de la sauvegarde.
+
+Le JSON individuel conserve la structure groupée historique.
 
 ```json
 {
-  "metadata": { "version": "2.0" },
+  "metadata": { "version": "4.0.0", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]
@@ -117,22 +130,27 @@ et `settings`. Les collections liées à un module sont stockées dans ce module
 }
 ```
 
-Les cases à cocher restent enregistrées sous forme de chaînes `'true' / 'false'`. À l’import, les
-nombres et booléens sont convertis en texte et les valeurs inutilisables (objets, `null`) ignorées.
-L’export téléchargé contient `metadata.generatedAt` ; la sauvegarde locale et le fichier lié n’en ont
-pas, pour ne changer que lorsque la fiche change. Les tableaux
-utilisent un objet par ligne pour conserver ensemble les champs d’une même entrée.
+Les cases à cocher restent enregistrées sous forme de chaînes `'true'` et `'false'`.
+Les exports utilisent la version définie dans `package.json` pour `metadata.version` et ajoutent
+`metadata.generatedAt`. Le format individuel et le format de collection ont leur propre
+`metadata.formatVersion`. Les exports 3.3.0, dont `metadata.version` vaut `"2.0"`, restent
+importables, tout comme les anciens formats `{ metadata, data }` et `{ metadata, character, lists }`.
 
-L’import accepte ce format, l’ancien format de production `{ metadata, data }`, les anciennes maps
-de champs et la première forme de travail v2 `{ metadata, character, lists }`. Les données importées
-sont converties vers le modèle utilisé par l’interface ; les prochaines sauvegardes et exports sont
-écrits au format v2 groupé.
+### Plusieurs onglets
 
-Sur les navigateurs de bureau compatibles avec la File System Access API, « Lier un fichier »
-permet de lire et d’écrire directement la fiche liée. Les changements sont enregistrés après
-300 ms et les modifications faites ailleurs sont détectées toutes les 2 secondes ou au retour
-du focus. À la liaison ou à la reconnexion, si la fiche du navigateur diffère du fichier, l’application demande
-laquelle garder. Pendant la liaison, si le fichier change ailleurs, le fichier sur disque prévaut. Le lien est mémorisé dans IndexedDB ;
-après redémarrage, utilisez « Reconnecter » si le navigateur redemande l’autorisation. Sur les
-autres navigateurs, l’import et l’export JSON habituels restent disponibles.
+La sauvegarde locale relit la collection sous un verrou Web Locks et vérifie la dernière version du
+personnage. Chaque onglet conserve son personnage ouvert tant qu’il existe. Le dernier personnage
+sélectionné dans le navigateur s’ouvre au rechargement. Une modification concurrente sur la même
+fiche laisse le brouillon disponible au téléchargement. À la fermeture, un brouillon en attente
+peut être conservé temporairement puis récupéré au prochain démarrage. En cas de conflit, il peut
+être récupéré comme nouveau personnage.
 
+Sans Web Locks, la vérification et l’écriture suivent immédiatement la relecture. Deux écritures
+exactement simultanées gardent une fenêtre de concurrence sur ces navigateurs. Quand les deux
+stockages du navigateur sont indisponibles ou pleins, le brouillon reste en mémoire tant que
+l’onglet est ouvert.
+
+Sur les navigateurs de bureau compatibles avec la File System Access API, le lien vers un fichier
+JSON reste associé au personnage. Le lien 3.3.0 est conservé pour le personnage migré. Les liens
+vers des fichiers restent dans le navigateur. Au retour sur une fiche liée, une divergence avec le
+fichier demande de choisir la version à conserver.

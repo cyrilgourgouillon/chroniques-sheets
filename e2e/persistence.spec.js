@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  expect, field, openApp, readActiveCharacter, test,
 } from './fixtures.js';
 import { installLinkedFileFake } from './helpers/files.js';
 
@@ -8,8 +8,6 @@ test('imports a JSON sheet, exports it, and reports invalid JSON', async ({ page
   await page.getByRole('button', { name: 'Fichier' }).click();
   const fileDialog = page.getByRole('dialog', { name: 'Fichier' });
   const fileInput = page.locator('input[type="file"]');
-
-  page.once('dialog', (dialog) => dialog.accept());
   await fileInput.setInputFiles({
     name: 'nouvelle-fiche.json',
     mimeType: 'application/json',
@@ -18,28 +16,32 @@ test('imports a JSON sheet, exports it, and reports invalid JSON', async ({ page
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
   await expect(page.getByRole('status')).toContainText('Fichier chargé');
 
+  await page.getByRole('button', { name: 'Fichier' }).click();
   const downloadPromise = page.waitForEvent('download');
   await fileDialog.getByRole('button', { name: 'Sauvegarder' }).click();
+  await fileDialog.getByRole('button', { name: 'Exporter le personnage', exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('Mira.json');
 
-  page.once('dialog', (dialog) => dialog.accept());
   await fileInput.setInputFiles({
     name: 'invalide.json',
     mimeType: 'application/json',
     buffer: Buffer.from('{ nope'),
   });
-  await expect(page.getByRole('status')).toContainText('Fichier JSON invalide');
+  await expect(page.getByRole('status')).toContainText('Fichier de personnage invalide');
 });
 
 test('preserves corrupt storage and asks before replacing it', async ({ page }) => {
   await openApp(page);
-  await page.evaluate(() => localStorage.setItem('perso_sheet', '{invalid json'));
+  await page.evaluate(() => {
+    localStorage.removeItem('perso_characters');
+    localStorage.setItem('perso_sheet', '{invalid json');
+  });
   await page.reload();
 
   const recovery = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await expect(recovery).toBeVisible();
-  await expect(recovery).toContainText('conservée');
+  await expect(recovery).toContainText('données brutes');
   expect(await page.evaluate(() => localStorage.getItem('perso_sheet'))).toBe('{invalid json');
   expect(await page.evaluate(() => localStorage.getItem('perso_sheet_corrompu'))).toBe('{invalid json');
 
@@ -53,6 +55,7 @@ test('preserves corrupt storage and asks before replacing it', async ({ page }) 
   expect(download.suggestedFilename()).toBe('fiche-secours.json');
   expect(await download.path()).toBeTruthy();
 
+  page.once('dialog', (dialog) => dialog.accept());
   await recovery.getByRole('button', { name: 'Repartir sur une fiche vierge' }).click();
   await expect(recovery).toHaveCount(0);
   await expect(page.locator('[data-view="sheet"]')).toBeVisible();
@@ -62,24 +65,25 @@ test('preserves corrupt storage and asks before replacing it', async ({ page }) 
 test('shows a persistent retry action and recovers when storage becomes writable', async ({ page }) => {
   await page.addInitScript(() => {
     const original = Storage.prototype.setItem;
-    let fail = true;
-    window.__restoreStorage = () => { fail = false; };
+    let fail = false;
+    window.__setQuotaFailure = (value) => { fail = value; };
     Storage.prototype.setItem = function setItem(key, value) {
-      if (fail && key === 'perso_sheet') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      if (fail && key === 'perso_characters') throw new DOMException('Quota exceeded', 'QuotaExceededError');
       return original.call(this, key, value);
     };
   });
   await openApp(page);
+  await page.evaluate(() => window.__setQuotaFailure(true));
   await field(page, 'nom_personnage').fill('Kaela hors quota');
 
   const alert = page.getByRole('alert').filter({ hasText: 'Sauvegarde impossible' });
   await expect(alert).toBeVisible();
   await expect(alert.getByRole('button', { name: 'Réessayer' })).toBeVisible();
 
-  await page.evaluate(() => window.__restoreStorage());
+  await page.evaluate(() => window.__setQuotaFailure(false));
   await alert.getByRole('button', { name: 'Réessayer' }).click();
   await expect(alert).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('perso_sheet')).character.identity.characterName)).toBe('Kaela hors quota');
+  await expect.poll(() => readActiveCharacter(page).then((data) => data.nom_personnage)).toBe('Kaela hors quota');
 });
 
 test('updates the open sheet when another tab saves a change', async ({ page, context }) => {
