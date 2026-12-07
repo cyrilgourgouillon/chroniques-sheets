@@ -7,8 +7,18 @@
  * components, they are hand-written blocks.
  */
 export const SECTIONS = [
-  { id: 'combat', label: 'Combat', labelKey: 'combat' as const, foldable: false },
-  { id: 'caracteristiques', label: 'Caractéristiques', labelKey: 'abilityScores' as const, foldable: false },
+  {
+    id: 'combat',
+    label: 'Combat',
+    labelKey: 'combat' as const,
+    foldable: false,
+  },
+  {
+    id: 'caracteristiques',
+    label: 'Caractéristiques',
+    labelKey: 'abilityScores' as const,
+    foldable: false,
+  },
   { id: 'armes', label: 'Armes', labelKey: 'weapons' as const },
   { id: 'capacites', label: 'Capacités', labelKey: 'featuresNav' as const },
   { id: 'emplacements_sorts', label: 'Emplacements', labelKey: 'slots' as const },

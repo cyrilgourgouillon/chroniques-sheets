@@ -40,7 +40,7 @@ function restChanges(data, nextData, rest) {
     const count = (source) => [1, 2, 3].filter((index) => marked(source[`${key}_${index}`])).length;
     const before = count(data);
     const after = count(nextData);
-    if (before !== after) changes.push({ label: label, before, after });
+    if (before !== after) changes.push({ label, before, after });
   });
 
   classFeatureUsedFields(data, rest).forEach((usedField) => {
