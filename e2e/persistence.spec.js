@@ -85,7 +85,7 @@ test('shows a persistent retry action and recovers when storage becomes writable
 test('updates the open sheet when another tab saves a change', async ({ page, context }) => {
   await openApp(page);
   const otherTab = await context.newPage();
-  await otherTab.goto('/fiche-perso/');
+  await otherTab.goto('/chroniques-sheets/');
   await expect(otherTab.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela');
 
   await field(page, 'nom_personnage').fill('Kaela synchronisée');

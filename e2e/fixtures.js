@@ -43,7 +43,7 @@ export const SHEET_FIXTURE = {
   emplacement_sort_1_1: 'true',
 };
 
-export const APP_PATH = '/fiche-perso/';
+export const APP_PATH = '/chroniques-sheets/';
 
 export const test = base.extend({
   context: async ({ context }, use) => {

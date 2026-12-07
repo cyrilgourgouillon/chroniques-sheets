@@ -11,7 +11,7 @@
  * file is precached (lazy chunks included) and files of older deploys are dropped,
  * so the cache does not grow with every deploy. Bump CACHE to retire everything.
  */
-const CACHE = 'fiche-perso-v3';
+const CACHE = 'chroniques-sheets-v4';
 const SHELL = [new URL('./', self.location).pathname];
 const ASSETS_PATH = new URL('./assets/', self.location).pathname;
 const MANIFEST_URL = new URL('./asset-manifest.json', self.location).href;

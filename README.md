@@ -1,6 +1,6 @@
 # Chroniques — Fiche de personnage
 
-<https://github.com/cyrilgourgouillon/fiche-perso>
+<https://github.com/cyrilgourgouillon/chroniques-sheets>
 
 Chroniques est une fiche de personnage 100 % navigateur : aucune inscription, aucun serveur,
 aucune base de données. La fiche est enregistrée dans le navigateur et peut être exportée
@@ -31,7 +31,7 @@ Le projet utilise Node.js 26.14.0 (voir `.nvmrc`).
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173/fiche-perso/
+npm run dev      # http://localhost:5173/chroniques-sheets/
 npm run lint
 npm run typecheck
 npm test

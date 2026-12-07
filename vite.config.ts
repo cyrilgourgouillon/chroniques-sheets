@@ -9,7 +9,7 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  base: '/fiche-perso/',
+  base: '/chroniques-sheets/',
   build: {
     // read by public/sw.js to precache every build file, lazily loaded chunks included
     manifest: 'asset-manifest.json',
