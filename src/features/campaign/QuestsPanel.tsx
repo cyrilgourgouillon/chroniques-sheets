@@ -27,20 +27,20 @@ export default function QuestsPanel({ sectionRevealRequest }) {
   });
 
   return (
-    <Panel id="quetes" title={t('Journal de Quêtes')}>
+    <Panel id="quetes" title={t('questLog')}>
       <div className="quest-filter-row">
-        <label htmlFor="quest-status-filter">{t('Afficher')}</label>
+        <label htmlFor="quest-status-filter">{t('show')}</label>
         <select id="quest-status-filter" className="ef" value={statusFilter} onChange={(event) => update('quest_status_filter', event.target.value)}>
-          <option value="all">{t('Toutes les quêtes')}</option>
-          <option value="active">{t('Actives')}</option>
-          <option value="terminee">{t('Terminées')}</option>
-          <option value="echouee">{t('Échouées')}</option>
-          <option value="abandonnee">{t('Abandonnées')}</option>
+          <option value="all">{t('allQuests')}</option>
+          <option value="active">{t('active')}</option>
+          <option value="terminee">{t('completed')}</option>
+          <option value="echouee">{t('failed')}</option>
+          <option value="abandonnee">{t('abandoned')}</option>
         </select>
         <span>
           {quests.length}
           {' '}
-          {t('/')}
+          /
           {' '}
           {rowCount}
         </span>
@@ -56,8 +56,8 @@ export default function QuestsPanel({ sectionRevealRequest }) {
           />
         ))}
       </div>
-      {quests.length === 0 && <p className="filter-empty">{t('Aucune quête dans ce filtre.')}</p>}
-      <AddRowButton label={t('Ajouter une quête')} onClick={() => { addRow(); update('quest_status_filter', 'all'); }} />
+      {quests.length === 0 && <p className="filter-empty">{t('noQuestsMatchThisFilter')}</p>}
+      <AddRowButton label={t('addQuest')} onClick={() => { addRow(); update('quest_status_filter', 'all'); }} />
     </Panel>
   );
 }

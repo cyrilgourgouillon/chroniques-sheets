@@ -15,10 +15,10 @@ export default function SkillItem({ skill }) {
     <div className="skill-item" data-skill={skill.key}>
       <Checkbox name={skill.key} />
       <span className="skill-bonus">{formatModifier(bonus)}</span>
-      <span className="skill-name">{t(skill.label)}</span>
+      <span className="skill-name">{t(skill.labelKey)}</span>
       <TextField name={`${skill.key}_particularite`} className="skill-note" type="number" min="1" step="1" />
       <span className="skill-stat" data-ability={skill.ability}>{skill.ability.slice(0, ABILITY_ABBREVIATION_LENGTH).toUpperCase()}</span>
-      <RollButton label={t(skill.label)} bonus={bonus} />
+      <RollButton label={t(skill.labelKey)} bonus={bonus} />
     </div>
   );
 }

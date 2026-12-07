@@ -90,22 +90,22 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
         <svg className="nav-launcher-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M3.5 3.5h13v3h-13zM3.5 8.5h13v3h-13zM3.5 13.5h13v3h-13z" />
         </svg>
-        <span>{t('Sections')}</span>
+        <span>{t('sectionsNavigation')}</span>
       </button>
       <Modal
         id="sheet-navigation-dialog"
         isOpen={open}
         onClose={onToggle}
         presentation="popup"
-        eyebrow={t('Sections')}
-        title={t('Navigation')}
-        closeLabel={t('Fermer la navigation')}
+        eyebrow={t('sectionsNavigation')}
+        title={t('navigation')}
+        closeLabel={t('closeNavigation')}
         className="app-modal-popup--navigation"
       >
-        <nav className="sheet-nav" aria-label={t('Navigation dans la fiche')}>
+        <nav className="sheet-nav" aria-label={t('sheetNavigation')}>
           <div id="sheet-navigation-content">
             <div className="nav-intro">
-              <span>{t('Accès rapide aux rubriques')}</span>
+              <span>{t('quickSectionAccess')}</span>
               <span className="nav-section-count">
                 {sections.length}
                 {' '}
@@ -137,7 +137,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
               ))}
             </ul>
             <div className="nav-actions">
-              <span className="nav-actions-title">{t('Organisation des sections')}</span>
+              <span className="nav-actions-title">{t('sectionOrganization')}</span>
               <div className="nav-folds">
                 <button
                   type="button"
@@ -146,7 +146,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                   onClick={() => apply((current) => withAllSections(current, true, foldableSections))}
                 >
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10" /></svg>
-                  {t('Tout replier')}
+                  {t('collapseAll')}
                 </button>
                 <button
                   type="button"
@@ -155,7 +155,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                   onClick={() => apply((current) => withAllSections(current, false, foldableSections))}
                 >
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10M8 3v10" /></svg>
-                  {t('Tout déplier')}
+                  {t('expandAll')}
                 </button>
               </div>
               <button
@@ -164,7 +164,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                 onClick={onOpenSettings}
               >
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12M5 1v4M10 6v4M7 11v4" /></svg>
-                {t('Configurer les colonnes')}
+                {t('configureColumns')}
               </button>
             </div>
           </div>

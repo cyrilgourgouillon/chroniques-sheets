@@ -49,12 +49,12 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     return (
       // inline layout: this screen must not depend on the stylesheet that may be part of the problem
       <main className="app-error" role="alert" style={{ maxWidth: '40rem', margin: '10vh auto', padding: '0 16px' }}>
-        <h1>{t('La fiche n’a pas pu s’afficher')}</h1>
-        <p>{t('Vos données sont toujours enregistrées dans le navigateur. Téléchargez-les avant de réessayer, puis signalez le problème avec ce fichier.')}</p>
+        <h1>{t('sheetDisplayError')}</h1>
+        <p>{t('downloadBeforeRetry')}</p>
         <pre className="app-error-detail">{error.message}</pre>
         <div className="app-error-actions">
-          <button type="button" className="sheet-button" onClick={downloadRawSheet}>{t('Télécharger la fiche enregistrée')}</button>
-          <button type="button" className="sheet-button" onClick={() => window.location.reload()}>{t('Recharger')}</button>
+          <button type="button" className="sheet-button" onClick={downloadRawSheet}>{t('downloadSavedSheet')}</button>
+          <button type="button" className="sheet-button" onClick={() => window.location.reload()}>{t('reload')}</button>
         </div>
       </main>
     );

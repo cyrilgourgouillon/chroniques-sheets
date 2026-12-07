@@ -35,5 +35,5 @@ export function WeaponDamageRollButton({ row }) {
 export default function WeaponRollButton({ row, bonus }) {
   const { data } = useSheet();
   const { name } = weaponDetails(data, row);
-  return <RollButton label={t(`${name} · attaque`)} bonus={bonus} />;
+  return <RollButton label={t('weaponAttack', { name })} bonus={bonus} />;
 }

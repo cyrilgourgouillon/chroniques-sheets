@@ -37,7 +37,7 @@ export default function CombatPanel() {
   const { data } = useSheet();
 
   return (
-    <StaticPanel id={sectionAnchor('combat')} title={t('Combat')}>
+    <StaticPanel id={sectionAnchor('combat')} title={t('combat')}>
       <div className="combat-row">
         {COMBAT_FIELDS.map(({
           label, name, className, hint,
@@ -52,7 +52,7 @@ export default function CombatPanel() {
           </div>
         ))}
         <div className="combat-block">
-          <div className="lbl">{t('🛡️ Bouclier')}</div>
+          <div className="lbl">{t('shield')}</div>
           <div className="shield-toggle">
             <Checkbox name="bouclier" />
           </div>

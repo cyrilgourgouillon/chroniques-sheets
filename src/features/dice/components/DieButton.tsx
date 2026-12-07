@@ -6,8 +6,8 @@ export default function DieButton({ sides, shape, onClick }) {
       type="button"
       className={`die die-${shape}`}
       onClick={onClick}
-      title={t(`Lancer un d${sides}`)}
-      aria-label={t(`Lancer un d${sides}`)}
+      title={t('rollDie', { sides })}
+      aria-label={t('rollDie', { sides })}
     >
       <span className="die-label">
         {t('d')}

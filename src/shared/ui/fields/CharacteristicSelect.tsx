@@ -2,14 +2,14 @@ import { t } from '@/shared/i18n';
 import { useSheetField } from '../../sheet/SheetContext';
 import { ABILITIES } from '../../sheet/abilities';
 
-const CHARACTERISTIC_OPTIONS = ABILITIES.map(({ key, label }) => ({ value: key, label }));
+const CHARACTERISTIC_OPTIONS = ABILITIES.map(({ key, labelKey }) => ({ value: key, labelKey }));
 
 export default function CharacteristicSelect({
   name, includeNone = false, fallback = '', className = 'ef', ...props
 }) {
   const [value, setValue] = useSheetField(name);
   const options = includeNone
-    ? [{ value: '', label: 'Aucune' }, ...CHARACTERISTIC_OPTIONS]
+    ? [{ value: '', labelKey: 'none' as const }, ...CHARACTERISTIC_OPTIONS]
     : CHARACTERISTIC_OPTIONS;
   const selectedValue = value || fallback;
 
@@ -30,7 +30,7 @@ export default function CharacteristicSelect({
           value={option.value}
           data-ability={option.value || undefined}
         >
-          {t(option.label)}
+          {t(option.labelKey)}
         </option>
       ))}
     </select>

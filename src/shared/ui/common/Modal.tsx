@@ -57,7 +57,7 @@ export default function Modal({
         <div className="app-modal-actions">
           {headerActions}
           {dismissible && (
-            <button type="button" className="app-modal-close" aria-label={closeLabel} onClick={onClose}>{t('×')}</button>
+            <button type="button" className="app-modal-close" aria-label={closeLabel} onClick={onClose}>×</button>
           )}
         </div>
       </header>

@@ -1,0 +1,15 @@
+export const dice = {
+  clearHistory: { fr: 'Effacer l’historique', en: 'Clear history' },
+  closeDiceRoller: { fr: 'Fermer le lanceur de dés', en: 'Close dice roller' },
+  d: { fr: 'd', en: 'd' },
+  diceModeHelp: { fr: 'd’une compétence, d’une sauvegarde ou d’une caractéristique pour lancer un d20. Le dé d’une arme lance ses dégâts et ajoute ses bonus.', en: 'for a skill check, saving throw, or ability check to roll a d20. A weapon die rolls damage and adds its bonuses.' },
+  diceModeIntro: { fr: 'Le mode s’applique aux jets de d20 : cliquez le dé', en: 'This mode applies to d20 rolls: click the die' },
+  diceRoller: { fr: 'Lancer de dés', en: 'Dice roller' },
+  eG2d63: { fr: 'ex. 2d6+3', en: 'e.g. 2d6+3' },
+  roll: { fr: 'Lancer', en: 'Roll' },
+  rollADiceExpression: { fr: 'Lancer une expression de dés', en: 'Roll a dice expression' },
+  rollDie: { fr: 'Lancer un d{sides}', en: 'Roll a d{sides}' },
+  rollHistory: { fr: 'Historique des jets', en: 'Roll history' },
+  tool: { fr: 'Outil', en: 'Tool' },
+  weaponAttack: { fr: '{name} · attaque', en: '{name} · attack' },
+} as const;

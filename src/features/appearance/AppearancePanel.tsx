@@ -14,21 +14,21 @@ export default function AppearancePanel({ open, onToggle }) {
         onClick={onToggle}
       >
         <svg className="appearance-launcher-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 14.6 9.4 22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2Z" /></svg>
-        <span>{t('Apparence')}</span>
+        <span>{t('appearance')}</span>
       </button>
       <Modal
         id="appearance-panel-dialog"
         isOpen={open}
         onClose={onToggle}
         presentation="popup"
-        eyebrow={t('Personnage')}
-        title={t('Apparence')}
-        closeLabel={t('Fermer l’apparence')}
+        eyebrow={t('character')}
+        title={t('appearance')}
+        closeLabel={t('closeAppearance')}
         className="app-modal-popup--appearance"
       >
         <section className="appearance-panel-content" id="appearance-panel-content">
           <AvatarEditor />
-          <TextAreaField name="apparence" className="ef tall" placeholder={t('Décrivez l’apparence de votre personnage…')} />
+          <TextAreaField name="apparence" className="ef tall" placeholder={t('appearancePlaceholder')} />
         </section>
       </Modal>
     </div>

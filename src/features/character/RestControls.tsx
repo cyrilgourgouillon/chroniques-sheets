@@ -125,7 +125,7 @@ export default function RestControls({ restRequest }) {
             key={name}
             type="button"
             className="sheet-button rest-button"
-            title={t(`${name} : ${effect}`)}
+            title={t('restDescription', { name, effect })}
             onClick={() => setSelectedRest({
               icon, name, effect, transform, rest,
             })}
@@ -140,11 +140,11 @@ export default function RestControls({ restRequest }) {
         <div
           className="rest-success-overlay"
           role="status"
-          aria-label={t(`${completedRest.name} terminé`)}
+          aria-label={t('restCompleted', { name: completedRest.name })}
         >
           <div className="rest-success-content">
             <span className="rest-success-emoji" aria-hidden="true">{completedRest.icon}</span>
-            <span className="rest-success-label">{t('Repos terminé')}</span>
+            <span className="rest-success-label">{t('restComplete')}</span>
           </div>
         </div>,
         document.querySelector('main'),
@@ -153,17 +153,17 @@ export default function RestControls({ restRequest }) {
         isOpen={Boolean(selectedRest)}
         onClose={() => setSelectedRest(null)}
         title={selectedRest ? `${selectedRest.icon} ${selectedRest.name}` : ''}
-        eyebrow={t('Confirmation')}
-        closeLabel={t('Fermer la confirmation de repos')}
+        eyebrow={t('confirmation')}
+        closeLabel={t('closeRestConfirmation')}
         className="app-modal--rest"
       >
         {selectedRest && (
           <div className="rest-dialog-content">
             <p className="rest-dialog-description">{selectedRest.effect}</p>
             {selectedRest.rest === 'court' && usesPactMagic(data) && (
-              <p className="rest-dialog-note">{t('Magie de pacte : les emplacements d’occultiste/warlock dépensés reviennent après ce repos court.')}</p>
+              <p className="rest-dialog-note">{t('shortRestPactMagicHint')}</p>
             )}
-            <h3>{t('Changements prévus')}</h3>
+            <h3>{t('changesPreview')}</h3>
             {preview.length ? (
               <ul className="rest-change-list">
                 {preview.map(({ label, before, after }, index) => (
@@ -172,7 +172,7 @@ export default function RestControls({ restRequest }) {
                     <strong>
                       <span className="rest-change-before">{before}</span>
                       {' '}
-                      <span aria-hidden="true">{t('→')}</span>
+                      <span aria-hidden="true">→</span>
                       {' '}
                       <span className="rest-change-after">{after}</span>
                     </strong>
@@ -180,11 +180,11 @@ export default function RestControls({ restRequest }) {
                 ))}
               </ul>
             ) : (
-              <p className="rest-no-changes">{t('Aucune statistique suivie ne changera avec ce repos.')}</p>
+              <p className="rest-no-changes">{t('restNoChanges')}</p>
             )}
             <div className="rest-dialog-actions">
-              <button type="button" className="sheet-button" onClick={() => setSelectedRest(null)}>{t('Annuler')}</button>
-              <button type="button" className="sheet-button rest-confirm" onClick={confirmRest}>{t('Confirmer le repos')}</button>
+              <button type="button" className="sheet-button" onClick={() => setSelectedRest(null)}>{t('cancel')}</button>
+              <button type="button" className="sheet-button rest-confirm" onClick={confirmRest}>{t('confirmRest')}</button>
             </div>
           </div>
         )}

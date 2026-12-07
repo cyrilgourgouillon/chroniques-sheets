@@ -129,13 +129,13 @@ export function useLinkedFile({
       if (!(await loadOrKeepLocal(target, () => version === connectionVersion.current))) return false;
     } catch (error) {
       log.error(`lecture de ${target.name} impossible`, error);
-      notify(t(`⚠ ${target.name} illisible`), 'error');
+      notify(t('unreadableFile', { name: target.name }), 'error');
       return false;
     }
     showConflict(null);
     setHandle(target);
     setStatus('linked');
-    notify(t(`🔗 ${target.name} lié`), 'success');
+    notify(t('fileLinked', { name: target.name }), 'success');
     log.info(`lié à ${target.name} — vérification toutes les ${POLL_INTERVAL_MS / 1000} s et au focus`);
     return true;
   }, [loadOrKeepLocal, notify, showConflict]);
@@ -161,7 +161,7 @@ export function useLinkedFile({
     if (decision.kind === 'conflict') {
       log.warn('conflit : le fichier et la fiche du navigateur ont tous deux changé');
       showConflict(decision.conflict);
-      notify(t(`⚠ ${target.name} a changé pendant vos modifications : choisissez quelle version garder`), 'warning');
+      notify(t('linkedFileChanged', { name: target.name }), 'warning');
       return 'conflict';
     }
 
@@ -183,10 +183,10 @@ export function useLinkedFile({
       baselineText.current = text;
       loadedSheet.current = currentData.current;
       showConflict(null);
-      notify(t(`✓ ${handle.name} remplacé par la fiche du navigateur`), 'success');
+      notify(t('fileReplaced', { name: handle.name }), 'success');
     } catch (error) {
       log.error(`écriture de ${handle.name} impossible`, error);
-      notify(t(`⚠ Écriture de ${handle.name} impossible`), 'error');
+      notify(t('fileWriteFailed', { name: handle.name }), 'error');
     }
   }, [conflict, handle, notify, showConflict, write]);
 
@@ -195,10 +195,10 @@ export function useLinkedFile({
     try {
       if (!(await load(handle, { text: conflict.file.text, modifiedAt: Date.now() }))) return;
       showConflict(null);
-      notify(t(`↻ ${handle.name} rechargé (modifications locales écartées)`), 'info');
+      notify(t('fileReloaded', { name: handle.name }), 'info');
     } catch (error) {
       log.error(`lecture de ${handle.name} impossible`, error);
-      notify(t(`⚠ Lecture de ${handle.name} impossible`), 'error');
+      notify(t('fileReadFailed', { name: handle.name }), 'error');
     }
   }, [conflict, handle, load, notify, showConflict]);
 
@@ -225,12 +225,12 @@ export function useLinkedFile({
         } catch (error) {
           log.error(`restauration du lien vers ${stored.name} impossible`, error);
           setStatus('reconnect');
-          notify(t(`⚠ Reconnexion nécessaire pour ${stored.name}`), 'warning');
+          notify(t('reconnectRequired', { name: stored.name }), 'warning');
         }
       })
       .catch((error) => {
         log.error('lecture du lien mémorisé impossible', error);
-        notify(t('⚠ Lecture du lien mémorisé impossible'), 'error');
+        notify(t('couldNotReadTheSavedLink'), 'error');
       });
   }, [connect, notify, readStored, hasPermission, canLink]);
 
@@ -266,7 +266,7 @@ export function useLinkedFile({
         log.info(`écrit ${handle.name}`, { octets: text.length });
       } catch (error) {
         log.error(`écriture de ${handle.name} impossible`, error);
-        notify(t(`⚠ Écriture de ${handle.name} impossible`), 'error');
+        notify(t('fileWriteFailed', { name: handle.name }), 'error');
       } finally {
         busy.current = false;
       }
@@ -285,7 +285,7 @@ export function useLinkedFile({
         await refresh(handle, `↻ ${handle.name} rechargé`, () => version === connectionVersion.current);
       } catch (error) {
         log.error(`lecture de ${handle.name} impossible`, error);
-        notify(t(`⚠ Lecture de ${handle.name} impossible`), 'error');
+        notify(t('fileReadFailed', { name: handle.name }), 'error');
       } finally {
         busy.current = false;
       }
@@ -308,14 +308,14 @@ export function useLinkedFile({
         return;
       }
       log.error('sélection de fichier impossible', error);
-      notify(t('⚠ Sélection du fichier impossible'), 'error');
+      notify(t('couldNotSelectTheFile'), 'error');
       return;
     }
 
     try {
       if (!(await hasPermission(picked, true))) {
         log.warn(`permission d’écriture refusée pour ${picked.name}`);
-        notify(t(`⚠ Accès à ${picked.name} refusé`), 'warning');
+        notify(t('fileAccessDenied', { name: picked.name }), 'warning');
         return;
       }
       await store(picked);
@@ -324,7 +324,7 @@ export function useLinkedFile({
       }
     } catch (error) {
       log.error(`liaison de ${picked.name} impossible`, error);
-      notify(t(`⚠ Liaison de ${picked.name} impossible`), 'error');
+      notify(t('fileLinkFailed', { name: picked.name }), 'error');
     }
   }, [connect, notify, pickFile, hasPermission, store, forget]);
 
@@ -334,13 +334,13 @@ export function useLinkedFile({
     try {
       if (!(await hasPermission(handle, true))) {
         log.warn(`permission d’écriture refusée pour ${handle.name}`);
-        notify(t(`⚠ Accès à ${handle.name} refusé`), 'warning');
+        notify(t('fileAccessDenied', { name: handle.name }), 'warning');
         return;
       }
       await connect(handle);
     } catch (error) {
       log.error(`reconnexion à ${handle.name} impossible`, error);
-      notify(t(`⚠ Reconnexion à ${handle.name} impossible`), 'error');
+      notify(t('reconnectFailed', { name: handle.name }), 'error');
     }
   }, [handle, connect, notify, hasPermission]);
 
@@ -354,10 +354,10 @@ export function useLinkedFile({
       setConflict(null);
       baselineText.current = null;
       loadedSheet.current = null;
-      notify(t('Fichier délié'), 'success');
+      notify(t('fileUnlinked'), 'success');
     } catch (error) {
       log.error('suppression du lien mémorisé impossible', error);
-      notify(t('⚠ Impossible de délier le fichier'), 'error');
+      notify(t('couldNotUnlinkTheFile'), 'error');
     }
   }, [handle, notify, forget]);
 

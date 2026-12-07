@@ -30,8 +30,8 @@ export default function IdentityBlock({ onOpenAppearance }) {
         <button
           type="button"
           className="avatar-edit-trigger"
-          aria-label={t("Ouvrir l'apparence du personnage")}
-          title={t("Modifier l'apparence")}
+          aria-label={t('openCharacterAppearance')}
+          title={t('editAppearance')}
           onClick={onOpenAppearance}
         >
           <PixelAvatar data={data} />

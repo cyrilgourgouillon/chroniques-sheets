@@ -13,10 +13,10 @@ const ARMOR_PROFICIENCIES = [
 
 export default function ProficienciesPanel() {
   return (
-    <Panel id="maitrises" title={t('Entraînements & Maîtrises')}>
+    <Panel id="maitrises" title={t('proficienciesTraining')}>
       <div className="three-col proficiencies-grid">
         <div>
-          <div className="meta-label">{t('🛡️ Armures')}</div>
+          <div className="meta-label">{t('armor')}</div>
           {ARMOR_PROFICIENCIES.map(({ name, label }) => (
             <label className="proficiency-item" key={name}>
               <Checkbox name={name} />
@@ -26,11 +26,11 @@ export default function ProficienciesPanel() {
           ))}
         </div>
         <div>
-          <div className="meta-label">{t('⚔️ Maîtrises d’armes')}</div>
+          <div className="meta-label">{t('weaponProficiencies')}</div>
           <TextAreaField name="armes_maitrises" className="ef short" />
         </div>
         <div>
-          <div className="meta-label">{t('🔧 Outils')}</div>
+          <div className="meta-label">{t('tools')}</div>
           <TextAreaField name="outils_maitrises" className="ef short" />
         </div>
       </div>

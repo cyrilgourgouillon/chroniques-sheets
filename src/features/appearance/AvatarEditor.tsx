@@ -3,57 +3,57 @@ import { t } from '@/shared/i18n';
 import PixelAvatar, { AVATAR_RACES, avatarRaceFor } from './PixelAvatar';
 
 const SHIRT_STYLES = [
-  { value: 'tunic', label: 'Tunique' },
-  { value: 'doublet', label: 'Pourpoint' },
-  { value: 'robe', label: 'Robe' },
-  { value: 'armor', label: 'Armure' },
-  { value: 'cape', label: 'Cape' },
-  { value: 'tabard', label: 'Tabard' },
-];
+  { value: 'tunic', labelKey: 'tunic' },
+  { value: 'doublet', labelKey: 'doublet' },
+  { value: 'robe', labelKey: 'robe' },
+  { value: 'armor', labelKey: 'armorStyle' },
+  { value: 'cape', labelKey: 'cape' },
+  { value: 'tabard', labelKey: 'tabard' },
+] as const;
 
 const TROUSER_STYLES = [
-  { value: 'straight', label: 'Droites' },
-  { value: 'puffy', label: 'Bouffantes' },
-  { value: 'leggings', label: 'Ajustées' },
-  { value: 'shorts', label: 'Courtes' },
-  { value: 'greaves', label: 'Jambières' },
-  { value: 'cargo', label: 'Cargo' },
-];
+  { value: 'straight', labelKey: 'straight' },
+  { value: 'puffy', labelKey: 'puffy' },
+  { value: 'leggings', labelKey: 'fitted' },
+  { value: 'shorts', labelKey: 'short' },
+  { value: 'greaves', labelKey: 'greaves' },
+  { value: 'cargo', labelKey: 'cargo' },
+] as const;
 
 const WEAPONS = [
-  { value: 'none', label: 'Aucune' },
-  { value: 'axe', label: 'Hache' },
-  { value: 'sword_one', label: 'Épée à une main' },
-  { value: 'sword_two', label: 'Épée à deux mains' },
-  { value: 'bow', label: 'Arc' },
-  { value: 'sword_shield', label: 'Épée et bouclier' },
-  { value: 'boxing', label: 'Boxe (gants)' },
-];
+  { value: 'none', labelKey: 'none' },
+  { value: 'axe', labelKey: 'axe' },
+  { value: 'sword_one', labelKey: 'oneHandedSword' },
+  { value: 'sword_two', labelKey: 'twoHandedSword' },
+  { value: 'bow', labelKey: 'bow' },
+  { value: 'sword_shield', labelKey: 'swordAndShield' },
+  { value: 'boxing', labelKey: 'boxingGloves' },
+] as const;
 
 const GENDERS = [
-  { value: 'male', label: 'Masculin' },
-  { value: 'female', label: 'Féminin' },
-];
+  { value: 'male', labelKey: 'masculine' },
+  { value: 'female', labelKey: 'feminine' },
+] as const;
 
 const HAT_STYLES = [
-  { value: 'none', label: 'Sans chapeau' },
-  { value: 'cap', label: 'Bonnet' },
-  { value: 'hood', label: 'Capuche' },
-  { value: 'wizard', label: 'Chapeau de mage' },
-  { value: 'crown', label: 'Couronne' },
-];
+  { value: 'none', labelKey: 'noHat' },
+  { value: 'cap', labelKey: 'cap' },
+  { value: 'hood', labelKey: 'hood' },
+  { value: 'wizard', labelKey: 'wizardHat' },
+  { value: 'crown', labelKey: 'crown' },
+] as const;
 
 const COLORS = [
-  { value: 'crimson', label: 'Écarlate', color: '#b84f48' },
-  { value: 'ocean', label: 'Azur', color: '#397a9a' },
-  { value: 'teal', label: 'Émeraude', color: '#438b78' },
-  { value: 'plum', label: 'Améthyste', color: '#775a91' },
-  { value: 'gold', label: 'Miel', color: '#d09a3d' },
-  { value: 'charcoal', label: 'Ardoise', color: '#4d5364' },
-  { value: 'brown', label: 'Marron', color: '#8b5e3c' },
-  { value: 'black', label: 'Noir', color: '#27272a' },
-  { value: 'white', label: 'Blanc', color: '#f3f1e9' },
-];
+  { value: 'crimson', labelKey: 'scarlet', color: '#b84f48' },
+  { value: 'ocean', labelKey: 'azure', color: '#397a9a' },
+  { value: 'teal', labelKey: 'emerald', color: '#438b78' },
+  { value: 'plum', labelKey: 'amethyst', color: '#775a91' },
+  { value: 'gold', labelKey: 'honey', color: '#d09a3d' },
+  { value: 'charcoal', labelKey: 'slate', color: '#4d5364' },
+  { value: 'brown', labelKey: 'brown', color: '#8b5e3c' },
+  { value: 'black', labelKey: 'black', color: '#27272a' },
+  { value: 'white', labelKey: 'white', color: '#f3f1e9' },
+] as const;
 
 function StyleChoices({
   label, field, options, selected, onChange, className = '', asSelect = false,
@@ -69,7 +69,7 @@ function StyleChoices({
           onChange={(event) => onChange(field, event.target.value)}
         >
           {options.map((option) => (
-            <option key={option.value} value={option.value}>{t(option.label)}</option>
+            <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
           ))}
         </select>
       ) : (
@@ -82,7 +82,7 @@ function StyleChoices({
               aria-pressed={selected === option.value}
               onClick={() => onChange(field, option.value)}
             >
-              {t(option.label)}
+              {t(option.labelKey)}
             </button>
           ))}
         </div>
@@ -104,9 +104,9 @@ function ColorChoices({
             type="button"
             className="avatar-color-button"
             style={{ '--swatch': color.color } as React.CSSProperties}
-            aria-label={t(color.label)}
+            aria-label={t(color.labelKey)}
             aria-pressed={selected === color.value}
-            title={t(color.label)}
+            title={t(color.labelKey)}
             onClick={() => onChange(field, color.value)}
           />
         ))}
@@ -128,18 +128,18 @@ export default function AvatarEditor() {
   const hatColor = data.avatar_hat_color || 'gold';
 
   return (
-    <section className="avatar-workshop" aria-label={t('Atelier d’avatar')}>
+    <section className="avatar-workshop" aria-label={t('avatarWorkshop')}>
       <div className="avatar-workshop-heading">
         <PixelAvatar data={data} />
         <div>
-          <h3>{t('Petit héros, grande aventure')}</h3>
-          <p>{t('Compose ton aventurier en pixels.')}</p>
+          <h3>{t('avatarTagline')}</h3>
+          <p>{t('avatarIntro')}</p>
         </div>
       </div>
 
       <div className="avatar-identity-controls">
         <StyleChoices
-          label={t('Genre')}
+          label={t('gender')}
           field="avatar_gender"
           options={GENDERS}
           selected={gender}
@@ -148,10 +148,10 @@ export default function AvatarEditor() {
         />
 
         <label className="avatar-race-field">
-          <span>{t('Race du sprite')}</span>
+          <span>{t('spriteAncestry')}</span>
           <select className="ef" value={race} onChange={(event) => update('avatar_race', event.target.value)}>
             {AVATAR_RACES.map((option) => (
-              <option key={option.value} value={option.value}>{t(option.label)}</option>
+              <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
             ))}
           </select>
         </label>
@@ -159,25 +159,25 @@ export default function AvatarEditor() {
 
       <div className="avatar-outfit-grid">
         <div className="avatar-outfit-card">
-          <StyleChoices label={t('Haut')} field="avatar_shirt_style" options={SHIRT_STYLES} selected={shirtStyle} onChange={update} asSelect />
-          <ColorChoices label={t('Couleur du haut')} field="avatar_shirt_color" selected={shirtColor} onChange={update} />
+          <StyleChoices label={t('top')} field="avatar_shirt_style" options={SHIRT_STYLES} selected={shirtStyle} onChange={update} asSelect />
+          <ColorChoices label={t('topColor')} field="avatar_shirt_color" selected={shirtColor} onChange={update} />
         </div>
         <div className="avatar-outfit-card">
-          <StyleChoices label={t('Pantalon')} field="avatar_trousers_style" options={TROUSER_STYLES} selected={trousersStyle} onChange={update} asSelect />
-          <ColorChoices label={t('Couleur du pantalon')} field="avatar_trousers_color" selected={trousersColor} onChange={update} />
+          <StyleChoices label={t('trousers')} field="avatar_trousers_style" options={TROUSER_STYLES} selected={trousersStyle} onChange={update} asSelect />
+          <ColorChoices label={t('trouserColor')} field="avatar_trousers_color" selected={trousersColor} onChange={update} />
         </div>
       </div>
 
       <div className="avatar-outfit-card avatar-hat-card">
-        <StyleChoices label={t('Chapeau')} field="avatar_hat_style" options={HAT_STYLES} selected={hatStyle} onChange={update} asSelect />
-        {hatStyle !== 'none' && <ColorChoices label={t('Couleur du chapeau')} field="avatar_hat_color" selected={hatColor} onChange={update} />}
+        <StyleChoices label={t('hat')} field="avatar_hat_style" options={HAT_STYLES} selected={hatStyle} onChange={update} asSelect />
+        {hatStyle !== 'none' && <ColorChoices label={t('hatColor')} field="avatar_hat_color" selected={hatColor} onChange={update} />}
       </div>
 
       <label className="avatar-race-field avatar-weapon-field">
-        <span>{t('Arme')}</span>
+        <span>{t('weapon')}</span>
         <select className="ef" value={weapon} onChange={(event) => update('avatar_weapon', event.target.value)}>
           {WEAPONS.map((option) => (
-            <option key={option.value} value={option.value}>{t(option.label)}</option>
+            <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
           ))}
         </select>
       </label>

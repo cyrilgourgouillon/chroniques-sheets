@@ -50,7 +50,7 @@ function HistoryEntry({
                 <span className={beforePresent ? 'history-value-removed' : 'history-value-empty'}>
                   {formatValue(before)}
                 </span>
-                <span aria-hidden="true">{t('→')}</span>
+                <span aria-hidden="true">→</span>
                 <span className={afterPresent ? 'history-value-added' : 'history-value-empty'}>
                   {formatValue(after)}
                 </span>
@@ -83,12 +83,12 @@ export default function SheetHistoryModal({ isOpen, onClose }: SheetHistoryModal
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={t('Historique des actions')}
-      eyebrow={t('Chroniques')}
-      closeLabel={t('Fermer l’historique')}
+      title={t('actionHistory')}
+      eyebrow={t('chronicles')}
+      closeLabel={t('closeHistory')}
       className="app-modal--history"
     >
-      <p className="history-description">{t('Les 10 dernières actions sont gardées en mémoire jusqu’à la fermeture ou au rechargement de l’application. Le rollback restaure la fiche à cette version et retire les actions plus récentes.')}</p>
+      <p className="history-description">{t('historyHelp')}</p>
       {actionHistory.length ? (
         <ol className="history-list">
           {actionHistory.map((entry) => (
@@ -96,7 +96,7 @@ export default function SheetHistoryModal({ isOpen, onClose }: SheetHistoryModal
           ))}
         </ol>
       ) : (
-        <p className="history-empty">{t('Aucune modification dans l’historique.')}</p>
+        <p className="history-empty">{t('noChangesInHistory')}</p>
       )}
     </Modal>
   );

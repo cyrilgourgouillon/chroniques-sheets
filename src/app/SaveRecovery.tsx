@@ -23,30 +23,30 @@ export default function SaveRecovery({
     <>
       {saveFailed && !corruptRecovery && (
         <div className="save-recovery-banner" role="alert">
-          <span>{t('⚠ Sauvegarde impossible — vos dernières modifications ne sont pas encore enregistrées.')}</span>
-          <button type="button" className="sheet-button" onClick={onRetrySave}>{t('Réessayer')}</button>
+          <span>{t('saveFailed')}</span>
+          <button type="button" className="sheet-button" onClick={onRetrySave}>{t('retry')}</button>
         </div>
       )}
       <Modal
         isOpen={Boolean(corruptRecovery)}
         onClose={() => {}}
-        title={t('Sauvegarde illisible')}
-        eyebrow={t('Récupération')}
+        title={t('unreadableSave')}
+        eyebrow={t('recovery')}
         className="app-modal--recovery"
         dismissible={false}
       >
         <div className="save-recovery-copy">
           <p>
-            {t('La sauvegarde de ce navigateur est endommagée ou illisible. Rien n’a été écrasé :')}
+            {t('damagedSaveMessage')}
             {' '}
             {corruptRecovery?.preserved
               ? 'une copie brute a été conservée dans le stockage du navigateur.'
               : 'la copie de secours n’a pas pu être écrite dans le stockage du navigateur.'}
           </p>
-          <p>{t('Téléchargez le fichier brut avant de repartir sur une fiche vierge. Vous pourrez ensuite tenter de le réparer et le réimporter.')}</p>
+          <p>{t('backupRecoveryHelp')}</p>
           <div className="save-recovery-actions">
-            <button type="button" className="sheet-button" onClick={onDownloadCorrupt}>{t('Télécharger la sauvegarde brute')}</button>
-            <button type="button" className="sheet-button save-recovery-discard" onClick={onDiscardCorrupt}>{t('Repartir sur une fiche vierge')}</button>
+            <button type="button" className="sheet-button" onClick={onDownloadCorrupt}>{t('downloadRawBackup')}</button>
+            <button type="button" className="sheet-button save-recovery-discard" onClick={onDiscardCorrupt}>{t('startWithABlankSheet')}</button>
           </div>
         </div>
       </Modal>

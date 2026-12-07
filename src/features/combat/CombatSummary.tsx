@@ -77,7 +77,7 @@ function DeathMarks({ name, label, tone }) {
       <span>{label}</span>
       <div role="group" aria-label={label}>
         {range(3).map((index) => (
-          <Checkbox key={index} name={`${name}_${index + 1}`} aria-label={t(`${label}, ${index + 1}`)} />
+          <Checkbox key={index} name={`${name}_${index + 1}`} aria-label={t('numberedSave', { label, number: index + 1 })} />
         ))}
       </div>
     </div>
@@ -146,7 +146,7 @@ export default function CombatSummary({ onBack }) {
     <article className="combat-summary">
       <header className="summary-heading">
         <div className="summary-identity">
-          <p>{t('Résumé de combat')}</p>
+          <p>{t('combatSummaryTitle')}</p>
           <div className="summary-title-line">
             <PixelAvatar data={data} />
             <h2>{valueOr(data.nom_personnage, 'Sans nom')}</h2>
@@ -154,14 +154,14 @@ export default function CombatSummary({ onBack }) {
           <div>{identity}</div>
         </div>
         <div className="summary-actions">
-          <button type="button" className="sheet-button" onClick={onBack}>{t('Retour à la fiche')}</button>
-          <button type="button" className="sheet-button summary-print" onClick={() => window.print()}>{t('Imprimer / PDF')}</button>
+          <button type="button" className="sheet-button" onClick={onBack}>{t('backToSheet')}</button>
+          <button type="button" className="sheet-button summary-print" onClick={() => window.print()}>{t('printPdf')}</button>
         </div>
       </header>
 
       <div className="summary-stat-strip">
         <div className="summary-stat summary-hit-points">
-          <span>{t('Points de vie')}</span>
+          <span>{t('hitPointsLabel')}</span>
           <strong>{hitPoints}</strong>
           {text(data.points_vie_temp) && (
           <small>
@@ -171,54 +171,54 @@ export default function CombatSummary({ onBack }) {
           <HpQuickAdjustments />
         </div>
         <div className="summary-stat">
-          <span>{t('CA')}</span>
+          <span>{t('ac')}</span>
           <strong>{valueOr(data.classe_armure)}</strong>
-          {flagged(data, 'bouclier') && <small>{t('Bouclier actif')}</small>}
+          {flagged(data, 'bouclier') && <small>{t('activeShield')}</small>}
         </div>
         <div className="summary-stat">
-          <span>{t('Initiative')}</span>
+          <span>{t('initiative')}</span>
           <strong>{displayModifier(data.initiative, derivedInitiative(data))}</strong>
         </div>
         <div className="summary-stat">
-          <span>{t('Vitesse')}</span>
+          <span>{t('speed')}</span>
           <strong>{valueOr(data.vitesse)}</strong>
         </div>
         <div className="summary-stat">
-          <span>{t('Maîtrise')}</span>
+          <span>{t('proficiencyLabel')}</span>
           <strong>{formatModifier(proficiencyBonus(data))}</strong>
         </div>
         <div className="summary-stat">
-          <span>{t('Perception passive')}</span>
+          <span>{t('passivePerception')}</span>
           <strong>{valueOr(data.perception_passive, String(derivedPassivePerception(data)))}</strong>
         </div>
         <div className="summary-stat">
-          <span>{t('Inspiration')}</span>
+          <span>{t('inspiration')}</span>
           <strong>{flagged(data, 'inspiration') ? 'Oui' : 'Non'}</strong>
         </div>
       </div>
 
       <div className="summary-columns">
         <div className="summary-column">
-          <SummarySection title={t('Jets de sauvegarde')} className="summary-saves">
+          <SummarySection title={t('savingThrows')} className="summary-saves">
             <div className="summary-abilities">
               {SAVES_BY_NAME.map((ability) => (
                 <div key={ability.key}>
-                  <span>{t(withoutIcon(ability.label))}</span>
+                  <span>{withoutIcon(t(ability.labelKey))}</span>
                   <strong>{formatModifier(savingThrowBonus(data, ability.key))}</strong>
                 </div>
               ))}
             </div>
             <div className="summary-death-saves">
-              <DeathMarks name="mort_succes" label={t('Succès')} tone="success" />
-              <DeathMarks name="mort_echecs" label={t('Échecs')} tone="failure" />
+              <DeathMarks name="mort_succes" label={t('successes')} tone="success" />
+              <DeathMarks name="mort_echecs" label={t('failures')} tone="failure" />
             </div>
           </SummarySection>
 
-          <SummarySection title={t('Compétences')} className="summary-skill-card">
+          <SummarySection title={t('skills')} className="summary-skill-card">
             <div className="summary-skills">
               {sortSkills(SKILLS).map((skill) => (
                 <div key={skill.key}>
-                  <span>{t(skill.label)}</span>
+                  <span>{t(skill.labelKey)}</span>
                   <strong>{formatModifier(skillBonus(data, skill))}</strong>
                 </div>
               ))}
@@ -228,9 +228,9 @@ export default function CombatSummary({ onBack }) {
 
         <div className="summary-column">
           <SummarySection
-            title={t('Capacités de classe')}
+            title={t('classFeaturesHeading')}
             className="summary-features"
-            emptyMessage={t('Activez Résumé combat à côté d’une capacité pour l’ajouter ici.')}
+            emptyMessage={t('emptyCombatFeatures')}
             hasContent={features.length > 0}
           >
             <ul className="summary-entry-list">
@@ -239,12 +239,12 @@ export default function CombatSummary({ onBack }) {
                   <div className="summary-entry-top">
                     <strong>{text(feature.title)}</strong>
                     {feature.innate ? (
-                      <span className="summary-feature-innate">{t('Innée')}</span>
+                      <span className="summary-feature-innate">{t('innate')}</span>
                     ) : (
                       <label className="summary-feature-used">
                         <Checkbox
                           name={feature.usedField}
-                          aria-label={t(`Marquer ${text(feature.title)} comme utilisée`)}
+                          aria-label={t('markFeatureUsed', { title: text(feature.title) })}
                         />
                         <span>{feature.used ? 'Utilisée' : 'Disponible'}</span>
                       </label>
@@ -262,9 +262,9 @@ export default function CombatSummary({ onBack }) {
           </SummarySection>
 
           <SummarySection
-            title={t('Attaques')}
+            title={t('attacks')}
             className="summary-attacks"
-            emptyMessage={t('Ajoutez des armes sur la fiche et activez Résumé combat pour les afficher ici.')}
+            emptyMessage={t('emptyCombatWeapons')}
             hasContent={weapons.length > 0}
           >
             <ul className="summary-entry-list">
@@ -274,11 +274,11 @@ export default function CombatSummary({ onBack }) {
                     <strong>{text(weapon.name)}</strong>
                     <span className="summary-attack-actions">
                       <span>
-                        <span>{t('Attaque')}</span>
+                        <span>{t('attack')}</span>
                         <b>{formatModifier(weapon.attackBonus)}</b>
                       </span>
                       <span>
-                        <span>{t('Dégâts')}</span>
+                        <span>{t('damage')}</span>
                         <b>{formatModifier(weapon.damageBonus)}</b>
                       </span>
                     </span>
@@ -297,22 +297,22 @@ export default function CombatSummary({ onBack }) {
 
         <div className="summary-column">
           {hasSpellcasting && (
-            <SummarySection title={t('Incantation')} className="summary-spell-meta">
+            <SummarySection title={t('spellcasting')} className="summary-spell-meta">
               <div className="summary-spell-stats">
                 <div>
-                  <span>{t('Caractéristique')}</span>
+                  <span>{t('ability')}</span>
                   <strong>{spellAbility ? withoutIcon(spellAbility.label) : '—'}</strong>
                 </div>
                 <div>
-                  <span>{t('Modificateur')}</span>
+                  <span>{t('modifier')}</span>
                   <strong>{formatModifier(spellcastingModifier(data))}</strong>
                 </div>
                 <div>
-                  <span>{t('DD')}</span>
+                  <span>{t('dc')}</span>
                   <strong>{valueOr(data.dd_sauvegarde, String(derivedSpellSaveDC(data)))}</strong>
                 </div>
                 <div>
-                  <span>{t('Attaque')}</span>
+                  <span>{t('attack')}</span>
                   <strong>{displayModifier(data.bonus_attaque_sort, derivedSpellAttackBonus(data))}</strong>
                 </div>
               </div>
@@ -321,7 +321,7 @@ export default function CombatSummary({ onBack }) {
 
           {/* shown whenever the sheet has a slot, whatever the class: the slot table is the source of truth */}
           {slots.length > 0 && (
-            <SummarySection title={t('Emplacements de sorts')} className="summary-slot-card">
+            <SummarySection title={t('spellSlots')} className="summary-slot-card">
               <div className="summary-slots">
                 {slots.map((slot) => (
                   <div
@@ -329,7 +329,7 @@ export default function CombatSummary({ onBack }) {
                     className="summary-slot-level"
                   >
                     <span>
-                      {t('Niveau')}
+                      {t('levelLabel')}
                       {' '}
                       {slot.spellLevel}
                     </span>
@@ -338,7 +338,7 @@ export default function CombatSummary({ onBack }) {
                         <Checkbox
                           key={slotIndex}
                           name={spellSlotField(slot.spellLevel, slotIndex)}
-                          aria-label={t(`Emplacement de sort niveau ${slot.spellLevel}, ${slotIndex + 1}`)}
+                          aria-label={t('numberedSpellSlot', { level: slot.spellLevel, slot: slotIndex + 1 })}
                         />
                       ))}
                     </div>
@@ -349,9 +349,9 @@ export default function CombatSummary({ onBack }) {
           )}
 
           <SummarySection
-            title={t('Sorts en combat')}
+            title={t('combatSpells')}
             className="summary-spells"
-            emptyMessage={t('Activez Résumé combat à côté d’un sort pour l’ajouter ici.')}
+            emptyMessage={t('emptyCombatSpells')}
             hasContent={spells.length > 0}
           >
             <ul className="summary-entry-list">

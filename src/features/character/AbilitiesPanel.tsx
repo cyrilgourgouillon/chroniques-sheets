@@ -12,13 +12,13 @@ import AbilityCard from './AbilityCard';
 export default function AbilitiesPanel() {
   const { data } = useSheet();
   return (
-    <StaticPanel id={sectionAnchor('caracteristiques')} title={t('Caractéristiques & Compétences')}>
+    <StaticPanel id={sectionAnchor('caracteristiques')} title={t('abilityScoresSkills')}>
       <div className="abilities-layout">
         <aside className="ability-controls">
           <div className="inspiration-control">
-            <div className="control-label">{t('💡 Inspiration')}</div>
+            <div className="control-label">{t('inspirationWithIcon')}</div>
             <label
-              aria-label={t('Inspiration')}
+              aria-label={t('inspiration')}
               className={`inspiration-box ${isFlagged(data, 'inspiration') ? 'active' : ''}`}
             >
               <Checkbox name="inspiration" />
@@ -31,9 +31,9 @@ export default function AbilitiesPanel() {
               placeholder={String(derivedProficiencyBonus(data))}
             />
             <div className="lbl">
-              {t('★ Bonus de')}
+              {t('bonusFor')}
               <br />
-              {t('maîtrise')}
+              {t('proficiency')}
             </div>
           </div>
         </aside>

@@ -24,7 +24,7 @@ export default function RemoveRowButton({
       onBlur={disarm}
       onMouseLeave={disarm}
     >
-      {t('×')}
+      ×
     </button>
   );
 }

@@ -14,25 +14,25 @@ export default function ListOrderItem({
 }: ListOrderItemProps) {
   return (
     <ListItem className="list-ordering-item" contentClassName="list-order-content">
-      <span className="list-order-title">{title || 'Sans titre'}</span>
+      <span className="list-order-title">{title || t('untitled')}</span>
       <div className="list-order-actions">
         <button
           type="button"
           className="list-order-move"
           disabled={position === 0}
-          aria-label={t(`Monter ${title || 'l’élément'}`)}
+          aria-label={t('moveItemUp', { name: title || t('unnamedItem') })}
           onClick={() => onMove(position, -1)}
         >
-          <span aria-hidden="true">{t('↑')}</span>
+          <span aria-hidden="true">↑</span>
         </button>
         <button
           type="button"
           className="list-order-move"
           disabled={position === rowCount - 1}
-          aria-label={t(`Descendre ${title || 'l’élément'}`)}
+          aria-label={t('moveItemDown', { name: title || t('unnamedItem') })}
           onClick={() => onMove(position, 1)}
         >
-          <span aria-hidden="true">{t('↓')}</span>
+          <span aria-hidden="true">↓</span>
         </button>
       </div>
     </ListItem>

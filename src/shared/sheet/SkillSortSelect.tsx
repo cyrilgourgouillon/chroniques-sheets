@@ -17,15 +17,15 @@ export default function SkillSortSelect() {
 
   return (
     <label className="skill-sort-control">
-      <span>{t('Ordre')}</span>
+      <span>{t('order')}</span>
       <select
         className="skill-sort-select"
-        aria-label={t('Ordre des compétences')}
+        aria-label={t('skillOrder')}
         value={order}
         onChange={(event) => changeOrder(event.target.value)}
       >
-        {SKILL_SORT_OPTIONS.map(({ value, label }) => (
-          <option key={value} value={value}>{t(label)}</option>
+        {SKILL_SORT_OPTIONS.map(({ value, labelKey }) => (
+          <option key={value} value={value}>{t(labelKey)}</option>
         ))}
       </select>
     </label>

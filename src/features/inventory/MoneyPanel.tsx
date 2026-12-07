@@ -26,7 +26,7 @@ export default function MoneyPanel() {
   };
 
   return (
-    <Panel as="div" id="pieces" title={t('Pièces')}>
+    <Panel as="div" id="pieces" title={t('coins')}>
       <div className="money-grid">
         {COIN_TYPES.map((coinType) => (
           <div className="coin-block" key={coinType}>
@@ -35,9 +35,9 @@ export default function MoneyPanel() {
           </div>
         ))}
       </div>
-      <div className="money-quick-adjust" role="group" aria-label={t('Ajustement rapide des pièces')}>
+      <div className="money-quick-adjust" role="group" aria-label={t('quickCoinAdjustment')}>
         <div className="money-adjust-field">
-          <label htmlFor="money-adjust-amount">{t('Quantité')}</label>
+          <label htmlFor="money-adjust-amount">{t('quantity')}</label>
           <input
             id="money-adjust-amount"
             className="ef"
@@ -49,21 +49,21 @@ export default function MoneyPanel() {
           />
         </div>
         <div className="money-adjust-field">
-          <label htmlFor="money-adjust-coin">{t('Pièce')}</label>
+          <label htmlFor="money-adjust-coin">{t('coin')}</label>
           <select id="money-adjust-coin" value={coin} onChange={(event) => setCoin(event.target.value)}>
             {COIN_TYPES.map((type) => <option value={type} key={type}>{type.toUpperCase()}</option>)}
           </select>
         </div>
         <div className="money-adjust-actions">
           <button type="button" className="sheet-button money-adjust-remove" onClick={() => adjust('remove')}>
-            <span aria-hidden="true">{t('−')}</span>
+            <span aria-hidden="true">−</span>
             {' '}
-            {t('Retirer')}
+            {t('remove')}
           </button>
           <button type="button" className="sheet-button money-adjust-add" onClick={() => adjust('add')}>
-            <span aria-hidden="true">{t('+')}</span>
+            <span aria-hidden="true">+</span>
             {' '}
-            {t('Ajouter')}
+            {t('add')}
           </button>
         </div>
       </div>

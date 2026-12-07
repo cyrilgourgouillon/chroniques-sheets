@@ -12,7 +12,7 @@ import { SheetHistoryModal } from '@/features/history';
 import { useLinkedFile, useSheetFile } from '@/features/file-actions';
 import { downloadRawFile } from '@/shared/sheet/model';
 import SheetProvider from '@/shared/sheet/SheetProvider';
-import { translate as t, useLanguage } from '@/shared/i18n';
+import { t, useLanguage } from '@/shared/i18n';
 import Toolbar from './Toolbar';
 import JsonDrawer from './JsonDrawer';
 import CharacterSheet from './CharacterSheet';
@@ -72,7 +72,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = t('Chroniques — Fiche de personnage');
+    document.title = t('appTitle');
   }, [language]);
 
   useEffect(() => {
@@ -163,7 +163,7 @@ export default function App() {
             {status.message}
           </span>
           {showCombatSummary ? <CombatSummary onBack={() => setShowCombatSummary(false)} /> : <CharacterSheet onOpenAppearance={() => setActiveTool('appearance')} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />}
-          <div className="sheet-tools" role="group" aria-label={t('Outils de la fiche')}>
+          <div className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
             {!showCombatSummary && (
             <SheetSearch
               open={activeTool === 'search'}

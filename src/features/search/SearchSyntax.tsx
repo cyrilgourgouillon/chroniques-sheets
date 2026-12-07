@@ -67,9 +67,9 @@ export function SearchExample({
   const hasKeyword = !filter && Boolean(syntaxKeyword(prefix, children));
   return (
     <code>
-      {!filter && <span className="search-token-marker">{t('>')}</span>}
+      {!filter && <span className="search-token-marker">{'>'}</span>}
       <span className={filter ? 'search-token-filter' : 'search-token-command'}>{prefix}</span>
-      <span className="search-token-separator">{t(':')}</span>
+      <span className="search-token-separator">:</span>
       {hasKeyword
         ? <KeywordArgument command={prefix} argument={children} entries={entries} />
         : <span className={`search-token-argument is-${filter ? 'query' : 'valid'}`}>{children}</span>}
@@ -121,13 +121,13 @@ export function HighlightedQuery({ query, hasMatches, entries }: HighlightedQuer
     const hasKeyword = Boolean(command && syntaxKeyword(command, argument));
     return (
       <>
-        <span className="search-token-marker">{t('>')}</span>
+        <span className="search-token-marker">{'>'}</span>
         {rawCommand && (
           <span className={command ? 'search-token-command' : 'search-token-argument is-invalid'}>{rawCommand}</span>
         )}
         {hasSeparator && (
           <>
-            <span className="search-token-separator">{t(':')}</span>
+            <span className="search-token-separator">:</span>
             {spacing}
             {hasKeyword
               ? <KeywordArgument command={command} argument={argument} entries={entries} />

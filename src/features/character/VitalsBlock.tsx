@@ -22,7 +22,7 @@ export default function VitalsBlock({ restRequest }) {
     <div>
       <div className="vitals-top-grid">
         <div>
-          <div className="meta-label">{t('📊 Niveau')}</div>
+          <div className="meta-label">{t('level')}</div>
           <TextField
             name="niveau"
             className="ef big"
@@ -31,10 +31,10 @@ export default function VitalsBlock({ restRequest }) {
             max={MAX_CHARACTER_LEVEL}
           />
         </div>
-        <LabeledField label={t('⭐ PX')} name="px" className="ef big" />
+        <LabeledField label={t('xp')} name="px" className="ef big" />
       </div>
 
-      <h2 className="section-title">{t('❤️ Points de Vie')}</h2>
+      <h2 className="section-title">{t('hitPoints')}</h2>
       <div className="hp-row">
         {HIT_POINT_FIELDS.map((field) => (
           <LabeledField key={field.name} {...field} className="ef big" centered />

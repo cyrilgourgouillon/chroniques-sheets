@@ -28,22 +28,22 @@ export function useSheetFile({
       try {
         sheet = parseSheet(await readFileAsText(file));
       } catch {
-        notify(t('Fichier JSON invalide'), 'error');
+        notify(t('invalidJsonFile'), 'error');
         return;
       }
       const name = String(sheet.nom_personnage || file.name);
       // eslint-disable-next-line no-alert -- the native dialog is enough for this rare, blocking choice
-      if (!window.confirm(t(`Remplacer la fiche actuelle par « ${name} » ?\n\nLa fiche actuelle sera perdue si vous ne l’avez pas sauvegardée.`))) {
-        notify(t('Chargement annulé'), 'info');
+      if (!window.confirm(t('replaceSheetPrompt', { name }))) {
+        notify(t('loadingCancelled'), 'info');
         return;
       }
       onImport(sheet);
-      notify(t('✓ Fichier chargé'), 'success');
+      notify(t('fileLoaded'), 'success');
     },
     [onImport, notify],
   );
 
-  const exportFile = useCallback(() => notify(t(`✓ ${downloadSheet(data)} téléchargé`), 'success'), [data, notify]);
+  const exportFile = useCallback(() => notify(t('fileDownloaded', { name: downloadSheet(data) }), 'success'), [data, notify]);
 
   return {
     inputRef, openPicker, importFile, exportFile,

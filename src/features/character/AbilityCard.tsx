@@ -14,7 +14,7 @@ export default function AbilityCard({ ability }) {
   return (
     <div className="stat-card" data-ability={ability.key}>
       <div className="stat-name">
-        <span>{t(ability.label)}</span>
+        <span>{t(ability.labelKey)}</span>
       </div>
       <div className="stat-mod">{formatModifier(modifier)}</div>
       <TextField name={ability.key} className="ef center stat-val" />
@@ -22,8 +22,8 @@ export default function AbilityCard({ ability }) {
         <div className="save-item">
           <Checkbox name={`save_${ability.key}`} />
           <span className="save-val">{formatModifier(save)}</span>
-          {t('Sauvegarde')}
-          <RollButton label={t(`${t(ability.label)} · Sauvegarde`)} bonus={save} />
+          {t('savingThrow')}
+          <RollButton label={t('abilitySave', { ability: t(ability.labelKey) })} bonus={save} />
         </div>
       </div>
     </div>

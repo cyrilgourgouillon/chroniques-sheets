@@ -16,11 +16,11 @@ export default function AideddSearchButton({ fieldName }: AideddSearchButtonProp
       href={query ? `https://www.aidedd.org/search/?${search.toString()}` : undefined}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={t(`Rechercher « ${query || 'ce nom'} » sur AideDD`)}
+      aria-label={t('searchAidedd', { query: query || t('thisName') })}
       aria-disabled={!query}
       title={query ? `Rechercher « ${query} » sur AideDD` : 'Saisissez un nom pour chercher sur AideDD'}
     >
-      <span aria-hidden="true">{t('?')}</span>
+      <span aria-hidden="true">?</span>
     </a>
   );
 }

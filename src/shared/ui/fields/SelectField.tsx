@@ -15,7 +15,7 @@ export default function SelectField({
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>
-          {t(option.label)}
+          {t(option.labelKey)}
         </option>
       ))}
     </select>

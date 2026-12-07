@@ -41,27 +41,27 @@ export default function QuickReferencePanel({ open, onToggle }) {
           <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />
           <path d="M4 6h13M8 9h8M8 12h5M8 16h8" />
         </svg>
-        <span>{t('Carac. & comp.')}</span>
+        <span>{t('scoresSkills')}</span>
       </button>
       <Modal
         id="quick-reference-dialog"
         isOpen={open}
         onClose={onToggle}
         presentation="popup"
-        eyebrow={t('Référence rapide')}
-        title={t('Caractéristiques & Compétences')}
-        closeLabel={t('Fermer les caractéristiques et compétences')}
+        eyebrow={t('quickReference')}
+        title={t('abilityScoresSkills')}
+        closeLabel={t('closeAbilityScoresAndSkills')}
         className="app-modal-popup--reference"
       >
         <section className="quick-reference-panel">
           <div id="quick-reference-content" className="quick-reference-content">
             <div className="quick-reference-prof">
-              <span>{t('Bonus de maîtrise')}</span>
+              <span>{t('proficiencyBonus')}</span>
               <strong>{formatModifier(profBonus)}</strong>
             </div>
 
             <section className="quick-reference-section" aria-labelledby="quick-abilities-heading">
-              <h3 id="quick-abilities-heading">{t('Caractéristiques')}</h3>
+              <h3 id="quick-abilities-heading">{t('abilityScores')}</h3>
               <div className="quick-ability-grid">
                 {ABILITIES.map((ability) => {
                   const score = abilityScore(data[ability.key]);
@@ -75,17 +75,17 @@ export default function QuickReferencePanel({ open, onToggle }) {
                       <div className="quick-ability-values">
                         <div className="quick-ability-score">
                           <strong>{score}</strong>
-                          <span>{t('Valeur')}</span>
+                          <span>{t('value')}</span>
                         </div>
                         <div className="quick-ability-modifier">
                           <strong>{formatModifier(modifier)}</strong>
-                          <span>{t('Mod.')}</span>
+                          <span>{t('mod')}</span>
                         </div>
                       </div>
                       <div className="quick-ability-save">
-                        <span>{t('Sauvegarde')}</span>
+                        <span>{t('savingThrow')}</span>
                         <strong>{formatModifier(save)}</strong>
-                        <RollButton label={t(`${ability.label} · sauvegarde`)} bonus={save} />
+                        <RollButton label={t('savingThrowFor', { ability: t(ability.labelKey) })} bonus={save} />
                       </div>
                     </article>
                   );
@@ -94,14 +94,14 @@ export default function QuickReferencePanel({ open, onToggle }) {
             </section>
 
             <section className="quick-reference-section" aria-labelledby="quick-skills-heading">
-              <h3 id="quick-skills-heading">{t('Compétences')}</h3>
+              <h3 id="quick-skills-heading">{t('skills')}</h3>
               <div className="quick-skill-grid">
                 {skills.map((skill) => (
                   <div className="quick-skill-row" key={skill.key}>
-                    <span className="quick-skill-name">{t(skill.label)}</span>
+                    <span className="quick-skill-name">{t(skill.labelKey)}</span>
                     <span className="quick-skill-ability" data-ability={skill.ability}>{ABILITY_SHORT[skill.ability]}</span>
                     <strong className="quick-skill-bonus">{formatModifier(skillBonus(data, skill))}</strong>
-                    <RollButton label={t(skill.label)} bonus={skillBonus(data, skill)} />
+                    <RollButton label={t(skill.labelKey)} bonus={skillBonus(data, skill)} />
                   </div>
                 ))}
               </div>

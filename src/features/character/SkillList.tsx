@@ -10,7 +10,7 @@ export default function SkillList() {
 
   return (
     <div className="skills-section">
-      <h3 className="subsection-title">{t('Compétences')}</h3>
+      <h3 className="subsection-title">{t('skills')}</h3>
       <div className="skills-cols">
         {skills.map((skill) => (
           <SkillItem key={skill.key} skill={skill} />

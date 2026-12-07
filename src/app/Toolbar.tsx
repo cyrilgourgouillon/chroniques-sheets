@@ -12,22 +12,22 @@ export default function Toolbar({
   return (
     <header id="toolbar">
       <div className="brand-lockup">
-        <span className="brand-mark" aria-hidden="true">{t('✦')}</span>
+        <span className="brand-mark" aria-hidden="true">✦</span>
         <h1>
-          <span>{t('Chroniques')}</span>
-          {t('Fiche de personnage')}
+          <span>{t('chronicles')}</span>
+          {t('characterSheet')}
         </h1>
       </div>
       {fileActions && <FileActionsPanel {...fileActions} />}
       <button id="btn-history" type="button" onClick={onOpenHistory}>
-        <span aria-hidden="true">{t('↶')}</span>
+        <span aria-hidden="true">↶</span>
         {' '}
-        {t('Historique')}
+        {t('history')}
       </button>
       <button id="btn-settings" type="button" onClick={onOpenSettings}>
-        <span aria-hidden="true">{t('⚙')}</span>
+        <span aria-hidden="true">⚙</span>
         {' '}
-        {t('Paramètres')}
+        {t('settings')}
       </button>
       <button id="btn-combat" type="button" onClick={onToggleCombatSummary}>
         <span aria-hidden="true">{combatSummaryOpen ? '↩' : '⚔'}</span>

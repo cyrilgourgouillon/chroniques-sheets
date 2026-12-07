@@ -63,7 +63,7 @@ export default function CharacterSheet({
         </div>
       )}
       {layout.bottom.map((id) => <div key={id} className="tile-frame tile-frame-wide">{renderTile(id)}</div>)}
-      <div className="ornament">{t('✦ ⚔ ✦')}</div>
+      <div className="ornament">✦ ⚔ ✦</div>
       <SheetFooter />
     </div>
   );

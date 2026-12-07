@@ -31,13 +31,13 @@ export default function ListFoldControls({
     >
       {isOrdering ? (
         <>
-          <button type="button" className="sheet-button list-order-save" onClick={onSaveOrdering}>{t('Enregistrer')}</button>
-          <button type="button" className="sheet-button list-order-cancel" onClick={onCancelOrdering}>{t('Annuler')}</button>
+          <button type="button" className="sheet-button list-order-save" onClick={onSaveOrdering}>{t('saveChanges')}</button>
+          <button type="button" className="sheet-button list-order-cancel" onClick={onCancelOrdering}>{t('cancel')}</button>
         </>
       ) : (
         <>
-          <button type="button" className="sheet-button" disabled={foldedCount === rowCount} onClick={foldAll}>{t('Tout replier')}</button>
-          <button type="button" className="sheet-button" disabled={foldedCount === 0} onClick={unfoldAll}>{t('Tout déplier')}</button>
+          <button type="button" className="sheet-button" disabled={foldedCount === rowCount} onClick={foldAll}>{t('collapseAll')}</button>
+          <button type="button" className="sheet-button" disabled={foldedCount === 0} onClick={unfoldAll}>{t('expandAll')}</button>
           <button
             type="button"
             className="sheet-button"
@@ -45,7 +45,7 @@ export default function ListFoldControls({
             onClick={onStartOrdering}
             title={orderingDisabled ? 'Retirez les filtres pour modifier l’ordre des sorts' : undefined}
           >
-            {t("Modifier l'ordre")}
+            {t('changeOrder')}
           </button>
         </>
       )}

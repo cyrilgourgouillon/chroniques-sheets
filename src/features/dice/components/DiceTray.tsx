@@ -30,16 +30,16 @@ export default function DiceTray({ open, onToggle }) {
         onClick={onToggle}
       >
         <DieIcon className="die-icon" />
-        <span>{t('Lancer de dés')}</span>
+        <span>{t('diceRoller')}</span>
       </button>
       <Modal
         id="dice-panel-dialog"
         isOpen={open}
         onClose={onToggle}
         presentation="popup"
-        eyebrow={t('Outil')}
-        title={t('Lancer de dés')}
-        closeLabel={t('Fermer le lanceur de dés')}
+        eyebrow={t('tool')}
+        title={t('diceRoller')}
+        closeLabel={t('closeDiceRoller')}
         className="app-modal-popup--dice"
       >
         <section className="dice-panel">
@@ -60,11 +60,11 @@ export default function DiceTray({ open, onToggle }) {
             </div>
 
             <p className="dice-help">
-              {t('Le mode s’applique aux jets de d20 : cliquez le dé')}
+              {t('diceModeIntro')}
               {' '}
               <DieIcon className="die-icon inline" />
               {' '}
-              {t('d’une compétence, d’une sauvegarde ou d’une caractéristique pour lancer un d20. Le dé d’une arme lance ses dégâts et ajoute ses bonus.')}
+              {t('diceModeHelp')}
             </p>
 
             <div className="dice-tray">
@@ -78,8 +78,8 @@ export default function DiceTray({ open, onToggle }) {
                 className="ef"
                 value={expression}
                 onChange={(event) => setExpression(event.target.value)}
-                placeholder={t('ex. 2d6+3')}
-                aria-label={t('Lancer une expression de dés')}
+                placeholder={t('eG2d63')}
+                aria-label={t('rollADiceExpression')}
               />
               <button
                 type="submit"
@@ -87,7 +87,7 @@ export default function DiceTray({ open, onToggle }) {
                 disabled={!validExpression}
                 title={validExpression ? `Lancer ${expression}` : 'Entrez une expression, par exemple 2d6+3'}
               >
-                {t('Lancer')}
+                {t('roll')}
               </button>
             </form>
 
@@ -100,7 +100,7 @@ export default function DiceTray({ open, onToggle }) {
             {log.length > 1 && (
               <details className="dice-log">
                 <summary>
-                  {t('Historique des jets')}
+                  {t('rollHistory')}
                   {' '}
                   <span>{log.length - 1}</span>
                 </summary>
@@ -108,7 +108,7 @@ export default function DiceTray({ open, onToggle }) {
                   {log.slice(1).map((roll) => (
                     <RollResult key={roll.id} roll={roll} compact />
                   ))}
-                  <button type="button" className="add-row" onClick={clear}>{t('Effacer l’historique')}</button>
+                  <button type="button" className="add-row" onClick={clear}>{t('clearHistory')}</button>
                 </div>
               </details>
             )}
