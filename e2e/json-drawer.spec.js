@@ -31,6 +31,65 @@ test('offers raw JSON editing only on desktop', async ({ page }, testInfo) => {
   }
 });
 
+test('fits the sheet controls into the space beside the JSON editor', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'JSON editor opens from the desktop file menu');
+  await page.setViewportSize({ width: 1408, height: 880 });
+  await openApp(page);
+  await openJsonEditor(page);
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const width of [1200, 1408, 1600, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 880 });
+    const issues = await page.evaluate(() => {
+      const { left: divider } = document.querySelector('#sheet-json-drawer').getBoundingClientRect();
+      const issues = [];
+      const within = (outer, inner) => inner.left >= outer.left - 1 && inner.right <= outer.right + 1;
+      if (document.documentElement.scrollWidth > document.documentElement.clientWidth) issues.push('page overflow');
+      for (const selector of ['#toolbar', '.sheet', '.sheet-tools']) {
+        if (document.querySelector(selector).getBoundingClientRect().right > divider + 1) issues.push(selector);
+      }
+      for (const row of document.querySelectorAll('.skill-item, .stat-card')) {
+        const bounds = row.getBoundingClientRect();
+        if ([...row.querySelectorAll('button, input, .skill-stat')].some((control) => (
+          !within(bounds, control.getBoundingClientRect())
+        ))) issues.push(row.className);
+        const label = row.querySelector('.stat-name span');
+        if (label) {
+          const text = document.createRange();
+          text.selectNodeContents(row.querySelector('.stat-mod'));
+          const modifier = text.getBoundingClientRect();
+          const name = label.getBoundingClientRect();
+          if (!within(bounds, name) || (
+            name.right > modifier.left && name.left < modifier.right
+            && name.bottom > modifier.top && name.top < modifier.bottom
+          )) issues.push(label.textContent);
+        }
+      }
+      return issues;
+    });
+    expect(issues, `layout at ${width}px`).toEqual([]);
+  }
+});
+
+test('keeps an open JSON draft accessible after resizing below desktop width', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'JSON editor opens from the desktop file menu');
+  await openApp(page);
+  const drawer = await openJsonEditor(page);
+  const editor = drawer.getByRole('textbox', { name: 'JSON brut éditable' });
+  await editor.fill('{invalid');
+
+  await page.setViewportSize({ width: 390, height: 640 });
+  await expect(drawer).toBeVisible();
+  await expect(editor).toHaveValue('{invalid');
+  await expect(page.getByRole('button', { name: 'Fichier' })).toBeHidden();
+  expect(await drawer.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 640 });
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await drawer.getByRole('button', { name: 'Fermer le JSON' }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(field(page, 'nom_personnage')).toBeVisible();
+});
+
 test('copies JSON and autosaves valid edits but leaves invalid drafts unapplied', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', 'JSON editor is desktop-only');
   await openApp(page);
