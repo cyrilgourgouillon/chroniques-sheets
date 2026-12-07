@@ -5,6 +5,11 @@
 .combat-block .lbl {
   margin-bottom: 3px;
 }
+.combat-field-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
 
 /* a lone checkbox in a row of 36px numbers: size it up so the card reads evenly */
 .shield-toggle {

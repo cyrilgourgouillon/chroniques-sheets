@@ -50,6 +50,13 @@ export const skillBonus = (data, { key, ability }) => abilityModifier(data[abili
 
 export const derivedInitiative = (data) => abilityModifier(data.dexterite);
 
+export const initiativeBonus = (data) => {
+  const { initiative } = data;
+  const value = typeof initiative === 'string' ? initiative.trim() : initiative;
+  const manual = typeof value === 'string' || typeof value === 'number' ? override(value) : null;
+  return manual ?? derivedInitiative(data);
+};
+
 export const derivedPassivePerception = (data) => PASSIVE_SCORE_BASE + skillBonus(data, PERCEPTION_SKILL);
 
 export const spellcastingAbility = (data) => data.caracteristique_incantation || DEFAULT_SPELLCASTING_ABILITY;

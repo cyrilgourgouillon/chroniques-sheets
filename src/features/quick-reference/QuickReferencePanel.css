@@ -20,7 +20,12 @@
 }
 .sheet-tools .app-modal-popup--reference .quick-reference-panel { border-color: color-mix(in srgb, #367d78 32%, var(--border)); }
 .quick-reference-content { display: grid; }
-.quick-reference-prof {
+.quick-reference-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 8px;
+}
+.quick-reference-stat {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -31,7 +36,8 @@
   background: color-mix(in srgb, #367d78 7%, white);
   font-family: var(--ui-font);
 }
-.quick-reference-prof strong { font-variant-numeric: tabular-nums; }
+.quick-reference-stat strong { font-variant-numeric: tabular-nums; }
+.quick-reference-stat .roll-button { margin-left: 0; }
 .quick-reference-section { display: grid; }
 .quick-reference-section > h3 {
   margin: 0;
@@ -107,8 +113,8 @@
 }
 /* Improve scanability in the live ability and skill reference. */
 .quick-reference-content { gap: 18px; }
-.quick-reference-prof { min-height: 48px; padding: 10px 14px; font-size: 13px; }
-.quick-reference-prof strong { font-size: 21px; }
+.quick-reference-stat { min-height: 48px; padding: 10px 14px; font-size: 13px; }
+.quick-reference-stat strong { font-size: 21px; }
 .quick-reference-section { gap: 10px; }
 .quick-reference-section > h3 { color: #286a68; font-size: 12px; letter-spacing: 0.09em; }
 .quick-ability-grid { gap: 10px; }

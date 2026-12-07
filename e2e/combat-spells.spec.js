@@ -8,8 +8,27 @@ test('opens the combat summary and returns to the editable sheet', async ({ page
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await expect(page.getByRole('button', { name: 'Retour à la fiche' })).toBeVisible();
   await expect(page.locator('.combat-summary').getByText('Kaela', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lancer Initiative (normal)', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Retour à la fiche' }).click();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
+});
+
+test('rolls initiative using Dexterity or the manual modifier on the sheet', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.evaluate(() => { Math.random = () => 0.5; });
+
+  const roll = page.getByRole('button', { name: 'Lancer Initiative (normal)', exact: true });
+  const result = page.locator('.dice-flash');
+  await roll.click();
+  await expect(result.locator('.roll-die.die-d20')).toHaveText('11');
+  await expect(result.getByRole('status')).toHaveText('Initiative : 13');
+  await expect(field(page, 'initiative')).toHaveValue('');
+  await expect(result).toHaveCount(0);
+
+  await field(page, 'initiative').fill('-3');
+  await roll.click();
+  await expect(result.getByRole('status')).toHaveText('Initiative : 8');
 });
 
 test('persists combat summary visibility and shows coin balances and appearance text', async ({ page }) => {
