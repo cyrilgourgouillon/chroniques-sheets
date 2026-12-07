@@ -50,34 +50,6 @@
   color: var(--red);
 }
 
-.dice-modes {
-  display: flex;
-}
-.dice-mode {
-  flex: 1;
-  padding: 5px 8px;
-  cursor: pointer;
-}
-.dice-mode:hover {
-  color: var(--red);
-  border-color: var(--gold);
-}
-.dice-mode.active {
-  border-color: var(--red);
-  font-weight: 700;
-}
-/* same colour language as the roll buttons */
-.dice-mode.active[data-mode='avantage'] {
-  border-color: var(--success);
-}
-.dice-mode.active[data-mode='desavantage'] {
-  border-color: var(--failure);
-}
-.dice-mode:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-
 .dice-tray {
   display: flex;
   flex-wrap: wrap;
@@ -697,14 +669,41 @@ html[data-reduce-motion='true'] .dice-flash {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
 }
-/* the mode you are about to throw in, at a glance */
-.roll-button[data-mode='avantage'] {
-  color: var(--success);
-  opacity: 1;
+/* right-click choices for a d20 check */
+.roll-mode-menu {
+  position: fixed;
+  z-index: 130;
+  display: grid;
+  min-width: 172px;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--parch);
+  box-shadow: 0 8px 24px var(--shadow);
 }
-.roll-button[data-mode='desavantage'] {
+.roll-mode-option {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.roll-mode-option:hover,
+.roll-mode-option:focus-visible {
+  border-color: var(--gold);
+  background: var(--parch-mid);
+  outline: none;
+}
+.roll-mode-option[data-mode='avantage'] {
+  color: var(--success);
+}
+.roll-mode-option[data-mode='desavantage'] {
   color: var(--failure);
-  opacity: 1;
 }
 .die-icon {
   display: block;

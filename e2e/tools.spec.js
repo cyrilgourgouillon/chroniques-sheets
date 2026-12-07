@@ -65,6 +65,45 @@ test('shows confetti for a natural 20 and a monochrome backdrop for a natural 1'
   await page.screenshot({ path: 'test-results/critical-failure.png' });
 });
 
+test('chooses advantage and disadvantage from a check die context menu', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
+  await expect(diceDialog.locator('.dice-modes')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  const forceCheck = page.getByRole('button', { name: /Force.*Sauvegarde/ });
+  const modeMenu = page.getByRole('menu', { name: /Choisir le mode pour/ });
+  const flash = page.locator('.dice-flash');
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await forceCheck.click();
+  await expect(flash.locator('.roll-die')).toHaveCount(1);
+  await expect(flash).toHaveCount(0);
+
+  await page.evaluate(() => {
+    window.__diceRandomValues = [0, 0.999];
+    window.__diceRandomIndex = 0;
+    Math.random = () => window.__diceRandomValues[window.__diceRandomIndex++];
+  });
+  await forceCheck.click({ button: 'right' });
+  await expect(modeMenu.getByRole('menuitem')).toHaveCount(3);
+  await modeMenu.getByRole('menuitem', { name: 'Avantage', exact: true }).click();
+  await expect(flash.locator('.roll-die')).toHaveCount(2);
+  await expect(flash.locator('.roll-die.dropped')).toHaveText('1');
+  await expect(flash.locator('.roll-die:not(.dropped)')).toHaveText('20');
+  await expect(flash).toHaveCount(0);
+
+  await page.evaluate(() => {
+    window.__diceRandomValues = [0.999, 0];
+    window.__diceRandomIndex = 0;
+  });
+  await forceCheck.click({ button: 'right' });
+  await modeMenu.getByRole('menuitem', { name: 'Désavantage', exact: true }).click();
+  await expect(flash.locator('.roll-die.dropped')).toHaveText('20');
+  await expect(flash.locator('.roll-die:not(.dropped)')).toHaveText('1');
+});
+
 test('uses keyboard shortcuts and keeps mobile content within the viewport', async ({ page }, testInfo) => {
   await openApp(page);
 
