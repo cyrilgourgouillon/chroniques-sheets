@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n';
 import { useSheetField } from '../../sheet/SheetContext';
 import { ABILITIES } from '../../sheet/abilities';
 
@@ -29,7 +30,7 @@ export default function CharacteristicSelect({
           value={option.value}
           data-ability={option.value || undefined}
         >
-          {option.label}
+          {t(option.label)}
         </option>
       ))}
     </select>

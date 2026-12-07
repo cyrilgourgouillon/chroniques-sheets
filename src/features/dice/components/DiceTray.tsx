@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
+import { t } from '@/shared/i18n';
 import DieButton from './DieButton';
 import DieIcon from './DieIcon';
 import RollResult from './RollResult';
@@ -29,16 +30,16 @@ export default function DiceTray({ open, onToggle }) {
         onClick={onToggle}
       >
         <DieIcon className="die-icon" />
-        <span>Lancer de dés</span>
+        <span>{t('Lancer de dés')}</span>
       </button>
       <Modal
         id="dice-panel-dialog"
         isOpen={open}
         onClose={onToggle}
         presentation="popup"
-        eyebrow="Outil"
-        title="Lancer de dés"
-        closeLabel="Fermer le lanceur de dés"
+        eyebrow={t('Outil')}
+        title={t('Lancer de dés')}
+        closeLabel={t('Fermer le lanceur de dés')}
         className="app-modal-popup--dice"
       >
         <section className="dice-panel">
@@ -59,13 +60,11 @@ export default function DiceTray({ open, onToggle }) {
             </div>
 
             <p className="dice-help">
-              Le mode s’applique aux jets de d20 : cliquez le dé
+              {t('Le mode s’applique aux jets de d20 : cliquez le dé')}
               {' '}
               <DieIcon className="die-icon inline" />
               {' '}
-              d’une compétence, d’une sauvegarde ou d’une caractéristique
-              pour lancer un d20. Le dé d’une arme lance ses dégâts et ajoute
-              ses bonus.
+              {t('d’une compétence, d’une sauvegarde ou d’une caractéristique pour lancer un d20. Le dé d’une arme lance ses dégâts et ajoute ses bonus.')}
             </p>
 
             <div className="dice-tray">
@@ -79,8 +78,8 @@ export default function DiceTray({ open, onToggle }) {
                 className="ef"
                 value={expression}
                 onChange={(event) => setExpression(event.target.value)}
-                placeholder="ex. 2d6+3"
-                aria-label="Lancer une expression de dés"
+                placeholder={t('ex. 2d6+3')}
+                aria-label={t('Lancer une expression de dés')}
               />
               <button
                 type="submit"
@@ -88,7 +87,7 @@ export default function DiceTray({ open, onToggle }) {
                 disabled={!validExpression}
                 title={validExpression ? `Lancer ${expression}` : 'Entrez une expression, par exemple 2d6+3'}
               >
-                Lancer
+                {t('Lancer')}
               </button>
             </form>
 
@@ -101,7 +100,7 @@ export default function DiceTray({ open, onToggle }) {
             {log.length > 1 && (
               <details className="dice-log">
                 <summary>
-                  Historique des jets
+                  {t('Historique des jets')}
                   {' '}
                   <span>{log.length - 1}</span>
                 </summary>
@@ -109,9 +108,7 @@ export default function DiceTray({ open, onToggle }) {
                   {log.slice(1).map((roll) => (
                     <RollResult key={roll.id} roll={roll} compact />
                   ))}
-                  <button type="button" className="add-row" onClick={clear}>
-                    Effacer l’historique
-                  </button>
+                  <button type="button" className="add-row" onClick={clear}>{t('Effacer l’historique')}</button>
                 </div>
               </details>
             )}

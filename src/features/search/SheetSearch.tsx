@@ -27,6 +27,7 @@ import type {
 import type { NotifyStatus } from '@/shared/types/status';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { useDice } from '@/features/dice';
+import { t } from '@/shared/i18n';
 import SearchHelp from './SearchHelp';
 import { HighlightedQuery, QuickActionExample } from './SearchSyntax';
 import { usePendingTarget } from './usePendingTarget';
@@ -217,42 +218,42 @@ export default function SheetSearch({
       case 'inventory-add': {
         const nextQuantity = action.quantity + action.amount;
         if (!Number.isSafeInteger(nextQuantity)) {
-          notify(`⚠ Quantité trop élevée pour ${action.itemName}`, 'warning');
+          notify(t(`⚠ Quantité trop élevée pour ${action.itemName}`), 'warning');
           return;
         }
         revealSection('equipement', (current) => ({
           ...current,
           [INVENTORY.field(action.row, 'quantite')]: String(nextQuantity),
         }));
-        notify(`✓ Ajout réussi : ${action.amount} × ${action.itemName}`, 'success');
+        notify(t(`✓ Ajout réussi : ${action.amount} × ${action.itemName}`), 'success');
         setPendingTarget({ selector: `#${sectionAnchor('equipement')}` });
         break;
       }
       case 'coin': {
         const change = coinChange(data, action);
         if (!change) {
-          notify(`⚠ Montant trop élevé pour la bourse (${action.coin})`, 'warning');
+          notify(t(`⚠ Montant trop élevé pour la bourse (${action.coin})`), 'warning');
           return;
         }
         if (!change.changed) {
-          notify(`⚠ Aucune pièce à retirer (${action.coin})`, 'warning');
+          notify(t(`⚠ Aucune pièce à retirer (${action.coin})`), 'warning');
           return;
         }
         apply((current) => ({ ...current, [action.coin]: change.value }));
-        notify(`✓ ${action.direction === 'remove' ? 'Retrait' : 'Ajout'} réussi : ${change.changed} ${action.coin}`, 'success');
+        notify(t(`✓ ${action.direction === 'remove' ? 'Retrait' : 'Ajout'} réussi : ${change.changed} ${action.coin}`), 'success');
         setPendingTarget({ selector: `#${sectionAnchor('pieces')}`, focusTarget: true });
         break;
       }
       case 'inventory': {
         if (action.amount > action.quantity) {
-          notify(`⚠ Quantité insuffisante : ${action.itemName} en stock (${action.quantity})`, 'warning');
+          notify(t(`⚠ Quantité insuffisante : ${action.itemName} en stock (${action.quantity})`), 'warning');
           return;
         }
         const nextQuantity = action.quantity - action.amount;
         revealSection('equipement', (current) => (nextQuantity === 0
           ? withRowRemoved(current, INVENTORY, action.row)
           : { ...current, [INVENTORY.field(action.row, 'quantite')]: String(nextQuantity) }));
-        notify(`✓ Retrait réussi : ${action.amount} × ${action.itemName}`, 'success');
+        notify(t(`✓ Retrait réussi : ${action.amount} × ${action.itemName}`), 'success');
         setPendingTarget({ selector: `#${sectionAnchor('equipement')}` });
         break;
       }
@@ -359,7 +360,7 @@ export default function SheetSearch({
               ))}
             </span>
           )}
-          <span className="search-result-open-label">Aller au champ →</span>
+          <span className="search-result-open-label">{t('Aller au champ →')}</span>
           {entry.matchContext && <span className="search-match-context">{entry.matchContext}</span>}
         </button>
         {/* Mouse shortcut only: the keyboard uses → / ← on the input, and the details are the option's description. */}
@@ -397,23 +398,23 @@ export default function SheetSearch({
         className="sheet-tools-launcher sheet-search-launcher"
         aria-expanded={open}
         aria-controls="sheet-search-panel"
-        aria-label="Rechercher et commandes rapides"
+        aria-label={t('Rechercher et commandes rapides')}
         onClick={onToggle}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="10.8" cy="10.8" r="6.8" />
           <path d="m16 16 5 5" />
         </svg>
-        <span>Rechercher</span>
+        <span>{t('Rechercher')}</span>
       </button>
       <Modal
         id="sheet-search-panel"
         isOpen={open}
         onClose={onToggle}
-        title="Rechercher et commandes rapides"
-        headerActions={<kbd>Échap</kbd>}
+        title={t('Rechercher et commandes rapides')}
+        headerActions={<kbd>{t('Échap')}</kbd>}
         initialFocus="#sheet-search-input"
-        closeLabel="Fermer la recherche"
+        closeLabel={t('Fermer la recherche')}
         className="app-modal--search"
       >
         {open && (
@@ -426,7 +427,7 @@ export default function SheetSearch({
                     className="ef"
                     type="search"
                     role="combobox"
-                    aria-label="Rechercher et commandes rapides"
+                    aria-label={t('Rechercher et commandes rapides')}
                     aria-autocomplete="list"
                     aria-expanded={showResults && optionCount > 0}
                     aria-controls={listboxId}
@@ -441,7 +442,7 @@ export default function SheetSearch({
               </div>
               {query && (
                 <div className="search-query-preview" aria-hidden="true">
-                  <span className="search-query-preview-label">Syntaxe</span>
+                  <span className="search-query-preview-label">{t('Syntaxe')}</span>
                   <span className="search-query-preview-value">
                     <HighlightedQuery query={query} hasMatches={quickSuggestions.length > 0} entries={entries} />
                   </span>
@@ -452,10 +453,10 @@ export default function SheetSearch({
             {hint && <p className="search-context-hint" aria-live="polite">{hint}</p>}
             {isQuickCommand && !activeCommand && query.trim() !== '>' && (
               <p className="search-context-hint search-command-error" role="status" aria-live="polite">
-                <span className="search-command-error-icon" aria-hidden="true">!</span>
+                <span className="search-command-error-icon" aria-hidden="true">{t('!')}</span>
                 <span>
-                  <strong>Commande inconnue</strong>
-                  <small>Utilisez &gt;t:, &gt;a:, &gt;r:, &gt;g: ou &gt;o:.</small>
+                  <strong>{t('Commande inconnue')}</strong>
+                  <small>{t('Utilisez >t:, >a:, >r:, >g: ou >o:.')}</small>
                 </span>
               </p>
             )}
@@ -472,7 +473,7 @@ export default function SheetSearch({
                       ))}
                   </div>
                 )}
-                {emptyMessage && <p className="search-empty-state" role="status">{emptyMessage}</p>}
+                {emptyMessage && <p className="search-empty-state" role="status">{t(emptyMessage)}</p>}
               </div>
             )}
           </div>

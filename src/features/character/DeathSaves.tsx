@@ -1,5 +1,7 @@
 import Checkbox from '@/shared/ui/fields/Checkbox';
 
+import { t } from '@/shared/i18n';
+
 const DEATH_SAVE_BOXES = 3;
 
 const DEATH_SAVE_GROUPS = [
@@ -13,7 +15,7 @@ const DEATH_SAVE_GROUPS = [
 
 export default function DeathSaves() {
   return (
-    <div className="death-row" role="group" aria-label="Jets de sauvegarde contre la mort">
+    <div className="death-row" role="group" aria-label={t('Jets de sauvegarde contre la mort')}>
       {DEATH_SAVE_GROUPS.map(({
         label, name, tone, hint,
       }) => (
@@ -25,7 +27,7 @@ export default function DeathSaves() {
           <div className="death-boxes" role="group" aria-label={label}>
             {Array.from({ length: DEATH_SAVE_BOXES }, (_, index) => (
               <label className="death-mark" key={index}>
-                <Checkbox name={`${name}_${index + 1}`} aria-label={`${label} ${index + 1}`} />
+                <Checkbox name={`${name}_${index + 1}`} aria-label={t(`${label} ${index + 1}`)} />
                 <span>{index + 1}</span>
               </label>
             ))}

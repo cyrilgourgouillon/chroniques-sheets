@@ -5,19 +5,20 @@ import { ABILITIES } from '@/shared/sheet/abilities';
 import { sectionAnchor } from '@/shared/sheet/sections';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { derivedProficiencyBonus, isFlagged } from '@/features/character/model';
+import { t } from '@/shared/i18n';
 import SkillList from './SkillList';
 import AbilityCard from './AbilityCard';
 
 export default function AbilitiesPanel() {
   const { data } = useSheet();
   return (
-    <StaticPanel id={sectionAnchor('caracteristiques')} title="Caractéristiques & Compétences">
+    <StaticPanel id={sectionAnchor('caracteristiques')} title={t('Caractéristiques & Compétences')}>
       <div className="abilities-layout">
         <aside className="ability-controls">
           <div className="inspiration-control">
-            <div className="control-label">💡 Inspiration</div>
+            <div className="control-label">{t('💡 Inspiration')}</div>
             <label
-              aria-label="Inspiration"
+              aria-label={t('Inspiration')}
               className={`inspiration-box ${isFlagged(data, 'inspiration') ? 'active' : ''}`}
             >
               <Checkbox name="inspiration" />
@@ -30,9 +31,9 @@ export default function AbilitiesPanel() {
               placeholder={String(derivedProficiencyBonus(data))}
             />
             <div className="lbl">
-              ★ Bonus de
+              {t('★ Bonus de')}
               <br />
-              maîtrise
+              {t('maîtrise')}
             </div>
           </div>
         </aside>

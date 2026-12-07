@@ -1,6 +1,8 @@
 import Modal from '@/shared/ui/common/Modal';
 import './SaveRecovery.css';
 
+import { t } from '@/shared/i18n';
+
 interface SaveRecoveryProps {
   saveFailed: boolean;
   onRetrySave: () => void;
@@ -21,39 +23,30 @@ export default function SaveRecovery({
     <>
       {saveFailed && !corruptRecovery && (
         <div className="save-recovery-banner" role="alert">
-          <span>⚠ Sauvegarde impossible — vos dernières modifications ne sont pas encore enregistrées.</span>
-          <button type="button" className="sheet-button" onClick={onRetrySave}>
-            Réessayer
-          </button>
+          <span>{t('⚠ Sauvegarde impossible — vos dernières modifications ne sont pas encore enregistrées.')}</span>
+          <button type="button" className="sheet-button" onClick={onRetrySave}>{t('Réessayer')}</button>
         </div>
       )}
       <Modal
         isOpen={Boolean(corruptRecovery)}
         onClose={() => {}}
-        title="Sauvegarde illisible"
-        eyebrow="Récupération"
+        title={t('Sauvegarde illisible')}
+        eyebrow={t('Récupération')}
         className="app-modal--recovery"
         dismissible={false}
       >
         <div className="save-recovery-copy">
           <p>
-            La sauvegarde de ce navigateur est endommagée ou illisible. Rien n’a été écrasé :
+            {t('La sauvegarde de ce navigateur est endommagée ou illisible. Rien n’a été écrasé :')}
             {' '}
             {corruptRecovery?.preserved
               ? 'une copie brute a été conservée dans le stockage du navigateur.'
               : 'la copie de secours n’a pas pu être écrite dans le stockage du navigateur.'}
           </p>
-          <p>
-            Téléchargez le fichier brut avant de repartir sur une fiche vierge. Vous pourrez
-            ensuite tenter de le réparer et le réimporter.
-          </p>
+          <p>{t('Téléchargez le fichier brut avant de repartir sur une fiche vierge. Vous pourrez ensuite tenter de le réparer et le réimporter.')}</p>
           <div className="save-recovery-actions">
-            <button type="button" className="sheet-button" onClick={onDownloadCorrupt}>
-              Télécharger la sauvegarde brute
-            </button>
-            <button type="button" className="sheet-button save-recovery-discard" onClick={onDiscardCorrupt}>
-              Repartir sur une fiche vierge
-            </button>
+            <button type="button" className="sheet-button" onClick={onDownloadCorrupt}>{t('Télécharger la sauvegarde brute')}</button>
+            <button type="button" className="sheet-button save-recovery-discard" onClick={onDiscardCorrupt}>{t('Repartir sur une fiche vierge')}</button>
           </div>
         </div>
       </Modal>

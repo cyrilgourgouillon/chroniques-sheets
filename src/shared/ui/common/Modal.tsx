@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
+import { t } from '@/shared/i18n';
+
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -55,7 +57,7 @@ export default function Modal({
         <div className="app-modal-actions">
           {headerActions}
           {dismissible && (
-            <button type="button" className="app-modal-close" aria-label={closeLabel} onClick={onClose}>&times;</button>
+            <button type="button" className="app-modal-close" aria-label={closeLabel} onClick={onClose}>{t('×')}</button>
           )}
         </div>
       </header>

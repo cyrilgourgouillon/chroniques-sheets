@@ -7,6 +7,7 @@ import { QUESTS } from '@/shared/sheet/sheetLists';
 import { QUEST_STATUSES } from '@/shared/sheet/questStatuses';
 import { useSheetField, useSheetFlag } from '@/shared/sheet/SheetContext';
 
+import { t } from '@/shared/i18n';
 /**
  * One quest. Finished quests are folded rather than deleted — the title, the
  * status and every note stay in the sheet, just out of the way.
@@ -25,15 +26,15 @@ export default function QuestCard({
     >
       {removable && (
         <RemoveRowButton
-          label={`Supprimer la quête ${index + 1}`}
+          label={t(`Supprimer la quête ${index + 1}`)}
           confirm={!isRowEmpty(index)}
           onClick={() => removeRow(index)}
         />
       )}
       <div className="quest-head">
-        <LabeledField label="📜 Titre" name={field('titre')} placeholder={`Quête ${index + 1}`} />
+        <LabeledField label={t('📜 Titre')} name={field('titre')} placeholder={t(`Quête ${index + 1}`)} />
         <div>
-          <div className="meta-label">⚑ Statut</div>
+          <div className="meta-label">{t('⚑ Statut')}</div>
           <SelectField name={field('statut')} options={QUEST_STATUSES} />
         </div>
         <FoldButton
@@ -46,21 +47,21 @@ export default function QuestCard({
       {!folded && (
         <>
           <div className="quest-meta">
-            <LabeledField label="🧝 Donneur (PNJ)" name={field('pnj')} placeholder="—" />
-            <LabeledField label="📍 Lieu" name={field('lieu')} placeholder="—" />
-            <LabeledField label="💰 Récompense" name={field('recompense')} placeholder="—" />
+            <LabeledField label={t('🧝 Donneur (PNJ)')} name={field('pnj')} placeholder={t('—')} />
+            <LabeledField label={t('📍 Lieu')} name={field('lieu')} placeholder={t('—')} />
+            <LabeledField label={t('💰 Récompense')} name={field('recompense')} placeholder={t('—')} />
           </div>
-          <div className="meta-label">📖 Description</div>
+          <div className="meta-label">{t('📖 Description')}</div>
           <TextAreaField
             name={field('description')}
             className="ef"
-            placeholder="Ce que le PNJ demande…"
+            placeholder={t('Ce que le PNJ demande…')}
           />
-          <div className="meta-label">🖊️ Notes</div>
+          <div className="meta-label">{t('🖊️ Notes')}</div>
           <TextAreaField
             name={field('notes')}
             className="ef"
-            placeholder="Indices, PNJ rencontrés, pistes…"
+            placeholder={t('Indices, PNJ rencontrés, pistes…')}
           />
         </>
       )}

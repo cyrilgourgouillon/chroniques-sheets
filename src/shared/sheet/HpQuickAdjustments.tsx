@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useSheet } from '@/shared/sheet/SheetContext';
 
+import { t } from '@/shared/i18n';
+
 export default function HpQuickAdjustments() {
   const { apply } = useSheet();
   const [amount, setAmount] = useState('1');
@@ -29,20 +31,20 @@ export default function HpQuickAdjustments() {
   };
 
   return (
-    <div className="hp-quick-adjust" role="group" aria-label="Ajustement rapide des points de vie">
+    <div className="hp-quick-adjust" role="group" aria-label={t('Ajustement rapide des points de vie')}>
       <div className="hp-adjust-amount">
-        <label htmlFor="hp-adjust-amount">Quantité</label>
+        <label htmlFor="hp-adjust-amount">{t('Quantité')}</label>
         <input id="hp-adjust-amount" className="ef" type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} />
       </div>
       <div className="hp-adjust-actions">
-        <button type="button" className="sheet-button hp-adjust-damage" aria-label="Appliquer des dégâts" onClick={() => adjust('damage')}>
-          <span aria-hidden="true">−</span>
+        <button type="button" className="sheet-button hp-adjust-damage" aria-label={t('Appliquer des dégâts')} onClick={() => adjust('damage')}>
+          <span aria-hidden="true">{t('−')}</span>
         </button>
-        <button type="button" className="sheet-button hp-adjust-heal" aria-label="Soigner les points de vie" onClick={() => adjust('heal')}>
-          <span aria-hidden="true">+</span>
+        <button type="button" className="sheet-button hp-adjust-heal" aria-label={t('Soigner les points de vie')} onClick={() => adjust('heal')}>
+          <span aria-hidden="true">{t('+')}</span>
         </button>
-        <button type="button" className="sheet-button hp-adjust-temp" aria-label="Définir les points de vie temporaires" onClick={() => adjust('temp')}>
-          <span aria-hidden="true">✦</span>
+        <button type="button" className="sheet-button hp-adjust-temp" aria-label={t('Définir les points de vie temporaires')} onClick={() => adjust('temp')}>
+          <span aria-hidden="true">{t('✦')}</span>
         </button>
       </div>
     </div>

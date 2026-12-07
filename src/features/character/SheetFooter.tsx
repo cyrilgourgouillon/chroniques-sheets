@@ -1,17 +1,17 @@
+import { t } from '@/shared/i18n';
+
 const GITHUB_URL = 'https://github.com/cyrilgourgouillon';
 
 export default function SheetFooter() {
   return (
     <p className="sheet-footer">
-      Made with
+      {t('Made with')}
       {' '}
-      <span className="footer-heart">❤️</span>
+      <span className="footer-heart">{t('❤️')}</span>
       {' '}
-      by
+      {t('by')}
       {' '}
-      <a href={GITHUB_URL} target="_blank" rel="noreferrer">
-        Cyril Gourgouillon
-      </a>
+      <a href={GITHUB_URL} target="_blank" rel="noreferrer">{t('Cyril Gourgouillon')}</a>
     </p>
   );
 }

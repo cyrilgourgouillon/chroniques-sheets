@@ -3,6 +3,8 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { diffText } from '@/shared/sheet/model';
 
+import { t } from '@/shared/i18n';
+
 interface SheetHistoryModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -48,7 +50,7 @@ function HistoryEntry({
                 <span className={beforePresent ? 'history-value-removed' : 'history-value-empty'}>
                   {formatValue(before)}
                 </span>
-                <span aria-hidden="true">&rarr;</span>
+                <span aria-hidden="true">{t('→')}</span>
                 <span className={afterPresent ? 'history-value-added' : 'history-value-empty'}>
                   {formatValue(after)}
                 </span>
@@ -81,14 +83,12 @@ export default function SheetHistoryModal({ isOpen, onClose }: SheetHistoryModal
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Historique des actions"
-      eyebrow="Chroniques"
-      closeLabel="Fermer l’historique"
+      title={t('Historique des actions')}
+      eyebrow={t('Chroniques')}
+      closeLabel={t('Fermer l’historique')}
       className="app-modal--history"
     >
-      <p className="history-description">
-        Les 10 derni&egrave;res actions sont gard&eacute;es en m&eacute;moire jusqu&rsquo;&agrave; la fermeture ou au rechargement de l&rsquo;application. Le rollback restaure la fiche &agrave; cette version et retire les actions plus r&eacute;centes.
-      </p>
+      <p className="history-description">{t('Les 10 dernières actions sont gardées en mémoire jusqu’à la fermeture ou au rechargement de l’application. Le rollback restaure la fiche à cette version et retire les actions plus récentes.')}</p>
       {actionHistory.length ? (
         <ol className="history-list">
           {actionHistory.map((entry) => (
@@ -96,7 +96,7 @@ export default function SheetHistoryModal({ isOpen, onClose }: SheetHistoryModal
           ))}
         </ol>
       ) : (
-        <p className="history-empty">Aucune modification dans l&rsquo;historique.</p>
+        <p className="history-empty">{t('Aucune modification dans l’historique.')}</p>
       )}
     </Modal>
   );

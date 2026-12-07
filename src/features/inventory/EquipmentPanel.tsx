@@ -9,6 +9,8 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 import { listRowCount, withRowAdded } from '@/shared/sheet/model';
 import { range } from '@/shared/utils/range';
 
+import { t } from '@/shared/i18n';
+
 export default function EquipmentPanel() {
   const { data, update, apply } = useSheet();
   const inventory = useListRows(INVENTORY);
@@ -23,12 +25,12 @@ export default function EquipmentPanel() {
   });
 
   return (
-    <Panel as="div" className="panel equipment-panel" id="equipement" title="Inventaire & Équipement">
-      <div className="inventory-list" role="table" aria-label="Inventaire">
+    <Panel as="div" className="panel equipment-panel" id="equipement" title={t('Inventaire & Équipement')}>
+      <div className="inventory-list" role="table" aria-label={t('Inventaire')}>
         <div className="inventory-row inventory-header" role="row">
-          <span role="columnheader">Nom de l’objet</span>
-          <span role="columnheader">Quantité</span>
-          <span role="columnheader">Actions</span>
+          <span role="columnheader">{t('Nom de l’objet')}</span>
+          <span role="columnheader">{t('Quantité')}</span>
+          <span role="columnheader">{t('Actions')}</span>
         </div>
         {range(inventory.rowCount).map((index) => {
           const quantity = Math.max(0, Number.parseInt(data[INVENTORY.field(index, 'quantite')], 10) || 0);
@@ -39,8 +41,8 @@ export default function EquipmentPanel() {
                 <TextField
                   name={INVENTORY.field(index, 'nom')}
                   className="ef inventory-name"
-                  placeholder={`Objet ${index + 1}`}
-                  aria-label={`Nom de l’objet ${index + 1}`}
+                  placeholder={t(`Objet ${index + 1}`)}
+                  aria-label={t(`Nom de l’objet ${index + 1}`)}
                 />
               </div>
               <output className="inventory-quantity" role="cell" aria-live="polite">
@@ -50,23 +52,23 @@ export default function EquipmentPanel() {
                 <button
                   type="button"
                   className="inventory-quantity-button"
-                  aria-label={`Réduire la quantité de ${itemName}`}
+                  aria-label={t(`Réduire la quantité de ${itemName}`)}
                   disabled={quantity === 0}
                   onClick={() => update(INVENTORY.field(index, 'quantite'), String(quantity - 1))}
                 >
-                  −
+                  {t('−')}
                 </button>
                 <button
                   type="button"
                   className="inventory-quantity-button"
-                  aria-label={`Augmenter la quantité de ${itemName}`}
+                  aria-label={t(`Augmenter la quantité de ${itemName}`)}
                   onClick={() => update(INVENTORY.field(index, 'quantite'), String(quantity + 1))}
                 >
-                  +
+                  {t('+')}
                 </button>
                 {inventory.removable && (
                   <RemoveRowButton
-                    label={`Supprimer ${itemName}`}
+                    label={t(`Supprimer ${itemName}`)}
                     confirm={!inventory.isRowEmpty(index)}
                     onClick={() => inventory.removeRow(index)}
                   />
@@ -76,28 +78,28 @@ export default function EquipmentPanel() {
           );
         })}
       </div>
-      <AddRowButton label="Ajouter un objet" onClick={addInventoryItem} />
+      <AddRowButton label={t('Ajouter un objet')} onClick={addInventoryItem} />
 
       <div className="equipment-notes">
-        <div className="meta-label">Notes complémentaires</div>
-        <TextAreaField name="equipement" className="ef tall" placeholder="Détails, poids ou emplacement…" />
+        <div className="meta-label">{t('Notes complémentaires')}</div>
+        <TextAreaField name="equipement" className="ef tall" placeholder={t('Détails, poids ou emplacement…')} />
       </div>
 
       <div className="magic-items">
-        <div className="meta-label">Liens magiques</div>
+        <div className="meta-label">{t('Liens magiques')}</div>
         {range(magicItems.rowCount).map((index) => (
           <div className="magic-item-row" key={index}>
-            <TextField name={MAGIC_ITEMS.field(index)} placeholder={`Lien ${index + 1}`} />
+            <TextField name={MAGIC_ITEMS.field(index)} placeholder={t(`Lien ${index + 1}`)} />
             {magicItems.removable && (
               <RemoveRowButton
-                label={`Supprimer le lien ${index + 1}`}
+                label={t(`Supprimer le lien ${index + 1}`)}
                 confirm={!magicItems.isRowEmpty(index)}
                 onClick={() => magicItems.removeRow(index)}
               />
             )}
           </div>
         ))}
-        <AddRowButton label="Ajouter un lien magique" onClick={magicItems.addRow} />
+        <AddRowButton label={t('Ajouter un lien magique')} onClick={magicItems.addRow} />
       </div>
     </Panel>
   );

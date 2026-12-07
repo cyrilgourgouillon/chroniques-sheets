@@ -1,4 +1,5 @@
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { t } from '@/shared/i18n';
 import PixelAvatar, { AVATAR_RACES, avatarRaceFor } from './PixelAvatar';
 
 const SHIRT_STYLES = [
@@ -68,7 +69,7 @@ function StyleChoices({
           onChange={(event) => onChange(field, event.target.value)}
         >
           {options.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
+            <option key={option.value} value={option.value}>{t(option.label)}</option>
           ))}
         </select>
       ) : (
@@ -81,7 +82,7 @@ function StyleChoices({
               aria-pressed={selected === option.value}
               onClick={() => onChange(field, option.value)}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           ))}
         </div>
@@ -103,9 +104,9 @@ function ColorChoices({
             type="button"
             className="avatar-color-button"
             style={{ '--swatch': color.color } as React.CSSProperties}
-            aria-label={color.label}
+            aria-label={t(color.label)}
             aria-pressed={selected === color.value}
-            title={color.label}
+            title={t(color.label)}
             onClick={() => onChange(field, color.value)}
           />
         ))}
@@ -127,18 +128,18 @@ export default function AvatarEditor() {
   const hatColor = data.avatar_hat_color || 'gold';
 
   return (
-    <section className="avatar-workshop" aria-label="Atelier d’avatar">
+    <section className="avatar-workshop" aria-label={t('Atelier d’avatar')}>
       <div className="avatar-workshop-heading">
         <PixelAvatar data={data} />
         <div>
-          <h3>Petit héros, grande aventure</h3>
-          <p>Compose ton aventurier en pixels.</p>
+          <h3>{t('Petit héros, grande aventure')}</h3>
+          <p>{t('Compose ton aventurier en pixels.')}</p>
         </div>
       </div>
 
       <div className="avatar-identity-controls">
         <StyleChoices
-          label="Genre"
+          label={t('Genre')}
           field="avatar_gender"
           options={GENDERS}
           selected={gender}
@@ -147,10 +148,10 @@ export default function AvatarEditor() {
         />
 
         <label className="avatar-race-field">
-          <span>Race du sprite</span>
+          <span>{t('Race du sprite')}</span>
           <select className="ef" value={race} onChange={(event) => update('avatar_race', event.target.value)}>
             {AVATAR_RACES.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
+              <option key={option.value} value={option.value}>{t(option.label)}</option>
             ))}
           </select>
         </label>
@@ -158,25 +159,25 @@ export default function AvatarEditor() {
 
       <div className="avatar-outfit-grid">
         <div className="avatar-outfit-card">
-          <StyleChoices label="Haut" field="avatar_shirt_style" options={SHIRT_STYLES} selected={shirtStyle} onChange={update} asSelect />
-          <ColorChoices label="Couleur du haut" field="avatar_shirt_color" selected={shirtColor} onChange={update} />
+          <StyleChoices label={t('Haut')} field="avatar_shirt_style" options={SHIRT_STYLES} selected={shirtStyle} onChange={update} asSelect />
+          <ColorChoices label={t('Couleur du haut')} field="avatar_shirt_color" selected={shirtColor} onChange={update} />
         </div>
         <div className="avatar-outfit-card">
-          <StyleChoices label="Pantalon" field="avatar_trousers_style" options={TROUSER_STYLES} selected={trousersStyle} onChange={update} asSelect />
-          <ColorChoices label="Couleur du pantalon" field="avatar_trousers_color" selected={trousersColor} onChange={update} />
+          <StyleChoices label={t('Pantalon')} field="avatar_trousers_style" options={TROUSER_STYLES} selected={trousersStyle} onChange={update} asSelect />
+          <ColorChoices label={t('Couleur du pantalon')} field="avatar_trousers_color" selected={trousersColor} onChange={update} />
         </div>
       </div>
 
       <div className="avatar-outfit-card avatar-hat-card">
-        <StyleChoices label="Chapeau" field="avatar_hat_style" options={HAT_STYLES} selected={hatStyle} onChange={update} asSelect />
-        {hatStyle !== 'none' && <ColorChoices label="Couleur du chapeau" field="avatar_hat_color" selected={hatColor} onChange={update} />}
+        <StyleChoices label={t('Chapeau')} field="avatar_hat_style" options={HAT_STYLES} selected={hatStyle} onChange={update} asSelect />
+        {hatStyle !== 'none' && <ColorChoices label={t('Couleur du chapeau')} field="avatar_hat_color" selected={hatColor} onChange={update} />}
       </div>
 
       <label className="avatar-race-field avatar-weapon-field">
-        <span>Arme</span>
+        <span>{t('Arme')}</span>
         <select className="ef" value={weapon} onChange={(event) => update('avatar_weapon', event.target.value)}>
           {WEAPONS.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
+            <option key={option.value} value={option.value}>{t(option.label)}</option>
           ))}
         </select>
       </label>

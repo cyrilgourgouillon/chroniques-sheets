@@ -20,6 +20,7 @@ import {
   weaponDetails,
 } from '@/features/combat/model';
 import { formatModifier } from '@/features/character/model';
+import { t } from '@/shared/i18n';
 import CombatIncludeToggle from './CombatIncludeToggle';
 
 export default function WeaponsPanel() {
@@ -30,8 +31,8 @@ export default function WeaponsPanel() {
   } = panel;
 
   return (
-    <Panel id="armes" title="Armes">
-      <p className="combat-include-help">Cochez &quot;R&eacute;sum&eacute; combat&quot; pour ajouter une arme au r&eacute;sum&eacute; de combat.</p>
+    <Panel id="armes" title={t('Armes')}>
+      <p className="combat-include-help">{t('Cochez "Résumé combat" pour ajouter une arme au résumé de combat.')}</p>
       <ListFoldControls {...controls} />
       <ul className={`capacite-list weapon-list${data.compact_weapons === 'true' ? ' compact-list' : ''}`}>
         {displayRows().map((index, position) => (
@@ -41,7 +42,7 @@ export default function WeaponsPanel() {
           />
         ))}
       </ul>
-      {!isOrdering && <AddRowButton label="Ajouter une arme" onClick={addRow} />}
+      {!isOrdering && <AddRowButton label={t('Ajouter une arme')} onClick={addRow} />}
     </Panel>
   );
 }
@@ -92,7 +93,7 @@ function WeaponRow({
         <CombatIncludeToggle
           name={WEAPONS.field(index, 'combat')}
           defaultField={WEAPONS.field(index, 'nom')}
-          ariaLabel={`Inclure arme ${index + 1} dans le résumé de combat`}
+          ariaLabel={t(`Inclure arme ${index + 1} dans le résumé de combat`)}
         />
       )}
       remove={
@@ -109,8 +110,8 @@ function WeaponRow({
         <TextField
           name={WEAPONS.field(index, 'nom')}
           className="ef spell-name"
-          placeholder="Nom de l'arme"
-          aria-label={`Nom de l’arme ${index + 1}`}
+          placeholder={t("Nom de l'arme")}
+          aria-label={t(`Nom de l’arme ${index + 1}`)}
         />
         <AideddSearchButton fieldName={WEAPONS.field(index, 'nom')} />
         <FoldButton
@@ -124,70 +125,70 @@ function WeaponRow({
         <div className="weapon-facts">
           <div className="weapon-damage-fields">
             <div>
-              <label htmlFor={`weapon-dice-${index + 1}`}>Dé</label>
+              <label htmlFor={`weapon-dice-${index + 1}`}>{t('Dé')}</label>
               <TextField
                 id={`weapon-dice-${index + 1}`}
                 name={WEAPONS.field(index, 'degats_de')}
                 className="ef"
                 value={weapon.damageDice}
-                placeholder="2d8"
-                aria-label={`Dé de dégâts de l'arme ${index + 1}`}
+                placeholder={t('2d8')}
+                aria-label={t(`Dé de dégâts de l'arme ${index + 1}`)}
                 onChange={(event) => updateDamage('degats_de', event.target.value)}
               />
             </div>
             <div>
-              <label htmlFor={`weapon-type-${index + 1}`}>Type</label>
+              <label htmlFor={`weapon-type-${index + 1}`}>{t('Type')}</label>
               <TextField
                 id={`weapon-type-${index + 1}`}
                 name={WEAPONS.field(index, 'type_degats')}
                 className="ef"
                 value={weapon.damageType}
-                placeholder="Type"
-                aria-label={`Type de dégâts de l'arme ${index + 1}`}
+                placeholder={t('Type')}
+                aria-label={t(`Type de dégâts de l'arme ${index + 1}`)}
                 onChange={(event) => updateDamage('type_degats', event.target.value)}
               />
             </div>
             <div>
-              <label htmlFor={`weapon-ability-${index + 1}`}>Carac.</label>
+              <label htmlFor={`weapon-ability-${index + 1}`}>{t('Carac.')}</label>
               <CharacteristicSelect
                 id={`weapon-ability-${index + 1}`}
                 name={WEAPONS.field(index, 'caracteristique')}
                 className="ef"
                 includeNone
-                aria-label={`Caractéristique d'attaque de l'arme ${index + 1}`}
+                aria-label={t(`Caractéristique d'attaque de l'arme ${index + 1}`)}
               />
             </div>
           </div>
           <div className="weapon-control-fields">
             <div>
-              <label htmlFor={`weapon-bonus-${index + 1}`}>Bonus att.</label>
+              <label htmlFor={`weapon-bonus-${index + 1}`}>{t('Bonus att.')}</label>
               <TextField
                 id={`weapon-bonus-${index + 1}`}
                 name={WEAPONS.field(index, 'bonus')}
                 className="ef"
                 inputMode="numeric"
-                placeholder="0"
-                aria-label={`Bonus d'attaque de l'arme ${index + 1}`}
+                placeholder={t('0')}
+                aria-label={t(`Bonus d'attaque de l'arme ${index + 1}`)}
               />
             </div>
             <div>
-              <label htmlFor={`weapon-damage-bonus-${index + 1}`}>Bonus dég.</label>
+              <label htmlFor={`weapon-damage-bonus-${index + 1}`}>{t('Bonus dég.')}</label>
               <TextField
                 id={`weapon-damage-bonus-${index + 1}`}
                 name={WEAPONS.field(index, 'bonus_degats')}
                 className="ef"
                 inputMode="numeric"
-                placeholder="0"
-                aria-label={`Bonus de dégâts de l'arme ${index + 1}`}
+                placeholder={t('0')}
+                aria-label={t(`Bonus de dégâts de l'arme ${index + 1}`)}
               />
             </div>
             <div className="weapon-proficiency-field">
               <div>
-                <label htmlFor={`weapon-proficient-${index + 1}`}>Maîtrise</label>
+                <label htmlFor={`weapon-proficient-${index + 1}`}>{t('Maîtrise')}</label>
                 <Checkbox
                   id={`weapon-proficient-${index + 1}`}
                   name={WEAPONS.field(index, 'maitrise')}
-                  aria-label={`Maîtrisé : ${weapon.name || `arme ${index + 1}`}`}
+                  aria-label={t(`Maîtrisé : ${weapon.name || `arme ${index + 1}`}`)}
                 />
               </div>
             </div>
@@ -195,14 +196,14 @@ function WeaponRow({
           <div className="weapon-total-fields">
             <div className="weapon-total weapon-attack-total">
               <div className="weapon-total-heading">
-                <span>Total attaque</span>
+                <span>{t('Total attaque')}</span>
                 <WeaponRollButton row={index} bonus={weaponAttackBonus(data, index)} />
               </div>
               <strong>{`1d20${formatModifier(weaponAttackBonus(data, index))}`}</strong>
             </div>
             <div className="weapon-total weapon-damage-total">
               <div className="weapon-total-heading">
-                <span>Total dégâts</span>
+                <span>{t('Total dégâts')}</span>
                 <WeaponDamageRollButton row={index} />
               </div>
               <strong>{damageRoll ? damageRoll.expression : '—'}</strong>
@@ -212,13 +213,13 @@ function WeaponRow({
       )}
       {!folded && (
         <div className="weapon-notes-row">
-          <label htmlFor={`weapon-notes-${index + 1}`}>Notes et propriétés</label>
+          <label htmlFor={`weapon-notes-${index + 1}`}>{t('Notes et propriétés')}</label>
           <TextAreaField
             id={`weapon-notes-${index + 1}`}
             name={WEAPONS.field(index, 'notes')}
             className="ef weapon-notes-input"
-            placeholder="Portée, propriétés, détails..."
-            aria-label={`Notes et propriétés de l'arme ${index + 1}`}
+            placeholder={t('Portée, propriétés, détails...')}
+            aria-label={t(`Notes et propriétés de l'arme ${index + 1}`)}
           />
         </div>
       )}

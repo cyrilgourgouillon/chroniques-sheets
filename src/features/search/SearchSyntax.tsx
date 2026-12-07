@@ -11,6 +11,8 @@ import {
 } from '@/features/search/model';
 import type { QuickAction, SearchEntry } from '@/features/search/model';
 
+import { t } from '@/shared/i18n';
+
 type Entries = ReadonlyArray<Pick<SearchEntry, 'section' | 'title'>>;
 
 const NO_ENTRIES: Entries = [];
@@ -65,9 +67,9 @@ export function SearchExample({
   const hasKeyword = !filter && Boolean(syntaxKeyword(prefix, children));
   return (
     <code>
-      {!filter && <span className="search-token-marker">&gt;</span>}
+      {!filter && <span className="search-token-marker">{t('>')}</span>}
       <span className={filter ? 'search-token-filter' : 'search-token-command'}>{prefix}</span>
-      <span className="search-token-separator">:</span>
+      <span className="search-token-separator">{t(':')}</span>
       {hasKeyword
         ? <KeywordArgument command={prefix} argument={children} entries={entries} />
         : <span className={`search-token-argument is-${filter ? 'query' : 'valid'}`}>{children}</span>}
@@ -119,13 +121,13 @@ export function HighlightedQuery({ query, hasMatches, entries }: HighlightedQuer
     const hasKeyword = Boolean(command && syntaxKeyword(command, argument));
     return (
       <>
-        <span className="search-token-marker">&gt;</span>
+        <span className="search-token-marker">{t('>')}</span>
         {rawCommand && (
           <span className={command ? 'search-token-command' : 'search-token-argument is-invalid'}>{rawCommand}</span>
         )}
         {hasSeparator && (
           <>
-            <span className="search-token-separator">:</span>
+            <span className="search-token-separator">{t(':')}</span>
             {spacing}
             {hasKeyword
               ? <KeywordArgument command={command} argument={argument} entries={entries} />

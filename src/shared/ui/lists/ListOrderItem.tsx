@@ -1,5 +1,7 @@
 import ListItem from '@/shared/ui/lists/ListItem';
 
+import { t } from '@/shared/i18n';
+
 interface ListOrderItemProps {
   title: string;
   position: number;
@@ -18,19 +20,19 @@ export default function ListOrderItem({
           type="button"
           className="list-order-move"
           disabled={position === 0}
-          aria-label={`Monter ${title || 'l’élément'}`}
+          aria-label={t(`Monter ${title || 'l’élément'}`)}
           onClick={() => onMove(position, -1)}
         >
-          <span aria-hidden="true">↑</span>
+          <span aria-hidden="true">{t('↑')}</span>
         </button>
         <button
           type="button"
           className="list-order-move"
           disabled={position === rowCount - 1}
-          aria-label={`Descendre ${title || 'l’élément'}`}
+          aria-label={t(`Descendre ${title || 'l’élément'}`)}
           onClick={() => onMove(position, 1)}
         >
-          <span aria-hidden="true">↓</span>
+          <span aria-hidden="true">{t('↓')}</span>
         </button>
       </div>
     </ListItem>

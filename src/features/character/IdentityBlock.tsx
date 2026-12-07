@@ -2,6 +2,8 @@ import LabeledField from '@/shared/ui/fields/LabeledField';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { PixelAvatar } from '@/features/appearance';
 
+import { t } from '@/shared/i18n';
+
 const IDENTITY_FIELDS = [
   { label: '👤 Nom du perso', name: 'nom_personnage' },
   { label: '📜 Historique', name: 'historique' },
@@ -28,8 +30,8 @@ export default function IdentityBlock({ onOpenAppearance }) {
         <button
           type="button"
           className="avatar-edit-trigger"
-          aria-label="Ouvrir l'apparence du personnage"
-          title="Modifier l'apparence"
+          aria-label={t("Ouvrir l'apparence du personnage")}
+          title={t("Modifier l'apparence")}
           onClick={onOpenAppearance}
         >
           <PixelAvatar data={data} />

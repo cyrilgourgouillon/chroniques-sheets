@@ -6,22 +6,24 @@ import {
 } from '@/features/magic/model';
 import { range } from '@/shared/utils/range';
 
+import { t } from '@/shared/i18n';
+
 export default function SpellSlotsPanel() {
   const { data, update } = useSheet();
   const pactMagic = usesPactMagic(data);
   return (
-    <Panel id="emplacements_sorts" title="Emplacements de sorts">
+    <Panel id="emplacements_sorts" title={t('Emplacements de sorts')}>
       <label className="spell-slots-pact">
         <Checkbox name={PACT_MAGIC_FIELD} />
-        Utiliser la magie de pacte
+        {t('Utiliser la magie de pacte')}
       </label>
       <p className="spell-slots-help">
         {pactMagic
           ? 'Magie de pacte : tous les emplacements sont du niveau du pacte et reviennent au repos court. '
           : 'Progression de lanceur complet par défaut. '}
-        Ajustez le nombre d’emplacements par niveau si nécessaire ; laissez vide pour revenir à la valeur par défaut.
+        {t('Ajustez le nombre d’emplacements par niveau si nécessaire ; laissez vide pour revenir à la valeur par défaut.')}
         {' '}
-        Cochez un emplacement lorsqu’il est dépensé.
+        {t('Cochez un emplacement lorsqu’il est dépensé.')}
       </p>
       <div className="spell-slots">
         {spellSlotRows(data).map(({
@@ -33,15 +35,15 @@ export default function SpellSlotsPanel() {
                 {`Niveau ${spellLevel}`}
               </label>
               <span>
-                Dépensés :
+                {t('Dépensés :')}
                 {' '}
                 {spent}
-                /
+                {t('/')}
                 {total}
               </span>
             </div>
             <div className="slot-override">
-              <label htmlFor={spellSlotOverrideField(spellLevel)}>Emplacements</label>
+              <label htmlFor={spellSlotOverrideField(spellLevel)}>{t('Emplacements')}</label>
               <input
                 id={spellSlotOverrideField(spellLevel)}
                 type="number"
@@ -52,12 +54,10 @@ export default function SpellSlotsPanel() {
                 placeholder={String(defaultTotal)}
                 value={data[spellSlotOverrideField(spellLevel)] ?? ''}
                 onChange={(event) => update(spellSlotOverrideField(spellLevel), event.target.value)}
-                aria-label={`Nombre d’emplacements de sorts de niveau ${spellLevel}`}
+                aria-label={t(`Nombre d’emplacements de sorts de niveau ${spellLevel}`)}
               />
               {data[spellSlotOverrideField(spellLevel)] !== undefined && data[spellSlotOverrideField(spellLevel)] !== '' && (
-              <button type="button" onClick={() => update(spellSlotOverrideField(spellLevel), '')}>
-                Défaut
-              </button>
+              <button type="button" onClick={() => update(spellSlotOverrideField(spellLevel), '')}>{t('Défaut')}</button>
               )}
             </div>
             <div className="slot-boxes">
@@ -66,11 +66,11 @@ export default function SpellSlotsPanel() {
                   <Checkbox
                     key={slotIndex}
                     name={spellSlotField(spellLevel, slotIndex)}
-                    aria-label={`Emplacement de sort niveau ${spellLevel}`}
+                    aria-label={t(`Emplacement de sort niveau ${spellLevel}`)}
                   />
                 ))
               ) : (
-                <span className="slot-none">—</span>
+                <span className="slot-none">{t('—')}</span>
               )}
             </div>
           </div>

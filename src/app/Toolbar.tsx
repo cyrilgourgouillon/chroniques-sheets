@@ -1,5 +1,7 @@
 import { FileActionsPanel } from '@/features/file-actions';
 
+import { t } from '@/shared/i18n';
+
 export default function Toolbar({
   onOpenSettings,
   onOpenHistory,
@@ -10,22 +12,22 @@ export default function Toolbar({
   return (
     <header id="toolbar">
       <div className="brand-lockup">
-        <span className="brand-mark" aria-hidden="true">✦</span>
+        <span className="brand-mark" aria-hidden="true">{t('✦')}</span>
         <h1>
-          <span>Chroniques</span>
-          Fiche de personnage
+          <span>{t('Chroniques')}</span>
+          {t('Fiche de personnage')}
         </h1>
       </div>
       {fileActions && <FileActionsPanel {...fileActions} />}
       <button id="btn-history" type="button" onClick={onOpenHistory}>
-        <span aria-hidden="true">↶</span>
+        <span aria-hidden="true">{t('↶')}</span>
         {' '}
-        Historique
+        {t('Historique')}
       </button>
       <button id="btn-settings" type="button" onClick={onOpenSettings}>
-        <span aria-hidden="true">⚙</span>
+        <span aria-hidden="true">{t('⚙')}</span>
         {' '}
-        Paramètres
+        {t('Paramètres')}
       </button>
       <button id="btn-combat" type="button" onClick={onToggleCombatSummary}>
         <span aria-hidden="true">{combatSummaryOpen ? '↩' : '⚔'}</span>

@@ -1,3 +1,5 @@
+import { t } from '@/shared/i18n';
+
 const RACES = [
   {
     value: 'human', label: 'Humain', skin: '#e9b58b', hair: '#533629', feature: 'human',
@@ -123,7 +125,7 @@ export default function PixelAvatar({ data, className = '' }) {
       className={`pixel-avatar ${className}`.trim()}
       viewBox="0 0 48 56"
       role="img"
-      aria-label={`Avatar pixel art : ${race.label}`}
+      aria-label={t(`Avatar pixel art : ${race.label}`)}
       shapeRendering="crispEdges"
     >
       <rect x="2" y="2" width="44" height="52" rx="8" fill="var(--avatar-back, #f0dfbd)" />

@@ -12,6 +12,7 @@ import { SheetHistoryModal } from '@/features/history';
 import { useLinkedFile, useSheetFile } from '@/features/file-actions';
 import { downloadRawFile } from '@/shared/sheet/model';
 import SheetProvider from '@/shared/sheet/SheetProvider';
+import { translate as t, useLanguage } from '@/shared/i18n';
 import Toolbar from './Toolbar';
 import JsonDrawer from './JsonDrawer';
 import CharacterSheet from './CharacterSheet';
@@ -20,6 +21,7 @@ import { useStatusMessage } from './hooks/useStatusMessage';
 import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
 
 export default function App() {
+  const language = useLanguage();
   const [showCombatSummary, setShowCombatSummary] = useState(false);
   const [toolbarHidden, setToolbarHidden] = useState(false);
   const [activeTool, setActiveTool] = useState(null);
@@ -67,6 +69,11 @@ export default function App() {
     notify,
   });
   const linkedFile = useLinkedFile({ data, onLoad: replace, notify });
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = t('Chroniques — Fiche de personnage');
+  }, [language]);
 
   useEffect(() => {
     const statusElement = statusRef.current;
@@ -156,7 +163,7 @@ export default function App() {
             {status.message}
           </span>
           {showCombatSummary ? <CombatSummary onBack={() => setShowCombatSummary(false)} /> : <CharacterSheet onOpenAppearance={() => setActiveTool('appearance')} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />}
-          <div className="sheet-tools" role="group" aria-label="Outils de la fiche">
+          <div className="sheet-tools" role="group" aria-label={t('Outils de la fiche')}>
             {!showCombatSummary && (
             <SheetSearch
               open={activeTool === 'search'}
