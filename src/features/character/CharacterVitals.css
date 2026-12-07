@@ -33,7 +33,7 @@
 .char-name-block::before {
   margin: 0 0 10px;
   color: var(--gold-text);
-  content: 'FICHE D’AVENTURIER';
+  content: attr(data-heading);
   font-family: var(--ui-font);
   font-size: 9px;
   font-weight: 700;

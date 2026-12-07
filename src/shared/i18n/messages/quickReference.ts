@@ -7,4 +7,5 @@ export const quickReference = {
   savingThrowFor: { fr: '{ability} · sauvegarde', en: '{ability} · saving throw' },
   scoresSkills: { fr: 'Carac. & comp.', en: 'Scores & skills' },
   value: { fr: 'Valeur', en: 'Value' },
+  referenceTooltip: { fr: 'Caract. et comp.', en: 'Abilities and skills' },
 } as const;

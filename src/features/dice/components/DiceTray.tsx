@@ -25,6 +25,7 @@ export default function DiceTray({ open, onToggle }) {
       <button
         type="button"
         className="dice-launcher"
+        data-tooltip={t('diceRoller')}
         aria-controls="dice-panel-dialog"
         aria-expanded={open}
         onClick={onToggle}
@@ -45,7 +46,7 @@ export default function DiceTray({ open, onToggle }) {
         <section className="dice-panel">
           <div id="dice-panel-content">
             <div className="dice-modes">
-              {ROLL_MODES.map(({ value, label }) => (
+              {ROLL_MODES.map(({ value, labelKey }) => (
                 <button
                   key={value}
                   type="button"
@@ -54,7 +55,7 @@ export default function DiceTray({ open, onToggle }) {
                   aria-pressed={mode === value}
                   onClick={() => setMode(value)}
                 >
-                  {label}
+                  {t(labelKey)}
                 </button>
               ))}
             </div>
@@ -85,7 +86,7 @@ export default function DiceTray({ open, onToggle }) {
                 type="submit"
                 className="sheet-button dice-submit"
                 disabled={!validExpression}
-                title={validExpression ? `Lancer ${expression}` : 'Entrez une expression, par exemple 2d6+3'}
+                title={validExpression ? t('rollExpression', { expression }) : t('enterExpression')}
               >
                 {t('roll')}
               </button>

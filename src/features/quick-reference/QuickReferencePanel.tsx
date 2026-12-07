@@ -33,6 +33,7 @@ export default function QuickReferencePanel({ open, onToggle }) {
       <button
         type="button"
         className="sheet-tools-launcher quick-reference-launcher"
+        data-tooltip={t('referenceTooltip')}
         aria-expanded={open}
         aria-controls="quick-reference-content"
         onClick={onToggle}
@@ -70,7 +71,7 @@ export default function QuickReferencePanel({ open, onToggle }) {
                   return (
                     <article className="quick-ability-card" data-ability={ability.key} key={ability.key}>
                       <div className="quick-ability-actions">
-                        <div className="quick-ability-name">{ability.label.slice(ability.label.indexOf(' ') + 1)}</div>
+                        <div className="quick-ability-name">{t(ability.labelKey).replace(/^\S+\s*/, '')}</div>
                       </div>
                       <div className="quick-ability-values">
                         <div className="quick-ability-score">

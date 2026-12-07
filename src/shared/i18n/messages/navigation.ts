@@ -9,4 +9,7 @@ export const navigation = {
   sections: { fr: 'sections', en: 'sections' },
   sectionsNavigation: { fr: 'Sections', en: 'Sections' },
   sheetNavigation: { fr: 'Navigation dans la fiche', en: 'Sheet navigation' },
+  featuresNav: { fr: 'Capacités', en: 'Features' },
+  proficienciesNav: { fr: 'Maîtrises', en: 'Proficiencies' },
+  questsNav: { fr: 'Quêtes', en: 'Quests' },
 } as const;

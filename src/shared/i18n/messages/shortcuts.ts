@@ -4,4 +4,13 @@ export const shortcuts = {
   keyboardShortcutsHelp: { fr: 'Les raccourcis lettre, / et ? sont inactifs pendant la saisie. Ctrl / ⌘ + K et Ctrl / ⌘ + > restent actifs.', en: 'Letter, /, and ? shortcuts are disabled while typing. Ctrl / ⌘ + K and Ctrl / ⌘ + > remain active.' },
   quickGuide: { fr: 'Guide rapide', en: 'Quick guide' },
   showKeyboardShortcuts: { fr: 'Afficher les raccourcis clavier', en: 'Show keyboard shortcuts' },
+  shortcutsTooltip: { fr: 'Raccourcis', en: 'Shortcuts' },
+  openSearchShortcut: { fr: 'Ouvrir la recherche', en: 'Open search' },
+  openCommandsShortcut: { fr: 'Ouvrir les commandes', en: 'Open commands' },
+  toggleSections: { fr: 'Basculer la navigation des sections', en: 'Toggle section navigation' },
+  toggleAbilities: { fr: 'Basculer caractéristiques et compétences', en: 'Toggle abilities and skills' },
+  toggleAppearance: { fr: 'Basculer l’apparence', en: 'Toggle appearance' },
+  toggleDice: { fr: 'Basculer les dés', en: 'Toggle dice' },
+  toggleShortcuts: { fr: 'Afficher ou fermer les raccourcis', en: 'Show or hide shortcuts' },
+  closeTool: { fr: 'Fermer la fenêtre ou l’outil ouvert', en: 'Close the current window or tool' },
 } as const;

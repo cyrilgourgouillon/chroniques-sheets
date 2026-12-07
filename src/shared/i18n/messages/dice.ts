@@ -12,4 +12,10 @@ export const dice = {
   rollHistory: { fr: 'Historique des jets', en: 'Roll history' },
   tool: { fr: 'Outil', en: 'Tool' },
   weaponAttack: { fr: '{name} · attaque', en: '{name} · attack' },
+  normalRoll: { fr: 'Normal', en: 'Normal' },
+  advantage: { fr: 'Avantage', en: 'Advantage' },
+  disadvantage: { fr: 'Désavantage', en: 'Disadvantage' },
+  enterExpression: { fr: 'Entrez une expression, par exemple 2d6+3', en: 'Enter a dice expression such as 2d6+3' },
+  rollExpression: { fr: 'Lancer {expression}', en: 'Roll {expression}' },
+  rollWithMode: { fr: 'Lancer {label} ({mode})', en: 'Roll {label} ({mode})' },
 } as const;

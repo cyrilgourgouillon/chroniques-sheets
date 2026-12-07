@@ -52,4 +52,5 @@ export const search = {
   unknownCommand: { fr: 'Commande inconnue', en: 'Unknown command' },
   thisName: { fr: 'ce nom', en: 'this name' },
   coinsAdded: { fr: '✓ Ajout réussi : {amount} {coin}', en: '✓ Added: {amount} {coin}' },
+  searchTooltip: { fr: 'Rechercher et commandes', en: 'Search and commands' },
 } as const;

@@ -79,6 +79,7 @@ export default function FileActionsPanel({
       <button
         type="button"
         className="sheet-tools-launcher file-actions-launcher"
+        data-tooltip={t('file')}
         aria-expanded={open}
         aria-controls="file-actions-dialog"
         onClick={onToggle}

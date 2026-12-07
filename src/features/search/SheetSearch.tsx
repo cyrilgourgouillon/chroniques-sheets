@@ -396,6 +396,7 @@ export default function SheetSearch({
       <button
         type="button"
         className="sheet-tools-launcher sheet-search-launcher"
+        data-tooltip={t('searchTooltip')}
         aria-expanded={open}
         aria-controls="sheet-search-panel"
         aria-label={t('searchAndQuickCommands')}

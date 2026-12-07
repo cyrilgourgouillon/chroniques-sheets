@@ -9,6 +9,7 @@ export default function ShortcutsHelp({ open, onToggle, onClose }) {
         <button
           type="button"
           className="sheet-tools-launcher shortcuts-launcher"
+          data-tooltip={t('shortcutsTooltip')}
           aria-expanded={open}
           aria-controls="keyboard-shortcuts-dialog"
           aria-label={t('showKeyboardShortcuts')}
@@ -27,10 +28,10 @@ export default function ShortcutsHelp({ open, onToggle, onClose }) {
         className="app-modal--shortcuts"
       >
         <ul className="keyboard-shortcut-list">
-          {KEYBOARD_SHORTCUTS.map(({ key, action }) => (
+          {KEYBOARD_SHORTCUTS.map(({ key, actionKey }) => (
             <li key={key}>
-              <span>{action}</span>
-              <kbd>{key}</kbd>
+              <span>{t(actionKey)}</span>
+              <kbd>{key === 'Échap' ? t('esc') : key}</kbd>
             </li>
           ))}
         </ul>

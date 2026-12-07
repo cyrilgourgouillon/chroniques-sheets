@@ -7,17 +7,17 @@
  * components, they are hand-written blocks.
  */
 export const SECTIONS = [
-  { id: 'combat', label: 'Combat', foldable: false },
-  { id: 'caracteristiques', label: 'Caractéristiques', foldable: false },
-  { id: 'armes', label: 'Armes' },
-  { id: 'capacites', label: 'Capacités' },
-  { id: 'emplacements_sorts', label: 'Emplacements' },
-  { id: 'sorts', label: 'Sorts' },
-  { id: 'pieces', label: 'Pièces' },
-  { id: 'equipement', label: 'Équipement' },
-  { id: 'maitrises', label: 'Maîtrises' },
-  { id: 'quetes', label: 'Quêtes' },
-  { id: 'notes', label: 'Notes' },
+  { id: 'combat', label: 'Combat', labelKey: 'combat' as const, foldable: false },
+  { id: 'caracteristiques', label: 'Caractéristiques', labelKey: 'abilityScores' as const, foldable: false },
+  { id: 'armes', label: 'Armes', labelKey: 'weapons' as const },
+  { id: 'capacites', label: 'Capacités', labelKey: 'featuresNav' as const },
+  { id: 'emplacements_sorts', label: 'Emplacements', labelKey: 'slots' as const },
+  { id: 'sorts', label: 'Sorts', labelKey: 'spellsPanelName' as const },
+  { id: 'pieces', label: 'Pièces', labelKey: 'coins' as const },
+  { id: 'equipement', label: 'Équipement', labelKey: 'equipmentPanelName' as const },
+  { id: 'maitrises', label: 'Maîtrises', labelKey: 'proficienciesNav' as const },
+  { id: 'quetes', label: 'Quêtes', labelKey: 'questsNav' as const },
+  { id: 'notes', label: 'Notes', labelKey: 'notes' as const },
 ];
 
 /** The sheet field holding one section's fold state. */

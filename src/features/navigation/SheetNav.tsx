@@ -83,6 +83,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
       <button
         type="button"
         className="sheet-tools-launcher sheet-nav-launcher"
+        data-tooltip={t('sectionsNavigation')}
         aria-expanded={open}
         aria-controls="sheet-navigation-dialog"
         onClick={onToggle}
@@ -113,7 +114,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
               </span>
             </div>
             <ul className="nav-links">
-              {sections.map(({ id, label }, index) => (
+              {sections.map(({ id, labelKey }, index) => (
                 <li key={id}>
                   <a
                     className={`nav-link${activeSection === id ? ' active' : ''}`}
@@ -127,7 +128,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                     <span className="nav-link-icon"><SectionIcon id={id} /></span>
                     <span className="nav-link-copy">
                       <span className="nav-link-index">{String(index + 1).padStart(2, '0')}</span>
-                      <span className="nav-link-label">{label}</span>
+                      <span className="nav-link-label">{t(labelKey)}</span>
                     </span>
                     <svg className="nav-link-arrow" viewBox="0 0 16 16" aria-hidden="true">
                       <path d="M3 8h9M8 4l4 4-4 4" />

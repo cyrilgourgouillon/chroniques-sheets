@@ -24,4 +24,6 @@ export const app = {
   sheetJson: { fr: 'JSON de la fiche', en: 'Sheet JSON' },
   startWithABlankSheet: { fr: 'Repartir sur une fiche vierge', en: 'Start with a blank sheet' },
   unreadableSave: { fr: 'Sauvegarde illisible', en: 'Unreadable save' },
+  sheetButton: { fr: 'Fiche', en: 'Sheet' },
+  summaryButton: { fr: 'Résumé', en: 'Summary' },
 } as const;

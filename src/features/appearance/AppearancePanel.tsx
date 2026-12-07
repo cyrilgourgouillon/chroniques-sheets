@@ -9,6 +9,7 @@ export default function AppearancePanel({ open, onToggle }) {
       <button
         type="button"
         className="sheet-tools-launcher appearance-launcher"
+        data-tooltip={t('appearance')}
         aria-expanded={open}
         aria-controls="appearance-panel-dialog"
         onClick={onToggle}

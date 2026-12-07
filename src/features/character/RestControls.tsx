@@ -11,43 +11,45 @@ const RESTS = [
   {
     rest: 'court',
     icon: '☕',
-    name: 'Repos court',
-    effect: 'Efface les jets de sauvegarde contre la mort et récupère les capacités « repos court »',
+    nameKey: 'shortRest',
+    effectKey: 'shortRestEffect',
     transform: afterShortRest,
   },
   {
     rest: 'long',
     icon: '🌙',
-    name: 'Repos long',
-    effect: 'PV au maximum, PV temporaires effacés, dés de vie, emplacements de sorts et capacités récupérés',
+    nameKey: 'longRest',
+    effectKey: 'longRestEffect',
     transform: afterLongRest,
   },
-];
+] as const;
 
 const marked = (value) => value === true || value === 'true';
 const displayValue = (value) => (value === undefined || value === '' ? '—' : value);
 
+const spentSlots = (spent: number, total: number) => t(spent > 1 ? 'slotsSpent' : 'slotSpent', { spent, total });
+
 function restChanges(data, nextData, rest) {
   const changes = [];
   const deathSaves = [
-    { key: 'mort_succes', label: 'Succès' },
-    { key: 'mort_echecs', label: 'Échecs' },
+    { key: 'mort_succes', label: t('restSaveSuccesses') },
+    { key: 'mort_echecs', label: t('restSaveFailures') },
   ];
 
   deathSaves.forEach(({ key, label }) => {
     const count = (source) => [1, 2, 3].filter((index) => marked(source[`${key}_${index}`])).length;
     const before = count(data);
     const after = count(nextData);
-    if (before !== after) changes.push({ label: `Jets de sauvegarde contre la mort, ${label.toLowerCase()}`, before, after });
+    if (before !== after) changes.push({ label: label, before, after });
   });
 
   classFeatureUsedFields(data, rest).forEach((usedField) => {
     if (!marked(data[usedField]) || marked(nextData[usedField])) return;
     const row = usedField.replace('capacite_utilisee', '');
     changes.push({
-      label: String(data[`capacite${row}`] || `Capacité ${row}`),
-      before: 'Utilisée',
-      after: 'Disponible',
+      label: String(data[`capacite${row}`] || t('restFeature', { row })),
+      before: t('used'),
+      after: t('available'),
     });
   });
 
@@ -55,19 +57,19 @@ function restChanges(data, nextData, rest) {
   const afterHp = displayValue(nextData.points_vie_actuel);
   if (beforeHp !== afterHp) {
     const maxHp = displayValue(nextData.points_vie_max);
-    changes.push({ label: 'Points de vie actuels', before: beforeHp, after: `${afterHp}${afterHp !== '—' ? ` / ${maxHp}` : ''}` });
+    changes.push({ label: t('currentHitPoints'), before: beforeHp, after: `${afterHp}${afterHp !== '—' ? ` / ${maxHp}` : ''}` });
   }
 
   const beforeTempHp = Number.parseInt(data.points_vie_temp, 10) || 0;
   const afterTempHp = Number.parseInt(nextData.points_vie_temp, 10) || 0;
-  if (beforeTempHp !== afterTempHp) changes.push({ label: 'Points de vie temporaires', before: beforeTempHp, after: afterTempHp });
+  if (beforeTempHp !== afterTempHp) changes.push({ label: t('temporaryHitPoints'), before: beforeTempHp, after: afterTempHp });
 
   const beforeHitDice = displayValue(data.des_vie);
   const afterHitDice = displayValue(nextData.des_vie);
   if (beforeHitDice !== afterHitDice) {
     const maxHitDice = displayValue(nextData.des_vie_max);
     changes.push({
-      label: 'Dés de vie',
+      label: t('hitDice'),
       before: beforeHitDice,
       after: afterHitDice !== '—' && maxHitDice !== '—' ? `${afterHitDice} / ${maxHitDice}` : afterHitDice,
     });
@@ -79,9 +81,9 @@ function restChanges(data, nextData, rest) {
     const after = afterSlots.find((row) => row.spellLevel === spellLevel);
     if (spent !== after.spent) {
       changes.push({
-        label: `Emplacements de sorts, niveau ${spellLevel}`,
-        before: `${spent}/${total} dépensé${spent > 1 ? 's' : ''}`,
-        after: `${after.spent}/${after.total} dépensé${after.spent > 1 ? 's' : ''}`,
+        label: t('restSpellSlots', { level: spellLevel }),
+        before: spentSlots(spent, total),
+        after: spentSlots(after.spent, after.total),
       });
     }
   });
@@ -106,10 +108,8 @@ export default function RestControls({ restRequest }) {
   const preview = selectedRest ? restChanges(data, selectedRest.transform(data), selectedRest.rest) : [];
   const confirmRest = () => {
     if (!selectedRest) return;
-    const restName = selectedRest.name;
-    const restIcon = selectedRest.icon;
     apply(selectedRest.transform);
-    setCompletedRest({ name: restName, icon: restIcon });
+    setCompletedRest(selectedRest);
     window.clearTimeout(statusTimerRef.current);
     statusTimerRef.current = window.setTimeout(() => setCompletedRest(null), 2200);
     setSelectedRest(null);
@@ -118,21 +118,17 @@ export default function RestControls({ restRequest }) {
   return (
     <>
       <div className="rest-row">
-        {RESTS.map(({
-          icon, name, effect, transform, rest,
-        }) => (
+        {RESTS.map((option) => (
           <button
-            key={name}
+            key={option.rest}
             type="button"
             className="sheet-button rest-button"
-            title={t('restDescription', { name, effect })}
-            onClick={() => setSelectedRest({
-              icon, name, effect, transform, rest,
-            })}
+            title={t('restDescription', { name: t(option.nameKey), effect: t(option.effectKey) })}
+            onClick={() => setSelectedRest(option)}
           >
-            {icon}
+            {option.icon}
             {' '}
-            {name}
+            {t(option.nameKey)}
           </button>
         ))}
       </div>
@@ -140,7 +136,7 @@ export default function RestControls({ restRequest }) {
         <div
           className="rest-success-overlay"
           role="status"
-          aria-label={t('restCompleted', { name: completedRest.name })}
+          aria-label={t('restCompleted', { name: t(completedRest.nameKey) })}
         >
           <div className="rest-success-content">
             <span className="rest-success-emoji" aria-hidden="true">{completedRest.icon}</span>
@@ -152,14 +148,14 @@ export default function RestControls({ restRequest }) {
       <Modal
         isOpen={Boolean(selectedRest)}
         onClose={() => setSelectedRest(null)}
-        title={selectedRest ? `${selectedRest.icon} ${selectedRest.name}` : ''}
+        title={selectedRest ? `${selectedRest.icon} ${t(selectedRest.nameKey)}` : ''}
         eyebrow={t('confirmation')}
         closeLabel={t('closeRestConfirmation')}
         className="app-modal--rest"
       >
         {selectedRest && (
           <div className="rest-dialog-content">
-            <p className="rest-dialog-description">{selectedRest.effect}</p>
+            <p className="rest-dialog-description">{t(selectedRest.effectKey)}</p>
             {selectedRest.rest === 'court' && usesPactMagic(data) && (
               <p className="rest-dialog-note">{t('shortRestPactMagicHint')}</p>
             )}

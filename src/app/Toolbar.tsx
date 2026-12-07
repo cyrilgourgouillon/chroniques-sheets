@@ -31,7 +31,7 @@ export default function Toolbar({
       </button>
       <button id="btn-combat" type="button" onClick={onToggleCombatSummary}>
         <span aria-hidden="true">{combatSummaryOpen ? '↩' : '⚔'}</span>
-        {combatSummaryOpen ? 'Fiche' : 'Résumé'}
+        {combatSummaryOpen ? t('sheetButton') : t('summaryButton')}
       </button>
     </header>
   );
