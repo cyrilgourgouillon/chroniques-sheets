@@ -45,7 +45,7 @@ test('persists combat summary visibility and shows coin balances and appearance 
 
   await page.reload();
   await page.getByRole('button', { name: 'Résumé' }).click();
-  await expect(summary.locator('.summary-card h3')).toHaveText(['Pièces', 'Apparence']);
+  await expect(summary.locator('.summary-card h3')).toHaveText(['Apparence', 'Pièces']);
   await expect(stats).toHaveCount(0);
   await expect(coins.locator('..').getByText('17', { exact: true })).toBeVisible();
   const appearanceText = appearance.locator('..').locator('p');
