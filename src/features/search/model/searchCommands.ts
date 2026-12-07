@@ -223,13 +223,6 @@ export function parseCommand(query: string): ParsedCommand | null {
 /** A complete `>letter:` prefix: what makes the query a runnable command. */
 export const isActiveCommand = (parsed: ParsedCommand | null) => Boolean(parsed?.command && parsed.hasSeparator);
 
-/** Help stays open on an empty query and while a command letter is still being typed. */
-export function wantsSearchHelp(query: string) {
-  if (!query.trim()) return true;
-  const parsed = parseCommand(query);
-  return Boolean(parsed) && !isActiveCommand(parsed);
-}
-
 /** How many characters of `value` normalize to `normalizedPrefix` (combining marks included). */
 function rawLengthForNormalizedPrefix(value: string, normalizedPrefix: string) {
   for (let length = 1; length <= value.length; length += 1) {

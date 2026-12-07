@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import {
-  coinChange, commandSuggestions, parseCommand, resolveCommand, wantsSearchHelp,
+  coinChange, commandSuggestions, parseCommand, resolveCommand,
 } from './searchCommands';
 import type { CoinAction, QuickAction } from './searchCommands';
 
@@ -29,14 +29,6 @@ describe('searchCommands', () => {
       assert.equal(parseCommand('>x:feu').command, null);
       assert.equal(parseCommand('>t :feu').wellFormed, false);
       assert.equal(parseCommand('>t').hasSeparator, false);
-    });
-
-    test('should keep the help open until a command letter and separator are typed', () => {
-      assert.equal(wantsSearchHelp(''), true);
-      assert.equal(wantsSearchHelp('>'), true);
-      assert.equal(wantsSearchHelp('>t'), true);
-      assert.equal(wantsSearchHelp('>t:'), false);
-      assert.equal(wantsSearchHelp('dragon'), false);
     });
   });
 

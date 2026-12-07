@@ -12,7 +12,6 @@ import {
   resolveCommand,
   splitTrailingAmount,
   syntaxKeyword,
-  wantsSearchHelp,
   type CoinAction,
   type QuickAction,
 } from './searchCommands';
@@ -30,14 +29,6 @@ const coin = (overrides: Partial<CoinAction> = {}): CoinAction => ({
 });
 
 describe('searchCommands coverage', () => {
-  test('opens help until a complete command prefix is typed', () => {
-    assert.equal(wantsSearchHelp(''), true);
-    assert.equal(wantsSearchHelp('>x:'), true);
-    assert.equal(wantsSearchHelp('>t'), true);
-    assert.equal(wantsSearchHelp('>t:'), false);
-    assert.equal(wantsSearchHelp('dragon'), false);
-  });
-
   test('matches the longest add keyword and keeps the remainder', () => {
     const magic = matchAddKeyword('objet magique anneau');
     assert.equal(magic?.target, LIST_TARGETS.liens_magiques);

@@ -3,6 +3,53 @@ import {
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 
+test('opens with a compact starter state and selectable shortcuts', async ({ page }) => {
+  await openApp(page);
+  const search = await searchQuery(page, '');
+  const palette = page.getByRole('dialog', { name: 'Rechercher dans la fiche' });
+  await expect(search).toHaveAttribute('placeholder', 'Sort, objet, compétence…');
+  await expect(search).toBeFocused();
+  const syntax = palette.getByRole('button', { name: 'Voir la syntaxe' });
+  await expect(syntax).toHaveAttribute('aria-expanded', 'false');
+  await syntax.click();
+  await expect(palette.getByText('Recherche en texte libre')).toBeVisible();
+  await palette.getByRole('button', { name: 'Masquer la syntaxe' }).click();
+
+  for (const [label, prefix] of [['Lancer un jet', '>t:'], ['Accéder à une section', '>g:'], ['Ajouter un élément', '>a:']]) {
+    await palette.getByRole('button', { name: label, exact: true }).click();
+    await expect(search).toHaveValue(prefix);
+    await expect(search).toBeFocused();
+    await expect(palette.getByRole('option').first()).toBeVisible();
+    await search.fill('');
+  }
+
+  await palette.getByRole('button', { name: 'Commandes rapides' }).click();
+  await expect(search).toHaveValue('>');
+  await expect(search).toBeFocused();
+  await palette.getByRole('option', { name: /Ouvrir un outil/ }).click();
+  await expect(search).toHaveValue('>o:');
+  await expect(search).toBeFocused();
+});
+
+test('completes a command prefix from the keyboard before executing an action', async ({ page }) => {
+  await openApp(page);
+  const search = await searchQuery(page, '>');
+  const palette = page.getByRole('dialog', { name: 'Rechercher dans la fiche' });
+  await expect(palette.getByRole('option')).toHaveCount(5);
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await expect(palette).toBeVisible();
+  await expect(search).toHaveValue('>a:');
+
+  await search.fill('>T');
+  await expect(palette.getByRole('option')).toHaveCount(1);
+  await search.press('Enter');
+  await expect(search).toHaveValue('>t:');
+  await expect(search).toBeFocused();
+  await search.press('Escape');
+  await expect(palette).toBeHidden();
+});
+
 test('routes a quick command to the requested tool', async ({ page }) => {
   await openApp(page);
   await searchQuery(page, '>o:référence');

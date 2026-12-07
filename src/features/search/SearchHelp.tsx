@@ -10,7 +10,7 @@ type SearchHelpProps = {
   entries: ReadonlyArray<Pick<SearchEntry, 'section' | 'title'>>;
 };
 
-/** "Que pouvez-vous écrire ?" — the syntax legend and examples of every command. */
+/** On-demand syntax legend and examples of every command. */
 function SearchHelp({ expanded, onToggle, entries }: SearchHelpProps) {
   useLanguage();
   const addExamples = [
@@ -29,14 +29,14 @@ function SearchHelp({ expanded, onToggle, entries }: SearchHelpProps) {
         type="button"
         className="search-help-toggle"
         aria-expanded={expanded}
-        aria-controls="search-help-content"
+        aria-controls={expanded ? 'search-help-content' : undefined}
         onClick={onToggle}
       >
-        <span>{t('searchExamplesTitle')}</span>
+        <span>{t(expanded ? 'hideSearchExamples' : 'searchExamplesTitle')}</span>
         <span className="search-help-caret" aria-hidden="true" />
       </button>
       {expanded && (
-        <>
+        <div id="search-help-content">
           <div className="search-help-legend" aria-label={t('colorLegend')}>
             <span>
               <i className="is-command" aria-hidden="true" />
@@ -59,7 +59,7 @@ function SearchHelp({ expanded, onToggle, entries }: SearchHelpProps) {
               {t('quantityDetected')}
             </span>
           </div>
-          <div id="search-help-content" className="search-help-groups">
+          <div className="search-help-groups">
             <section className="search-help-group" aria-labelledby="search-help-plain-title">
               <h3 id="search-help-plain-title">{t('freeTextSearch')}</h3>
               <ul>
@@ -115,7 +115,7 @@ function SearchHelp({ expanded, onToggle, entries }: SearchHelpProps) {
               </ul>
             </section>
           </div>
-        </>
+        </div>
       )}
     </aside>
   );
