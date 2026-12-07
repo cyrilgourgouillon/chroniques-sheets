@@ -2,10 +2,9 @@ import { useState } from 'react';
 import Panel from '@/shared/ui/common/SheetPanel';
 import TextField from '@/shared/ui/fields/TextField';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { COIN_TYPES } from '@/shared/sheet/currency';
 
 import { t } from '@/shared/i18n';
-
-const COIN_TYPES = ['pc', 'pa', 'pe', 'po', 'pp'] as const;
 
 export default function MoneyPanel() {
   const { apply } = useSheet();

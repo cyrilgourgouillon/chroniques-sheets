@@ -79,16 +79,13 @@ export default function FileActionsPanel({
       <button
         type="button"
         className="sheet-tools-launcher file-actions-launcher"
-        data-tooltip={t('file')}
+        aria-label={t('file')}
+        title={t('file')}
         aria-expanded={open}
         aria-controls="file-actions-dialog"
         onClick={onToggle}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M6 3.75h8l4 4v12.5H6z" />
-          <path d="M14 3.75v4h4M9 13h6M9 16.5h6" />
-        </svg>
-        <span>{t('file')}</span>
+        <span aria-hidden="true">📁</span>
       </button>
       <Modal
         id="file-actions-dialog"

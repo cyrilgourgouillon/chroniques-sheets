@@ -9,6 +9,8 @@ export default function Toolbar({
   combatSummaryOpen,
   fileActions,
 }) {
+  const combatButtonLabel = t(combatSummaryOpen ? 'sheetButton' : 'summaryButton');
+
   return (
     <header id="toolbar">
       <div className="brand-lockup">
@@ -19,19 +21,14 @@ export default function Toolbar({
         </h1>
       </div>
       {fileActions && <FileActionsPanel {...fileActions} />}
-      <button id="btn-history" type="button" onClick={onOpenHistory}>
-        <span aria-hidden="true">↶</span>
-        {' '}
-        {t('history')}
+      <button id="btn-history" type="button" aria-label={t('history')} title={t('history')} onClick={onOpenHistory}>
+        <span aria-hidden="true">🕘</span>
       </button>
-      <button id="btn-settings" type="button" onClick={onOpenSettings}>
-        <span aria-hidden="true">⚙</span>
-        {' '}
-        {t('settings')}
+      <button id="btn-settings" type="button" aria-label={t('settings')} title={t('settings')} onClick={onOpenSettings}>
+        <span aria-hidden="true">⚙️</span>
       </button>
-      <button id="btn-combat" type="button" onClick={onToggleCombatSummary}>
-        <span aria-hidden="true">{combatSummaryOpen ? '↩' : '⚔'}</span>
-        {combatSummaryOpen ? t('sheetButton') : t('summaryButton')}
+      <button id="btn-combat" type="button" aria-label={combatButtonLabel} title={combatButtonLabel} onClick={onToggleCombatSummary}>
+        <span aria-hidden="true">{combatSummaryOpen ? '↩️' : '⚔️'}</span>
       </button>
     </header>
   );

@@ -19,6 +19,8 @@ import {
   spellcastingModifier,
 } from '@/features/character/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { readCombatSummaryLayout } from '@/shared/sheet/combatSummaryLayout';
+import { COIN_TYPES } from '@/shared/sheet/currency';
 import Checkbox from '@/shared/ui/fields/Checkbox';
 import { PixelAvatar } from '@/features/appearance';
 import {
@@ -51,15 +53,16 @@ type SummarySectionProps = {
   title: string;
   className?: string;
   children: ReactNode;
+  visible?: boolean;
   /** Shown when there is no content; without one, an empty card is not rendered at all. */
   emptyMessage?: string;
   hasContent?: boolean;
 };
 
 function SummarySection({
-  title, className = '', children, emptyMessage, hasContent = true,
+  title, className = '', children, visible = true, emptyMessage, hasContent = true,
 }: SummarySectionProps) {
-  if (!hasContent && !emptyMessage) return null;
+  if (!visible || (!hasContent && !emptyMessage)) return null;
   return (
     <section className={`summary-card ${className}`}>
       <h3>{title}</h3>
@@ -83,6 +86,7 @@ function DeathMarks({ name, label, tone }) {
 
 export default function CombatSummary({ onBack }) {
   const { data } = useSheet();
+  const visible = readCombatSummaryLayout(data.combat_summary_layout);
   const language = useLanguage();
   const savesByName = [...ABILITIES].sort((left, right) => (
     withoutIcon(t(left.labelKey)).localeCompare(withoutIcon(t(right.labelKey)), language, { sensitivity: 'base' })
@@ -142,6 +146,7 @@ export default function CombatSummary({ onBack }) {
     [text(data.classe), text(data.sous_classe)].filter(Boolean).join(' / '),
   ].filter(Boolean).join(' · ');
   const hitPoints = `${valueOr(data.points_vie_actuel)} / ${valueOr(data.points_vie_max)}`;
+  const appearance = typeof data.apparence === 'string' && data.apparence.trim() ? data.apparence : '—';
 
   return (
     <article className="combat-summary">
@@ -160,6 +165,7 @@ export default function CombatSummary({ onBack }) {
         </div>
       </header>
 
+      {visible.statistics && (
       <div className="summary-stat-strip">
         <div className="summary-stat summary-hit-points">
           <span>{t('hitPointsLabel')}</span>
@@ -197,10 +203,19 @@ export default function CombatSummary({ onBack }) {
           <strong>{t(flagged(data, 'inspiration') ? 'yes' : 'no')}</strong>
         </div>
       </div>
+      )}
+
+      {visible.appearance && (
+        <div className="summary-extra-blocks">
+          <SummarySection title={t('appearance')} className="summary-appearance-block">
+            <p className="summary-appearance-text">{appearance}</p>
+          </SummarySection>
+        </div>
+      )}
 
       <div className="summary-columns">
         <div className="summary-column">
-          <SummarySection title={t('savingThrows')} className="summary-saves">
+          <SummarySection title={t('savingThrows')} className="summary-saves" visible={visible.savingThrows}>
             <div className="summary-abilities">
               {savesByName.map((ability) => (
                 <div key={ability.key}>
@@ -215,7 +230,7 @@ export default function CombatSummary({ onBack }) {
             </div>
           </SummarySection>
 
-          <SummarySection title={t('skills')} className="summary-skill-card">
+          <SummarySection title={t('skills')} className="summary-skill-card" visible={visible.skills}>
             <div className="summary-skills">
               {sortSkills(SKILLS).map((skill) => (
                 <div key={skill.key}>
@@ -225,12 +240,25 @@ export default function CombatSummary({ onBack }) {
               ))}
             </div>
           </SummarySection>
+          {visible.coins && (
+            <SummarySection title={t('coins')} className="summary-coin-card">
+              <dl className="summary-coin-balances">
+                {COIN_TYPES.map((coin) => (
+                  <div key={coin}>
+                    <dt>{t(coin)}</dt>
+                    <dd>{valueOr(data[coin], '0')}</dd>
+                  </div>
+                ))}
+              </dl>
+            </SummarySection>
+          )}
         </div>
 
         <div className="summary-column">
           <SummarySection
             title={t('classFeaturesHeading')}
             className="summary-features"
+            visible={visible.classFeatures}
             emptyMessage={t('emptyCombatFeatures')}
             hasContent={features.length > 0}
           >
@@ -265,6 +293,7 @@ export default function CombatSummary({ onBack }) {
           <SummarySection
             title={t('attacks')}
             className="summary-attacks"
+            visible={visible.attacks}
             emptyMessage={t('emptyCombatWeapons')}
             hasContent={weapons.length > 0}
           >
@@ -297,7 +326,7 @@ export default function CombatSummary({ onBack }) {
         </div>
 
         <div className="summary-column">
-          {hasSpellcasting && (
+          {visible.spellcasting && hasSpellcasting && (
             <SummarySection title={t('spellcasting')} className="summary-spell-meta">
               <div className="summary-spell-stats">
                 <div>
@@ -321,7 +350,7 @@ export default function CombatSummary({ onBack }) {
           )}
 
           {/* shown whenever the sheet has a slot, whatever the class: the slot table is the source of truth */}
-          {slots.length > 0 && (
+          {visible.spellSlots && slots.length > 0 && (
             <SummarySection title={t('spellSlots')} className="summary-slot-card">
               <div className="summary-slots">
                 {slots.map((slot) => (
@@ -352,6 +381,7 @@ export default function CombatSummary({ onBack }) {
           <SummarySection
             title={t('combatSpells')}
             className="summary-spells"
+            visible={visible.spells}
             emptyMessage={t('emptyCombatSpells')}
             hasContent={spells.length > 0}
           >

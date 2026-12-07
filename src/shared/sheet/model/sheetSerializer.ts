@@ -164,6 +164,7 @@ addFieldMap(['settings'], {
   compact_weapons: 'compactWeapons',
   compact_spells: 'compactSpells',
   tile_layout: 'tileLayout',
+  combat_summary_layout: 'combatSummaryLayout',
   quest_status_filter: 'questStatusFilter',
   tri_competences: 'skillSort',
 });
@@ -506,8 +507,8 @@ const flattenModules = (modules) => {
   return withoutUndefined(flattened);
 };
 
-/** Settings stored as JSON structures rather than text — see `shared/sheet/tileLayout.ts`. */
-const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 'tile_widths']);
+/** Layout settings stored as JSON structures. */
+const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 'tile_widths', 'combat_summary_layout']);
 
 /**
  * The interface reads every field as text. A hand-edited or foreign file can hold

@@ -12,6 +12,53 @@ test('opens the combat summary and returns to the editable sheet', async ({ page
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
 });
 
+test('persists combat summary visibility and shows coin balances and appearance text', async ({ page }) => {
+  await openApp(page);
+  await field(page, 'po').fill('17');
+  await page.getByRole('button', { name: "Ouvrir l'apparence du personnage" }).click();
+  const description = 'Cape verte\nCicatrice au menton';
+  await page.getByRole('dialog', { name: 'Apparence' }).getByRole('textbox').fill(description);
+  await page.getByRole('button', { name: 'Fermer l’apparence' }).click();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('main')).not.toHaveAttribute('data-toolbar-hidden', 'true');
+
+  await page.getByRole('button', { name: 'Résumé' }).click();
+  const summary = page.locator('.combat-summary');
+  const stats = summary.locator('.summary-stat-strip');
+  const coins = summary.getByRole('heading', { name: 'Pièces', exact: true });
+  const appearance = summary.getByRole('heading', { name: 'Apparence', exact: true });
+  await expect(stats).toBeVisible();
+  await expect(coins).toHaveCount(0);
+  await expect(appearance).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  const layout = dialog.getByRole('region', { name: 'Disposition du résumé de combat' });
+  const defaultCards = await summary.locator('.summary-card h3').allTextContents();
+  expect(defaultCards).toHaveLength(7);
+  for (const name of ['Statistiques de combat', ...defaultCards]) {
+    await layout.getByRole('checkbox', { name, exact: true }).uncheck();
+  }
+  await layout.getByRole('checkbox', { name: 'Pièces', exact: true }).check();
+  await layout.getByRole('checkbox', { name: 'Apparence', exact: true }).check();
+  await dialog.getByRole('button', { name: 'Terminé' }).click();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Résumé' }).click();
+  await expect(summary.locator('.summary-card h3')).toHaveText(['Pièces', 'Apparence']);
+  await expect(stats).toHaveCount(0);
+  await expect(coins.locator('..').getByText('17', { exact: true })).toBeVisible();
+  const appearanceText = appearance.locator('..').locator('p');
+  await expect(appearanceText).toBeVisible();
+  expect(await appearanceText.textContent()).toBe(description);
+
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await layout.getByRole('checkbox', { name: 'Attaques', exact: true }).check();
+  await layout.getByRole('checkbox', { name: 'Pièces', exact: true }).uncheck();
+  await dialog.getByRole('button', { name: 'Terminé' }).click();
+  await expect(summary.locator('.summary-card h3')).toHaveText(['Apparence', 'Attaques']);
+});
+
 test('changes weapon stats and updates attack and damage totals', async ({ page }) => {
   await openApp(page);
 

@@ -12,6 +12,7 @@ const sampleSheet = {
   reduce_motion: 'true',
   compact_weapons: 'true',
   compact_spells: 'false',
+  combat_summary_layout: { attacks: false, coins: true },
   tri_competences: 'ability',
   force: '20',
   save_force: 'true',
@@ -97,6 +98,7 @@ describe('sheetSerializer', () => {
     assert.equal(serialized.settings.textAreaMode, 'visual');
     assert.equal(serialized.settings.compactWeapons, 'true');
     assert.equal(serialized.settings.compactSpells, 'false');
+    assert.deepEqual(serialized.settings.combatSummaryLayout, { attacks: false, coins: true });
     assert.equal(serialized.settings.skillSort, 'ability');
     assert.equal(serialized.settings.sections.notes.folded, 'false');
     assert.equal(serialized.notes.notes, 'Notes de campagne');

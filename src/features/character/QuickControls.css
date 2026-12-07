@@ -88,7 +88,12 @@
 .settings-section-heading,
 .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .settings-section { padding: 22px 0; border-bottom: 1px solid var(--border); }
-.settings-section h3 { margin: 0 0 10px; color: var(--red); font: 700 14px var(--ui-font); letter-spacing: .09em; text-transform: uppercase; }
+.settings-section h3,
+.settings-layout-disclosure > summary { color: var(--red); font: 700 14px var(--ui-font); letter-spacing: .09em; text-transform: uppercase; }
+.settings-section h3 { margin: 0 0 10px; }
+.settings-layout-disclosure > summary { cursor: pointer; }
+.settings-layout-disclosure[open] > summary { margin-bottom: 14px; }
+.settings-summary-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 10px 18px; }
 .settings-theme-picker { display: grid; grid-template-columns: 1fr minmax(170px, 240px); align-items: center; gap: 12px; color: var(--ink-light); font: 500 15px var(--ui-font); }
 .settings-theme-picker select { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--ink); background: white; font: 500 16px var(--ui-font); }
 .settings-section-heading { align-items: flex-start; margin-bottom: 14px; }
@@ -160,8 +165,6 @@
   #btn-settings { grid-area: settings; }
 }
 @media (max-width: 390px) {
-  #toolbar #btn-settings { font-size: 0; }
-  #toolbar #btn-settings span { font-size: 16px; }
   .settings-theme-picker { grid-template-columns: 1fr; gap: 8px; }
   .settings-section-heading { flex-direction: column; }
   .settings-reset { align-self: flex-end; }
@@ -493,11 +496,6 @@
 @media (max-width: 700px) {
   #btn-history { grid-area: history; }
 }
-@media (max-width: 390px) {
-  #toolbar #btn-history { font-size: 0; }
-  #toolbar #btn-history span { font-size: 16px; }
-}
-
 @media (max-width: 700px) {
   #toolbar {
     grid-template-columns: repeat(4, minmax(0, 1fr));

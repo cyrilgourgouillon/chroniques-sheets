@@ -22,12 +22,24 @@ test('hides and restores a section from the layout settings', async ({ page }) =
   await openApp(page);
   await page.getByRole('button', { name: 'Paramètres' }).click();
   const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
-  await dialog.getByRole('button', { name: 'Masquer Armes' }).click();
+  const layoutToggle = dialog.locator('summary').filter({ hasText: 'Disposition des blocs' });
+  const hideWeapons = dialog.getByRole('button', { name: 'Masquer Armes' });
+
+  await expect(hideWeapons).toBeHidden();
+  await layoutToggle.click();
+  await expect(hideWeapons).toBeVisible();
+  await layoutToggle.click();
+  await expect(hideWeapons).toBeHidden();
+  await layoutToggle.click();
+  await hideWeapons.click();
   await dialog.getByRole('button', { name: 'Terminé' }).click();
   await expect(page.locator('#section-armes')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Paramètres' }).click();
-  await page.getByRole('button', { name: 'Ajouter Armes sur une colonne à gauche' }).click();
+  const restoreWeapons = dialog.getByRole('button', { name: 'Ajouter Armes sur une colonne à gauche' });
+  await expect(restoreWeapons).toBeHidden();
+  await layoutToggle.click();
+  await restoreWeapons.click();
   await page.getByRole('button', { name: 'Terminé' }).click();
   await expect(page.locator('#section-armes')).toBeVisible();
 });
@@ -36,6 +48,7 @@ test('reorders, moves and resets tiles in layout settings', async ({ page }) => 
   await openApp(page);
   await page.getByRole('button', { name: 'Paramètres' }).click();
   const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  await dialog.locator('summary').filter({ hasText: 'Disposition des blocs' }).click();
 
   await dialog.getByRole('button', { name: 'Descendre Sorts dans Colonne droite' }).click();
   const order = await dialog.locator('.settings-layout-zone-right .settings-tile-name strong').allTextContents();

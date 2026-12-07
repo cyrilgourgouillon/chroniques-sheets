@@ -1,5 +1,6 @@
 import Modal from '@/shared/ui/common/Modal';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { COMBAT_SUMMARY_BLOCKS, readCombatSummaryLayout } from '@/shared/sheet/combatSummaryLayout';
 import {
   DEFAULT_TILE_LAYOUT,
   hiddenTiles,
@@ -56,6 +57,7 @@ export default function SettingsModal({
   const language = useLanguage();
   const layout = useTileLayout();
   const hidden = hiddenTiles(layout);
+  const summaryLayout = readCombatSummaryLayout(data.combat_summary_layout);
 
   const saveLayout = (nextLayout: TileLayout) => update('tile_layout', nextLayout);
   const move = (group: TileGroup, id: TileId, offset: -1 | 1) => {
@@ -182,10 +184,11 @@ export default function SettingsModal({
         </label>
       </section>
 
-      <section className="settings-section" aria-labelledby="settings-order-title">
+      {isOpen && (
+      <details className="settings-section settings-layout-disclosure">
+        <summary>{t('panelLayout')}</summary>
         <div className="settings-section-heading">
           <div>
-            <h3 id="settings-order-title">{t('panelLayout')}</h3>
             <p>{t('panelLayoutHelp')}</p>
             <p className="settings-responsive-note">{t('smallScreenLayoutHelp')}</p>
           </div>
@@ -276,6 +279,32 @@ export default function SettingsModal({
             <p className="settings-layout-empty">{t('allPanelsAreShown')}</p>
           )}
         </section>
+      </details>
+      )}
+
+      <section className="settings-section" aria-labelledby="settings-combat-summary-layout-title">
+        <h3 id="settings-combat-summary-layout-title">{t('combatSummaryLayout')}</h3>
+        <div className="settings-summary-blocks">
+          {COMBAT_SUMMARY_BLOCKS.map(({ id, labelKey }) => (
+            <label className="settings-motion-toggle" key={id}>
+              <input
+                type="checkbox"
+                checked={summaryLayout[id]}
+                onChange={(event) => {
+                  const { checked } = event.currentTarget;
+                  apply((current) => ({
+                    ...current,
+                    combat_summary_layout: {
+                      ...readCombatSummaryLayout(current.combat_summary_layout),
+                      [id]: checked,
+                    },
+                  }));
+                }}
+              />
+              <span>{t(labelKey)}</span>
+            </label>
+          ))}
+        </div>
       </section>
 
       <footer className="settings-footer">

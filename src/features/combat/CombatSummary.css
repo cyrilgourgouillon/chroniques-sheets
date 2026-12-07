@@ -124,7 +124,7 @@ main[data-view='combat-summary'] .dice-flash {
 
 .summary-columns {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.35fr);
+  grid-template-columns: var(--summary-columns, minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.35fr));
   align-items: start;
   gap: 12px;
 }
@@ -135,6 +135,33 @@ main[data-view='combat-summary'] .dice-flash {
   flex-direction: column;
   gap: 12px;
 }
+
+.summary-columns:has(> :empty) { --summary-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.summary-column:empty,
+.summary-columns:not(:has(> :not(:empty))) { display: none; }
+
+.summary-extra-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.summary-coin-balances {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.summary-coin-balances dt { color: var(--gold-text); font: 700 10px var(--ui-font); }
+.summary-coin-balances dd { margin: 2px 0 0; font-weight: 700; }
+.summary-appearance-block { padding: 9px 12px; }
+.summary-appearance-block > h3 { margin-bottom: 5px; padding-bottom: 4px; font-size: 8px; }
+.summary-appearance-text { margin: 0; color: var(--ink-light); font: 10px/1.4 var(--ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.summary-column:empty { display: none; }
 
 .summary-card {
   min-width: 0;
@@ -403,12 +430,12 @@ main[data-view='combat-summary'] .dice-flash {
   font-size: 11px;
 }
 
-@media (max-width: 900px) {
-  .summary-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .summary-column:last-child { grid-column: 1 / -1; }
+@media screen and (700px < width <= 900px) {
+  .summary-columns:not(:has(> :empty)) { --summary-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-columns:not(:has(> :empty)) > .summary-column:last-child { grid-column: 1 / -1; }
 }
 
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
 
   .combat-summary {
     width: calc(100% - 20px);
@@ -423,7 +450,6 @@ main[data-view='combat-summary'] .dice-flash {
   .summary-stat-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .summary-stat { min-height: 65px; padding: 8px 5px; }
   .summary-columns { grid-template-columns: minmax(0, 1fr); }
-  .summary-column:last-child { grid-column: auto; }
   .summary-skills { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -497,7 +523,6 @@ main[data-view='combat-summary'] .dice-flash {
     min-height: 0;
     flex: 1 1 auto;
     grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.35fr);
     gap: 2.5mm;
   }
 
@@ -508,7 +533,7 @@ main[data-view='combat-summary'] .dice-flash {
     overflow: hidden;
   }
 
-  .summary-column:last-child { grid-column: auto; }
+  .summary-extra-blocks { gap: 2.5mm; font-size: 8pt; }
 
   .summary-card {
     padding: 2.2mm;

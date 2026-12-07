@@ -20,6 +20,8 @@ export const settings = {
   cantripsAndPreparedSpells: { fr: 'Sorts mineurs et sorts préparés', en: 'Cantrips and prepared spells' },
   changeWidthAndPosition: { fr: 'Changer la largeur et l\'emplacement', en: 'Change width and position' },
   closeSettings: { fr: 'Fermer les paramètres', en: 'Close settings' },
+  combatStatistics: { fr: 'Statistiques de combat', en: 'Combat statistics' },
+  combatSummaryLayout: { fr: 'Disposition du résumé de combat', en: 'Combat summary layout' },
   compactDisplay: { fr: 'Affichage compact', en: 'Compact display' },
   defaultDisplayMode: { fr: 'Mode d’affichage par défaut', en: 'Default display mode' },
   done: { fr: 'Terminé', en: 'Done' },

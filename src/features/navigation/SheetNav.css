@@ -126,30 +126,10 @@
   box-shadow: none;
 }
 #toolbar .file-actions-launcher:hover { border-color: color-mix(in srgb, var(--yellow) 60%, white); background: var(--toolbar-hover); }
-#toolbar .file-actions-launcher > span:not([aria-hidden='true']) {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip: auto;
-  color: inherit;
-  font-size: inherit;
-  white-space: nowrap;
-}
-#toolbar .file-actions-launcher svg { width: 18px; height: 18px; }
 .sheet-tools .file-actions-launcher {
   border-color: #555;
   color: #333;
   background: #e7e7e7;
-}
-.file-actions-launcher svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .file-actions-panel {
   position: absolute;
