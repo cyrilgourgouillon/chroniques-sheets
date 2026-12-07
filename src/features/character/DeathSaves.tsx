@@ -6,28 +6,28 @@ const DEATH_SAVE_BOXES = 3;
 
 const DEATH_SAVE_GROUPS = [
   {
-    label: 'Succès', name: 'mort_succes', tone: 'success', hint: '3 pour stabiliser',
+    labelKey: 'successes', name: 'mort_succes', tone: 'success', hintKey: 'deathSaveSuccessHint',
   },
   {
-    label: 'Échecs', name: 'mort_echecs', tone: 'failure', hint: '3 pour mourir',
+    labelKey: 'failures', name: 'mort_echecs', tone: 'failure', hintKey: 'deathSaveFailureHint',
   },
-];
+] as const;
 
 export default function DeathSaves() {
   return (
     <div className="death-row" role="group" aria-label={t('deathSavingThrows')}>
       {DEATH_SAVE_GROUPS.map(({
-        label, name, tone, hint,
+        labelKey, name, tone, hintKey,
       }) => (
         <div className={`death-group ${tone}`} key={name}>
           <div className="death-group-heading">
-            <div className={`death-label ${tone}`}>{label}</div>
-            <span className="death-hint">{hint}</span>
+            <div className={`death-label ${tone}`}>{t(labelKey)}</div>
+            <span className="death-hint">{t(hintKey)}</span>
           </div>
-          <div className="death-boxes" role="group" aria-label={label}>
+          <div className="death-boxes" role="group" aria-label={t(labelKey)}>
             {Array.from({ length: DEATH_SAVE_BOXES }, (_, index) => (
               <label className="death-mark" key={index}>
-                <Checkbox name={`${name}_${index + 1}`} aria-label={t('deathSaveNumber', { label, number: index + 1 })} />
+                <Checkbox name={`${name}_${index + 1}`} aria-label={t('deathSaveNumber', { label: t(labelKey), number: index + 1 })} />
                 <span>{index + 1}</span>
               </label>
             ))}

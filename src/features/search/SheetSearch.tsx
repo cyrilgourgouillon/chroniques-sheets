@@ -4,7 +4,7 @@ import {
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { INVENTORY, QUESTS } from '@/shared/sheet/sheetLists';
-import { SECTIONS, foldField, sectionAnchor } from '@/shared/sheet/sections';
+import { foldField, sectionAnchor } from '@/shared/sheet/sections';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { withRowRemoved } from '@/shared/sheet/model';
 import { savingThrowBonus, skillBonus } from '@/features/character/model';
@@ -18,6 +18,7 @@ import {
   resolveCommand,
   scopedSearch,
   searchSheet,
+  sectionLabel,
   wantsSearchHelp,
   withoutIcon,
 } from '@/features/search/model';
@@ -27,7 +28,7 @@ import type {
 import type { NotifyStatus } from '@/shared/types/status';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { useDice } from '@/features/dice';
-import { t, type TranslationKey } from '@/shared/i18n';
+import { t, useLanguage, type TranslationKey } from '@/shared/i18n';
 import SearchHelp from './SearchHelp';
 import { HighlightedQuery, QuickActionExample } from './SearchSyntax';
 import { usePendingTarget } from './usePendingTarget';
@@ -48,18 +49,21 @@ const EMPTY_COMMAND_MESSAGES: Record<CommandLetter, TranslationKey> = {
   o: 'noToolsFound',
 };
 
-const COMMAND_HINTS: Partial<Record<CommandLetter, string>> = {
-  t: 'Choisissez une compétence, une caractéristique ou une expression de dés.',
-  g: 'Choisissez une section à ouvrir.',
-  o: 'Choisissez l’outil à ouvrir.',
-  r: 'Choisissez des pièces ou un objet de l’inventaire à retirer.',
+const COMMAND_HINTS: Partial<Record<CommandLetter, TranslationKey>> = {
+  t: 'chooseRoll',
+  g: 'chooseSection',
+  o: 'chooseTool',
+  r: 'chooseRemoval',
 };
 
 function searchContextHint(command: CommandLetter | null, isQuickCommand: boolean, query: string) {
-  if (isQuickCommand) return (command && COMMAND_HINTS[command]) || '';
+  if (isQuickCommand) {
+    const hint = command && COMMAND_HINTS[command];
+    return hint ? t(hint) : '';
+  }
   const { section: scope } = scopedSearch(query);
-  if (scope) return `Recherche limitée à ${SECTIONS.find(({ id }) => id === scope)?.label || 'cette section'}.`;
-  return 'Résultats regroupés par section ; ↑ ↓ pour parcourir, → pour afficher les détails, Entrée pour ouvrir.';
+  if (scope) return t('searchLimitedTo', { section: sectionLabel(scope) || t('thisSection') });
+  return t('searchResultsHint');
 }
 
 /** Older versions kept a search history; it is removed once per page load. */
@@ -94,6 +98,7 @@ export default function SheetSearch({
 }: SheetSearchProps) {
   const { data, apply } = useSheet();
   const layout = useTileLayout();
+  const language = useLanguage();
   const { roll, rollExpression } = useDice();
   const [query, setQuery] = useState('');
   const [searchHelpOpen, setSearchHelpOpen] = useState(true);
@@ -110,13 +115,16 @@ export default function SheetSearch({
     if (!open) return NO_SECTIONS;
     return new Set<string>([...layout.top, ...layout.left, ...layout.right, ...layout.bottom]);
   }, [open, layout]);
-  const entries = useMemo(() => (open ? buildSearchIndex(data) : NO_ENTRIES), [open, data]);
+  // These helpers translate through i18n’s current language, so a locale change invalidates their cached output.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const entries = useMemo(() => (open ? buildSearchIndex(data) : NO_ENTRIES), [open, data, language]);
   const parsed = useMemo(() => parseCommand(query), [query]);
   const isQuickCommand = Boolean(parsed);
   const activeCommand = isActiveCommand(parsed) ? parsed.command : null;
   const resolution = useMemo(
     () => (open ? resolveCommand(parsed, data, visibleSections) : NO_RESOLUTION),
-    [open, parsed, data, visibleSections],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, parsed, data, visibleSections, language],
   );
   const quickSuggestions = useMemo(
     () => (open ? commandSuggestions(parsed, data, visibleSections, resolution) : NO_ACTIONS),
@@ -200,10 +208,10 @@ export default function SheetSearch({
         rollExpression(action.value);
         break;
       case 'skill':
-        roll(action.skill.label, skillBonus(data, action.skill));
+        roll(t(action.skill.labelKey), skillBonus(data, action.skill));
         break;
       case 'save':
-        roll(`${withoutIcon(action.ability.label)} · Sauvegarde`, savingThrowBonus(data, action.ability.key));
+        roll(t('abilitySaveRoll', { ability: withoutIcon(t(action.ability.labelKey)) }), savingThrowBonus(data, action.ability.key));
         break;
       case 'add':
         revealSection(action.section);
@@ -232,15 +240,15 @@ export default function SheetSearch({
       case 'coin': {
         const change = coinChange(data, action);
         if (!change) {
-          notify(t('insufficientFunds', { coin: action.coin }), 'warning');
+          notify(t('insufficientFunds', { coin: t(action.coin).toLowerCase() }), 'warning');
           return;
         }
         if (!change.changed) {
-          notify(t('noCoins', { coin: action.coin }), 'warning');
+          notify(t('noCoins', { coin: t(action.coin).toLowerCase() }), 'warning');
           return;
         }
         apply((current) => ({ ...current, [action.coin]: change.value }));
-        notify(t(action.direction === 'remove' ? 'coinsRemoved' : 'coinsAdded', { amount: change.changed, coin: action.coin }), 'success');
+        notify(t(action.direction === 'remove' ? 'coinsRemoved' : 'coinsAdded', { amount: change.changed, coin: t(action.coin).toLowerCase() }), 'success');
         setPendingTarget({ selector: `#${sectionAnchor('pieces')}`, focusTarget: true });
         break;
       }
@@ -325,7 +333,7 @@ export default function SheetSearch({
       <strong>{action.title}</strong>
       <span>
         {action.detail}
-        {' · Exemple : '}
+        {` · ${t('example')} `}
         <QuickActionExample action={action} entries={entries} />
       </span>
     </button>
@@ -373,7 +381,7 @@ export default function SheetSearch({
             onMouseDown={keepInputFocus}
             onClick={() => toggleExpanded(entry.key)}
           >
-            {expanded ? 'Masquer les détails' : 'Afficher les détails'}
+            {t(expanded ? 'hideDetails' : 'showDetails')}
           </button>
         )}
         {expanded && <p className="search-result-preview" id={previewId} aria-hidden="true">{entry.preview}</p>}
@@ -464,9 +472,9 @@ export default function SheetSearch({
             {showResults && (
               <div className="sheet-search-results">
                 {optionCount > 0 && (
-                  <div role="listbox" id={listboxId} aria-label={isQuickCommand ? 'Actions rapides' : 'Résultats de recherche'}>
+                  <div role="listbox" id={listboxId} aria-label={t(isQuickCommand ? 'quickActions' : 'searchResults')}>
                     {isQuickCommand
-                      ? renderGroup('quick-actions', 'Actions rapides', quickSuggestions.map(renderQuickAction))
+                      ? renderGroup('quick-actions', t('quickActions'), quickSuggestions.map(renderQuickAction))
                       : search.groups.map((group) => renderGroup(
                         group.section,
                         group.label,

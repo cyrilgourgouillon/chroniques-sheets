@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { SECTIONS } from '@/shared/sheet/sections';
 import {
   isPositiveAmount,
+  LIST_TARGETS,
+  sectionLabel,
   normalized,
   parseCommand,
   recognizedValueLength,
@@ -36,6 +37,7 @@ function KeywordArgument({ command, argument, entries }: { command: string; argu
   return (
     <>
       <span className="search-token-argument is-valid">{keyword.label}</span>
+      {keyword.remainder.slice(0, leadingSpace)}
       {remainder && (
         <span className="search-token-keyword-remainder">
           {recognizedLength > 0 && <span className="search-token-argument is-recognized-value">{value.slice(0, recognizedLength)}</span>}
@@ -80,17 +82,17 @@ export function SearchExample({
 function exampleFor(action: QuickAction): [string, string] {
   switch (action.type) {
     case 'expression': return ['t', action.value];
-    case 'skill': return ['t', action.skill.label];
-    case 'save': return ['t', withoutIcon(action.ability.label)];
+    case 'skill': return ['t', t(action.skill.labelKey)];
+    case 'save': return ['t', withoutIcon(t(action.ability.labelKey))];
     case 'add': {
       const value = action.prefillValue ? ` ${action.prefillValue}` : '';
       const quantity = action.prefillQuantity > 1 ? ` ${action.prefillQuantity}` : '';
-      return ['a', `${action.names[0]}${value}${quantity}`];
+      return ['a', `${t(LIST_TARGETS[action.listKey].keywordKey)}${value}${quantity}`];
     }
-    case 'inventory-add': return ['a', `équipement ${action.itemName}${action.amount > 1 ? ` ${action.amount}` : ''}`];
-    case 'coin': return [action.direction === 'add' ? 'a' : 'r', `${action.names[0]} ${action.amount} ${action.coin}`];
+    case 'inventory-add': return ['a', `${t('equipment')} ${action.itemName}${action.amount > 1 ? ` ${action.amount}` : ''}`];
+    case 'coin': return [action.direction === 'add' ? 'a' : 'r', `${t('coinKeyword')} ${action.amount} ${t(action.coin).toLowerCase()}`];
     case 'inventory': return ['r', `${action.itemName}${action.amount > 1 ? ` ${action.amount}` : ''}`];
-    case 'goto': return ['g', SECTIONS.find(({ id }) => id === action.section)?.label || action.section];
+    case 'goto': return ['g', sectionLabel(action.section) || action.section];
     default: return ['o', action.names[0]];
   }
 }

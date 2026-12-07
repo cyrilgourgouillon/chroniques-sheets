@@ -24,7 +24,7 @@ export default function Modal({
   onClose,
   title,
   eyebrow,
-  closeLabel = 'Fermer la fenêtre',
+  closeLabel = t('closeWindow'),
   headerActions,
   initialFocus,
   presentation = 'modal',

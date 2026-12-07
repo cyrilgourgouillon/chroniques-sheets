@@ -27,7 +27,7 @@ export default function ListFoldControls({
     <div
       className="list-fold-controls"
       role="group"
-      aria-label={isOrdering ? 'Enregistrer ou annuler la modification de l’ordre' : 'Actions sur la liste'}
+      aria-label={isOrdering ? t('orderListActions') : t('listActions')}
     >
       {isOrdering ? (
         <>
@@ -43,7 +43,7 @@ export default function ListFoldControls({
             className="sheet-button"
             disabled={orderingDisabled}
             onClick={onStartOrdering}
-            title={orderingDisabled ? 'Retirez les filtres pour modifier l’ordre des sorts' : undefined}
+            title={orderingDisabled ? t('clearFiltersToReorderSpells') : undefined}
           >
             {t('changeOrder')}
           </button>

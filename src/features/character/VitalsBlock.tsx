@@ -7,15 +7,15 @@ import RestControls from './RestControls';
 import DeathSaves from './DeathSaves';
 
 const HIT_POINT_FIELDS = [
-  { label: '📈 Max', name: 'points_vie_max' },
-  { label: '⚡ Actuel', name: 'points_vie_actuel' },
-  { label: '❄️ Temp', name: 'points_vie_temp' },
-];
+  { labelKey: 'maxHitPointsShort', name: 'points_vie_max' },
+  { labelKey: 'currentHitPointsShort', name: 'points_vie_actuel' },
+  { labelKey: 'temporaryHitPointsShort', name: 'points_vie_temp' },
+] as const;
 
 const HIT_DICE_FIELDS = [
-  { label: '🎲 Dés de vie Max', name: 'des_vie_max' },
-  { label: '🎲 Dés de vie', name: 'des_vie' },
-];
+  { labelKey: 'maxHitDice', name: 'des_vie_max' },
+  { labelKey: 'hitDiceWithIcon', name: 'des_vie' },
+] as const;
 
 export default function VitalsBlock({ restRequest }) {
   return (
@@ -36,8 +36,8 @@ export default function VitalsBlock({ restRequest }) {
 
       <h2 className="section-title">{t('hitPoints')}</h2>
       <div className="hp-row">
-        {HIT_POINT_FIELDS.map((field) => (
-          <LabeledField key={field.name} {...field} className="ef big" centered />
+        {HIT_POINT_FIELDS.map(({ name, labelKey }) => (
+          <LabeledField key={name} name={name} label={t(labelKey)} className="ef big" centered />
         ))}
       </div>
 
@@ -46,8 +46,8 @@ export default function VitalsBlock({ restRequest }) {
       <DeathSaves />
 
       <div className="hit-dice-grid">
-        {HIT_DICE_FIELDS.map((field) => (
-          <LabeledField key={field.name} {...field} className="ef big" />
+        {HIT_DICE_FIELDS.map(({ name, labelKey }) => (
+          <LabeledField key={name} name={name} label={t(labelKey)} className="ef big" />
         ))}
       </div>
 

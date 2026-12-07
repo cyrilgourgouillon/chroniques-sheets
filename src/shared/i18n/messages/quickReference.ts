@@ -8,4 +8,10 @@ export const quickReference = {
   scoresSkills: { fr: 'Carac. & comp.', en: 'Scores & skills' },
   value: { fr: 'Valeur', en: 'Value' },
   referenceTooltip: { fr: 'Caract. et comp.', en: 'Abilities and skills' },
+  strengthShort: { fr: 'FOR', en: 'STR' },
+  wisdomShort: { fr: 'SAG', en: 'WIS' },
+  dexterityShort: { fr: 'DEX', en: 'DEX' },
+  constitutionShort: { fr: 'CON', en: 'CON' },
+  intelligenceShort: { fr: 'INT', en: 'INT' },
+  charismaShort: { fr: 'CHA', en: 'CHA' },
 } as const;

@@ -41,4 +41,9 @@ export const campaign = {
   titleWithIcon: { fr: '📜 Titre', en: '📜 Title' },
   trackUsage: { fr: '🔋 Suivi d\'usage', en: '🔋 Track usage' },
   used: { fr: 'Utilisée', en: 'Used' },
+  deleteFeature: { fr: 'Supprimer la capacité {row}', en: 'Delete feature {row}' },
+  expandFeature: { fr: 'Déplier la capacité {row}', en: 'Expand feature {row}' },
+  collapseFeature: { fr: 'Replier la capacité {row}', en: 'Collapse feature {row}' },
+  expandQuest: { fr: 'Développer la quête {row}', en: 'Expand quest {row}' },
+  collapseQuest: { fr: 'Replier la quête {row}', en: 'Collapse quest {row}' },
 } as const;

@@ -11,11 +11,11 @@ export function WeaponDamageRollButton({ row }) {
   const weapon = weaponDetails(data, row);
   const damageRoll = weaponDamageRoll(data, row);
   const label = damageRoll
-    ? `Lancer les dégâts de ${weapon.name}`
-    : `Saisir un dé de dégâts valide pour ${weapon.name}`;
+    ? t('rollWeaponDamage', { name: weapon.name })
+    : t('invalidWeaponDamage', { name: weapon.name });
 
   const rollWeapon = () => {
-    if (damageRoll) rollExpression(damageRoll.expression, `${weapon.name} · dégâts`);
+    if (damageRoll) rollExpression(damageRoll.expression, t('weaponDamageRoll', { name: weapon.name }));
   };
 
   return (

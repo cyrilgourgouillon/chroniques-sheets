@@ -34,7 +34,7 @@ export default function EquipmentPanel() {
         </div>
         {range(inventory.rowCount).map((index) => {
           const quantity = Math.max(0, Number.parseInt(data[INVENTORY.field(index, 'quantite')], 10) || 0);
-          const itemName = data[INVENTORY.field(index, 'nom')] || `Objet ${index + 1}`;
+          const itemName = data[INVENTORY.field(index, 'nom')] || t('itemNumber', { row: index + 1 });
           return (
             <div className="inventory-row" role="row" key={index}>
               <div role="cell">

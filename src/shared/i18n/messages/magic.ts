@@ -30,4 +30,13 @@ export const magic = {
   spellSlotLevel: { fr: 'Emplacement de sort niveau {level}', en: 'Level {level} spell slot' },
   spent: { fr: 'Dépensés :', en: 'Spent:' },
   usePactMagic: { fr: 'Utiliser la magie de pacte', en: 'Use Pact Magic' },
+  pactSlotsHelp: { fr: 'Magie de pacte : tous les emplacements sont du niveau du pacte et reviennent au repos court.', en: 'Pact Magic: all slots are at your pact level and return after a short rest.' },
+  fullCasterSlotsHelp: { fr: 'Progression de lanceur complet par défaut.', en: 'Uses full caster progression by default.' },
+  spellcastingModifier: { fr: 'Modificateur d’incantation', en: 'Spellcasting modifier' },
+  spellSaveDc: { fr: 'DD de sauvegarde', en: 'Spell save DC' },
+  spellAttackBonus: { fr: 'Bonus d’attaque des sorts', en: 'Spell attack bonus' },
+  material: { fr: 'Matériel', en: 'Material' },
+  deleteSpell: { fr: 'Supprimer le sort {row}', en: 'Delete spell {row}' },
+  expandSpell: { fr: 'Déplier le sort {row}', en: 'Expand spell {row}' },
+  collapseSpell: { fr: 'Replier le sort {row}', en: 'Collapse spell {row}' },
 } as const;

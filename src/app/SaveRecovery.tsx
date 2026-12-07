@@ -40,8 +40,8 @@ export default function SaveRecovery({
             {t('damagedSaveMessage')}
             {' '}
             {corruptRecovery?.preserved
-              ? 'une copie brute a été conservée dans le stockage du navigateur.'
-              : 'la copie de secours n’a pas pu être écrite dans le stockage du navigateur.'}
+              ? t('rawBackupStored')
+              : t('rawBackupFailed')}
           </p>
           <p>{t('backupRecoveryHelp')}</p>
           <div className="save-recovery-actions">

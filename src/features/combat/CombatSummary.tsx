@@ -26,7 +26,7 @@ import {
 } from '@/features/combat/model';
 import HpQuickAdjustments from '@/shared/sheet/HpQuickAdjustments';
 
-import { t } from '@/shared/i18n';
+import { t, useLanguage } from '@/shared/i18n';
 /** Field text, trimmed. Imported sheets may hold numbers (kept) or objects (ignored). */
 const text = (value: unknown) => {
   if (typeof value === 'string') return value.trim();
@@ -35,9 +35,6 @@ const text = (value: unknown) => {
 };
 /** `'💪 Force'` → `'Force'`. */
 const withoutIcon = (label: string) => label.replace(/^\S+\s*/, '');
-const SAVES_BY_NAME = [...ABILITIES].sort((left, right) => (
-  withoutIcon(left.label).localeCompare(withoutIcon(right.label), 'fr', { sensitivity: 'base' })
-));
 const valueOr = (value, fallback = '—') => text(value) || fallback;
 const displayModifier = (value, fallback) => {
   const raw = text(value);
@@ -86,6 +83,10 @@ function DeathMarks({ name, label, tone }) {
 
 export default function CombatSummary({ onBack }) {
   const { data } = useSheet();
+  const language = useLanguage();
+  const savesByName = [...ABILITIES].sort((left, right) => (
+    withoutIcon(t(left.labelKey)).localeCompare(withoutIcon(t(right.labelKey)), language, { sensitivity: 'base' })
+  ));
   const weapons = range(listRowCount(data, WEAPONS))
     .map((row) => {
       const weapon = weaponDetails(data, row);
@@ -136,7 +137,7 @@ export default function CombatSummary({ onBack }) {
     || Object.entries(data).some(([field, value]) => /^emplacements_sorts_niveau_\d+$/.test(field) && Boolean(text(value)));
   const spellAbility = ABILITIES.find((ability) => ability.key === spellcastingAbility(data));
   const identity = [
-    `Niveau ${valueOr(data.niveau, '1')}`,
+    t('levelNumber', { level: valueOr(data.niveau, '1') }),
     text(data.espece),
     [text(data.classe), text(data.sous_classe)].filter(Boolean).join(' / '),
   ].filter(Boolean).join(' · ');
@@ -149,7 +150,7 @@ export default function CombatSummary({ onBack }) {
           <p>{t('combatSummaryTitle')}</p>
           <div className="summary-title-line">
             <PixelAvatar data={data} />
-            <h2>{valueOr(data.nom_personnage, 'Sans nom')}</h2>
+            <h2>{valueOr(data.nom_personnage, t('unnamed'))}</h2>
           </div>
           <div>{identity}</div>
         </div>
@@ -165,7 +166,7 @@ export default function CombatSummary({ onBack }) {
           <strong>{hitPoints}</strong>
           {text(data.points_vie_temp) && (
           <small>
-            {`${text(data.points_vie_temp)} temporaires`}
+            {t('temporaryHitPointsSummary', { amount: text(data.points_vie_temp) })}
           </small>
           )}
           <HpQuickAdjustments />
@@ -193,7 +194,7 @@ export default function CombatSummary({ onBack }) {
         </div>
         <div className="summary-stat">
           <span>{t('inspiration')}</span>
-          <strong>{flagged(data, 'inspiration') ? 'Oui' : 'Non'}</strong>
+          <strong>{t(flagged(data, 'inspiration') ? 'yes' : 'no')}</strong>
         </div>
       </div>
 
@@ -201,7 +202,7 @@ export default function CombatSummary({ onBack }) {
         <div className="summary-column">
           <SummarySection title={t('savingThrows')} className="summary-saves">
             <div className="summary-abilities">
-              {SAVES_BY_NAME.map((ability) => (
+              {savesByName.map((ability) => (
                 <div key={ability.key}>
                   <span>{withoutIcon(t(ability.labelKey))}</span>
                   <strong>{formatModifier(savingThrowBonus(data, ability.key))}</strong>
@@ -246,14 +247,14 @@ export default function CombatSummary({ onBack }) {
                           name={feature.usedField}
                           aria-label={t('markFeatureUsed', { title: text(feature.title) })}
                         />
-                        <span>{feature.used ? 'Utilisée' : 'Disponible'}</span>
+                        <span>{t(feature.used ? 'used' : 'available')}</span>
                       </label>
                     )}
                   </div>
                   {text(feature.description) && <div className="summary-entry-detail">{text(feature.description)}</div>}
                   {!feature.innate && (feature.shortRest || feature.longRest) && (
                     <small>
-                      {`Récupération\u00a0: ${[feature.shortRest && 'repos court', feature.longRest && 'repos long'].filter(Boolean).join(' / ')}`}
+                      {t('featureRecovery', { rests: [feature.shortRest && t('shortRestExample'), feature.longRest && t('longRestExample')].filter(Boolean).join(' / ') })}
                     </small>
                   )}
                 </li>
@@ -284,7 +285,7 @@ export default function CombatSummary({ onBack }) {
                     </span>
                   </div>
                   <div className="summary-entry-detail">
-                    {text(weapon.damage) || 'Dégâts non renseignés'}
+                    {text(weapon.damage) || t('damageNotEntered')}
                     {text(weapon.notes) && (
                     <span>{` · ${text(weapon.notes)}`}</span>
                     )}
@@ -301,7 +302,7 @@ export default function CombatSummary({ onBack }) {
               <div className="summary-spell-stats">
                 <div>
                   <span>{t('ability')}</span>
-                  <strong>{spellAbility ? withoutIcon(spellAbility.label) : '—'}</strong>
+                  <strong>{spellAbility ? withoutIcon(t(spellAbility.labelKey)) : '—'}</strong>
                 </div>
                 <div>
                   <span>{t('modifier')}</span>
@@ -359,12 +360,12 @@ export default function CombatSummary({ onBack }) {
                 <li key={index}>
                   <div className="summary-entry-top">
                     <strong>{text(spell.name)}</strong>
-                    <span>{spell.cantrip ? 'Mineur' : `Niv. ${valueOr(spell.level)}`}</span>
+                    <span>{spell.cantrip ? t('searchCantrip') : t('spellLevelShort', { level: valueOr(spell.level) })}</span>
                   </div>
                   <div className="summary-entry-detail">
-                    {[text(spell.time), text(spell.range), spell.concentration && 'Concentration', spell.ritual && 'Rituel']
+                    {[text(spell.time), text(spell.range), spell.concentration && t('concentration'), spell.ritual && t('ritual')]
                       .filter(Boolean)
-                      .join(' · ') || 'Détails non renseignés'}
+                      .join(' · ') || t('detailsNotEntered')}
                     {text(spell.notes) && (
                     <span className="summary-spell-notes">{` · ${text(spell.notes)}`}</span>
                     )}

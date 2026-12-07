@@ -18,9 +18,8 @@ export default function SpellSlotsPanel() {
         {t('usePactMagic')}
       </label>
       <p className="spell-slots-help">
-        {pactMagic
-          ? 'Magie de pacte : tous les emplacements sont du niveau du pacte et reviennent au repos court. '
-          : 'Progression de lanceur complet par défaut. '}
+        {t(pactMagic ? 'pactSlotsHelp' : 'fullCasterSlotsHelp')}
+        {' '}
         {t('slotCountHelp')}
         {' '}
         {t('spellSlotHint')}
@@ -32,7 +31,7 @@ export default function SpellSlotsPanel() {
           <div className="slot-row" key={spellLevel}>
             <div className="slot-label">
               <label htmlFor={spellSlotOverrideField(spellLevel)}>
-                {`Niveau ${spellLevel}`}
+                {t('levelNumber', { level: spellLevel })}
               </label>
               <span>
                 {t('spent')}

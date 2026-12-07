@@ -75,6 +75,10 @@ export type QuickAction =
 /** The inventory target: its names also prefix `>r:` removals. */
 export const EQUIPMENT_TARGET = LIST_TARGETS.inventaire;
 
+const ENGLISH_COIN_CODES = {
+  cp: 'pc', sp: 'pa', ep: 'pe', gp: 'po',
+} as const;
+
 const COIN_NAMES = ['piece', 'pieces', 'monnaie', 'gold', 'coin', 'coins'];
 const COIN_SECTION = 'pieces';
 const EQUIPMENT_SECTION = 'equipement';
@@ -82,43 +86,45 @@ const EQUIPMENT_SECTION = 'equipement';
 /** Stand-in "target" for coins so one prefix matcher covers every `>a:` keyword. */
 export const COIN_TARGET = { section: COIN_SECTION, names: COIN_NAMES } as const;
 
-export const TOOL_ACTIONS: ToolAction[] = [
+const TOOL_ACTIONS = [
   {
-    type: 'tool', tool: 'sections', names: ['section', 'sections', 'navigation'], title: 'Ouvrir la navigation', detail: 'Parcourir les sections de la fiche',
+    type: 'tool', tool: 'sections', names: ['section', 'sections', 'navigation'], titleKey: 'openNavigation', detailKey: 'browseSections', keywordKey: 'sectionKeyword',
   },
   {
-    type: 'tool', tool: 'dice', names: ['des', 'de', 'dice', 'lancer'], title: 'Ouvrir les dés', detail: 'Afficher le plateau de dés',
+    type: 'tool', tool: 'dice', names: ['des', 'de', 'dice', 'lancer'], titleKey: 'openDice', detailKey: 'showDiceTray', keywordKey: 'dice',
   },
   {
-    type: 'tool', tool: 'quick-reference', names: ['reference', 'rappel', 'aide rapide'], title: 'Ouvrir le rappel rapide', detail: 'Afficher les références rapides',
+    type: 'tool', tool: 'quick-reference', names: ['reference', 'rappel', 'aide rapide'], titleKey: 'openReference', detailKey: 'showQuickReference', keywordKey: 'reference',
   },
   {
-    type: 'tool', tool: 'appearance', names: ['apparence', 'portrait'], title: 'Ouvrir l’apparence', detail: 'Modifier le portrait du personnage',
+    type: 'tool', tool: 'appearance', names: ['apparence', 'portrait'], titleKey: 'openAppearance', detailKey: 'editCharacterPortrait', keywordKey: 'appearanceKeyword',
   },
   {
-    type: 'tool', tool: 'settings', names: ['parametre', 'parametres', 'reglages'], title: 'Ouvrir les paramètres', detail: 'Configurer la fiche',
+    type: 'tool', tool: 'settings', names: ['parametre', 'parametres', 'reglages'], titleKey: 'openSettings', detailKey: 'configureSheet', keywordKey: 'settingsKeyword',
   },
   {
-    type: 'tool', tool: 'shortcuts', names: ['raccourci', 'raccourcis', 'clavier'], title: 'Ouvrir les raccourcis clavier', detail: 'Afficher les commandes clavier',
+    type: 'tool', tool: 'shortcuts', names: ['raccourci', 'raccourcis', 'clavier'], titleKey: 'openKeyboardShortcuts', detailKey: 'showKeyboardCommands', keywordKey: 'shortcutsKeyword',
   },
-];
+] as const;
 
-const REST_ACTIONS: RestAction[] = [
+const REST_ACTIONS = [
   {
     type: 'rest',
     rest: 'court',
     names: ['repos court', 'repos courts'],
-    title: 'Repos court',
-    detail: 'Récupérer les capacités de repos court',
+    titleKey: 'shortRest',
+    detailKey: 'recoverShortRest',
+    keywordKey: 'shortRestExample',
   },
   {
     type: 'rest',
     rest: 'long',
     names: ['repos long', 'repos longs'],
-    title: 'Repos long',
-    detail: 'Récupérer les points de vie et capacités',
+    titleKey: 'longRest',
+    detailKey: 'recoverLongRest',
+    keywordKey: 'longRestExample',
   },
-];
+] as const;
 
 const coinAction = (direction: 'add' | 'remove', amount = 1, coin: Coin = 'po'): CoinAction => ({
   type: 'coin',
@@ -126,8 +132,8 @@ const coinAction = (direction: 'add' | 'remove', amount = 1, coin: Coin = 'po'):
   names: COIN_NAMES,
   amount,
   coin,
-  title: direction === 'add' ? 'Ajouter des pièces' : 'Retirer des pièces',
-  detail: direction === 'add' ? 'Ajouter une quantité à la bourse' : 'Retirer une quantité de la bourse',
+  title: t(direction === 'add' ? 'addCoins' : 'removeCoins'),
+  detail: t(direction === 'add' ? 'addCoinsToPurse' : 'removeCoinsFromPurse'),
 });
 
 const addAction = (target: ListTarget, extra: Partial<AddAction> = {}): AddAction => ({
@@ -135,8 +141,8 @@ const addAction = (target: ListTarget, extra: Partial<AddAction> = {}): AddActio
   listKey: target.key,
   section: target.section,
   names: target.names,
-  title: target.title,
-  detail: target.detail,
+  title: t(target.titleKey),
+  detail: t('newSectionEntry', { section: t(target.sectionKey) }),
   ...extra,
 });
 
@@ -172,7 +178,7 @@ export function quickActionKey(action: QuickAction): string {
   }
 }
 
-export const hiddenSectionMessage = (section: string) => `Le bloc ${sectionLabel(section) || section} est masqué : réaffichez-le dans Paramètres › Disposition des blocs.`;
+export const hiddenSectionMessage = (section: string) => t('hiddenSearchSection', { section: sectionLabel(section) || section });
 
 /* ------------------------------------------------------------------ parsing */
 
@@ -293,11 +299,12 @@ const NONE: CommandResolution = { action: null };
 function resolveCoin(raw: string, direction: 'add' | 'remove'): CoinAction | null {
   const match = matchPrefix(raw, COIN_KEYWORDS);
   if (!match) return null;
-  const amountMatch = /^(\d+)?\s*(pc|pa|pe|po|pp)?$/i.exec(match.remainder.trim());
+  const amountMatch = /^(\d+)?\s*(pc|pa|pe|po|pp|cp|sp|ep|gp)?$/i.exec(match.remainder.trim());
   if (!amountMatch) return null;
   const amount = Number(amountMatch[1] || '1');
   if (!isPositiveAmount(amount)) return null;
-  return coinAction(direction, amount, (amountMatch[2] || 'po').toLowerCase() as Coin);
+  const code = (amountMatch[2] || 'po').toLowerCase();
+  return coinAction(direction, amount, ENGLISH_COIN_CODES[code] ?? code as Coin);
 }
 
 const DICE_SHAPE = /^\s*(\d*)\s*d\s*\d+\s*(?:[+-]\s*\d+)?\s*$/i;
@@ -308,7 +315,7 @@ function resolveDice(raw: string): CommandResolution | null {
   if (parsed) {
     return {
       action: {
-        type: 'expression', value: expression, title: `Lancer ${expression}`, detail: 'Expression de dés',
+        type: 'expression', value: expression, title: t('rollNamed', { name: expression }), detail: t('diceExpression'),
       },
     };
   }
@@ -317,30 +324,32 @@ function resolveDice(raw: string): CommandResolution | null {
   return {
     action: null,
     error: Number(shape[1] || '1') > MAX_DICE_PER_ROLL
-      ? `${MAX_DICE_PER_ROLL} dés maximum par lancer.`
-      : 'Expression de dés invalide.',
+      ? t('diceLimit', { count: MAX_DICE_PER_ROLL })
+      : t('invalidDiceExpression'),
   };
 }
 
 const skillAction = (data: SheetValues, skill: Skill): SkillAction => ({
-  type: 'skill', skill, title: `Lancer ${skill.label}`, detail: `Compétence · ${formatModifier(skillBonus(data, skill))}`,
+  type: 'skill', skill, title: t('rollNamed', { name: t(skill.labelKey) }), detail: t('skillWithDetail', { detail: formatModifier(skillBonus(data, skill)) }),
 });
 
 const saveAction = (data: SheetValues, ability: Ability): SaveAction => ({
   type: 'save',
   ability,
-  title: `Jet de sauvegarde · ${withoutIcon(ability.label)}`,
-  detail: `Sauvegarde · ${formatModifier(savingThrowBonus(data, ability.key))}`,
+  title: t('savingThrowWithAbility', { ability: withoutIcon(t(ability.labelKey)) }),
+  detail: t('saveWithDetail', { detail: formatModifier(savingThrowBonus(data, ability.key)) }),
 });
 
 function resolveRoll(raw: string, data: SheetValues): CommandResolution {
   const dice = resolveDice(raw);
   if (dice) return dice;
   const value = normalized(raw.trim());
-  const skill = SKILLS.find(({ key, label }) => normalized(key) === value || normalized(label) === value
+  const skill = SKILLS.find(({ key, label, labelKey }) => normalized(key) === value || normalized(label) === value
+    || normalized(t(labelKey)) === value
     || (value === 'acrobatie' && key === 'acrobaties'));
   if (skill) return { action: skillAction(data, skill) };
-  const ability = ABILITIES.find(({ key, label }) => normalized(key) === value || normalized(withoutIcon(label)) === value);
+  const ability = ABILITIES.find(({ key, label, labelKey }) => normalized(key) === value
+    || normalized(withoutIcon(label)) === value || normalized(withoutIcon(t(labelKey))) === value);
   return ability ? { action: saveAction(data, ability) } : NONE;
 }
 
@@ -373,8 +382,8 @@ function resolveAdd(raw: string, data: SheetValues): CommandResolution {
         itemName: item.itemName,
         amount,
         quantity: item.quantity,
-        title: `Ajouter ${amountLabel(amount, item.itemName)}`,
-        detail: `Quantité en stock : ${item.quantity}`,
+        title: t('addNamed', { name: amountLabel(amount, item.itemName) }),
+        detail: t('stockQuantity', { quantity: item.quantity }),
       },
     };
   }
@@ -383,8 +392,8 @@ function resolveAdd(raw: string, data: SheetValues): CommandResolution {
       names: [target.names[0]],
       prefillValue: name,
       prefillQuantity: amount,
-      title: `Ajouter ${amountLabel(amount, name)}`,
-      detail: 'Nouvel objet · Équipement',
+      title: t('addNamed', { name: amountLabel(amount, name) }),
+      detail: t('newInventoryItem'),
     }),
   };
 }
@@ -395,8 +404,8 @@ const inventoryRemoveAction = (row: number, itemName: string, quantity: number, 
   itemName,
   amount,
   quantity,
-  title: `Retirer ${amountLabel(amount, itemName)}`,
-  detail: `Quantité en stock : ${quantity}`,
+  title: t('removeNamed', { name: amountLabel(amount, itemName) }),
+  detail: t('stockQuantity', { quantity }),
 });
 
 function resolveRemove(raw: string, data: SheetValues): CommandResolution {
@@ -419,12 +428,13 @@ const sectionAliases = (id: string) => SECTION_FILTERS.filter((filter) => filter
 
 function resolveGoto(raw: string): CommandResolution {
   const value = normalized(raw.trim());
-  const section = SECTIONS.find(({ id, label }) => normalized(id) === value || normalized(label) === value
+  const section = SECTIONS.find(({ id, label, labelKey }) => normalized(id) === value || normalized(label) === value
+    || normalized(t(labelKey)) === value
     || sectionAliases(id).includes(value));
   return section
     ? {
       action: {
-        type: 'goto', section: section.id, title: `Aller à ${section.label}`, detail: 'Ouvrir cette section',
+        type: 'goto', section: section.id, title: t('goToNamedSection', { section: t(section.labelKey) }), detail: t('openThisSection'),
       },
     }
     : NONE;
@@ -485,8 +495,8 @@ export function commandSuggestions(
 
   if (parsed.command === 'a') {
     return pick([
-      ...ADD_TARGETS.map((target) => addAction(target, { searchText: `${target.title} ${target.names.join(' ')}` })),
-      { ...coinAction('add'), searchText: `Ajouter des pièces ${COIN_NAMES.join(' ')}` },
+      ...ADD_TARGETS.map((target) => addAction(target, { searchText: `${t(target.titleKey)} ${target.names.join(' ')}` })),
+      { ...coinAction('add'), searchText: `${t('addCoins')} ${COIN_NAMES.join(' ')}` },
     ].filter(visible));
   }
 
@@ -494,7 +504,7 @@ export function commandSuggestions(
     const query = withoutEquipmentKeyword(parsed.argument);
     const { name, amount } = splitTrailingAmount(query);
     const options: QuickAction[] = [
-      { ...coinAction('remove'), searchText: `Retirer des pièces ${COIN_NAMES.join(' ')}` },
+      { ...coinAction('remove'), searchText: `${t('removeCoins')} ${COIN_NAMES.join(' ')}` },
       ...inventoryItems(data)
         .filter(({ quantity }) => quantity > 0)
         .map(({ row, itemName, quantity }) => ({ ...inventoryRemoveAction(row, itemName, quantity, amount), searchText: itemName })),
@@ -505,13 +515,21 @@ export function commandSuggestions(
   if (parsed.command === 'g') {
     return pick(SECTIONS
       .filter(({ id }) => visibleSections.has(id))
-      .map(({ id, label }): GotoAction => ({
-        type: 'goto', section: id, title: `Aller à ${label}`, detail: 'Ouvrir cette section', searchText: `${id} ${label} ${sectionAliases(id).join(' ')}`,
+      .map(({ id, label, labelKey }): GotoAction => ({
+        type: 'goto', section: id, title: t('goToNamedSection', { section: t(labelKey) }), detail: t('openThisSection'), searchText: `${id} ${label} ${t(labelKey)} ${sectionAliases(id).join(' ')}`,
       })));
   }
 
   return pick([...REST_ACTIONS, ...TOOL_ACTIONS]
-    .map((action) => ({ ...action, searchText: `${action.title} ${action.names.join(' ')}` })));
+    .map(({
+      titleKey, detailKey, keywordKey, names, ...action
+    }) => ({
+      ...action,
+      title: t(titleKey),
+      detail: t(detailKey),
+      names: [t(keywordKey), ...names],
+      searchText: `${t(titleKey)} ${t(keywordKey)} ${names.join(' ')}`,
+    })));
 }
 
 /* ------------------------------------------------------------------ effects */

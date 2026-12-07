@@ -21,4 +21,9 @@ export const inventory = {
   quantity: { fr: 'Quantité', en: 'Quantity' },
   quickCoinAdjustment: { fr: 'Ajustement rapide des pièces', en: 'Quick coin adjustment' },
   remove: { fr: 'Retirer', en: 'Remove' },
+  pc: { fr: 'PC', en: 'CP' },
+  pa: { fr: 'PA', en: 'SP' },
+  pe: { fr: 'PE', en: 'EP' },
+  po: { fr: 'PO', en: 'GP' },
+  pp: { fr: 'PP', en: 'PP' },
 } as const;

@@ -39,4 +39,11 @@ export const fileActions = {
   restoreFileAccess: { fr: 'Redonner l’accès à {name}', en: 'Restore access to {name}' },
   save: { fr: 'Sauvegarder', en: 'Save' },
   unreadableFile: { fr: '⚠ {name} illisible', en: '⚠ Could not read {name}' },
+  confirmUnlink: { fr: 'Confirmer : délier {name}', en: 'Confirm: unlink {name}' },
+  unlinkFileHint: { fr: 'Fiche liée à {name} — cliquer pour délier', en: 'Sheet linked to {name} — click to unlink' },
+  unlink: { fr: 'Délier', en: 'Unlink' },
+  linkedFileReloaded: { fr: '↻ {name} rechargé', en: '↻ {name} reloaded' },
+  linkedFileReloadedExternally: { fr: '↻ {name} modifié ailleurs, rechargé', en: '↻ {name} changed elsewhere and was reloaded' },
+  linkDifferentSheetPrompt: { fr: 'La fiche du navigateur diffère de {name}.\n\nOK : garder la fiche du navigateur et l’écrire dans {name}.\nAnnuler : charger {name} (les modifications du navigateur seront perdues).', en: 'The browser sheet differs from {name}.\n\nOK: keep the browser sheet and write it to {name}.\nCancel: load {name} and discard browser changes.' },
+  jsonSheetFileType: { fr: 'Fiche JSON', en: 'JSON character sheet' },
 } as const;

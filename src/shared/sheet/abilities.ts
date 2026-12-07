@@ -1,4 +1,4 @@
-import type { TranslationKey } from '@/shared/i18n';
+import { getLanguage, t, type TranslationKey } from '@/shared/i18n';
 
 export const ABILITIES = [
   { key: 'force', label: '💪 Force', labelKey: 'strengthWithIcon' as const },
@@ -74,6 +74,7 @@ export const SKILL_SORT_OPTIONS: { value: SkillSortOrder; label: string; labelKe
 ];
 
 export const sortSkills = (skills: typeof SKILLS, order: SkillSortOrder = 'name') => {
+  const language = getLanguage();
   const abilityOrder = new Map(ABILITIES.map(({ key }, index) => [key, index]));
   return [...skills].sort((left, right) => {
     if (order === 'ability') {
@@ -81,6 +82,6 @@ export const sortSkills = (skills: typeof SKILLS, order: SkillSortOrder = 'name'
         - (abilityOrder.get(right.ability) ?? Infinity);
       if (abilityDifference !== 0) return abilityDifference;
     }
-    return left.label.localeCompare(right.label, 'fr', { sensitivity: 'base' });
+    return t(left.labelKey).localeCompare(t(right.labelKey), language, { sensitivity: 'base' });
   });
 };

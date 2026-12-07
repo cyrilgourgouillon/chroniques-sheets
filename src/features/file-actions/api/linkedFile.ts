@@ -1,8 +1,9 @@
+import { t } from '@/shared/i18n';
+
 const DB_NAME = 'fiche-perso';
 const STORE_NAME = 'handles';
 const HANDLE_KEY = 'linked_file';
 const READ_WRITE: FileSystemPermissionDescriptor = { mode: 'readwrite' };
-const PICKER_TYPES = [{ description: 'Fiche JSON', accept: { 'application/json': ['.json'] } }];
 
 export const canLinkFile = typeof window !== 'undefined'
   && typeof window.showOpenFilePicker === 'function'
@@ -47,7 +48,9 @@ export const readStoredHandle = () => withStore<FileSystemFileHandle | undefined
 export const forgetHandle = () => withStore('readwrite', (store) => store.delete(HANDLE_KEY));
 
 export const pickSheetFile = async () => {
-  const [handle] = await window.showOpenFilePicker({ types: PICKER_TYPES });
+  const [handle] = await window.showOpenFilePicker({
+    types: [{ description: t('jsonSheetFileType'), accept: { 'application/json': ['.json'] } }],
+  });
   if (!handle) throw new Error('Aucun fichier sélectionné');
   return handle;
 };

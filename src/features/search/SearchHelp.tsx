@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { SearchEntry } from '@/features/search/model';
-import { t } from '@/shared/i18n';
+import { t, useLanguage } from '@/shared/i18n';
 import { SearchExample } from './SearchSyntax';
 
 type SearchHelpProps = {
@@ -10,10 +10,19 @@ type SearchHelpProps = {
   entries: ReadonlyArray<Pick<SearchEntry, 'section' | 'title'>>;
 };
 
-const ADD_EXAMPLES = ['quête', 'sort boule de feu', 'arme', 'capacité', 'équipement', 'équipement Potion 3', 'lien magique', 'pièce 10 po'];
-
 /** "Que pouvez-vous écrire ?" — the syntax legend and examples of every command. */
 function SearchHelp({ expanded, onToggle, entries }: SearchHelpProps) {
+  useLanguage();
+  const addExamples = [
+    t('questKeyword'),
+    `${t('spellKeyword')} ${t('fireball')}`,
+    t('weaponKeyword'),
+    t('featureKeyword'),
+    t('equipment'),
+    `${t('equipment')} ${t('potionExample')} 3`,
+    t('magicItemKeyword'),
+    t('coinSearchExample'),
+  ];
   return (
     <aside className="search-help" aria-label={t('searchHelp')}>
       <button
@@ -65,8 +74,8 @@ function SearchHelp({ expanded, onToggle, entries }: SearchHelpProps) {
               <ul>
                 <li>
                   <span>{t('limitSearchToASection')}</span>
-                  <SearchExample prefix="sort" filter>{t('fireball')}</SearchExample>
-                  <SearchExample prefix="quête" filter>dragon</SearchExample>
+                  <SearchExample prefix={t('spellKeyword')} filter>{t('fireball')}</SearchExample>
+                  <SearchExample prefix={t('questKeyword')} filter>dragon</SearchExample>
                 </li>
               </ul>
             </section>
@@ -82,7 +91,7 @@ function SearchHelp({ expanded, onToggle, entries }: SearchHelpProps) {
                 </li>
                 <li>
                   <span>{t('addAnItem')}</span>
-                  {ADD_EXAMPLES.map((example) => (
+                  {addExamples.map((example) => (
                     <SearchExample key={example} prefix="a" entries={entries}>{example}</SearchExample>
                   ))}
                 </li>

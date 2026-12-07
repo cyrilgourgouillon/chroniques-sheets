@@ -18,7 +18,7 @@ export default function AideddSearchButton({ fieldName }: AideddSearchButtonProp
       rel="noopener noreferrer"
       aria-label={t('searchAidedd', { query: query || t('thisName') })}
       aria-disabled={!query}
-      title={query ? `Rechercher « ${query} » sur AideDD` : 'Saisissez un nom pour chercher sur AideDD'}
+      title={query ? t('searchAidedd', { query }) : t('enterNameToSearchAidedd')}
     >
       <span aria-hidden="true">?</span>
     </a>

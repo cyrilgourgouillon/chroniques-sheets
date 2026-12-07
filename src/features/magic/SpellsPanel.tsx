@@ -28,26 +28,26 @@ import {
 
 const SPELL_META_FIELDS = [
   {
-    label: "Modificateur d'incantation",
+    labelKey: 'spellcastingModifier',
     name: 'modificateur_incantation',
     hint: (data) => formatModifier(derivedSpellcastingModifier(data)),
   },
   {
-    label: 'DD de sauvegarde',
+    labelKey: 'spellSaveDc',
     name: 'dd_sauvegarde',
     hint: (data) => String(derivedSpellSaveDC(data)),
   },
   {
-    label: "Bonus d'attaque des sorts",
+    labelKey: 'spellAttackBonus',
     name: 'bonus_attaque_sort',
     hint: (data) => formatModifier(derivedSpellAttackBonus(data)),
   },
-];
+] as const;
 const SPELL_FLAGS = [
-  { field: 'concentration', letter: 'Concentration' },
-  { field: 'rituel', letter: 'Rituel' },
-  { field: 'materiel', letter: 'Mat\u00e9riel' },
-];
+  { field: 'concentration', labelKey: 'concentration' },
+  { field: 'rituel', labelKey: 'ritual' },
+  { field: 'materiel', labelKey: 'material' },
+] as const;
 
 export default function SpellsPanel({ sectionRevealRequest }) {
   const {
@@ -90,9 +90,9 @@ export default function SpellsPanel({ sectionRevealRequest }) {
             aria-label={t('spellcastingAbility')}
           />
         </div>
-        {SPELL_META_FIELDS.map(({ label, name, hint }) => (
+        {SPELL_META_FIELDS.map(({ labelKey, name, hint }) => (
           <div className="spell-derived-field" key={name}>
-            <label htmlFor={name}>{label}</label>
+            <label htmlFor={name}>{t(labelKey)}</label>
             <TextField
               id={name}
               name={name}
@@ -192,7 +192,7 @@ function SpellRow({
       remove={
         removable
           ? {
-            label: `Supprimer le sort ${index + 1}`,
+            label: t('deleteSpell', { row: index + 1 }),
             requiresConfirmation: !isRowEmpty(index),
             onClick: () => removeRow(index),
           }
@@ -216,7 +216,7 @@ function SpellRow({
         <FoldButton
           folded={folded}
           onToggle={() => setFolded(!folded)}
-          label={folded ? `D\u00e9plier le sort ${index + 1}` : `Replier le sort ${index + 1}`}
+          label={t(folded ? 'expandSpell' : 'collapseSpell', { row: index + 1 })}
         />
       </div>
 
@@ -242,11 +242,11 @@ function SpellRow({
               />
               {t('cantrip')}
             </label>
-            {SPELL_FLAGS.map(({ field, letter }) => (
+            {SPELL_FLAGS.map(({ field, labelKey }) => (
               <label key={field}>
                 <Checkbox name={SPELLS.field(index, field)} />
                 {' '}
-                {letter}
+                {t(labelKey)}
               </label>
             ))}
           </div>

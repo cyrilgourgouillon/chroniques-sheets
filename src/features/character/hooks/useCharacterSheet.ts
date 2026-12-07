@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n';
 import {
   useCallback, useEffect, useRef, useState,
 } from 'react';
@@ -19,9 +20,6 @@ import type { NotifyStatus } from '@/shared/types/status';
 
 import type { SheetData } from '@/shared/sheet/types';
 
-const FAILED_MESSAGE = '⚠ Sauvegarde impossible';
-const RESTORED_MESSAGE = '✓ Sauvegarde rétablie';
-const OTHER_TAB_MESSAGE = '↻ Fiche mise à jour depuis un autre onglet';
 /** Typing bursts are written once: serialising the whole sheet per keystroke is wasted work. */
 const SAVE_DELAY_MS = 250;
 const SAVE_RETRY_MS = 5000;
@@ -84,12 +82,12 @@ export function useCharacterSheet({ notify }: UseCharacterSheetOptions = {}) {
     const status = saves.flush();
     if (status === 'failed') {
       setSaveFailed(true);
-      if (!silent.current) notify?.(FAILED_MESSAGE, 'error');
+      if (!silent.current) notify?.(t('saveFailedNotice'), 'error');
       clearRetry();
       retryTimer.current = window.setTimeout(retrySave, SAVE_RETRY_MS);
     } else if (status === 'saved') {
       setSaveFailed(false);
-      if (wasFailed && !silent.current) notify?.(RESTORED_MESSAGE, 'success');
+      if (wasFailed && !silent.current) notify?.(t('saveRestored'), 'success');
       clearRetry();
     }
     silent.current = false;
@@ -136,7 +134,7 @@ export function useCharacterSheet({ notify }: UseCharacterSheetOptions = {}) {
     (name: string, value: unknown, options?: { textArea?: boolean }) => {
       commit(
         { ...latest.current, [name]: value },
-        `Modification : ${name.replaceAll('_', ' ')}`,
+        t('fieldChanged', { name: name.replaceAll('_', ' ') }),
         name,
         options?.textArea ? name : undefined,
       );
@@ -152,7 +150,7 @@ export function useCharacterSheet({ notify }: UseCharacterSheetOptions = {}) {
       const mergeKey = getSheetActionMergeKey(changes, actionKey);
       commit(
         next,
-        changes.length > 1 ? `Action sur ${changes.length} champs` : 'Modification de la fiche',
+        changes.length > 1 ? t('fieldsChanged', { count: changes.length }) : t('sheetChanged'),
         mergeKey,
       );
     },
@@ -162,7 +160,7 @@ export function useCharacterSheet({ notify }: UseCharacterSheetOptions = {}) {
   /** Swaps the whole sheet (import): the caller announces its own outcome instead. */
   const replace = useCallback((next: SheetData) => {
     silent.current = true;
-    if (commit(next, 'Remplacement de la fiche', null)) saves.update(next);
+    if (commit(next, t('sheetReplaced'), null)) saves.update(next);
     else silent.current = false;
   }, [commit, saves]);
 
@@ -226,7 +224,7 @@ export function useCharacterSheet({ notify }: UseCharacterSheetOptions = {}) {
       historyRef.current = [];
       setHistory([]);
       setData(next);
-      notify?.(OTHER_TAB_MESSAGE, 'info');
+      notify?.(t('sheetUpdatedFromOtherTab'), 'info');
     };
     window.addEventListener('storage', followOtherTab);
     return () => window.removeEventListener('storage', followOtherTab);

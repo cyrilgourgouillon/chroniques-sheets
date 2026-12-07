@@ -79,7 +79,7 @@ function ClassFeatureRow({
       remove={
         removable
           ? {
-            label: `Supprimer la capacité ${index + 1}`,
+            label: t('deleteFeature', { row: index + 1 }),
             requiresConfirmation: !isRowEmpty(index),
             onClick: () => removeRow(index),
           }
@@ -102,7 +102,7 @@ function ClassFeatureRow({
         <FoldButton
           folded={folded}
           onToggle={() => setFolded(!folded)}
-          label={folded ? `D\u00e9plier la capacit\u00e9 ${index + 1}` : `Replier la capacit\u00e9 ${index + 1}`}
+          label={t(folded ? 'expandFeature' : 'collapseFeature', { row: index + 1 })}
         />
       </div>
       {!folded && (

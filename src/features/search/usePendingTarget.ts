@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n';
 import { useEffect, useState } from 'react';
 import { appendRowForTarget } from '@/features/search/model/rowAddition';
 import type { AddListKey } from '@/features/search/model/listTargets';
@@ -57,8 +58,8 @@ export function usePendingTarget(apply: Apply, notify: NotifyStatus) {
       if (pending.listKey === 'inventaire') {
         notify(
           pending.prefillValue
-            ? `✓ Ajout réussi à l’inventaire : ${pending.prefillQuantity || 1} × ${pending.prefillValue}`
-            : '✓ Nouvelle ligne d’inventaire créée',
+            ? t('inventoryItemAdded', { amount: pending.prefillQuantity || 1, name: pending.prefillValue })
+            : t('inventoryEntryAdded'),
           'success',
         );
       }

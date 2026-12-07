@@ -3,4 +3,13 @@ export const history = {
   closeHistory: { fr: 'Fermer l’historique', en: 'Close history' },
   historyHelp: { fr: 'Les 10 dernières actions sont gardées en mémoire jusqu’à la fermeture ou au rechargement de l’application. Le rollback restaure la fiche à cette version et retire les actions plus récentes.', en: 'The last 10 actions are kept until the app is closed or reloaded. Rolling back restores the sheet to that version and removes newer actions.' },
   noChangesInHistory: { fr: 'Aucune modification dans l’historique.', en: 'No changes in history.' },
+  confirmRollbackTo: { fr: 'Confirmer le rollback à la version « {label} »', en: 'Confirm rollback to “{label}”' },
+  rollbackTo: { fr: 'Rollback à la version « {label} »', en: 'Roll back to “{label}”' },
+  confirmRollback: { fr: 'Confirmer le rollback', en: 'Confirm rollback' },
+  rollbackToVersion: { fr: 'Rollback à cette version', en: 'Roll back to this version' },
+  rollback: { fr: 'Rollback', en: 'Roll back' },
+  fieldChanged: { fr: 'Modification : {name}', en: 'Changed: {name}' },
+  fieldsChanged: { fr: 'Action sur {count} champs', en: 'Changed {count} fields' },
+  sheetChanged: { fr: 'Modification de la fiche', en: 'Sheet changed' },
+  sheetReplaced: { fr: 'Remplacement de la fiche', en: 'Sheet replaced' },
 } as const;

@@ -68,4 +68,7 @@ export const settings = {
   twoColumnsOnly: { fr: '2 colonnes uniquement', en: 'Two columns only' },
   warlock: { fr: 'Occultiste', en: 'Warlock' },
   wizard: { fr: 'Magicien', en: 'Wizard' },
+  fullWidthPanels: { fr: 'Blocs pleine largeur', en: 'Full-width panels' },
+  oneColumnPanels: { fr: 'Blocs sur une colonne', en: 'Single-column panels' },
+  columnCountShort: { fr: '{count} col.', en: '{count} col.' },
 } as const;

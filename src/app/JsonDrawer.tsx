@@ -47,7 +47,7 @@ export default function JsonDrawer({ data, onApply, onClose }) {
     return scheduleJsonAutosave(draft, (nextData) => {
       onApply(nextData);
       setDirty(false);
-      setMessage('Modifications enregistrées.');
+      setMessage(t('jsonChangesSaved'));
     }, JSON_AUTOSAVE_DELAY_MS);
   }, [dirty, draft, onApply]);
 
@@ -71,9 +71,9 @@ export default function JsonDrawer({ data, onApply, onClose }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(draft);
-      setMessage('JSON copié.');
+      setMessage(t('jsonCopied'));
     } catch {
-      setMessage('Copie impossible dans ce navigateur.');
+      setMessage(t('jsonCopyFailed'));
     }
   };
 
@@ -109,7 +109,7 @@ export default function JsonDrawer({ data, onApply, onClose }) {
           </div>
           <div className="json-drawer-footer">
             <p className={parsed.error ? 'json-drawer-error' : 'json-drawer-status'} role="status">
-              {parsed.error ? `JSON invalide : ${parsed.error}` : (message || 'Sauvegarde automatique après 1 s sans saisie.')}
+              {parsed.error ? t('invalidJsonDetails', { error: parsed.error }) : (message || t('jsonAutosaveHint'))}
             </p>
             <div className="json-drawer-actions">
               <button type="button" onClick={copy}>{t('copyAll')}</button>

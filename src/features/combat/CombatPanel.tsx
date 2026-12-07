@@ -16,17 +16,17 @@ import {
  * spells like Mage Armor make it impossible to derive.
  */
 const COMBAT_FIELDS = [
-  { label: '🛡️ Classe d’Armure', name: 'classe_armure', className: 'ef big' },
+  { labelKey: 'armorClassWithIcon' as const, name: 'classe_armure', className: 'ef big' },
   {
-    label: '⚡ Initiative',
+    labelKey: 'initiativeWithIcon' as const,
     name: 'initiative',
     className: 'ef big',
     hint: (data) => formatModifier(derivedInitiative(data)),
   },
-  { label: '🏃 Vitesse', name: 'vitesse', className: 'ef big' },
-  { label: '📏 Taille', name: 'taille', className: 'ef medium' },
+  { labelKey: 'speedWithIcon' as const, name: 'vitesse', className: 'ef big' },
+  { labelKey: 'sizeWithIcon' as const, name: 'taille', className: 'ef medium' },
   {
-    label: '👁️ Perception Passive',
+    labelKey: 'passivePerceptionWithIcon' as const,
     name: 'perception_passive',
     className: 'ef big',
     hint: (data) => String(derivedPassivePerception(data)),
@@ -40,10 +40,10 @@ export default function CombatPanel() {
     <StaticPanel id={sectionAnchor('combat')} title={t('combat')}>
       <div className="combat-row">
         {COMBAT_FIELDS.map(({
-          label, name, className, hint,
+          labelKey, name, className, hint,
         }) => (
           <div className="combat-block" key={name}>
-            <div className="lbl">{label}</div>
+            <div className="lbl">{t(labelKey)}</div>
             <TextField
               name={name}
               className={hint ? `${className} derived` : className}

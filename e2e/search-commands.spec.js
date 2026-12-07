@@ -96,3 +96,23 @@ test('opens the AideDD search for a named entry', async ({ page }) => {
   await expect(link).toHaveAttribute('href', 'https://www.aidedd.org/search/?q=%C3%89p%C3%A9e+longue');
   await expect(link).toHaveAttribute('target', '_blank');
 });
+
+test('uses English search copy and accepts English commands after switching languages', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  await settings.getByRole('combobox', { name: /^Langue/ }).selectOption('en');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  const searchName = 'Search and quick commands';
+  await page.getByRole('button', { name: searchName }).click();
+  const search = page.getByRole('combobox', { name: searchName });
+  await search.fill('strength');
+  await expect(page.getByRole('option', { name: /Strength.*Saving throw/ })).toBeVisible();
+
+  await search.fill('>a: coins 10 gp');
+  await expect(page.getByRole('option', { name: /Add coins.*coin 10 gp/ })).toBeVisible();
+  await search.press('Enter');
+  await expect(field(page, 'po')).toHaveValue('10');
+});

@@ -5,7 +5,7 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 
 import { t } from '@/shared/i18n';
 
-const COIN_TYPES = ['pc', 'pa', 'pe', 'po', 'pp'];
+const COIN_TYPES = ['pc', 'pa', 'pe', 'po', 'pp'] as const;
 
 export default function MoneyPanel() {
   const { apply } = useSheet();
@@ -30,7 +30,7 @@ export default function MoneyPanel() {
       <div className="money-grid">
         {COIN_TYPES.map((coinType) => (
           <div className="coin-block" key={coinType}>
-            <div className="coin-label">{coinType.toUpperCase()}</div>
+            <div className="coin-label">{t(coinType)}</div>
             <TextField name={coinType} />
           </div>
         ))}
@@ -51,7 +51,7 @@ export default function MoneyPanel() {
         <div className="money-adjust-field">
           <label htmlFor="money-adjust-coin">{t('coin')}</label>
           <select id="money-adjust-coin" value={coin} onChange={(event) => setCoin(event.target.value)}>
-            {COIN_TYPES.map((type) => <option value={type} key={type}>{type.toUpperCase()}</option>)}
+            {COIN_TYPES.map((type) => <option value={type} key={type}>{t(type)}</option>)}
           </select>
         </div>
         <div className="money-adjust-actions">

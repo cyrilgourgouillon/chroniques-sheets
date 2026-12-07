@@ -198,8 +198,8 @@ export default function SettingsModal({
               <h4 id={`settings-zone-${group}`}>{t(GROUP_LABELS[group])}</h4>
               <p className="settings-zone-hint">
                 {group === 'top' || group === 'bottom'
-                  ? 'Blocs pleine largeur'
-                  : 'Blocs sur une colonne'}
+                  ? t('fullWidthPanels')
+                  : t('oneColumnPanels')}
               </p>
               <ol className="settings-tile-list" aria-label={t(GROUP_LABELS[group])}>
                 {layout[group].map((id, index) => (
@@ -260,12 +260,12 @@ export default function SettingsModal({
                     {id === 'caracteristiques' && <small className="settings-width-label">{t('twoColumnsOnly')}</small>}
                   </span>
                   <span className={`settings-hidden-actions${id === 'caracteristiques' ? ' settings-hidden-actions-wide-only' : ''}`}>
-                    <button type="button" className="settings-add-tile" title={t('addAboveColumns')} aria-label={t('addPanelAbove', { panel: t(labelKey) })} onClick={() => add(id, 'top')}>2 col. ↑</button>
-                    <button type="button" className="settings-add-tile" title={t('addBelowColumns')} aria-label={t('addPanelBelow', { panel: t(labelKey) })} onClick={() => add(id, 'bottom')}>2 col. ↓</button>
+                    <button type="button" className="settings-add-tile" title={t('addAboveColumns')} aria-label={t('addPanelAbove', { panel: t(labelKey) })} onClick={() => add(id, 'top')}>{`${t('columnCountShort', { count: 2 })} ↑`}</button>
+                    <button type="button" className="settings-add-tile" title={t('addBelowColumns')} aria-label={t('addPanelBelow', { panel: t(labelKey) })} onClick={() => add(id, 'bottom')}>{`${t('columnCountShort', { count: 2 })} ↓`}</button>
                     {id !== 'caracteristiques' && (
                     <>
-                      <button type="button" className="settings-add-tile" title={t('addLeftColumn')} aria-label={t('addPanelLeft', { panel: t(labelKey) })} onClick={() => add(id, 'left')}>1 col. ←</button>
-                      <button type="button" className="settings-add-tile" title={t('addRightColumn')} aria-label={t('addPanelRight', { panel: t(labelKey) })} onClick={() => add(id, 'right')}>1 col. →</button>
+                      <button type="button" className="settings-add-tile" title={t('addLeftColumn')} aria-label={t('addPanelLeft', { panel: t(labelKey) })} onClick={() => add(id, 'left')}>{`${t('columnCountShort', { count: 1 })} ←`}</button>
+                      <button type="button" className="settings-add-tile" title={t('addRightColumn')} aria-label={t('addPanelRight', { panel: t(labelKey) })} onClick={() => add(id, 'right')}>{`${t('columnCountShort', { count: 1 })} →`}</button>
                     </>
                     )}
                   </span>

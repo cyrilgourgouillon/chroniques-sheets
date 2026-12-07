@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n';
 /**
  * The sheet search index: one flat entry per thing a player can jump to, plus
  * the grouping the results panel displays. Pure functions over the field map.
@@ -66,7 +67,10 @@ const cell = (data: SheetValues, field: string) => safeText(data[field]).trim();
 /** `'💪 Force'` → `'Force'`. */
 export const withoutIcon = (label: string) => label.replace(/^\S+\s/, '');
 
-export const sectionLabel = (id: string) => SECTIONS.find((section) => section.id === id)?.label;
+export function sectionLabel(id: string) {
+  const section = SECTIONS.find((entry) => entry.id === id);
+  return section ? t(section.labelKey) : undefined;
+}
 
 const badge = (label: string, value: string, tone = 'category'): SearchBadge => ({ label, value, tone });
 
@@ -102,10 +106,11 @@ type AddRowsOptions = {
 export function buildSearchIndex(data: SheetValues): SearchEntry[] {
   const entries: SearchEntry[] = [];
 
-  SECTIONS.forEach(({ id, label }) => {
+  SECTIONS.forEach(({ id, label, labelKey }) => {
+    const title = t(labelKey);
     const targetSelector = `#${sectionAnchor(id)}`;
     entries.push({
-      key: targetSelector, title: label, badges: [], searchText: label, section: id, kind: 'section', targetSelector,
+      key: targetSelector, title, badges: [], searchText: title === label ? label : `${label} ${title}`, section: id, kind: 'section', targetSelector,
     });
   });
 
@@ -115,28 +120,29 @@ export function buildSearchIndex(data: SheetValues): SearchEntry[] {
     const save = formatModifier(savingThrowBonus(data, ability.key));
     entries.push({
       key: ability.key,
-      title: withoutIcon(ability.label),
+      title: withoutIcon(t(ability.labelKey)),
       badges: [
-        badge('Score', score, 'score'),
-        badge('Mod', modifier, 'modifier'),
-        badge('Jet de sauvegarde', save, save.startsWith('-') ? 'negative' : 'positive'),
+        badge(t('score'), score, 'score'),
+        badge(t('mod'), modifier, 'modifier'),
+        badge(t('savingThrow'), save, save.startsWith('-') ? 'negative' : 'positive'),
       ],
-      searchText: `${ability.label} ${score} ${modifier} ${save} jet de sauvegarde sauvegarde`,
+      searchText: `${ability.label} ${t(ability.labelKey)} ${t('savingThrow')} ${score} ${modifier} ${save} jet de sauvegarde sauvegarde`,
       section: 'caracteristiques',
       field: ability.key,
     });
   });
 
   SKILLS.forEach((skill) => {
-    const abilityLabel = withoutIcon(ABILITIES.find(({ key }) => key === skill.ability)?.label || skill.ability);
+    const ability = ABILITIES.find(({ key }) => key === skill.ability);
+    const abilityLabel = ability ? withoutIcon(t(ability.labelKey)) : skill.ability;
     const bonus = formatModifier(skillBonus(data, skill));
     const targetSelector = `[data-skill="${skill.key}"]`;
     entries.push({
       key: targetSelector,
-      title: skill.label,
-      detail: `Compétence · ${abilityLabel}`,
-      badges: [badge('Bonus', bonus, bonus.startsWith('-') ? 'negative' : 'positive')],
-      searchText: `${skill.label} ${skill.ability} ${abilityLabel} ${bonus}`,
+      title: t(skill.labelKey),
+      detail: t('skillWithDetail', { detail: abilityLabel }),
+      badges: [badge(t('searchBonus'), bonus, bonus.startsWith('-') ? 'negative' : 'positive')],
+      searchText: `${skill.label} ${t(skill.labelKey)} ${skill.ability} ${abilityLabel} ${bonus}`,
       section: 'caracteristiques',
       targetSelector,
     });
@@ -178,7 +184,7 @@ export function buildSearchIndex(data: SheetValues): SearchEntry[] {
     largeTextFields: ['notes'],
     hideDetail: true,
     badges: (row) => [
-      badge('Niveau', isCantrip(data, row) ? 'Mineur' : cell(data, SPELLS.field(row, 'niveau')) || '—', 'score'),
+      badge(t('levelLabel'), isCantrip(data, row) ? t('searchCantrip') : cell(data, SPELLS.field(row, 'niveau')) || '—', 'score'),
     ],
   });
   addRows(WEAPONS, 'armes', 'nom', {
@@ -191,13 +197,13 @@ export function buildSearchIndex(data: SheetValues): SearchEntry[] {
       const bonus = formatModifier(weaponAttackBonus(data, row));
       const damage = [weapon.damageDice, weapon.damageType].filter(Boolean).join(' ');
       return [
-        ...(weapon.bonus || weapon.proficient ? [badge('Attaque', bonus, 'modifier')] : []),
-        ...(damage ? [badge('Dégâts', damage, 'score')] : []),
+        ...(weapon.bonus || weapon.proficient ? [badge(t('attack'), bonus, 'modifier')] : []),
+        ...(damage ? [badge(t('damage'), damage, 'score')] : []),
       ];
     },
   });
   addRows(INVENTORY, 'equipement', 'nom', {
-    badges: (row) => [badge('Quantité', String(inventoryQuantity(data, row)), 'score')],
+    badges: (row) => [badge(t('quantity'), String(inventoryQuantity(data, row)), 'score')],
   });
   addRows(MAGIC_ITEMS, 'equipement');
   addRows(CLASS_FEATURES, 'capacites', 'titre', {
@@ -206,8 +212,8 @@ export function buildSearchIndex(data: SheetValues): SearchEntry[] {
     largeTextFields: ['description'],
     hideDetail: true,
     badges: (row) => [
-      ...(data[CLASS_FEATURES.field(row, 'repos_court')] === 'true' ? [badge('Recharge', 'Repos court')] : []),
-      ...(data[CLASS_FEATURES.field(row, 'repos_long')] === 'true' ? [badge('Recharge', 'Repos long')] : []),
+      ...(data[CLASS_FEATURES.field(row, 'repos_court')] === 'true' ? [badge(t('searchRecharge'), t('shortRest'))] : []),
+      ...(data[CLASS_FEATURES.field(row, 'repos_long')] === 'true' ? [badge(t('searchRecharge'), t('longRest'))] : []),
     ],
   });
   addRows(QUESTS, 'quetes', 'titre', {
@@ -221,7 +227,7 @@ export function buildSearchIndex(data: SheetValues): SearchEntry[] {
       let tone = 'score';
       if (status.value === 'terminee') tone = 'positive';
       if (status.value === 'echouee' || status.value === 'abandonnee') tone = 'negative';
-      return [badge('Statut', status.label, tone)];
+      return [badge(t('status'), t(status.labelKey), tone)];
     },
   });
   return entries;
@@ -252,10 +258,10 @@ export function searchSheet(
   matches.filter((entry) => entry.kind !== 'section').forEach((entry) => {
     const group = groups.find(({ section }) => section === entry.section);
     if (group) group.entries.push(entry);
-    else groups.push({ section: entry.section, label: sectionLabel(entry.section) || 'Autres', entries: [entry] });
+    else groups.push({ section: entry.section, label: sectionLabel(entry.section) || t('otherResults'), entries: [entry] });
   });
   const sections = matches.filter((entry) => entry.kind === 'section');
-  if (sections.length) groups.push({ section: 'sections', label: 'Sections', entries: sections });
+  if (sections.length) groups.push({ section: 'sections', label: t('sections'), entries: sections });
 
   return { groups, options: groups.flatMap((group) => group.entries) };
 }

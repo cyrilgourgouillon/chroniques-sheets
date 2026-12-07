@@ -5,14 +5,14 @@ export const normalized = (value) => String(value || '').normalize('NFD').replac
 export const SECTION_FILTERS = SECTIONS.flatMap(({ id, label }) => {
   const aliases = {
     armes: ['arme', 'armes', 'weapon', 'weapons'],
-    capacites: ['capacite', 'capacites'],
-    emplacements_sorts: ['emplacement', 'emplacements'],
+    capacites: ['capacite', 'capacites', 'class feature', 'class features', 'features'],
+    emplacements_sorts: ['emplacement', 'emplacements', 'spell slot', 'spell slots'],
     sorts: ['sort', 'sorts', 'spell', 'spells'],
-    pieces: ['piece', 'pieces', 'monnaie'],
-    equipement: ['equipement', 'objet', 'objets', 'inventaire', 'item', 'items'],
-    maitrises: ['maitrise', 'maitrises'],
+    pieces: ['piece', 'pieces', 'monnaie', 'coin', 'coins'],
+    equipement: ['equipement', 'equipment', 'objet', 'objets', 'inventaire', 'inventory', 'item', 'items'],
+    maitrises: ['maitrise', 'maitrises', 'proficiency', 'proficiencies'],
     quetes: ['quete', 'quetes', 'quest', 'quests'],
-    caracteristiques: ['caracteristique', 'caracteristiques', 'competence', 'competences'],
+    caracteristiques: ['caracteristique', 'caracteristiques', 'competence', 'competences', 'ability scores', 'skills'],
   }[id] || [normalized(label)];
   return aliases.map((alias) => ({ alias, section: id }));
 });

@@ -69,13 +69,15 @@ export function setLanguage(nextLanguage: Language) {
   listeners.forEach((listener) => listener());
 }
 
+export const getLanguage = () => language;
+
 export function useLanguage(): Language {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    () => language,
+    getLanguage,
     () => 'fr',
   );
 }

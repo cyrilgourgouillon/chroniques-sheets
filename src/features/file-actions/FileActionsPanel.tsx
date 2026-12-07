@@ -54,11 +54,11 @@ function LinkFileButton({
       onClick={trigger}
       onBlur={disarm}
       onMouseLeave={disarm}
-      title={armed ? `Confirmer : délier ${fileName}` : `Fiche liée à ${fileName} — cliquer pour délier`}
+      title={armed ? t('confirmUnlink', { name: fileName }) : t('unlinkFileHint', { name: fileName })}
     >
       <span aria-hidden="true">🔗</span>
       {' '}
-      {armed ? 'Confirmer ?' : 'Délier'}
+      {armed ? t('confirmQuestion') : t('unlink')}
     </button>
   );
 }

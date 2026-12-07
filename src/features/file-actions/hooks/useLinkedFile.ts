@@ -108,9 +108,7 @@ export function useLinkedFile({
     const differs = hasContent(local)
       && serializeSheet(parseSheet(fileContents.text)) !== serializeSheet(local);
     if (differs && askBrowser(
-      `La fiche du navigateur diffère de ${target.name}.\n\n`
-      + `OK : garder la fiche du navigateur et l’écrire dans ${target.name}.\n`
-      + `Annuler : charger ${target.name} (les modifications du navigateur seront perdues).`,
+      t('linkDifferentSheetPrompt', { name: target.name }),
     )) {
       if (!isCurrent()) return false;
       baselineText.current = fileContents.text;
@@ -248,7 +246,7 @@ export function useLinkedFile({
       try {
         const refreshResult = await refresh(
           handle,
-          `↻ ${handle.name} modifié ailleurs, rechargé`,
+          t('linkedFileReloadedExternally', { name: handle.name }),
           () => version === connectionVersion.current,
         );
         if (refreshResult === 'loaded') {
@@ -282,7 +280,7 @@ export function useLinkedFile({
       const version = connectionVersion.current;
       busy.current = true;
       try {
-        await refresh(handle, `↻ ${handle.name} rechargé`, () => version === connectionVersion.current);
+        await refresh(handle, t('linkedFileReloaded', { name: handle.name }), () => version === connectionVersion.current);
       } catch (error) {
         log.error(`lecture de ${handle.name} impossible`, error);
         notify(t('fileReadFailed', { name: handle.name }), 'error');

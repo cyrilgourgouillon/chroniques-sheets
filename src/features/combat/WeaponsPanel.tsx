@@ -99,7 +99,7 @@ function WeaponRow({
       remove={
         removable
           ? {
-            label: `Supprimer l'arme ${index + 1}`,
+            label: t('deleteWeapon', { row: index + 1 }),
             requiresConfirmation: !isRowEmpty(index),
             onClick: () => removeRow(index),
           }
@@ -117,7 +117,7 @@ function WeaponRow({
         <FoldButton
           folded={folded}
           onToggle={() => setFolded(!folded)}
-          label={folded ? `D\u00e9plier l'arme ${index + 1}` : `Replier l'arme ${index + 1}`}
+          label={t(folded ? 'expandWeapon' : 'collapseWeapon', { row: index + 1 })}
         />
       </div>
 
@@ -188,7 +188,7 @@ function WeaponRow({
                 <Checkbox
                   id={`weapon-proficient-${index + 1}`}
                   name={WEAPONS.field(index, 'maitrise')}
-                  aria-label={t('weaponProficiency', { name: weapon.name || `arme ${index + 1}` })}
+                  aria-label={t('weaponProficiency', { name: weapon.name || t('weaponNumber', { row: index + 1 }) })}
                 />
               </div>
             </div>

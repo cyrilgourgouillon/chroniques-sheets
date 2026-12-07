@@ -2,6 +2,8 @@ import {
   CLASS_FEATURES, INVENTORY, MAGIC_ITEMS, QUESTS, SPELLS, WEAPONS,
 } from '@/shared/sheet/sheetLists';
 
+import type { TranslationKey } from '@/shared/i18n';
+
 type List = typeof WEAPONS | typeof CLASS_FEATURES | typeof SPELLS | typeof INVENTORY
   | typeof MAGIC_ITEMS | typeof QUESTS;
 
@@ -15,8 +17,9 @@ export interface ListTarget {
   titleField: string;
   quantityField?: string;
   names: readonly string[];
-  title: string;
-  detail: string;
+  titleKey: TranslationKey;
+  sectionKey: TranslationKey;
+  keywordKey: TranslationKey;
 }
 
 /**
@@ -31,8 +34,9 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     section: 'armes',
     titleField: 'nom',
     names: ['arme', 'armes', 'weapon', 'weapons'],
-    title: 'Ajouter une arme',
-    detail: 'Nouvelle entrée · Armes',
+    titleKey: 'addWeapon',
+    sectionKey: 'weapons',
+    keywordKey: 'weaponKeyword',
   },
   capacites: {
     key: 'capacites',
@@ -40,8 +44,9 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     section: 'capacites',
     titleField: 'titre',
     names: ['capacite', 'capacites', 'competence de classe', 'class feature'],
-    title: 'Ajouter une capacité',
-    detail: 'Nouvelle entrée · Capacités',
+    titleKey: 'addFeature',
+    sectionKey: 'featuresNav',
+    keywordKey: 'featureKeyword',
   },
   sorts: {
     key: 'sorts',
@@ -49,8 +54,9 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     section: 'sorts',
     titleField: 'nom',
     names: ['sort', 'sorts', 'spell', 'spells'],
-    title: 'Ajouter un sort',
-    detail: 'Nouvelle entrée · Sorts',
+    titleKey: 'addSpell',
+    sectionKey: 'spellsPanelName',
+    keywordKey: 'spellKeyword',
   },
   inventaire: {
     key: 'inventaire',
@@ -59,8 +65,9 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     titleField: 'nom',
     quantityField: 'quantite',
     names: ['equipement', 'equipment', 'objet', 'objets', 'inventaire', 'item', 'items'],
-    title: 'Ajouter un objet',
-    detail: 'Nouvelle entrée · Équipement',
+    titleKey: 'addItem',
+    sectionKey: 'equipmentPanelName',
+    keywordKey: 'equipment',
   },
   liens_magiques: {
     key: 'liens_magiques',
@@ -68,8 +75,9 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     section: 'equipement',
     titleField: '',
     names: ['lien', 'lien magique', 'liens magiques', 'objet magique', 'objets magiques', 'magic item', 'magic items'],
-    title: 'Ajouter un lien magique',
-    detail: 'Nouvelle entrée · Équipement',
+    titleKey: 'addMagicItemLink',
+    sectionKey: 'equipmentPanelName',
+    keywordKey: 'magicItemKeyword',
   },
   quetes: {
     key: 'quetes',
@@ -77,8 +85,9 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     section: 'quetes',
     titleField: 'titre',
     names: ['quete', 'quetes', 'quest', 'quests'],
-    title: 'Ajouter une quête',
-    detail: 'Nouvelle entrée · Quêtes',
+    titleKey: 'addQuest',
+    sectionKey: 'questsNav',
+    keywordKey: 'questKeyword',
   },
 };
 

@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n';
 import { Suspense, lazy, useState } from 'react';
 import { useSheet, useSheetField } from '@/shared/sheet/SheetContext';
 
@@ -31,9 +32,9 @@ export default function TextAreaField({ name, className = 'ef', ...props }) {
       <button
         type="button"
         className="markdown-toggle"
-        aria-label={preview ? 'Modifier le texte' : 'Afficher l’aperçu Markdown'}
+        aria-label={preview ? t('modifyText') : t('showMarkdownPreview')}
         aria-pressed={preview}
-        title={preview ? 'Modifier' : 'Aperçu Markdown'}
+        title={preview ? t('edit') : t('previewMarkdown')}
         onClick={() => setPreviewOverride((current) => !(current ?? (data.textarea_mode === 'visual')))}
       >
         {preview ? (

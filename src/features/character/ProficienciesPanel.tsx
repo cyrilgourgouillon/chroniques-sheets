@@ -5,11 +5,11 @@ import TextAreaField from '@/shared/ui/fields/TextAreaField';
 import { t } from '@/shared/i18n';
 
 const ARMOR_PROFICIENCIES = [
-  { name: 'armures_legeres', label: 'Légères' },
-  { name: 'armures_intermediaires', label: 'Intermédiaires' },
-  { name: 'armures_lourdes', label: 'Lourdes' },
-  { name: 'armures_boucliers', label: 'Boucliers' },
-];
+  { name: 'armures_legeres', labelKey: 'lightArmor' },
+  { name: 'armures_intermediaires', labelKey: 'mediumArmor' },
+  { name: 'armures_lourdes', labelKey: 'heavyArmor' },
+  { name: 'armures_boucliers', labelKey: 'shields' },
+] as const;
 
 export default function ProficienciesPanel() {
   return (
@@ -17,11 +17,11 @@ export default function ProficienciesPanel() {
       <div className="three-col proficiencies-grid">
         <div>
           <div className="meta-label">{t('armor')}</div>
-          {ARMOR_PROFICIENCIES.map(({ name, label }) => (
+          {ARMOR_PROFICIENCIES.map(({ name, labelKey }) => (
             <label className="proficiency-item" key={name}>
               <Checkbox name={name} />
               {' '}
-              {label}
+              {t(labelKey)}
             </label>
           ))}
         </div>

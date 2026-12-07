@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n';
 import { useState } from 'react';
 import RollDice from './RollDice';
 import { criticalOf } from '../model/dice';
@@ -5,9 +6,9 @@ import { useDice } from '../context/DiceContext';
 import { useTumble } from '../hooks/useTumble';
 
 const CRITICAL_LABELS = {
-  reussite: '✦ Critique ✦',
-  echec: '☠ Échec critique',
-};
+  reussite: 'criticalSuccess',
+  echec: 'criticalFailure',
+} as const;
 
 /** Read by screen readers, invisible on screen. */
 const VISUALLY_HIDDEN = {
@@ -59,10 +60,10 @@ function Toast({ roll, reduceMotion }) {
           <div className="dice-flash-total">{settled ? roll.total : face}</div>
           <RollDice roll={roll} />
           {/* rendered from the start, so settling does not resize the card */}
-          {critical && <div className="dice-flash-tag">{CRITICAL_LABELS[critical]}</div>}
+          {critical && <div className="dice-flash-tag">{t(CRITICAL_LABELS[critical])}</div>}
         </div>
         <p role="status" style={VISUALLY_HIDDEN}>
-          {settled ? `${roll.label} : ${roll.total}${critical ? `, ${CRITICAL_LABELS[critical]}` : ''}` : ''}
+          {settled ? `${t('rollAnnouncement', { label: roll.label, total: roll.total })}${critical ? `, ${t(CRITICAL_LABELS[critical])}` : ''}` : ''}
         </p>
       </div>
     </>

@@ -12,7 +12,7 @@ export default function RemoveRowButton({
   label, onClick, confirm: requiresConfirmation = false,
 }) {
   const { armed, trigger, disarm } = useArmedAction(onClick, { enabled: requiresConfirmation });
-  const title = armed ? `Confirmer : ${label.toLowerCase()}` : label;
+  const title = armed ? t('confirmAction', { action: label.toLowerCase() }) : label;
 
   return (
     <button

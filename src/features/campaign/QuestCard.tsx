@@ -40,7 +40,7 @@ export default function QuestCard({
         <FoldButton
           folded={folded}
           onToggle={() => setFolded(!folded)}
-          label={folded ? `Développer la quête ${index + 1}` : `Replier la quête ${index + 1}`}
+          label={t(folded ? 'expandQuest' : 'collapseQuest', { row: index + 1 })}
         />
       </div>
 

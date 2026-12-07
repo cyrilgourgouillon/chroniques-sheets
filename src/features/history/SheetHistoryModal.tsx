@@ -3,7 +3,7 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { diffText } from '@/shared/sheet/model';
 
-import { t } from '@/shared/i18n';
+import { t, useLanguage } from '@/shared/i18n';
 
 interface SheetHistoryModalProps {
   isOpen: boolean;
@@ -11,9 +11,9 @@ interface SheetHistoryModalProps {
 }
 
 function formatValue(value: unknown): string {
-  if (value === undefined || value === null || value === '') return 'Vide';
-  if (value === true) return 'Oui';
-  if (value === false) return 'Non';
+  if (value === undefined || value === null || value === '') return t('empty');
+  if (value === true) return t('yes');
+  if (value === false) return t('no');
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? String(value);
   return text.length > 120 ? `${text.slice(0, 117)}…` : text;
 }
@@ -21,6 +21,7 @@ function formatValue(value: unknown): string {
 function HistoryEntry({
   entry, rollback,
 }) {
+  const language = useLanguage();
   const { armed, trigger, disarm } = useArmedAction(() => rollback(entry.id));
 
   return (
@@ -28,7 +29,7 @@ function HistoryEntry({
       <div className="history-entry-heading">
         <span className="history-entry-title">{entry.label}</span>
         <time dateTime={new Date(entry.timestamp).toISOString()}>
-          {new Date(entry.timestamp).toLocaleString('fr-FR')}
+          {new Date(entry.timestamp).toLocaleString(language === 'fr' ? 'fr-FR' : 'en-US')}
         </time>
       </div>
       <ul className="history-changes">
@@ -63,14 +64,14 @@ function HistoryEntry({
         type="button"
         className={`history-rollback${armed ? ' armed' : ''}`}
         aria-label={armed
-          ? `Confirmer le rollback à la version « ${entry.label} »`
-          : `Rollback à la version « ${entry.label} »`}
-        title={armed ? 'Confirmer le rollback' : 'Rollback à cette version'}
+          ? t('confirmRollbackTo', { label: entry.label })
+          : t('rollbackTo', { label: entry.label })}
+        title={armed ? t('confirmRollback') : t('rollbackToVersion')}
         onClick={trigger}
         onBlur={disarm}
         onMouseLeave={disarm}
       >
-        {armed ? 'Confirmer ?' : 'Rollback'}
+        {armed ? t('confirmQuestion') : t('rollback')}
       </button>
     </li>
   );

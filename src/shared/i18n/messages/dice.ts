@@ -18,4 +18,10 @@ export const dice = {
   enterExpression: { fr: 'Entrez une expression, par exemple 2d6+3', en: 'Enter a dice expression such as 2d6+3' },
   rollExpression: { fr: 'Lancer {expression}', en: 'Roll {expression}' },
   rollWithMode: { fr: 'Lancer {label} ({mode})', en: 'Roll {label} ({mode})' },
+  rollWeaponDamage: { fr: 'Lancer les dégâts de {name}', en: 'Roll damage for {name}' },
+  invalidWeaponDamage: { fr: 'Saisir un dé de dégâts valide pour {name}', en: 'Enter a valid damage die for {name}' },
+  weaponDamageRoll: { fr: '{name} · dégâts', en: '{name} · damage' },
+  criticalSuccess: { fr: '✦ Critique ✦', en: '✦ Critical hit ✦' },
+  criticalFailure: { fr: '☠ Échec critique', en: '☠ Critical failure' },
+  rollAnnouncement: { fr: '{label} : {total}', en: '{label}: {total}' },
 } as const;

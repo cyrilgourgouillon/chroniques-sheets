@@ -14,14 +14,14 @@ import SkillSortSelect from '@/shared/sheet/SkillSortSelect';
 
 import { t } from '@/shared/i18n';
 
-const ABILITY_SHORT = {
-  force: 'FOR',
-  dexterite: 'DEX',
-  constitution: 'CON',
-  intelligence: 'INT',
-  sagesse: 'SAG',
-  charisme: 'CHA',
-};
+const ABILITY_SHORT_KEYS = {
+  force: 'strengthShort',
+  dexterite: 'dexterityShort',
+  constitution: 'constitutionShort',
+  intelligence: 'intelligenceShort',
+  sagesse: 'wisdomShort',
+  charisme: 'charismaShort',
+} as const;
 
 export default function QuickReferencePanel({ open, onToggle }) {
   const { data } = useSheet();
@@ -100,7 +100,7 @@ export default function QuickReferencePanel({ open, onToggle }) {
                 {skills.map((skill) => (
                   <div className="quick-skill-row" key={skill.key}>
                     <span className="quick-skill-name">{t(skill.labelKey)}</span>
-                    <span className="quick-skill-ability" data-ability={skill.ability}>{ABILITY_SHORT[skill.ability]}</span>
+                    <span className="quick-skill-ability" data-ability={skill.ability}>{t(ABILITY_SHORT_KEYS[skill.ability])}</span>
                     <strong className="quick-skill-bonus">{formatModifier(skillBonus(data, skill))}</strong>
                     <RollButton label={t(skill.labelKey)} bonus={skillBonus(data, skill)} />
                   </div>
