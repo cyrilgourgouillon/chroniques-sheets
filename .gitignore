@@ -24,3 +24,6 @@ test-results/
 *.njsproj
 *.sln
 *.sw?
+
+# OpenWolf local project memory and runtime data
+/.wolf/
