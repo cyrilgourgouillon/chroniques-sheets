@@ -10,6 +10,19 @@ const CRITICAL_LABELS = {
   echec: 'criticalFailure',
 } as const;
 
+const CONFETTI_COLUMNS = 18;
+const CONFETTI_PIECES = Array.from({ length: 144 }, (_, index) => {
+  const row = Math.floor(index / CONFETTI_COLUMNS);
+  const column = index % CONFETTI_COLUMNS;
+  return {
+    left: `${(column * (100 / CONFETTI_COLUMNS) + (row % 2) * 2.8) % 100}%`,
+    top: `${-5 + row * 13}%`,
+    delay: `${((index * 7) % 6) * 0.035}s`,
+    duration: `${3.2 + (index % 5) * 0.12}s`,
+    shape: index % 4,
+  };
+});
+
 /** Read by screen readers, invisible on screen. */
 const VISUALLY_HIDDEN = {
   position: 'absolute',
@@ -47,7 +60,22 @@ function Toast({ roll, reduceMotion }) {
     <>
       {/* dims the sheet so the result carries the screen */}
       <div className="dice-backdrop" data-critique={state} aria-hidden="true" />
-      {critical === 'reussite' && <div className="dice-confetti" data-critique={state} aria-hidden="true" />}
+      {settled && critical === 'reussite' && (
+        <div className="dice-confetti" data-critique={state} aria-hidden="true">
+          {CONFETTI_PIECES.map((piece, index) => (
+            <span
+              key={index}
+              className={`dice-confetti-piece dice-confetti-piece--${piece.shape}`}
+              style={{
+                left: piece.left,
+                top: piece.top,
+                animationDelay: piece.delay,
+                animationDuration: piece.duration,
+              }}
+            />
+          ))}
+        </div>
+      )}
       <div
         className={settled ? 'dice-flash' : 'dice-flash tumbling'}
         data-critique={state}
