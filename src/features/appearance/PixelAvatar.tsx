@@ -1,34 +1,36 @@
+import { t } from '@/shared/i18n';
+
 const RACES = [
   {
-    value: 'human', label: 'Humain', skin: '#e9b58b', hair: '#533629', feature: 'human',
+    value: 'human', label: 'Humain', labelKey: 'human' as const, skin: '#e9b58b', hair: '#533629', feature: 'human',
   },
   {
-    value: 'elf', label: 'Elfe', skin: '#f1c5a0', hair: '#355f49', feature: 'elf',
+    value: 'elf', label: 'Elfe', labelKey: 'elf' as const, skin: '#f1c5a0', hair: '#355f49', feature: 'elf',
   },
   {
-    value: 'dwarf', label: 'Nain', skin: '#d69b72', hair: '#74472f', feature: 'beard',
+    value: 'dwarf', label: 'Nain', labelKey: 'dwarf' as const, skin: '#d69b72', hair: '#74472f', feature: 'beard',
   },
   {
-    value: 'halfling', label: 'Halfelin', skin: '#efbf94', hair: '#70442d', feature: 'halfling',
+    value: 'halfling', label: 'Halfelin', labelKey: 'halfling' as const, skin: '#efbf94', hair: '#70442d', feature: 'halfling',
   },
   {
-    value: 'gnome', label: 'Gnome', skin: '#e7af88', hair: '#a95038', feature: 'beard',
+    value: 'gnome', label: 'Gnome', labelKey: 'gnome' as const, skin: '#e7af88', hair: '#a95038', feature: 'beard',
   },
   {
-    value: 'half-elf', label: 'Demi-elfe', skin: '#e8b38e', hair: '#795136', feature: 'elf',
+    value: 'half-elf', label: 'Demi-elfe', labelKey: 'halfElf' as const, skin: '#e8b38e', hair: '#795136', feature: 'elf',
   },
   {
-    value: 'half-orc', label: 'Demi-orc', skin: '#95aa72', hair: '#3c4932', feature: 'orc',
+    value: 'half-orc', label: 'Demi-orc', labelKey: 'halfOrc' as const, skin: '#95aa72', hair: '#3c4932', feature: 'orc',
   },
   {
-    value: 'orc', label: 'Orc', skin: '#7fa65d', hair: '#344b31', feature: 'orc',
+    value: 'orc', label: 'Orc', labelKey: 'orc' as const, skin: '#7fa65d', hair: '#344b31', feature: 'orc',
   },
   {
-    value: 'tiefling', label: 'Tieffelin', skin: '#cb7772', hair: '#4a2949', feature: 'tiefling',
+    value: 'tiefling', label: 'Tieffelin', labelKey: 'tiefling' as const, skin: '#cb7772', hair: '#4a2949', feature: 'tiefling',
   },
 ];
 
-export const AVATAR_RACES = RACES.map(({ value, label }) => ({ value, label }));
+export const AVATAR_RACES = RACES.map(({ value, label, labelKey }) => ({ value, label, labelKey }));
 
 /** Species names (lower case, without accents) → sprite. */
 const RACE_ALIASES = {
@@ -123,7 +125,7 @@ export default function PixelAvatar({ data, className = '' }) {
       className={`pixel-avatar ${className}`.trim()}
       viewBox="0 0 48 56"
       role="img"
-      aria-label={`Avatar pixel art : ${race.label}`}
+      aria-label={t('avatarDescription', { race: t(race.labelKey) })}
       shapeRendering="crispEdges"
     >
       <rect x="2" y="2" width="44" height="52" rx="8" fill="var(--avatar-back, #f0dfbd)" />

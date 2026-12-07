@@ -31,7 +31,7 @@ Le projet utilise Node.js 26.14.0 (voir `.nvmrc`).
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173/chroniques-sheets/
+npm run dev      # http://localhost:5173/fiche-perso/
 npm run lint
 npm run typecheck
 npm test

@@ -1,16 +1,40 @@
 export const TILE_CATALOG = [
-  { id: 'header', label: 'Identité & vitalité', width: 'wide' },
-  { id: 'combat', label: 'Combat', width: 'single' },
-  { id: 'caracteristiques', label: 'Caractéristiques & compétences', width: 'wide' },
-  { id: 'armes', label: 'Armes', width: 'single' },
-  { id: 'capacites', label: 'Capacités de classe', width: 'single' },
-  { id: 'emplacements_sorts', label: 'Emplacements de sorts', width: 'single' },
-  { id: 'sorts', label: 'Sorts', width: 'single' },
-  { id: 'pieces', label: 'Pièces', width: 'single' },
-  { id: 'equipement', label: 'Équipement', width: 'single' },
-  { id: 'maitrises', label: 'Entraînements & maîtrises', width: 'single' },
-  { id: 'notes', label: 'Notes', width: 'wide' },
-  { id: 'quetes', label: 'Journal de quêtes', width: 'wide' },
+  {
+    id: 'header', label: 'Identité & vitalité', labelKey: 'identityVitality' as const, width: 'wide',
+  },
+  {
+    id: 'combat', label: 'Combat', labelKey: 'combat' as const, width: 'single',
+  },
+  {
+    id: 'caracteristiques', label: 'Caractéristiques & compétences', labelKey: 'abilitiesPanelName' as const, width: 'wide',
+  },
+  {
+    id: 'armes', label: 'Armes', labelKey: 'weapons' as const, width: 'single',
+  },
+  {
+    id: 'capacites', label: 'Capacités de classe', labelKey: 'classFeaturesHeading' as const, width: 'single',
+  },
+  {
+    id: 'emplacements_sorts', label: 'Emplacements de sorts', labelKey: 'spellSlots' as const, width: 'single',
+  },
+  {
+    id: 'sorts', label: 'Sorts', labelKey: 'spellsPanelName' as const, width: 'single',
+  },
+  {
+    id: 'pieces', label: 'Pièces', labelKey: 'coins' as const, width: 'single',
+  },
+  {
+    id: 'equipement', label: 'Équipement', labelKey: 'equipmentPanelName' as const, width: 'single',
+  },
+  {
+    id: 'maitrises', label: 'Entraînements & maîtrises', labelKey: 'proficienciesPanelName' as const, width: 'single',
+  },
+  {
+    id: 'notes', label: 'Notes', labelKey: 'notes' as const, width: 'wide',
+  },
+  {
+    id: 'quetes', label: 'Journal de quêtes', labelKey: 'questPanelName' as const, width: 'wide',
+  },
 ] as const;
 
 export type TileId = (typeof TILE_CATALOG)[number]['id'];

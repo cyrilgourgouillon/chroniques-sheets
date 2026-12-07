@@ -1,8 +1,9 @@
+import { t } from '@/shared/i18n';
 import DieIcon from './DieIcon';
 import { ROLL_MODES } from '../model/diceTypes';
 import { useDice } from '../context/DiceContext';
 
-const modeName = (mode) => ROLL_MODES.find((entry) => entry.value === mode)?.label.toLowerCase();
+const modeName = (mode) => t((ROLL_MODES.find((entry) => entry.value === mode) ?? ROLL_MODES[0]).labelKey).toLowerCase();
 
 /**
  * The visible "roll this" affordance next to a computed bonus. The bonus itself
@@ -11,7 +12,7 @@ const modeName = (mode) => ROLL_MODES.find((entry) => entry.value === mode)?.lab
  */
 export default function RollButton({ label, bonus }) {
   const { roll, mode } = useDice();
-  const title = `Lancer ${label} (${modeName(mode)})`;
+  const title = t('rollWithMode', { label, mode: modeName(mode) });
 
   return (
     <button

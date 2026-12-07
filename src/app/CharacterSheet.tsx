@@ -8,6 +8,8 @@ import { CombatPanel, WeaponsPanel } from '@/features/combat';
 import { EquipmentPanel, MoneyPanel } from '@/features/inventory';
 import { SpellSlotsPanel, SpellsPanel } from '@/features/magic';
 
+import { t } from '@/shared/i18n';
+
 const TILE_COMPONENTS = {
   header: HeaderPanel,
   combat: CombatPanel,
@@ -61,7 +63,7 @@ export default function CharacterSheet({
         </div>
       )}
       {layout.bottom.map((id) => <div key={id} className="tile-frame tile-frame-wide">{renderTile(id)}</div>)}
-      <div className="ornament">&#10022; &#9876; &#10022;</div>
+      <div className="ornament">✦ ⚔ ✦</div>
       <SheetFooter />
     </div>
   );

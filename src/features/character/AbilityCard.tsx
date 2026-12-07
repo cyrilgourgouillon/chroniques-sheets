@@ -4,6 +4,8 @@ import TextField from '@/shared/ui/fields/TextField';
 import { abilityModifier, formatModifier, savingThrowBonus } from '@/features/character/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 
+import { t } from '@/shared/i18n';
+
 export default function AbilityCard({ ability }) {
   const { data } = useSheet();
   const modifier = abilityModifier(data[ability.key]);
@@ -12,7 +14,7 @@ export default function AbilityCard({ ability }) {
   return (
     <div className="stat-card" data-ability={ability.key}>
       <div className="stat-name">
-        <span>{ability.label}</span>
+        <span>{t(ability.labelKey)}</span>
       </div>
       <div className="stat-mod">{formatModifier(modifier)}</div>
       <TextField name={ability.key} className="ef center stat-val" />
@@ -20,8 +22,8 @@ export default function AbilityCard({ ability }) {
         <div className="save-item">
           <Checkbox name={`save_${ability.key}`} />
           <span className="save-val">{formatModifier(save)}</span>
-          Sauvegarde
-          <RollButton label={`${ability.label} · Sauvegarde`} bonus={save} />
+          {t('savingThrow')}
+          <RollButton label={t('abilitySave', { ability: t(ability.labelKey) })} bonus={save} />
         </div>
       </div>
     </div>

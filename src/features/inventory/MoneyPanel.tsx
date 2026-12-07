@@ -3,6 +3,8 @@ import Panel from '@/shared/ui/common/SheetPanel';
 import TextField from '@/shared/ui/fields/TextField';
 import { useSheet } from '@/shared/sheet/SheetContext';
 
+import { t } from '@/shared/i18n';
+
 const COIN_TYPES = ['pc', 'pa', 'pe', 'po', 'pp'];
 
 export default function MoneyPanel() {
@@ -24,7 +26,7 @@ export default function MoneyPanel() {
   };
 
   return (
-    <Panel as="div" id="pieces" title="Pièces">
+    <Panel as="div" id="pieces" title={t('coins')}>
       <div className="money-grid">
         {COIN_TYPES.map((coinType) => (
           <div className="coin-block" key={coinType}>
@@ -33,9 +35,9 @@ export default function MoneyPanel() {
           </div>
         ))}
       </div>
-      <div className="money-quick-adjust" role="group" aria-label="Ajustement rapide des pièces">
+      <div className="money-quick-adjust" role="group" aria-label={t('quickCoinAdjustment')}>
         <div className="money-adjust-field">
-          <label htmlFor="money-adjust-amount">Quantité</label>
+          <label htmlFor="money-adjust-amount">{t('quantity')}</label>
           <input
             id="money-adjust-amount"
             className="ef"
@@ -47,7 +49,7 @@ export default function MoneyPanel() {
           />
         </div>
         <div className="money-adjust-field">
-          <label htmlFor="money-adjust-coin">Pièce</label>
+          <label htmlFor="money-adjust-coin">{t('coin')}</label>
           <select id="money-adjust-coin" value={coin} onChange={(event) => setCoin(event.target.value)}>
             {COIN_TYPES.map((type) => <option value={type} key={type}>{type.toUpperCase()}</option>)}
           </select>
@@ -56,12 +58,12 @@ export default function MoneyPanel() {
           <button type="button" className="sheet-button money-adjust-remove" onClick={() => adjust('remove')}>
             <span aria-hidden="true">−</span>
             {' '}
-            Retirer
+            {t('remove')}
           </button>
           <button type="button" className="sheet-button money-adjust-add" onClick={() => adjust('add')}>
             <span aria-hidden="true">+</span>
             {' '}
-            Ajouter
+            {t('add')}
           </button>
         </div>
       </div>

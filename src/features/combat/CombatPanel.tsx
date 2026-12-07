@@ -3,6 +3,7 @@ import TextField from '@/shared/ui/fields/TextField';
 import StaticPanel from '@/shared/ui/common/StaticPanel';
 import { sectionAnchor } from '@/shared/sheet/sections';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { t } from '@/shared/i18n';
 import {
   derivedInitiative,
   derivedPassivePerception,
@@ -36,7 +37,7 @@ export default function CombatPanel() {
   const { data } = useSheet();
 
   return (
-    <StaticPanel id={sectionAnchor('combat')} title="Combat">
+    <StaticPanel id={sectionAnchor('combat')} title={t('combat')}>
       <div className="combat-row">
         {COMBAT_FIELDS.map(({
           label, name, className, hint,
@@ -51,7 +52,7 @@ export default function CombatPanel() {
           </div>
         ))}
         <div className="combat-block">
-          <div className="lbl">🛡️ Bouclier</div>
+          <div className="lbl">{t('shield')}</div>
           <div className="shield-toggle">
             <Checkbox name="bouclier" />
           </div>

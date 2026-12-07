@@ -3,6 +3,7 @@
  * `>g:` go to a section, `>o:` open a tool. Parsing and resolution only — the
  * component runs the resulting actions.
  */
+import { t } from '@/shared/i18n';
 import { ABILITIES, SKILLS } from '@/shared/sheet/abilities';
 import { SECTIONS } from '../../../shared/sheet/sections';
 import {
@@ -288,7 +289,6 @@ export type CommandResolution = {
 };
 
 const NONE: CommandResolution = { action: null };
-const INVALID_QUANTITY = 'Quantité invalide : indiquez un nombre entier positif après le nom.';
 
 function resolveCoin(raw: string, direction: 'add' | 'remove'): CoinAction | null {
   const match = matchPrefix(raw, COIN_KEYWORDS);
@@ -362,7 +362,7 @@ function resolveAdd(raw: string, data: SheetValues): CommandResolution {
   const items = inventoryItems(data);
   const exact = findInventoryItem(items, remainder);
   const { name, amount } = exact ? { name: exact.itemName, amount: 1 } : splitTrailingAmount(remainder);
-  if (!name || !isPositiveAmount(amount)) return { action: null, error: INVALID_QUANTITY };
+  if (!name || !isPositiveAmount(amount)) return { action: null, error: t('invalidQuantity') };
 
   const item = exact || findInventoryItem(items, name);
   if (item) {
@@ -410,7 +410,7 @@ function resolveRemove(raw: string, data: SheetValues): CommandResolution {
   if (exact) return { action: inventoryRemoveAction(exact.row, exact.itemName, exact.quantity, 1) };
 
   const { name, amount } = splitTrailingAmount(value);
-  if (!name || !isPositiveAmount(amount)) return { action: null, error: INVALID_QUANTITY };
+  if (!name || !isPositiveAmount(amount)) return { action: null, error: t('invalidQuantity') };
   const item = findInventoryItem(items, name);
   return item ? { action: inventoryRemoveAction(item.row, item.itemName, item.quantity, amount) } : NONE;
 }

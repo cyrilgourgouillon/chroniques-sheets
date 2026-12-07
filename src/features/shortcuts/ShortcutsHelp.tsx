@@ -1,4 +1,5 @@
 import Modal from '@/shared/ui/common/Modal';
+import { t } from '@/shared/i18n';
 import { KEYBOARD_SHORTCUTS } from './data/keyboardShortcuts';
 
 export default function ShortcutsHelp({ open, onToggle, onClose }) {
@@ -8,9 +9,10 @@ export default function ShortcutsHelp({ open, onToggle, onClose }) {
         <button
           type="button"
           className="sheet-tools-launcher shortcuts-launcher"
+          data-tooltip={t('shortcutsTooltip')}
           aria-expanded={open}
           aria-controls="keyboard-shortcuts-dialog"
-          aria-label="Afficher les raccourcis clavier"
+          aria-label={t('showKeyboardShortcuts')}
           onClick={onToggle}
         >
           <span aria-hidden="true">?</span>
@@ -20,20 +22,20 @@ export default function ShortcutsHelp({ open, onToggle, onClose }) {
         id="keyboard-shortcuts-dialog"
         isOpen={open}
         onClose={onClose}
-        eyebrow="Guide rapide"
-        title="Raccourcis clavier"
-        closeLabel="Fermer les raccourcis"
+        eyebrow={t('quickGuide')}
+        title={t('keyboardShortcuts')}
+        closeLabel={t('closeShortcuts')}
         className="app-modal--shortcuts"
       >
         <ul className="keyboard-shortcut-list">
-          {KEYBOARD_SHORTCUTS.map(({ key, action }) => (
+          {KEYBOARD_SHORTCUTS.map(({ key, actionKey }) => (
             <li key={key}>
-              <span>{action}</span>
-              <kbd>{key}</kbd>
+              <span>{t(actionKey)}</span>
+              <kbd>{key === 'Échap' ? t('esc') : key}</kbd>
             </li>
           ))}
         </ul>
-        <p className="shortcuts-note">Les raccourcis lettre, / et ? sont inactifs pendant la saisie. Ctrl / ⌘ + K et Ctrl / ⌘ + &gt; restent actifs.</p>
+        <p className="shortcuts-note">{t('keyboardShortcutsHelp')}</p>
       </Modal>
     </>
   );

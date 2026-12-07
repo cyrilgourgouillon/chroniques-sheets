@@ -1,5 +1,6 @@
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 
+import { t } from '@/shared/i18n';
 /**
  * Removes one line from a list.
  *

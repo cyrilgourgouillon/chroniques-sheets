@@ -17,6 +17,7 @@ import { useListPanel } from '@/shared/hooks/useListPanel';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
 import { isCantrip } from '@/features/magic/model';
 import { range } from '@/shared/utils/range';
+import { t } from '@/shared/i18n';
 import {
   DEFAULT_SPELLCASTING_ABILITY,
   derivedSpellAttackBonus,
@@ -78,15 +79,15 @@ export default function SpellsPanel({ sectionRevealRequest }) {
   });
 
   return (
-    <Panel id="sorts" title="Sorts Mineurs & Sorts Préparés">
+    <Panel id="sorts" title={t('cantripsPreparedSpells')}>
       <div className="spell-meta-grid">
         <div>
-          <div className="meta-label">Caractéristique d&apos;incantation</div>
+          <div className="meta-label">{t('spellcastingStat')}</div>
           <CharacteristicSelect
             name="caracteristique_incantation"
             fallback={DEFAULT_SPELLCASTING_ABILITY}
             className="ef center"
-            aria-label="Caractéristique d’incantation"
+            aria-label={t('spellcastingAbility')}
           />
         </div>
         {SPELL_META_FIELDS.map(({ label, name, hint }) => (
@@ -101,35 +102,35 @@ export default function SpellsPanel({ sectionRevealRequest }) {
           </div>
         ))}
       </div>
-      <p className="combat-include-help">Cochez &quot;Résumé combat&quot; pour ajouter un sort au résumé de combat.</p>
+      <p className="combat-include-help">{t('includeSpellHint')}</p>
       {!isOrdering && (
-        <div className="spell-filter-row" role="group" aria-label="Filtres de sorts">
+        <div className="spell-filter-row" role="group" aria-label={t('spellFilters')}>
           <label className="spell-filter-search">
-            <span>Rechercher</span>
-            <input className="ef" type="search" value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} placeholder="Nom du sort" />
+            <span>{t('search')}</span>
+            <input className="ef" type="search" value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} placeholder={t('spellName')} />
           </label>
           <label className="spell-filter-level">
-            <span>Niveau</span>
+            <span>{t('levelLabel')}</span>
             <select className="ef" value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}>
-              <option value="all">Tous</option>
-              <option value="cantrip">Cantrips / sorts mineurs</option>
+              <option value="all">{t('all')}</option>
+              <option value="cantrip">{t('cantrips')}</option>
               {range(9).map((level) => <option value={String(level + 1)} key={level}>{level + 1}</option>)}
             </select>
           </label>
           <label>
             <input type="checkbox" checked={ritualOnly} onChange={(event) => setRitualOnly(event.target.checked)} />
             {' '}
-            Rituel
+            {t('ritual')}
           </label>
           <label>
             <input type="checkbox" checked={concentrationOnly} onChange={(event) => setConcentrationOnly(event.target.checked)} />
             {' '}
-            Concentration
+            {t('concentration')}
           </label>
           <label>
             <input type="checkbox" checked={combatOnly} onChange={(event) => setCombatOnly(event.target.checked)} />
             {' '}
-            Combat
+            {t('combat')}
           </label>
           <span className="spell-filter-count">
             {visibleSpells.length}
@@ -146,8 +147,8 @@ export default function SpellsPanel({ sectionRevealRequest }) {
           <SpellRow key={index} {...rowProps(index, position)} />
         ))}
       </ul>
-      {!isOrdering && visibleSpells.length === 0 && <p className="filter-empty">Aucun sort ne correspond à ces filtres.</p>}
-      {!isOrdering && <AddRowButton label="Ajouter un sort" onClick={addRow} />}
+      {!isOrdering && visibleSpells.length === 0 && <p className="filter-empty">{t('noMatchingSpells')}</p>}
+      {!isOrdering && <AddRowButton label={t('addSpell')} onClick={addRow} />}
     </Panel>
   );
 }
@@ -185,7 +186,7 @@ function SpellRow({
         <CombatIncludeToggle
           name={SPELLS.field(index, 'combat')}
           defaultField={SPELLS.field(index, 'nom')}
-          ariaLabel={`Inclure sort ${index + 1} dans le résumé de combat`}
+          ariaLabel={t('includeSpell', { row: index + 1 })}
         />
       )}
       remove={
@@ -202,14 +203,14 @@ function SpellRow({
         <TextField
           name={SPELLS.field(index, 'nom')}
           className="ef spell-name"
-          placeholder="Nom du sort"
-          aria-label={`Nom du sort ${index + 1}`}
+          placeholder={t('spellName')}
+          aria-label={t('spellRowName', { row: index + 1 })}
         />
         <TextField
           name={SPELLS.field(index, 'niveau')}
           className="ef center spell-level"
-          placeholder="Niv."
-          aria-label={`Niveau du sort ${index + 1}`}
+          placeholder={t('lvl')}
+          aria-label={t('spellRowLevel', { row: index + 1 })}
         />
         <AideddSearchButton fieldName={SPELLS.field(index, 'nom')} />
         <FoldButton
@@ -223,11 +224,11 @@ function SpellRow({
         <>
           <div className="spell-facts">
             <div>
-              <label htmlFor={`spell-time-${index + 1}`}>Temps d’incantation</label>
+              <label htmlFor={`spell-time-${index + 1}`}>{t('castingTime')}</label>
               <TextField id={`spell-time-${index + 1}`} name={SPELLS.field(index, 'temps')} className="ef" />
             </div>
             <div>
-              <label htmlFor={`spell-range-${index + 1}`}>Portée</label>
+              <label htmlFor={`spell-range-${index + 1}`}>{t('range')}</label>
               <TextField id={`spell-range-${index + 1}`} name={SPELLS.field(index, 'portee')} className="ef" />
             </div>
           </div>
@@ -239,7 +240,7 @@ function SpellRow({
                 checked={isCantrip(data, index)}
                 onChange={(event) => update(SPELLS.field(index, 'cantrip'), String(event.target.checked))}
               />
-              Cantrip / sort mineur
+              {t('cantrip')}
             </label>
             {SPELL_FLAGS.map(({ field, letter }) => (
               <label key={field}>
@@ -251,13 +252,13 @@ function SpellRow({
           </div>
 
           <div className="spell-notes-field">
-            <label htmlFor={`spell-notes-${index + 1}`}>Notes et description</label>
+            <label htmlFor={`spell-notes-${index + 1}`}>{t('notesAndDescription')}</label>
             <TextAreaField
               id={`spell-notes-${index + 1}`}
               name={SPELLS.field(index, 'notes')}
               className="ef spell-notes-input"
-              placeholder="Description, effets, détails…"
-              aria-label={`Notes et description du sort ${index + 1}`}
+              placeholder={t('descriptionEffectsDetails')}
+              aria-label={t('spellNotes', { row: index + 1 })}
             />
           </div>
         </>

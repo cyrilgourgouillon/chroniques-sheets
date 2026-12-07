@@ -1,6 +1,7 @@
 import { SKILLS, sortSkills } from '@/shared/sheet/abilities';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import SkillSortSelect from '@/shared/sheet/SkillSortSelect';
+import { t } from '@/shared/i18n';
 import SkillItem from './SkillItem';
 
 export default function SkillList() {
@@ -9,7 +10,7 @@ export default function SkillList() {
 
   return (
     <div className="skills-section">
-      <h3 className="subsection-title">Compétences</h3>
+      <h3 className="subsection-title">{t('skills')}</h3>
       <div className="skills-cols">
         {skills.map((skill) => (
           <SkillItem key={skill.key} skill={skill} />

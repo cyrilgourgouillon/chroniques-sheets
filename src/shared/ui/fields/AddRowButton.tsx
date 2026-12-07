@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n';
 /** Appends one empty line to a growable list. */
 export default function AddRowButton({ label, onClick }) {
   return (

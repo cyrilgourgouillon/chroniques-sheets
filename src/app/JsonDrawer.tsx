@@ -6,6 +6,8 @@ import { serializeSheet } from '@/shared/sheet/model';
 import { JSON_AUTOSAVE_DELAY_MS, parseJsonDraft, scheduleJsonAutosave } from '@/features/file-actions/jsonAutosave';
 import './JsonDrawer.css';
 
+import { t } from '@/shared/i18n';
+
 const tokenPattern = /("(?:\\.|[^"\\])*"(?=\s*:)|"(?:\\.|[^"\\])*"|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b(?:true|false|null)\b|[{}:,]|\x5B|\x5D)/g;
 
 function highlightJson(text: string) {
@@ -63,7 +65,7 @@ export default function JsonDrawer({ data, onApply, onClose }) {
       return;
     }
     // eslint-disable-next-line no-alert -- an invalid draft would otherwise be lost silently
-    if (window.confirm('Le JSON est invalide : fermer sans appliquer les modifications ?')) onClose();
+    if (window.confirm(t('discardInvalidJson'))) onClose();
   }, [onApply, onClose]);
 
   const copy = async () => {
@@ -85,15 +87,15 @@ export default function JsonDrawer({ data, onApply, onClose }) {
         >
           <header className="json-drawer-header">
             <div>
-              <p>Édition avancée</p>
-              <h2 id="sheet-json-title">JSON de la fiche</h2>
+              <p>{t('advancedEditing')}</p>
+              <h2 id="sheet-json-title">{t('sheetJson')}</h2>
             </div>
-            <button type="button" className="json-drawer-close" aria-label="Fermer le JSON" onClick={requestClose}>×</button>
+            <button type="button" className="json-drawer-close" aria-label={t('closeJson')} onClick={requestClose}>×</button>
           </header>
-          <div className="json-drawer-editor" aria-label="Éditeur JSON">
+          <div className="json-drawer-editor" aria-label={t('jsonEditor')}>
             <pre aria-hidden="true">{highlightJson(draft)}</pre>
             <textarea
-              aria-label="JSON brut éditable"
+              aria-label={t('editableRawJson')}
               spellCheck={false}
               autoCapitalize="off"
               autoComplete="off"
@@ -110,7 +112,7 @@ export default function JsonDrawer({ data, onApply, onClose }) {
               {parsed.error ? `JSON invalide : ${parsed.error}` : (message || 'Sauvegarde automatique après 1 s sans saisie.')}
             </p>
             <div className="json-drawer-actions">
-              <button type="button" onClick={copy}>Copier tout</button>
+              <button type="button" onClick={copy}>{t('copyAll')}</button>
             </div>
           </div>
         </aside>,

@@ -10,7 +10,7 @@ export const DICE_TYPES = [
 ];
 
 export const ROLL_MODES = [
-  { value: 'normal', label: 'Normal', short: '=' },
-  { value: 'avantage', label: 'Avantage', short: '▲' },
-  { value: 'desavantage', label: 'Désavantage', short: '▼' },
+  { value: 'normal', labelKey: 'normalRoll' as const, short: '=' },
+  { value: 'avantage', labelKey: 'advantage' as const, short: '▲' },
+  { value: 'desavantage', labelKey: 'disadvantage' as const, short: '▼' },
 ];

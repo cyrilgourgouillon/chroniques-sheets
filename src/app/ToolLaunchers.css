@@ -100,6 +100,7 @@
 .sheet-tools .sheet-search-launcher::after,
 .sheet-tools .shortcuts-launcher::after,
 .sheet-tools .dice-launcher::after {
+  content: attr(data-tooltip);
   position: absolute;
   right: 50%;
   bottom: calc(100% + 8px);
@@ -119,13 +120,6 @@
   pointer-events: none;
   transition: opacity 120ms ease, transform 120ms ease;
 }
-.sheet-tools .sheet-nav-launcher::after { content: 'Sections'; }
-.sheet-tools .file-actions-launcher::after { content: 'Fichier'; }
-.sheet-tools .appearance-launcher::after { content: 'Apparence'; }
-.sheet-tools .quick-reference-launcher::after { content: 'Caract. et comp.'; }
-.sheet-tools .sheet-search-launcher::after { content: 'Rechercher et commandes'; }
-.sheet-tools .shortcuts-launcher::after { content: 'Raccourcis'; }
-.sheet-tools .dice-launcher::after { content: 'Lancer de dés'; }
 .sheet-tools-launcher:hover::after,
 .sheet-tools-launcher:focus-visible::after,
 .sheet-tools .dice-launcher:hover::after,

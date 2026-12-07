@@ -5,6 +5,8 @@ import { isFlagged } from '@/features/character/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Modal from '@/shared/ui/common/Modal';
 
+import { t } from '@/shared/i18n';
+
 const NAV_ICON_PATHS = {
   combat: ['M5 19 19 5', 'm7 5 2 2', 'm5 7 2 2', 'm17 15 2 2', 'm15 17 2 2', 'M5 5l4 4'],
   caracteristiques: ['M12 3 20 7v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z', 'm8 12 2.5 2.5L16 9'],
@@ -81,6 +83,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
       <button
         type="button"
         className="sheet-tools-launcher sheet-nav-launcher"
+        data-tooltip={t('sectionsNavigation')}
         aria-expanded={open}
         aria-controls="sheet-navigation-dialog"
         onClick={onToggle}
@@ -88,30 +91,30 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
         <svg className="nav-launcher-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M3.5 3.5h13v3h-13zM3.5 8.5h13v3h-13zM3.5 13.5h13v3h-13z" />
         </svg>
-        <span>Sections</span>
+        <span>{t('sectionsNavigation')}</span>
       </button>
       <Modal
         id="sheet-navigation-dialog"
         isOpen={open}
         onClose={onToggle}
         presentation="popup"
-        eyebrow="Sections"
-        title="Navigation"
-        closeLabel="Fermer la navigation"
+        eyebrow={t('sectionsNavigation')}
+        title={t('navigation')}
+        closeLabel={t('closeNavigation')}
         className="app-modal-popup--navigation"
       >
-        <nav className="sheet-nav" aria-label="Navigation dans la fiche">
+        <nav className="sheet-nav" aria-label={t('sheetNavigation')}>
           <div id="sheet-navigation-content">
             <div className="nav-intro">
-              <span>Accès rapide aux rubriques</span>
+              <span>{t('quickSectionAccess')}</span>
               <span className="nav-section-count">
                 {sections.length}
                 {' '}
-                sections
+                {t('sections')}
               </span>
             </div>
             <ul className="nav-links">
-              {sections.map(({ id, label }, index) => (
+              {sections.map(({ id, labelKey }, index) => (
                 <li key={id}>
                   <a
                     className={`nav-link${activeSection === id ? ' active' : ''}`}
@@ -125,7 +128,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                     <span className="nav-link-icon"><SectionIcon id={id} /></span>
                     <span className="nav-link-copy">
                       <span className="nav-link-index">{String(index + 1).padStart(2, '0')}</span>
-                      <span className="nav-link-label">{label}</span>
+                      <span className="nav-link-label">{t(labelKey)}</span>
                     </span>
                     <svg className="nav-link-arrow" viewBox="0 0 16 16" aria-hidden="true">
                       <path d="M3 8h9M8 4l4 4-4 4" />
@@ -135,7 +138,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
               ))}
             </ul>
             <div className="nav-actions">
-              <span className="nav-actions-title">Organisation des sections</span>
+              <span className="nav-actions-title">{t('sectionOrganization')}</span>
               <div className="nav-folds">
                 <button
                   type="button"
@@ -144,7 +147,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                   onClick={() => apply((current) => withAllSections(current, true, foldableSections))}
                 >
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10" /></svg>
-                  Tout replier
+                  {t('collapseAll')}
                 </button>
                 <button
                   type="button"
@@ -153,7 +156,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                   onClick={() => apply((current) => withAllSections(current, false, foldableSections))}
                 >
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10M8 3v10" /></svg>
-                  Tout d&eacute;plier
+                  {t('expandAll')}
                 </button>
               </div>
               <button
@@ -162,7 +165,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                 onClick={onOpenSettings}
               >
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12M5 1v4M10 6v4M7 11v4" /></svg>
-                Configurer les colonnes
+                {t('configureColumns')}
               </button>
             </div>
           </div>

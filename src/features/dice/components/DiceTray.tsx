@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
+import { t } from '@/shared/i18n';
 import DieButton from './DieButton';
 import DieIcon from './DieIcon';
 import RollResult from './RollResult';
@@ -24,27 +25,28 @@ export default function DiceTray({ open, onToggle }) {
       <button
         type="button"
         className="dice-launcher"
+        data-tooltip={t('diceRoller')}
         aria-controls="dice-panel-dialog"
         aria-expanded={open}
         onClick={onToggle}
       >
         <DieIcon className="die-icon" />
-        <span>Lancer de dés</span>
+        <span>{t('diceRoller')}</span>
       </button>
       <Modal
         id="dice-panel-dialog"
         isOpen={open}
         onClose={onToggle}
         presentation="popup"
-        eyebrow="Outil"
-        title="Lancer de dés"
-        closeLabel="Fermer le lanceur de dés"
+        eyebrow={t('tool')}
+        title={t('diceRoller')}
+        closeLabel={t('closeDiceRoller')}
         className="app-modal-popup--dice"
       >
         <section className="dice-panel">
           <div id="dice-panel-content">
             <div className="dice-modes">
-              {ROLL_MODES.map(({ value, label }) => (
+              {ROLL_MODES.map(({ value, labelKey }) => (
                 <button
                   key={value}
                   type="button"
@@ -53,19 +55,17 @@ export default function DiceTray({ open, onToggle }) {
                   aria-pressed={mode === value}
                   onClick={() => setMode(value)}
                 >
-                  {label}
+                  {t(labelKey)}
                 </button>
               ))}
             </div>
 
             <p className="dice-help">
-              Le mode s’applique aux jets de d20 : cliquez le dé
+              {t('diceModeIntro')}
               {' '}
               <DieIcon className="die-icon inline" />
               {' '}
-              d’une compétence, d’une sauvegarde ou d’une caractéristique
-              pour lancer un d20. Le dé d’une arme lance ses dégâts et ajoute
-              ses bonus.
+              {t('diceModeHelp')}
             </p>
 
             <div className="dice-tray">
@@ -79,16 +79,16 @@ export default function DiceTray({ open, onToggle }) {
                 className="ef"
                 value={expression}
                 onChange={(event) => setExpression(event.target.value)}
-                placeholder="ex. 2d6+3"
-                aria-label="Lancer une expression de dés"
+                placeholder={t('eG2d63')}
+                aria-label={t('rollADiceExpression')}
               />
               <button
                 type="submit"
                 className="sheet-button dice-submit"
                 disabled={!validExpression}
-                title={validExpression ? `Lancer ${expression}` : 'Entrez une expression, par exemple 2d6+3'}
+                title={validExpression ? t('rollExpression', { expression }) : t('enterExpression')}
               >
-                Lancer
+                {t('roll')}
               </button>
             </form>
 
@@ -101,7 +101,7 @@ export default function DiceTray({ open, onToggle }) {
             {log.length > 1 && (
               <details className="dice-log">
                 <summary>
-                  Historique des jets
+                  {t('rollHistory')}
                   {' '}
                   <span>{log.length - 1}</span>
                 </summary>
@@ -109,9 +109,7 @@ export default function DiceTray({ open, onToggle }) {
                   {log.slice(1).map((roll) => (
                     <RollResult key={roll.id} roll={roll} compact />
                   ))}
-                  <button type="button" className="add-row" onClick={clear}>
-                    Effacer l’historique
-                  </button>
+                  <button type="button" className="add-row" onClick={clear}>{t('clearHistory')}</button>
                 </div>
               </details>
             )}

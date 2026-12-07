@@ -14,6 +14,8 @@ import { CLASS_FEATURES, CLASS_FEATURES_USED } from '@/shared/sheet/sheetLists';
 import { useListPanel } from '@/shared/hooks/useListPanel';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
 
+import { t } from '@/shared/i18n';
+
 export default function ClassFeaturesPanel() {
   const { data } = useSheet();
   const {
@@ -21,7 +23,7 @@ export default function ClassFeaturesPanel() {
   } = useListPanel(CLASS_FEATURES);
 
   return (
-    <Panel id="capacites" title="Capacités de Classe">
+    <Panel id="capacites" title={t('classFeatures')}>
       <ListFoldControls {...controls} />
       <ul className="capacite-list">
         {displayRows().map((index, position) => (
@@ -32,7 +34,7 @@ export default function ClassFeaturesPanel() {
           />
         ))}
       </ul>
-      {!isOrdering && <AddRowButton label="Ajouter une capacité" onClick={addRow} />}
+      {!isOrdering && <AddRowButton label={t('addFeature')} onClick={addRow} />}
     </Panel>
   );
 }
@@ -71,7 +73,7 @@ function ClassFeatureRow({
         <CombatIncludeToggle
           name={CLASS_FEATURES.field(index, 'combat')}
           defaultField={CLASS_FEATURES.field(index)}
-          ariaLabel={`Inclure capacité ${index + 1} dans le résumé de combat`}
+          ariaLabel={t('includeFeature', { row: index + 1 })}
         />
       )}
       remove={
@@ -85,15 +87,15 @@ function ClassFeatureRow({
       }
     >
       <div className="class-feature-title-line">
-        <TextField name={CLASS_FEATURES.field(index)} placeholder="Titre" aria-label={`Titre de la capacité ${index + 1}`} />
+        <TextField name={CLASS_FEATURES.field(index)} placeholder={t('title')} aria-label={t('featureTitle', { row: index + 1 })} />
         <SelectField
           name={featureTypeField}
           className="ef class-feature-type-select"
           fallback="false"
-          aria-label={`Type de capacité ${index + 1}`}
+          aria-label={t('featureType', { row: index + 1 })}
           options={[
-            { value: 'false', label: "🔋 Suivi d'usage" },
-            { value: 'true', label: '✨ Innée' },
+            { value: 'false', label: "🔋 Suivi d'usage", labelKey: 'trackUsage' as const },
+            { value: 'true', label: '✨ Innée', labelKey: 'innateWithIcon' as const },
           ]}
         />
         <AideddSearchButton fieldName={CLASS_FEATURES.field(index)} />
@@ -105,25 +107,25 @@ function ClassFeatureRow({
       </div>
       {!folded && (
         <>
-          <TextAreaField name={CLASS_FEATURES.field(index, 'description')} placeholder="Description" aria-label={`Description de la capacité ${index + 1}`} />
+          <TextAreaField name={CLASS_FEATURES.field(index, 'description')} placeholder={t('description')} aria-label={t('featureDescription', { row: index + 1 })} />
           <div className="capacite-options">
             {!innate && (
               <>
                 <label className="capacite-used">
                   <Checkbox name={CLASS_FEATURES_USED.field(index)} />
                   {' '}
-                  Utilisée
+                  {t('used')}
                 </label>
-                <span>Réinitialiser après :</span>
+                <span>{t('resetAfter')}</span>
                 <label>
                   <Checkbox name={CLASS_FEATURES.field(index, 'repos_court')} />
                   {' '}
-                  Repos court
+                  {t('shortRest')}
                 </label>
                 <label>
                   <Checkbox name={CLASS_FEATURES.field(index, 'repos_long')} />
                   {' '}
-                  Repos long
+                  {t('longRest')}
                 </label>
               </>
             )}

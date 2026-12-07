@@ -2,6 +2,8 @@ import Checkbox from '@/shared/ui/fields/Checkbox';
 import Panel from '@/shared/ui/common/SheetPanel';
 import TextAreaField from '@/shared/ui/fields/TextAreaField';
 
+import { t } from '@/shared/i18n';
+
 const ARMOR_PROFICIENCIES = [
   { name: 'armures_legeres', label: 'Légères' },
   { name: 'armures_intermediaires', label: 'Intermédiaires' },
@@ -11,10 +13,10 @@ const ARMOR_PROFICIENCIES = [
 
 export default function ProficienciesPanel() {
   return (
-    <Panel id="maitrises" title="Entraînements & Maîtrises">
+    <Panel id="maitrises" title={t('proficienciesTraining')}>
       <div className="three-col proficiencies-grid">
         <div>
-          <div className="meta-label">🛡️ Armures</div>
+          <div className="meta-label">{t('armor')}</div>
           {ARMOR_PROFICIENCIES.map(({ name, label }) => (
             <label className="proficiency-item" key={name}>
               <Checkbox name={name} />
@@ -24,11 +26,11 @@ export default function ProficienciesPanel() {
           ))}
         </div>
         <div>
-          <div className="meta-label">⚔️ Maîtrises d’armes</div>
+          <div className="meta-label">{t('weaponProficiencies')}</div>
           <TextAreaField name="armes_maitrises" className="ef short" />
         </div>
         <div>
-          <div className="meta-label">🔧 Outils</div>
+          <div className="meta-label">{t('tools')}</div>
           <TextAreaField name="outils_maitrises" className="ef short" />
         </div>
       </div>

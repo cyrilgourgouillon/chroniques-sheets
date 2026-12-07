@@ -1,4 +1,5 @@
 import { useSheetField } from '@/shared/sheet/SheetContext';
+import { t } from '@/shared/i18n';
 
 /** `fallback` is the option to show while the field is untouched. */
 export default function SelectField({
@@ -14,7 +15,7 @@ export default function SelectField({
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>
-          {option.label}
+          {t(option.labelKey)}
         </option>
       ))}
     </select>
