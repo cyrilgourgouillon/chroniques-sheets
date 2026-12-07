@@ -286,6 +286,60 @@
     );
   }
 }
+.dice-backdrop[data-critique='echec'] {
+  background: rgba(0, 0, 0, 0.38);
+  backdrop-filter: grayscale(1) brightness(0.35);
+}
+.dice-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  overflow: hidden;
+  pointer-events: none;
+  animation: confetti-fade 4s ease-out forwards;
+}
+.dice-confetti::before,
+.dice-confetti::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  animation: confetti-fall 2.6s ease-in-out infinite alternate;
+}
+.dice-confetti::before {
+  background: var(--yellow);
+  box-shadow:
+    8vw 12vh 0 var(--red-light), 16vw 37vh 0 var(--success), 24vw 66vh 0 var(--gold),
+    31vw 22vh 0 var(--red), 39vw 82vh 0 #a76fcb, 47vw 48vh 0 var(--yellow),
+    55vw 9vh 0 var(--success), 62vw 72vh 0 var(--red-light), 69vw 31vh 0 var(--gold),
+    77vw 57vh 0 #a76fcb, 84vw 15vh 0 var(--red), 92vw 88vh 0 var(--success),
+    5vw 76vh 0 #a76fcb, 20vw 4vh 0 var(--gold), 35vw 55vh 0 var(--red-light),
+    51vw 91vh 0 var(--red), 73vw 3vh 0 var(--yellow), 89vw 43vh 0 var(--success);
+}
+.dice-confetti::after {
+  width: 11px;
+  height: 8px;
+  background: var(--red-light);
+  box-shadow:
+    12vw 27vh 0 var(--gold), 22vw 90vh 0 var(--red), 29vw 43vh 0 #a76fcb,
+    43vw 14vh 0 var(--success), 58vw 61vh 0 var(--red), 65vw 25vh 0 var(--yellow),
+    72vw 86vh 0 var(--red-light), 81vw 5vh 0 var(--success), 95vw 66vh 0 #a76fcb,
+    3vw 34vh 0 var(--gold), 18vw 58vh 0 var(--red-light), 34vw 7vh 0 var(--red),
+    49vw 78vh 0 #a76fcb, 60vw 40vh 0 var(--gold), 87vw 29vh 0 var(--yellow);
+  animation-delay: -1.3s;
+}
+@keyframes confetti-fall {
+  from { transform: translate3d(-4px, 0, 0) rotate(-15deg); }
+  to { transform: translate3d(8px, 14vh, 0) rotate(35deg); }
+}
+@keyframes confetti-fade {
+  0%, 10% { opacity: 0; }
+  17%, 70% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
 .dice-flash {
   position: fixed;
   top: 50%;
@@ -566,6 +620,12 @@
   .dice-flash[data-critique='reussite'] .dice-flash-total::before {
     display: none;
   }
+  .dice-confetti {
+    display: none;
+  }
+  .dice-backdrop[data-critique='echec'] {
+    backdrop-filter: grayscale(1) brightness(0.35);
+  }
   .dice-backdrop,
   .dice-flash {
     animation: dice-flash-still 4s steps(1) forwards !important;
@@ -580,6 +640,14 @@ html[data-reduce-motion='true'] .dice-flash .dice-flash-tag {
 
 html[data-reduce-motion='true'] .dice-flash[data-critique='reussite'] .dice-flash-total::before {
   display: none;
+}
+
+html[data-reduce-motion='true'] .dice-confetti {
+  display: none;
+}
+
+html[data-reduce-motion='true'] .dice-backdrop[data-critique='echec'] {
+  backdrop-filter: grayscale(1) brightness(0.35);
 }
 
 html[data-reduce-motion='true'] .dice-backdrop,

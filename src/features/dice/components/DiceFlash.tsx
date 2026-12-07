@@ -47,6 +47,7 @@ function Toast({ roll, reduceMotion }) {
     <>
       {/* dims the sheet so the result carries the screen */}
       <div className="dice-backdrop" data-critique={state} aria-hidden="true" />
+      {critical === 'reussite' && <div className="dice-confetti" data-critique={state} aria-hidden="true" />}
       <div
         className={settled ? 'dice-flash' : 'dice-flash tumbling'}
         data-critique={state}

@@ -34,6 +34,37 @@ test('rolls a mix of dice with shaped results and rejects invalid expressions', 
   await expect(result.locator('.roll-total')).toHaveText(String(values.reduce((sum, value) => sum + value, 3)));
 });
 
+test('shows confetti for a natural 20 and a monochrome backdrop for a natural 1', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
+  const expression = diceDialog.getByRole('textbox', { name: 'Lancer une expression de dés' });
+  const roll = diceDialog.getByRole('button', { name: 'Lancer', exact: true });
+  const flash = page.locator('.dice-flash');
+
+  await expression.fill('1d20');
+  await page.evaluate(() => { Math.random = () => 0.999; });
+  await roll.click();
+  await expect(flash).toHaveAttribute('data-critique', 'reussite');
+  await expect(flash.locator('.dice-flash-total')).toHaveText('20');
+  await expect(page.locator('.dice-confetti')).toHaveCSS('z-index', '115');
+  await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/critical-success.png' });
+  await expect(flash).toHaveCount(0);
+
+  await page.evaluate(() => { Math.random = () => 0; });
+  await roll.click();
+  await expect(flash).toHaveAttribute('data-critique', 'echec');
+  await expect(flash.locator('.dice-flash-total')).toHaveText('1');
+  await expect(page.locator('.dice-backdrop[data-critique="echec"]')).toHaveCSS(
+    'backdrop-filter',
+    'grayscale(1) brightness(0.35)',
+  );
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/critical-failure.png' });
+});
+
 test('uses keyboard shortcuts and keeps mobile content within the viewport', async ({ page }, testInfo) => {
   await openApp(page);
 
