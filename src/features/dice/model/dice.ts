@@ -41,35 +41,60 @@ export const rollCheck = ({ label, bonus = 0, mode = 'normal' }) => {
   };
 };
 
-const DICE_EXPRESSION = /^\s*(\d*)\s*d\s*(\d+)\s*(?:([+-])\s*(\d+))?\s*$/i;
+const DICE_GROUP = /^(\d*)\s*d\s*(\d+)$/i;
+const DICE_START = /^(?:\d*\s*d\s*\d|\d+\s*d\b)/i;
 
-/**
- * Parses `2d6+3`, `d20`, `1d8 - 1`. Returns `null` when it is not a dice expression,
- * or when it asks for more than {@link MAX_DICE_PER_ROLL} dice.
- */
-export const parseDiceExpression = (input) => {
-  const match = DICE_EXPRESSION.exec(input || '');
-  if (!match) return null;
+type DiceGroup = { count: number; sides: number };
+type DiceExpression = { groups: DiceGroup[]; modifier: number };
+type DiceExpressionResult = { expression: DiceExpression } | { error: 'other' | 'invalid' | 'limit' };
 
-  const [, count, sides, sign, modifier] = match;
-  const parsed = {
-    count: Number(count || 1),
-    sides: Number(sides),
-    modifier: modifier ? Number(modifier) * (sign === '-' ? -1 : 1) : 0,
-  };
-  return parsed.sides > 0 && parsed.count > 0 && parsed.count <= MAX_DICE_PER_ROLL ? parsed : null;
-};
+/** Read additive dice groups and signed integer modifiers, with one limit for the entire roll. */
+export function readDiceExpression(input: string): DiceExpressionResult {
+  const value = input.trim();
+  if (!DICE_START.test(value)) return { error: 'other' };
+
+  const groups: DiceGroup[] = [];
+  let modifier = 0;
+  let diceCount = 0;
+  let maximum = 0;
+  for (const [index, term] of value.split(/(?=[+-])/).entries()) {
+    const group = DICE_GROUP.exec(term.trim().replace(/^\+\s*/, ''));
+    if (group) {
+      const count = Number(group[1] || 1);
+      const sides = Number(group[2]);
+      if (count < 1 || sides < 1 || !Number.isSafeInteger(sides)) return { error: 'invalid' };
+      groups.push({ count, sides });
+      diceCount += count;
+      maximum += count * sides;
+    } else {
+      const flat = /^([+-])\s*(\d+)$/.exec(term.trim());
+      if (!flat || index === 0 || !Number.isSafeInteger(Number(flat[2]))) return { error: 'invalid' };
+      modifier += (flat[1] === '-' ? -1 : 1) * Number(flat[2]);
+      if (!Number.isSafeInteger(modifier)) return { error: 'invalid' };
+    }
+  }
+  if (diceCount > MAX_DICE_PER_ROLL) return { error: 'limit' };
+  if (!Number.isSafeInteger(maximum + Math.max(0, modifier))) return { error: 'invalid' };
+  return { expression: { groups, modifier } };
+}
+
+export function parseDiceExpression(input: string): DiceExpression | null {
+  const result = readDiceExpression(input);
+  return 'expression' in result ? result.expression : null;
+}
 
 /** Rolls a typed expression such as the damage line of a weapon. */
 export const rollExpression = (input, label = input.trim()) => {
   const parsed = parseDiceExpression(input);
   if (!parsed) return null;
 
-  const { count, sides, modifier } = parsed;
-  const dice = Array.from({ length: Math.min(count, MAX_DICE_PER_ROLL) }, () => rollDie(sides));
+  const { groups, modifier } = parsed;
+  const dieSides = groups.flatMap(({ count, sides }) => Array<number>(count).fill(sides));
+  const dice = dieSides.map(rollDie);
   return {
     label,
-    sides,
+    sides: groups.length === 1 ? groups[0].sides : undefined,
+    ...(groups.length > 1 ? { dieSides } : {}),
     dice,
     kept: dice,
     modifier,
@@ -81,7 +106,10 @@ export const rollExpression = (input, label = input.trim()) => {
  * A plausible total for the tumbling animation: the same dice as `roll`, thrown
  * again, so the number that flickers has the right magnitude.
  */
-export const randomTotalLike = (roll) => roll.kept.reduce((running) => running + rollDie(roll.sides), 0) + roll.modifier;
+export const randomTotalLike = (roll) => roll.kept.reduce(
+  (running, _, index) => running + rollDie(roll.dieSides?.[index] ?? roll.sides),
+  roll.modifier,
+);
 
 /** Delays between tumbles, slowing down like a die losing momentum. */
 export const TUMBLE_DELAYS_MS = [45, 45, 50, 55, 65, 80, 100, 130, 175, 230];

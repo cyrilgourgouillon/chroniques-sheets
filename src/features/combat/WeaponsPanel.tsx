@@ -15,6 +15,7 @@ import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
 import { useListPanel } from '@/shared/hooks/useListPanel';
 import {
   legacyWeaponDamage,
+  weaponDamageFields,
   weaponDamageRoll,
   weaponAttackBonus,
   weaponDetails,
@@ -60,6 +61,7 @@ function WeaponRow({
   const { data, apply } = useSheet();
   const [folded, setFolded] = useSheetFlag(WEAPONS.field(index, 'replie'));
   const weapon = weaponDetails(data, index);
+  const { damageDice, damageType } = weaponDamageFields(data, index);
   const damageRoll = weaponDamageRoll(data, index);
   if (isOrdering) {
     return (
@@ -72,16 +74,18 @@ function WeaponRow({
     );
   }
 
-  const updateDamage = (field, value) => {
-    const next = {
-      damageDice: field === 'degats_de' ? value : weapon.damageDice,
-      damageType: field === 'type_degats' ? value : weapon.damageType,
-    };
-    apply((current) => ({
-      ...current,
-      [WEAPONS.field(index, field)]: value,
-      [WEAPONS.field(index, 'degats')]: legacyWeaponDamage(next.damageDice, next.damageType),
-    }), `weapon-damage-${index}`);
+  const updateDamage = (field: 'degats_de' | 'type_degats', value: string) => {
+    apply((current) => {
+      const previous = weaponDamageFields(current, index);
+      const nextDice = field === 'degats_de' ? value : previous.damageDice;
+      const nextType = field === 'type_degats' ? value : previous.damageType;
+      return {
+        ...current,
+        [WEAPONS.field(index, 'degats_de')]: nextDice,
+        [WEAPONS.field(index, 'type_degats')]: nextType,
+        [WEAPONS.field(index, 'degats')]: legacyWeaponDamage(nextDice, nextType),
+      };
+    }, `weapon-damage-${index}`);
   };
   return (
     <ListItem
@@ -130,7 +134,7 @@ function WeaponRow({
                 id={`weapon-dice-${index + 1}`}
                 name={WEAPONS.field(index, 'degats_de')}
                 className="ef"
-                value={weapon.damageDice}
+                value={damageDice}
                 placeholder="2d8"
                 aria-label={t('weaponDamageDie', { row: index + 1 })}
                 onChange={(event) => updateDamage('degats_de', event.target.value)}
@@ -142,7 +146,7 @@ function WeaponRow({
                 id={`weapon-type-${index + 1}`}
                 name={WEAPONS.field(index, 'type_degats')}
                 className="ef"
-                value={weapon.damageType}
+                value={damageType}
                 placeholder={t('type')}
                 aria-label={t('weaponDamageType', { row: index + 1 })}
                 onChange={(event) => updateDamage('type_degats', event.target.value)}

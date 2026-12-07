@@ -68,13 +68,27 @@ describe('dice', () => {
   });
 
   test('should parse dice expressions when valid and reject them when malformed', () => {
-    assert.deepEqual(parseDiceExpression(' 2d6 + 3 '), { count: 2, sides: 6, modifier: 3 });
-    assert.deepEqual(parseDiceExpression('d20'), { count: 1, sides: 20, modifier: 0 });
-    assert.deepEqual(parseDiceExpression('1d8 - 1'), { count: 1, sides: 8, modifier: -1 });
-    assert.deepEqual(parseDiceExpression('20d6'), { count: 20, sides: 6, modifier: 0 });
-    for (const expression of ['', '2d6+3d4', '0d6', 'd0', '2d6+-1', '1d6.5', '21d6', '100d6']) {
+    assert.deepEqual(parseDiceExpression(' 2d6 + 3 '), { groups: [{ count: 2, sides: 6 }], modifier: 3 });
+    assert.deepEqual(parseDiceExpression('d20'), { groups: [{ count: 1, sides: 20 }], modifier: 0 });
+    assert.deepEqual(parseDiceExpression('1d8 - 1'), { groups: [{ count: 1, sides: 8 }], modifier: -1 });
+    assert.deepEqual(parseDiceExpression('2d6 + 3 - 1 + D 8 + 17d4'), {
+      groups: [{ count: 2, sides: 6 }, { count: 1, sides: 8 }, { count: 17, sides: 4 }],
+      modifier: 2,
+    });
+    for (const expression of ['', '0d6', 'd0', '2d6+-1', '1d6.5', '21d6', '100d6', '12d6+9d8', '1d6+0d8', 'd4+', 'd4+text']) {
       assert.equal(parseDiceExpression(expression), null, expression);
     }
+  });
+
+  test('rolls and animates mixed dice with each die’s own side count', () => {
+    withRandomValues([0, 0.999, 0.999, 0.999], () => {
+      const roll = rollExpression('2d6+d8+d20-2')!;
+      assert.deepEqual(roll.dice, [1, 6, 8, 20]);
+      assert.deepEqual(roll.dieSides, [6, 6, 8, 20]);
+      assert.equal(roll.total, 33);
+      assert.equal(randomTotalLike(roll), 33);
+      assert.equal(criticalOf(roll), null);
+    });
   });
 
   test('should apply expression modifiers and identify criticals when a d20 is rolled', () => {

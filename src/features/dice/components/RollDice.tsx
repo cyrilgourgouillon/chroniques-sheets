@@ -1,4 +1,5 @@
 import { formatModifier } from '@/shared/utils/formatModifier';
+import { DICE_TYPES } from '../model/diceTypes';
 
 /**
  * The dice that fell, with the one advantage discarded struck through, then the bonus.
@@ -9,11 +10,16 @@ export default function RollDice({ roll }) {
 
   return (
     <span className="roll-detail">
-      {roll.dice.map((die, index) => (
-        <span key={index} className={keptIndex >= 0 && index !== keptIndex ? 'roll-die dropped' : 'roll-die'}>
-          {die}
-        </span>
-      ))}
+      {roll.dice.map((die, index) => {
+        const sides = roll.dieSides?.[index] ?? roll.sides;
+        const shape = DICE_TYPES.find((type) => type.sides === sides)?.shape ?? 'd100';
+        const dropped = keptIndex >= 0 && index !== keptIndex;
+        return (
+          <span key={index} className={`roll-die die-${shape}${dropped ? ' dropped' : ''}`} title={`d${sides}`}>
+            {die}
+          </span>
+        );
+      })}
       {roll.modifier !== 0 && <span className="roll-modifier">{formatModifier(roll.modifier)}</span>}
     </span>
   );

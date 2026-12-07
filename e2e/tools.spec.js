@@ -2,7 +2,8 @@ import {
   expect, field, openApp, test,
 } from './fixtures.js';
 
-test('rolls a valid dice expression and rejects an empty one', async ({ page }) => {
+test('rolls a mix of dice with shaped results and rejects invalid expressions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await page.getByRole('button', { name: 'Lancer de dés' }).click();
   const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
@@ -10,19 +11,27 @@ test('rolls a valid dice expression and rejects an empty one', async ({ page }) 
   const roll = diceDialog.getByRole('button', { name: 'Lancer', exact: true });
 
   await expect(roll).toBeDisabled();
-  await expression.fill('2d6+3');
+  await expression.fill('12d6+9d8');
+  await expect(roll).toBeDisabled();
+  await expression.fill('2d6+d8+d20+3');
   await expect(roll).toBeEnabled();
   await roll.click();
   const result = diceDialog.locator('.dice-last');
-  await expect(result).toContainText('2d6+3');
-  await expect(result.locator('.roll-label')).toHaveText('2d6+3');
+  await expect(result.locator('.roll-label')).toHaveText('2d6+d8+d20+3');
   await expect(result.locator('.roll-modifier')).toHaveText('+3');
+  await expect(result.locator('.roll-die.die-d6')).toHaveCount(2);
+  await expect(result.locator('.roll-die.die-d8')).toHaveCount(1);
+  const flashDie = page.locator('.dice-flash .roll-die.die-d20');
+  await expect(flashDie).toBeVisible();
+  await expect(flashDie).toHaveCSS('clip-path', 'polygon(50% 0px, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)');
   const dice = await result.locator('.roll-die').allInnerTexts();
-  expect(dice).toHaveLength(2);
+  expect(dice).toHaveLength(4);
   const values = dice.map(Number);
-  values.forEach((value) => expect(value).toBeGreaterThanOrEqual(1));
-  values.forEach((value) => expect(value).toBeLessThanOrEqual(6));
-  await expect(result.locator('.roll-total')).toHaveText(String(values[0] + values[1] + 3));
+  values.forEach((value, index) => {
+    expect(value).toBeGreaterThanOrEqual(1);
+    expect(value).toBeLessThanOrEqual([6, 6, 8, 20][index]);
+  });
+  await expect(result.locator('.roll-total')).toHaveText(String(values.reduce((sum, value) => sum + value, 3)));
 });
 
 test('uses keyboard shortcuts and keeps mobile content within the viewport', async ({ page }, testInfo) => {

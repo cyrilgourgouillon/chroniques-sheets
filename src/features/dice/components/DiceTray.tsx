@@ -79,7 +79,7 @@ export default function DiceTray({ open, onToggle }) {
                 className="ef"
                 value={expression}
                 onChange={(event) => setExpression(event.target.value)}
-                placeholder={t('eG2d63')}
+                placeholder={t('diceExpressionExample')}
                 aria-label={t('rollADiceExpression')}
               />
               <button
