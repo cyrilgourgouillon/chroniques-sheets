@@ -4,13 +4,12 @@ import { rollCheck, rollDice as rollPlainDice, rollExpression as rollTyped } fro
 const LOG_LENGTH = 10;
 
 /**
- * The dice tray: the roll mode and a short history.
+ * The dice tray: the latest roll and a short history.
  *
  * Rolls are deliberately not part of the sheet — they are not character data,
  * so they are neither saved nor exported, and a reload starts a fresh table.
  */
 export function useDiceTray() {
-  const [mode, setMode] = useState('normal');
   const [log, setLog] = useState([]);
 
   const record = useCallback((roll) => {
@@ -21,8 +20,8 @@ export function useDiceTray() {
   }, []);
 
   const roll = useCallback(
-    (label, bonus) => record(rollCheck({ label, bonus, mode })),
-    [mode, record],
+    (label, bonus, mode = 'normal') => record(rollCheck({ label, bonus, mode })),
+    [record],
   );
 
   const rollDice = useCallback((sides, count) => record(rollPlainDice(sides, count)), [record]);
@@ -33,8 +32,8 @@ export function useDiceTray() {
 
   return useMemo(
     () => ({
-      log, lastRoll: log[0] || null, mode, setMode, roll, rollDice, rollExpression, clear,
+      log, lastRoll: log[0] || null, roll, rollDice, rollExpression, clear,
     }),
-    [log, mode, roll, rollDice, rollExpression, clear],
+    [log, roll, rollDice, rollExpression, clear],
   );
 }

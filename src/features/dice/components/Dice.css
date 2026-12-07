@@ -50,34 +50,6 @@
   color: var(--red);
 }
 
-.dice-modes {
-  display: flex;
-}
-.dice-mode {
-  flex: 1;
-  padding: 5px 8px;
-  cursor: pointer;
-}
-.dice-mode:hover {
-  color: var(--red);
-  border-color: var(--gold);
-}
-.dice-mode.active {
-  border-color: var(--red);
-  font-weight: 700;
-}
-/* same colour language as the roll buttons */
-.dice-mode.active[data-mode='avantage'] {
-  border-color: var(--success);
-}
-.dice-mode.active[data-mode='desavantage'] {
-  border-color: var(--failure);
-}
-.dice-mode:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-
 .dice-tray {
   display: flex;
   flex-wrap: wrap;
@@ -148,7 +120,6 @@
 .dice-expression .dice-submit {
   flex: 0 0 auto;
 }
-
 /* ── ROLL RESULTS ── */
 .roll {
   display: flex;
@@ -167,18 +138,36 @@
 }
 .roll-detail {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  align-items: baseline;
+  align-items: center;
+  min-width: 0;
   color: var(--ink-light);
   font-size: 13px;
 }
 .roll-die {
-  min-width: 18px;
-  padding: 0 3px;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2em;
+  height: 2em;
+  padding-inline: 0.4em;
+  background: var(--border);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.roll-die::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
   background: var(--parch);
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  text-align: center;
+  border-radius: inherit;
+  clip-path: inherit;
+}
+.roll-die.die-d4 {
+  padding-top: 0.55em;
 }
 .roll-die.dropped {
   opacity: 0.4;
@@ -268,6 +257,53 @@
     );
   }
 }
+.dice-backdrop[data-critique='echec'] {
+  background: rgba(0, 0, 0, 0.38);
+  backdrop-filter: grayscale(1) brightness(0.35);
+}
+.dice-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  overflow: hidden;
+  pointer-events: none;
+  animation: confetti-fade 4.8s ease-out forwards;
+}
+.dice-confetti-piece {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  animation: confetti-fall 3.2s linear forwards;
+}
+.dice-confetti-piece--0 {
+  background: var(--yellow);
+}
+.dice-confetti-piece--1 {
+  width: 10px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red-light);
+}
+.dice-confetti-piece--2 {
+  width: 7px;
+  height: 15px;
+  background: var(--success);
+}
+.dice-confetti-piece--3 {
+  width: 11px;
+  height: 8px;
+  background: #a76fcb;
+}
+@keyframes confetti-fall {
+  from { transform: translate3d(-4px, -18px, 0) rotate(-20deg); }
+  to { transform: translate3d(12px, calc(100vh + 24px), 0) rotate(540deg); }
+}
+@keyframes confetti-fade {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
 .dice-flash {
   position: fixed;
   top: 50%;
@@ -278,6 +314,7 @@
   align-items: center;
   gap: 4px;
   min-width: min(260px, calc(100vw - 40px));
+  max-width: calc(100vw - 24px);
   padding: 18px 28px 16px;
   background-image: radial-gradient(ellipse at 50% 0, var(--parch-mid), var(--parch) 70%);
   box-shadow:
@@ -294,6 +331,7 @@
   text-transform: uppercase;
   color: var(--red);
   text-align: center;
+  overflow-wrap: anywhere;
 }
 .dice-flash-total {
   font-size: 68px;
@@ -349,6 +387,7 @@
   }
 }
 .dice-flash .roll-detail {
+  justify-content: center;
   font-size: 15px;
 }
 .dice-flash-tag {
@@ -545,6 +584,12 @@
   .dice-flash[data-critique='reussite'] .dice-flash-total::before {
     display: none;
   }
+  .dice-confetti {
+    display: none;
+  }
+  .dice-backdrop[data-critique='echec'] {
+    backdrop-filter: grayscale(1) brightness(0.35);
+  }
   .dice-backdrop,
   .dice-flash {
     animation: dice-flash-still 4s steps(1) forwards !important;
@@ -559,6 +604,14 @@ html[data-reduce-motion='true'] .dice-flash .dice-flash-tag {
 
 html[data-reduce-motion='true'] .dice-flash[data-critique='reussite'] .dice-flash-total::before {
   display: none;
+}
+
+html[data-reduce-motion='true'] .dice-confetti {
+  display: none;
+}
+
+html[data-reduce-motion='true'] .dice-backdrop[data-critique='echec'] {
+  backdrop-filter: grayscale(1) brightness(0.35);
 }
 
 html[data-reduce-motion='true'] .dice-backdrop,
@@ -616,14 +669,41 @@ html[data-reduce-motion='true'] .dice-flash {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
 }
-/* the mode you are about to throw in, at a glance */
-.roll-button[data-mode='avantage'] {
-  color: var(--success);
-  opacity: 1;
+/* right-click choices for a d20 check */
+.roll-mode-menu {
+  position: fixed;
+  z-index: 130;
+  display: grid;
+  min-width: 172px;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--parch);
+  box-shadow: 0 8px 24px var(--shadow);
 }
-.roll-button[data-mode='desavantage'] {
+.roll-mode-option {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.roll-mode-option:hover,
+.roll-mode-option:focus-visible {
+  border-color: var(--gold);
+  background: var(--parch-mid);
+  outline: none;
+}
+.roll-mode-option[data-mode='avantage'] {
+  color: var(--success);
+}
+.roll-mode-option[data-mode='desavantage'] {
   color: var(--failure);
-  opacity: 1;
 }
 .die-icon {
   display: block;

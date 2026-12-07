@@ -45,39 +45,6 @@
   justify-content: flex-start;
 }
 
-.dice-modes {
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--parch-dark) 78%, white);
-}
-
-.dice-mode {
-  min-height: 36px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--ink-light);
-  background: transparent;
-  font-family: var(--ui-font);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
-  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.dice-mode.active,
-.dice-mode.active[data-mode='avantage'],
-.dice-mode.active[data-mode='desavantage'] {
-  color: white;
-  background: var(--red);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--red) 25%, transparent);
-}
-
-.dice-mode.active[data-mode='avantage'] { background: var(--success); }
-.dice-mode.active[data-mode='desavantage'] { background: var(--failure); }
-
 .dice-help {
   margin: 13px 1px;
   color: var(--ink-light);

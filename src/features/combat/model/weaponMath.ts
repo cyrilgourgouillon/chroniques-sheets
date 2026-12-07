@@ -3,13 +3,14 @@ import { WEAPONS } from '../../../shared/sheet/sheetLists';
 import { abilityModifier, isFlagged, proficiencyBonus } from '../../character/model/characterMath';
 import { parseDiceExpression } from '../../dice/model/index';
 
-const text = (value: unknown) => {
-  if (typeof value === 'string') return value.trim();
+const fieldText = (value: unknown) => {
+  if (typeof value === 'string') return value;
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   return '';
 };
+const text = (value: unknown) => fieldText(value).trim();
 
-const LEGACY_DAMAGE_EXPRESSION = /\b\d*d\d+(?:\s*[+-]\s*\d+)?\b/i;
+const LEGACY_DAMAGE_EXPRESSION = /\b\d*\s*d\s*\d+\b(?:\s*(?:\+\s*(?:\d*\s*d\s*\d+|\d+)|-\s*\d+)\b)*/i;
 
 export function parseLegacyWeaponDamage(value: unknown) {
   const legacy = text(value);
@@ -21,16 +22,36 @@ export function parseLegacyWeaponDamage(value: unknown) {
   };
 }
 
+export function weaponDamageFields(data: Record<string, unknown>, row: number) {
+  const savedDice = data[WEAPONS.field(row, 'degats_de')];
+  const savedType = data[WEAPONS.field(row, 'type_degats')];
+  let legacy = { dice: '', type: '' };
+  if (savedDice === undefined || savedType === undefined) {
+    const combined = text(data[WEAPONS.field(row, 'degats')]);
+    const dice = text(savedDice);
+    const type = text(savedType);
+    if (dice && (combined === dice || combined.startsWith(`${dice} `))) {
+      legacy.type = combined.slice(dice.length).trim();
+    } else if (type && (combined === type || combined.endsWith(` ${type}`))) {
+      legacy.dice = parseLegacyWeaponDamage(combined.slice(0, -type.length)).dice;
+    } else {
+      legacy = parseLegacyWeaponDamage(combined);
+    }
+  }
+  return {
+    damageDice: savedDice === undefined ? legacy.dice : fieldText(savedDice),
+    damageType: savedType === undefined ? legacy.type : fieldText(savedType),
+  };
+}
+
 export function weaponDetails(data: Record<string, unknown>, row: number) {
-  const legacy = parseLegacyWeaponDamage(data[WEAPONS.field(row, 'degats')]);
-  const diceField = WEAPONS.field(row, 'degats_de');
-  const typeField = WEAPONS.field(row, 'type_degats');
+  const { damageDice, damageType } = weaponDamageFields(data, row);
   return {
     name: text(data[WEAPONS.field(row, 'nom')]),
     bonus: text(data[WEAPONS.field(row, 'bonus')]),
     damageBonus: text(data[WEAPONS.field(row, 'bonus_degats')]),
-    damageDice: data[diceField] === undefined ? legacy.dice : text(data[diceField]),
-    damageType: data[typeField] === undefined ? legacy.type : text(data[typeField]),
+    damageDice: damageDice.trim(),
+    damageType: damageType.trim(),
     proficient: isFlagged(data, WEAPONS.field(row, 'maitrise')),
     ability: ABILITIES.some(({ key }) => key === data[WEAPONS.field(row, 'caracteristique')])
       ? text(data[WEAPONS.field(row, 'caracteristique')])
@@ -60,7 +81,8 @@ export function weaponDamageRoll(data: Record<string, unknown>, row: number) {
   if (!parsed) return null;
 
   const modifier = parsed.modifier + weaponDamageBonus(data, row);
-  const expression = `${parsed.count}d${parsed.sides}${modifier === 0 ? '' : `${modifier > 0 ? '+' : ''}${modifier}`}`;
+  const dice = parsed.groups.map(({ count, sides }) => `${count}d${sides}`).join('+');
+  const expression = `${dice}${modifier === 0 ? '' : `${modifier > 0 ? '+' : ''}${modifier}`}`;
   return { expression, modifier };
 }
 

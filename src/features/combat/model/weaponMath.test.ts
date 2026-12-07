@@ -6,6 +6,7 @@ import {
   parseLegacyWeaponDamage,
   weaponAttackBonus,
   weaponDamageBonus,
+  weaponDamageFields,
   weaponDamageRoll,
   weaponDetails,
 } from './weaponMath';
@@ -43,6 +44,22 @@ test('weapon details prefer explicit new damage fields, including cleared values
     notes: '',
   });
   assert.equal(legacyWeaponDamage('2d6', ''), '2d6');
+});
+
+test('weapon damage fields separate mixed dice and type in legacy and partially migrated rows', () => {
+  const combined = WEAPONS.field(0, 'degats');
+  const dice = WEAPONS.field(0, 'degats_de');
+  const type = WEAPONS.field(0, 'type_degats');
+
+  assert.deepEqual(weaponDamageFields({ [combined]: '1d12 + 4d4 tranchant' }, 0), {
+    damageDice: '1d12+4d4', damageType: 'tranchant',
+  });
+  assert.deepEqual(weaponDamageFields({ [combined]: '1d12 + tranchant', [dice]: '1d12 + ' }, 0), {
+    damageDice: '1d12 + ', damageType: 'tranchant',
+  });
+  assert.deepEqual(weaponDamageFields({ [combined]: 'effet d4', [type]: 'effet d4' }, 0), {
+    damageDice: '', damageType: 'effet d4',
+  });
 });
 
 test('weapon attack bonus adds proficiency only when the weapon is marked proficient', () => {
@@ -93,6 +110,13 @@ test('weapon damage roll adds the damage bonus and ability modifier but excludes
     modifier: 8,
   });
   assert.equal(weaponDamageBonus(data, 0), 7);
+  assert.deepEqual(weaponDamageRoll({
+    ...data,
+    [WEAPONS.field(0, 'degats_de')]: '2d8+d4-1',
+  }, 0), {
+    expression: '2d8+1d4+6',
+    modifier: 6,
+  });
   assert.deepEqual(weaponDamageRoll({
     ...data,
     [WEAPONS.field(0, 'maitrise')]: 'false',

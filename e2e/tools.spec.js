@@ -2,7 +2,8 @@ import {
   expect, field, openApp, test,
 } from './fixtures.js';
 
-test('rolls a valid dice expression and rejects an empty one', async ({ page }) => {
+test('rolls a mix of dice with shaped results and rejects invalid expressions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await page.getByRole('button', { name: 'Lancer de dés' }).click();
   const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
@@ -10,19 +11,97 @@ test('rolls a valid dice expression and rejects an empty one', async ({ page }) 
   const roll = diceDialog.getByRole('button', { name: 'Lancer', exact: true });
 
   await expect(roll).toBeDisabled();
-  await expression.fill('2d6+3');
+  await expression.fill('12d6+9d8');
+  await expect(roll).toBeDisabled();
+  await expression.fill('2d6+d8+d20+3');
   await expect(roll).toBeEnabled();
   await roll.click();
   const result = diceDialog.locator('.dice-last');
-  await expect(result).toContainText('2d6+3');
-  await expect(result.locator('.roll-label')).toHaveText('2d6+3');
+  await expect(result.locator('.roll-label')).toHaveText('2d6+d8+d20+3');
   await expect(result.locator('.roll-modifier')).toHaveText('+3');
+  await expect(result.locator('.roll-die.die-d6')).toHaveCount(2);
+  await expect(result.locator('.roll-die.die-d8')).toHaveCount(1);
+  const flashDie = page.locator('.dice-flash .roll-die.die-d20');
+  await expect(flashDie).toBeVisible();
+  await expect(flashDie).toHaveCSS('clip-path', 'polygon(50% 0px, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)');
   const dice = await result.locator('.roll-die').allInnerTexts();
-  expect(dice).toHaveLength(2);
+  expect(dice).toHaveLength(4);
   const values = dice.map(Number);
-  values.forEach((value) => expect(value).toBeGreaterThanOrEqual(1));
-  values.forEach((value) => expect(value).toBeLessThanOrEqual(6));
-  await expect(result.locator('.roll-total')).toHaveText(String(values[0] + values[1] + 3));
+  values.forEach((value, index) => {
+    expect(value).toBeGreaterThanOrEqual(1);
+    expect(value).toBeLessThanOrEqual([6, 6, 8, 20][index]);
+  });
+  await expect(result.locator('.roll-total')).toHaveText(String(values.reduce((sum, value) => sum + value, 3)));
+});
+
+test('shows confetti for a natural 20 and a monochrome backdrop for a natural 1', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
+  const expression = diceDialog.getByRole('textbox', { name: 'Lancer une expression de dés' });
+  const roll = diceDialog.getByRole('button', { name: 'Lancer', exact: true });
+  const flash = page.locator('.dice-flash');
+
+  await expression.fill('1d20');
+  await page.evaluate(() => { Math.random = () => 0.999; });
+  await roll.click();
+  await expect(flash).toHaveAttribute('data-critique', 'reussite');
+  await expect(flash.locator('.dice-flash-total')).toHaveText('20');
+  await expect(page.locator('.dice-confetti')).toHaveCSS('z-index', '115');
+  await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/critical-success.png' });
+  await expect(flash).toHaveCount(0);
+
+  await page.evaluate(() => { Math.random = () => 0; });
+  await roll.click();
+  await expect(flash).toHaveAttribute('data-critique', 'echec');
+  await expect(flash.locator('.dice-flash-total')).toHaveText('1');
+  await expect(page.locator('.dice-backdrop[data-critique="echec"]')).toHaveCSS(
+    'backdrop-filter',
+    'grayscale(1) brightness(0.35)',
+  );
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/critical-failure.png' });
+});
+
+test('chooses advantage and disadvantage from a check die context menu', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
+  await expect(diceDialog.locator('.dice-modes')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  const forceCheck = page.getByRole('button', { name: /Force.*Sauvegarde/ });
+  const modeMenu = page.getByRole('menu', { name: /Choisir le mode pour/ });
+  const flash = page.locator('.dice-flash');
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await forceCheck.click();
+  await expect(flash.locator('.roll-die')).toHaveCount(1);
+  await expect(flash).toHaveCount(0);
+
+  await page.evaluate(() => {
+    window.__diceRandomValues = [0, 0.999];
+    window.__diceRandomIndex = 0;
+    Math.random = () => window.__diceRandomValues[window.__diceRandomIndex++];
+  });
+  await forceCheck.click({ button: 'right' });
+  await expect(modeMenu.getByRole('menuitem')).toHaveCount(3);
+  await modeMenu.getByRole('menuitem', { name: 'Avantage', exact: true }).click();
+  await expect(flash.locator('.roll-die')).toHaveCount(2);
+  await expect(flash.locator('.roll-die.dropped')).toHaveText('1');
+  await expect(flash.locator('.roll-die:not(.dropped)')).toHaveText('20');
+  await expect(flash).toHaveCount(0);
+
+  await page.evaluate(() => {
+    window.__diceRandomValues = [0.999, 0];
+    window.__diceRandomIndex = 0;
+  });
+  await forceCheck.click({ button: 'right' });
+  await modeMenu.getByRole('menuitem', { name: 'Désavantage', exact: true }).click();
+  await expect(flash.locator('.roll-die.dropped')).toHaveText('20');
+  await expect(flash.locator('.roll-die:not(.dropped)')).toHaveText('1');
 });
 
 test('uses keyboard shortcuts and keeps mobile content within the viewport', async ({ page }, testInfo) => {

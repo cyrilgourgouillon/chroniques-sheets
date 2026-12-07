@@ -4,13 +4,13 @@ import { t } from '@/shared/i18n';
 import DieButton from './DieButton';
 import DieIcon from './DieIcon';
 import RollResult from './RollResult';
-import { DICE_TYPES, ROLL_MODES } from '../model/diceTypes';
+import { DICE_TYPES } from '../model/diceTypes';
 import { parseDiceExpression } from '../model/dice';
 import { useDice } from '../context/DiceContext';
 
 export default function DiceTray({ open, onToggle }) {
   const {
-    log, lastRoll, mode, setMode, rollDice, rollExpression, clear,
+    log, lastRoll, rollDice, rollExpression, clear,
   } = useDice();
   const [expression, setExpression] = useState('');
   const validExpression = parseDiceExpression(expression) !== null;
@@ -45,27 +45,10 @@ export default function DiceTray({ open, onToggle }) {
       >
         <section className="dice-panel">
           <div id="dice-panel-content">
-            <div className="dice-modes">
-              {ROLL_MODES.map(({ value, labelKey }) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={mode === value ? 'dice-mode active' : 'dice-mode'}
-                  data-mode={value}
-                  aria-pressed={mode === value}
-                  onClick={() => setMode(value)}
-                >
-                  {t(labelKey)}
-                </button>
-              ))}
-            </div>
-
             <p className="dice-help">
-              {t('diceModeIntro')}
+              {t('diceRollHelp')}
               {' '}
               <DieIcon className="die-icon inline" />
-              {' '}
-              {t('diceModeHelp')}
             </p>
 
             <div className="dice-tray">
@@ -79,7 +62,7 @@ export default function DiceTray({ open, onToggle }) {
                 className="ef"
                 value={expression}
                 onChange={(event) => setExpression(event.target.value)}
-                placeholder={t('eG2d63')}
+                placeholder={t('diceExpressionExample')}
                 aria-label={t('rollADiceExpression')}
               />
               <button

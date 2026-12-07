@@ -9,7 +9,7 @@ import { SECTIONS } from '../../../shared/sheet/sections';
 import {
   formatModifier, savingThrowBonus, skillBonus,
 } from '../../character/model/characterMath';
-import { MAX_DICE_PER_ROLL, parseDiceExpression } from '../../dice/model/index';
+import { MAX_DICE_PER_ROLL, readDiceExpression } from '../../dice/model/index';
 import {
   fuzzyScore, matchingEntries, normalized, SECTION_FILTERS,
 } from './search';
@@ -307,23 +307,20 @@ function resolveCoin(raw: string, direction: 'add' | 'remove'): CoinAction | nul
   return coinAction(direction, amount, ENGLISH_COIN_CODES[code] ?? code as Coin);
 }
 
-const DICE_SHAPE = /^\s*(\d*)\s*d\s*\d+\s*(?:[+-]\s*\d+)?\s*$/i;
-
 function resolveDice(raw: string): CommandResolution | null {
   const expression = raw.trim();
-  const parsed = parseDiceExpression(expression);
-  if (parsed) {
+  const result = readDiceExpression(expression);
+  if ('expression' in result) {
     return {
       action: {
         type: 'expression', value: expression, title: t('rollNamed', { name: expression }), detail: t('diceExpression'),
       },
     };
   }
-  const shape = DICE_SHAPE.exec(expression);
-  if (!shape) return null;
+  if (result.error === 'other') return null;
   return {
     action: null,
-    error: Number(shape[1] || '1') > MAX_DICE_PER_ROLL
+    error: result.error === 'limit'
       ? t('diceLimit', { count: MAX_DICE_PER_ROLL })
       : t('invalidDiceExpression'),
   };

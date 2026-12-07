@@ -45,7 +45,7 @@ test('persists combat summary visibility and shows coin balances and appearance 
 
   await page.reload();
   await page.getByRole('button', { name: 'Résumé' }).click();
-  await expect(summary.locator('.summary-card h3')).toHaveText(['Pièces', 'Apparence']);
+  await expect(summary.locator('.summary-card h3')).toHaveText(['Apparence', 'Pièces']);
   await expect(stats).toHaveCount(0);
   await expect(coins.locator('..').getByText('17', { exact: true })).toBeVisible();
   const appearanceText = appearance.locator('..').locator('p');
@@ -72,6 +72,42 @@ test('changes weapon stats and updates attack and damage totals', async ({ page 
   const weapon = page.locator('#section-armes .weapon-total');
   await expect(weapon.filter({ hasText: 'Total attaque' })).toContainText('+7');
   await expect(weapon.filter({ hasText: 'Total dégâts' })).toContainText('1d10+5');
+});
+
+test('keeps weapon dice and type independent when editing a legacy weapon', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem('perso_sheet', JSON.stringify({
+      nom_personnage: 'Kaela',
+      arme1_nom: 'Hache',
+      arme1_degats: '1d12 tranchant',
+    }));
+  });
+  await page.reload();
+
+  const dice = field(page, 'arme1_degats_de');
+  const type = field(page, 'arme1_type_degats');
+  await expect(dice).toHaveValue('1d12');
+  await expect(type).toHaveValue('tranchant');
+  await dice.evaluate((input) => {
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
+  await dice.pressSequentially(' + 4d4');
+  await expect(dice).toHaveValue('1d12 + 4d4');
+  await expect(type).toHaveValue('tranchant');
+
+  await type.fill('');
+  await type.pressSequentially('feu d6');
+  await expect(type).toHaveValue('feu d6');
+  await expect(dice).toHaveValue('1d12 + 4d4');
+  const weapon = page.locator('.weapon-content').filter({ has: dice });
+  await expect(weapon.locator('.weapon-damage-total strong')).toHaveText('1d12+4d4');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('perso_sheet')).weapons?.[0]?.type_degats)).toBe('feu d6');
+
+  await page.reload();
+  await expect(dice).toHaveValue('1d12 + 4d4');
+  await expect(type).toHaveValue('feu d6');
 });
 
 test('filters spells by name, level and flags', async ({ page }) => {

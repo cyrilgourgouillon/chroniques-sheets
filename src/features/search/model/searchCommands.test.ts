@@ -147,12 +147,12 @@ describe('searchCommands', () => {
 
   describe('>t: rolls', () => {
     test('should resolve a dice expression', () => {
-      const { action } = resolve('>t: 2d6+3 ');
-      assert.equal(action?.type === 'expression' && action.value, '2d6+3');
+      const { action } = resolve('>t: 2d6+d8+3 ');
+      assert.equal(action?.type === 'expression' && action.value, '2d6+d8+3');
     });
 
     test('should refuse more than twenty dice instead of rolling fewer', () => {
-      const resolution = resolve('>t:100d6');
+      const resolution = resolve('>t:12d6+9d8');
       assert.equal(resolution.action, null);
       assert.match(resolution.error, /20 dés maximum/);
     });
