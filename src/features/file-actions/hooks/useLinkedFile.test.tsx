@@ -160,6 +160,40 @@ describe('useLinkedFile', () => {
     assert.equal(loaded.at(-1)?.nom_personnage, 'Fichier modifié');
   });
 
+  test('restores a remembered link without overwriting a divergent browser sheet', async () => {
+    const fake = fakeApi();
+    fake.store.set('handle', fake.handle);
+    const loaded: unknown[] = [];
+    const { result } = renderHook(() => useLinkedFile({
+      data: {}, onLoad: (sheet) => loaded.push(sheet), notify, characterId: 'test', api: toApi(fake.api),
+    }));
+    await settle();
+    assert.equal(result.current.status, 'linked');
+    assert.equal(result.current.conflict?.fileName, 'fiche.json');
+    assert.deepEqual(loaded, []);
+  });
+
+  test('refuses to link the same physical file to another character', async () => {
+    const picked = { ...handle, isSameEntry: async (other) => other === handle };
+    const fake = fakeApi({
+      pickSheetFile: async () => picked,
+      readStoredHandle: async (scope) => (scope === 'other' ? handle : undefined),
+    });
+    const notices: string[] = [];
+    const { result } = renderHook(() => useLinkedFile({
+      data: {},
+      onLoad: () => {},
+      notify: (message) => notices.push(message),
+      characterId: 'active',
+      otherScopes: () => ['other'],
+      api: toApi(fake.api),
+    }));
+    await act(async () => { await result.current.link(); });
+    assert.equal(result.current.status, 'none');
+    assert.match(notices.at(-1) ?? '', /déjà lié/);
+    assert.equal(fake.store.size, 0);
+  });
+
   test('unlinks and forgets the handle', async () => {
     const fake = fakeApi();
     fake.store.set('handle', fake.handle);

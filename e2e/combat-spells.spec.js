@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  expect, field, openApp, readActiveCharacter, test,
 } from './fixtures.js';
 
 test('opens the combat summary and returns to the editable sheet', async ({ page }) => {
@@ -7,9 +7,28 @@ test('opens the combat summary and returns to the editable sheet', async ({ page
   await page.getByRole('button', { name: 'Résumé' }).click();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await expect(page.getByRole('button', { name: 'Retour à la fiche' })).toBeVisible();
-  await expect(page.getByText('Kaela', { exact: true })).toBeVisible();
+  await expect(page.locator('.combat-summary').getByText('Kaela', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lancer Initiative (normal)', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Retour à la fiche' }).click();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
+});
+
+test('rolls initiative using Dexterity or the manual modifier on the sheet', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.evaluate(() => { Math.random = () => 0.5; });
+
+  const roll = page.getByRole('button', { name: 'Lancer Initiative (normal)', exact: true });
+  const result = page.locator('.dice-flash');
+  await roll.click();
+  await expect(result.locator('.roll-die.die-d20')).toHaveText('11');
+  await expect(result.getByRole('status')).toHaveText('Initiative : 13');
+  await expect(field(page, 'initiative')).toHaveValue('');
+  await expect(result).toHaveCount(0);
+
+  await field(page, 'initiative').fill('-3');
+  await roll.click();
+  await expect(result.getByRole('status')).toHaveText('Initiative : 8');
 });
 
 test('persists combat summary visibility and shows coin balances and appearance text', async ({ page }) => {
@@ -77,6 +96,7 @@ test('changes weapon stats and updates attack and damage totals', async ({ page 
 test('keeps weapon dice and type independent when editing a legacy weapon', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => {
+    localStorage.removeItem('perso_characters');
     localStorage.setItem('perso_sheet', JSON.stringify({
       nom_personnage: 'Kaela',
       arme1_nom: 'Hache',
@@ -103,7 +123,7 @@ test('keeps weapon dice and type independent when editing a legacy weapon', asyn
   await expect(dice).toHaveValue('1d12 + 4d4');
   const weapon = page.locator('.weapon-content').filter({ has: dice });
   await expect(weapon.locator('.weapon-damage-total strong')).toHaveText('1d12+4d4');
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('perso_sheet')).weapons?.[0]?.type_degats)).toBe('feu d6');
+  await expect.poll(() => readActiveCharacter(page).then((data) => data.arme1_type_degats)).toBe('feu d6');
 
   await page.reload();
   await expect(dice).toHaveValue('1d12 + 4d4');

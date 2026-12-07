@@ -31,15 +31,25 @@
 
 .sheet-tools .shortcuts-launcher > span[aria-hidden='true'] { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 22px; font-weight: 700; line-height: 1; }
 .sheet-tools .shortcuts-launcher { color: #a94f23; }
+.app-modal.app-modal--search { top: min(9dvh, 72px); transform: translateX(-50%); }
 .app-modal--search .app-modal-content { max-height: min(76dvh, calc(100dvh - 40px)); padding: 20px; }
+.app-modal--search .app-modal-heading { padding-bottom: 12px; }
+.app-modal--search .app-modal-heading h2 { font-size: clamp(19px, 4vw, 23px); }
 .app-modal--search .global-search-panel { position: static; display: grid; gap: 12px; width: auto; max-height: none; overflow: visible; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .app-modal--search .search-input-block { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .app-modal--shortcuts .app-modal-content { max-height: min(80dvh, calc(100dvh - 40px)); padding: 22px; }
 .app-modal-actions kbd, .keyboard-shortcut-list kbd, .shortcuts-note kbd { padding: 3px 7px; border: 1px solid var(--border); border-radius: 6px; color: var(--ink-light); background: color-mix(in srgb, var(--parch-dark) 60%, white); font: 600 11px var(--ui-font); white-space: nowrap; }
 .global-search-panel { --search-token-command: #174e82; --search-token-valid: #17623a; --search-token-invalid: #9a211d; --search-token-query: #433a86; --search-token-quantity: #a45b0a; }
 .global-search-panel .sheet-search { gap: 0; }
-.search-help { margin-top: 12px; padding: 11px 13px; border: 1px solid color-mix(in srgb, var(--border) 78%, var(--gold)); border-radius: 10px; background: color-mix(in srgb, var(--parch-dark) 32%, var(--parch)); font: 400 12px/1.45 var(--ui-font); }
-.search-help-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; border: 0; padding: 0; color: var(--ink); background: transparent; font: 700 12px/1.45 var(--ui-font); text-align: left; cursor: pointer; }
+.search-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
+.search-shortcuts button { min-height: 40px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; color: var(--ink); background: var(--parch); font: 650 13px/1.25 var(--ui-font); text-align: start; cursor: pointer; }
+.search-shortcuts button:hover { border-color: var(--gold); background: var(--parch-mid); }
+.search-shortcuts .search-command-menu-trigger { color: var(--red); background: var(--parch-mid); }
+.search-keyboard-hints { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink-light); font: 500 12px/1.4 var(--ui-font); }
+.search-shortcuts kbd, .search-keyboard-hints kbd { display: inline-block; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--ink); background: var(--parch); font: 650 11px/1.4 var(--ui-font); }
+.search-help { padding: 0 2px; font: 400 12px/1.45 var(--ui-font); }
+.search-help-toggle { display: inline-flex; min-height: 32px; align-items: center; gap: 9px; border: 0; padding: 4px 6px; color: var(--ink-light); background: transparent; font: 650 12px/1.45 var(--ui-font); text-align: left; cursor: pointer; }
+.search-help-toggle:hover { color: var(--red); }
 .search-help-caret { width: 8px; height: 8px; flex: 0 0 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform 140ms ease; }
 .search-help-toggle[aria-expanded='true'] .search-help-caret { transform: rotate(225deg) translateY(-2px); }
 .search-help-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
@@ -59,7 +69,7 @@
 .search-help code { padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--border) 82%, var(--ink)); border-radius: 5px; color: var(--red); background: white; font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
 .search-help code.search-token-query { color: var(--search-token-query); }
 .search-field { position: relative; border: 1px solid color-mix(in srgb, var(--gold) 48%, var(--border)); border-radius: 10px; background: color-mix(in srgb, white 62%, var(--parch)); box-shadow: 0 3px 10px rgba(8, 14, 10, 0.08), inset 0 1px 2px rgba(0, 0, 0, 0.05); transition: border-color 140ms ease, box-shadow 140ms ease; }
-.search-field:focus-within { border-color: color-mix(in srgb, var(--gold) 70%, var(--red)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent), inset 0 1px 2px rgba(0, 0, 0, 0.04); }
+.search-field:focus-within { border-color: var(--gold); outline: 2px solid var(--red); outline-offset: 1px; }
 .search-query-preview { display: flex; min-width: 0; align-items: baseline; gap: 8px; margin: 7px 5px 0; color: var(--ink-light); font: 500 12px/1.45 var(--ui-font); }
 .search-query-preview-label { flex: 0 0 auto; color: var(--ink); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .search-query-preview-value { min-width: 0; overflow-wrap: anywhere; font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -108,6 +118,7 @@
   line-height: 1.3;
   box-shadow: none;
 }
+.global-search-panel .sheet-search input:focus-visible { outline: none; }
 .global-search-panel .sheet-search-results {
   position: static;
   max-height: min(48dvh, 420px);
@@ -120,6 +131,7 @@
   box-shadow: 0 14px 42px rgba(0, 0, 0, 0.2), inset 0 1px 2px rgba(8, 14, 10, 0.05);
 }
 .global-search-panel .sheet-search-results button { min-height: 48px; padding: 9px 11px; border-radius: 9px; }
+.global-search-panel .sheet-search-results .search-command-prefix { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .global-search-panel .sheet-search-results button strong { font-size: 13px; }
 .global-search-panel .sheet-search-results button span { font-size: 11px; }
 .global-search-panel .sheet-search-results button[aria-selected='true'],
@@ -192,7 +204,16 @@
 .keyboard-shortcut-list { display: grid; gap: 5px; margin: 18px 0 0; padding: 0; list-style: none; }
 .keyboard-shortcut-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 42px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: 9px; background: color-mix(in srgb, white 34%, transparent); font: 500 13px var(--ui-font); }
 .shortcuts-note { margin: 12px 0 0; color: var(--ink-light); font: 11px/1.45 var(--ui-font); }
-@media (max-width: 480px) { .app-modal--search .app-modal-content, .app-modal--shortcuts .app-modal-content { padding: 17px; } .global-search-panel .sheet-search input { min-height: 52px; font-size: 16px; } .search-help-group li > span { flex-basis: 100%; } }
+@media (max-width: 480px) {
+  .app-modal--search .app-modal-content, .app-modal--shortcuts .app-modal-content { padding: 17px; }
+  .global-search-panel .sheet-search input { min-height: 52px; font-size: 16px; }
+  .search-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search-help-group li > span { flex-basis: 100%; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .app-modal--search .app-modal-actions > kbd, .search-keyboard-hints { display: none; }
+  .search-shortcuts button, .search-help-toggle { min-height: 44px; }
+}
 
 /* Sharper layers make dense sections easier to scan without changing the palette. */
 .panel {

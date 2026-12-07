@@ -8,7 +8,9 @@ import {
   derivedInitiative,
   derivedPassivePerception,
   formatModifier,
+  initiativeBonus,
 } from '@/features/character/model';
+import { RollButton } from '@/features/dice';
 
 /**
  * `hint` fields show what the sheet computes while they are empty; typing a
@@ -43,7 +45,10 @@ export default function CombatPanel() {
           labelKey, name, className, hint,
         }) => (
           <div className="combat-block" key={name}>
-            <div className="lbl">{t(labelKey)}</div>
+            <div className="lbl combat-field-label">
+              {t(labelKey)}
+              {name === 'initiative' && <RollButton label={t('initiative')} bonus={initiativeBonus(data)} />}
+            </div>
             <TextField
               name={name}
               className={hint ? `${className} derived` : className}

@@ -8,6 +8,8 @@ export default function Toolbar({
   onToggleCombatSummary,
   combatSummaryOpen,
   fileActions,
+  roster,
+  hasCharacter,
 }) {
   const combatButtonLabel = t(combatSummaryOpen ? 'sheetButton' : 'summaryButton');
 
@@ -20,16 +22,21 @@ export default function Toolbar({
           {t('characterSheet')}
         </h1>
       </div>
+      {roster}
       {fileActions && <FileActionsPanel {...fileActions} />}
-      <button id="btn-history" type="button" aria-label={t('history')} title={t('history')} onClick={onOpenHistory}>
-        <span aria-hidden="true">🕘</span>
-      </button>
-      <button id="btn-settings" type="button" aria-label={t('settings')} title={t('settings')} onClick={onOpenSettings}>
-        <span aria-hidden="true">⚙️</span>
-      </button>
-      <button id="btn-combat" type="button" aria-label={combatButtonLabel} title={combatButtonLabel} onClick={onToggleCombatSummary}>
-        <span aria-hidden="true">{combatSummaryOpen ? '↩️' : '⚔️'}</span>
-      </button>
+      {hasCharacter && (
+      <>
+        <button id="btn-history" type="button" aria-label={t('history')} title={t('history')} onClick={onOpenHistory}>
+          <span aria-hidden="true">🕘</span>
+        </button>
+        <button id="btn-settings" type="button" aria-label={t('settings')} title={t('settings')} onClick={onOpenSettings}>
+          <span aria-hidden="true">⚙️</span>
+        </button>
+        <button id="btn-combat" type="button" aria-label={combatButtonLabel} title={combatButtonLabel} onClick={onToggleCombatSummary}>
+          <span aria-hidden="true">{combatSummaryOpen ? '↩️' : '⚔️'}</span>
+        </button>
+      </>
+      )}
     </header>
   );
 }

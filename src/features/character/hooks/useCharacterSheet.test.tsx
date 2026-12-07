@@ -1,117 +1,94 @@
 import assert from 'node:assert/strict';
-import test, { afterEach, beforeEach, describe } from 'node:test';
+import test, { afterEach, describe } from 'node:test';
 import { installDom } from '@/test/dom';
 
 const window = installDom();
 const { act, cleanup, renderHook } = await import('@testing-library/react');
 const { useCharacterSheet } = await import('./useCharacterSheet');
-const { readStorage, STORAGE_KEY } = await import('@/shared/sheet/model');
+const { CollectionConflict } = await import('@/shared/sheet/model');
+type Options = Parameters<typeof useCharacterSheet>[0];
+type Entry = NonNullable<Options['entry']>;
+const entry = (name: string, id = 'first'): Entry => ({
+  id, createdAt: '2026-12-05T00:00:00Z', updatedAt: '2026-12-05T00:00:00Z', data: { nom_personnage: name },
+});
+const setup = (initial: Entry, options: Partial<Options> = {}) => renderHook(
+  ({ value }: { value: Entry | null }) => useCharacterSheet({
+    entry: value,
+    save: async (base, data) => ({ ...base, data }),
+    editing: () => true,
+    onMissing: () => {},
+    ...options,
+  }),
+  { initialProps: { value: initial } },
+);
 
-const flush = () => act(async () => { await new Promise((resolve) => { setTimeout(resolve, 280); }); });
-const flushSync = () => act(async () => { await Promise.resolve(); });
-
-beforeEach(() => window.localStorage.clear());
 afterEach(() => cleanup());
 
-describe('useCharacterSheet', { concurrency: false }, () => {
-  test('restores a valid saved sheet', () => {
-    const { result } = renderHook(() => useCharacterSheet());
-    act(() => result.current.update('nom_personnage', 'Kaela'));
-    assert.equal(result.current.data.nom_personnage, 'Kaela');
-  });
-
-  test('saves edits and marks a failed write dirty before retrying it', async () => {
-    const notices: string[] = [];
-    const { result } = renderHook(() => useCharacterSheet({ notify: (message) => notices.push(message) }));
-    const { setItem } = window.Storage.prototype;
-    let fail = true;
-    window.Storage.prototype.setItem = function setItemWithFailure(key, value) {
-      if (fail && key === STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
-      return setItem.call(this, key, value);
-    };
-    try {
-      act(() => result.current.update('nom_personnage', 'Kaela'));
-      await flush();
-      assert.equal(result.current.saveFailed, true);
-      assert.match(notices.at(-1) ?? '', /Sauvegarde impossible/);
-      assert.equal(readStorage().kind, 'empty');
-
-      // No new edit is needed: the failed state remains retryable.
-      fail = false;
-      act(() => result.current.retrySave());
-      await flushSync();
-      assert.equal(result.current.saveFailed, false);
-      assert.equal(readStorage().kind, 'ok');
-      assert.match(notices.at(-1) ?? '', /Sauvegarde rétablie/);
-    } finally {
-      window.Storage.prototype.setItem = setItem;
-    }
-  });
-
-  test('preserves an unreadable payload and only overwrites it after a decision', async () => {
-    window.localStorage.setItem(STORAGE_KEY, '{broken');
-    const { result } = renderHook(() => useCharacterSheet());
-
-    assert.equal(result.current.corruptRecovery?.raw, '{broken');
-    assert.equal(result.current.corruptRecovery?.preserved, true);
-    assert.equal(window.localStorage.getItem('perso_sheet_corrompu'), '{broken');
-    assert.equal(result.current.data.nom_personnage, undefined);
-
-    act(() => result.current.update('nom_personnage', 'Nouvelle'));
-    assert.equal(window.localStorage.getItem(STORAGE_KEY), '{broken');
-    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 280); }); });
-
-    await act(async () => {
-      result.current.discardCorruptRecovery();
-      await new Promise((resolve) => { setTimeout(resolve, 400); });
+describe('useCharacterSheet', () => {
+  test('restores a sheet and flushes its original ID before switching', async () => {
+    const writes: Entry[] = [];
+    const first = setup(entry('Kaela'), {
+      save: async (base, data) => {
+        const saved = { ...base, data };
+        writes.push(saved);
+        return saved;
+      },
     });
-    assert.equal(result.current.corruptRecovery, null);
-    assert.notEqual(window.localStorage.getItem(STORAGE_KEY), '{broken');
+    assert.equal(first.result.current.data.nom_personnage, 'Kaela');
+    act(() => first.result.current.update('nom_personnage', 'Kaela avant de changer'));
+    await act(async () => { assert.equal(await first.result.current.flush(), true); });
+    first.unmount();
+    const second = setup(entry('Mira', 'second'));
+    assert.equal(second.result.current.data.nom_personnage, 'Mira');
+    assert.deepEqual(writes.map(({ id, data }) => [id, data.nom_personnage]), [['first', 'Kaela avant de changer']]);
   });
 
-  test('replaces the whole sheet on import and rolls back history', () => {
-    const { result } = renderHook(() => useCharacterSheet());
-    act(() => result.current.update('nom_personnage', 'Kaela'));
+  test('keeps edits dirty after a failed write and retries without further changes', async () => {
+    let fail = true;
+    const { result } = setup(entry('Kaela'), {
+      save: async (base, data) => {
+        if (fail) throw new window.DOMException('full', 'QuotaExceededError');
+        return { ...base, data };
+      },
+    });
+    act(() => result.current.update('nom_personnage', 'Mira'));
+    await act(async () => { assert.equal(await result.current.flush(), false); });
+    assert.equal(result.current.saveState, 'failed');
+    assert.equal(result.current.getDraft().nom_personnage, 'Mira');
+    assert.equal(result.current.getBase().data.nom_personnage, 'Kaela');
+    fail = false;
+    await act(async () => { assert.equal(await result.current.flush(), true); });
+    assert.equal(result.current.saveState, 'saved');
+    assert.equal(result.current.getBase().data.nom_personnage, 'Mira');
+  });
+
+  test('replaces the whole sheet and rolls back history', () => {
+    const { result } = setup(entry('Kaela'));
+    act(() => result.current.update('nom_personnage', 'Mira'));
     act(() => result.current.update('niveau', '6'));
     assert.equal(result.current.actionHistory.length, 2);
-
-    const first = result.current.actionHistory.at(-1)!;
-    act(() => result.current.rollback(first.id));
-    assert.equal(result.current.data.nom_personnage, undefined);
+    act(() => result.current.rollback(result.current.actionHistory.at(-1).id));
+    assert.equal(result.current.data.nom_personnage, 'Kaela');
     assert.equal(result.current.actionHistory.length, 0);
-
     act(() => result.current.replace({ nom_personnage: 'Importée' }));
-    assert.equal(result.current.data.nom_personnage, 'Importée');
+    assert.deepEqual(result.current.data, { nom_personnage: 'Importée' });
   });
 
-  test('adopts a sheet saved by another tab', () => {
-    const { result } = renderHook(() => useCharacterSheet());
-    act(() => result.current.update('nom_personnage', 'Locale'));
-
-    const event = new window.StorageEvent('storage', {
-      key: STORAGE_KEY,
-      newValue: JSON.stringify({ nom_personnage: 'Autre onglet' }),
-      storageArea: window.localStorage,
+  test('follows a saved sheet when clean and keeps a draft after an external deletion', async () => {
+    let missing = 0;
+    const { result, rerender } = setup(entry('Kaela'), {
+      onMissing: () => { missing += 1; },
+      save: async () => { throw new CollectionConflict(); },
     });
-    act(() => { window.dispatchEvent(event); });
-
+    rerender({ value: entry('Autre onglet') });
     assert.equal(result.current.data.nom_personnage, 'Autre onglet');
-    assert.equal(result.current.actionHistory.length, 0);
-  });
-
-  test('ignores malformed storage events and other keys', () => {
-    const { result } = renderHook(() => useCharacterSheet());
-    act(() => result.current.update('nom_personnage', 'Locale'));
-
-    act(() => {
-      window.dispatchEvent(new window.StorageEvent('storage', {
-        key: 'other', newValue: '{}', storageArea: window.localStorage,
-      }));
-      window.dispatchEvent(new window.StorageEvent('storage', {
-        key: STORAGE_KEY, newValue: '{broken', storageArea: window.localStorage,
-      }));
-    });
-
-    assert.equal(result.current.data.nom_personnage, 'Locale');
+    act(() => result.current.update('nom_personnage', 'Brouillon'));
+    rerender({ value: null });
+    assert.equal(result.current.saveState, 'conflict');
+    assert.equal(result.current.getDraft().nom_personnage, 'Brouillon');
+    await act(async () => { assert.equal(await result.current.flush(), false); });
+    assert.equal(missing, 0);
+    act(() => result.current.discardDraft());
+    assert.equal(missing, 1);
   });
 });

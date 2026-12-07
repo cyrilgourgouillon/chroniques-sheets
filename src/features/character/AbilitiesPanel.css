@@ -1,4 +1,8 @@
 /* ── ABILITIES ── */
+#section-caracteristiques {
+  container: abilities-panel / inline-size;
+}
+
 .abilities-layout {
   display: grid;
   align-items: stretch;
@@ -81,6 +85,16 @@
 @container (max-width: 199px) {
   .saves-list { grid-column: 1 / -1; grid-row: 2; }
   .stat-val { grid-column: 1 / -1; grid-row: 3; }
+}
+
+@media (width > 700px) {
+  @container (width < 155px) {
+    .stat-name { grid-column: 1 / -1; grid-row: 1; overflow-wrap: anywhere; }
+    .stat-mod { grid-column: 1; grid-row: 2; margin-top: 5px; text-align: left; }
+    .stat-val { grid-column: 2; grid-row: 2; }
+    .saves-list { grid-row: 3; }
+    .save-item { flex-wrap: wrap; white-space: normal; }
+  }
 }
 .save-item {
   display: flex;

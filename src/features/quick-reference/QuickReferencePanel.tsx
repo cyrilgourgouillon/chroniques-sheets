@@ -6,6 +6,7 @@ import {
   abilityModifier,
   abilityScore,
   formatModifier,
+  initiativeBonus,
   proficiencyBonus,
   savingThrowBonus,
   skillBonus,
@@ -26,6 +27,7 @@ const ABILITY_SHORT_KEYS = {
 export default function QuickReferencePanel({ open, onToggle }) {
   const { data } = useSheet();
   const profBonus = proficiencyBonus(data);
+  const initiative = initiativeBonus(data);
   const skills = sortSkills(SKILLS, data.tri_competences === 'ability' ? 'ability' : 'name');
 
   return (
@@ -56,9 +58,16 @@ export default function QuickReferencePanel({ open, onToggle }) {
       >
         <section className="quick-reference-panel">
           <div id="quick-reference-content" className="quick-reference-content">
-            <div className="quick-reference-prof">
-              <span>{t('proficiencyBonus')}</span>
-              <strong>{formatModifier(profBonus)}</strong>
+            <div className="quick-reference-stats">
+              <div className="quick-reference-stat">
+                <span>{t('proficiencyBonus')}</span>
+                <strong>{formatModifier(profBonus)}</strong>
+              </div>
+              <div className="quick-reference-stat">
+                <span>{t('initiative')}</span>
+                <strong>{formatModifier(initiative)}</strong>
+                <RollButton label={t('initiative')} bonus={initiative} />
+              </div>
             </div>
 
             <section className="quick-reference-section" aria-labelledby="quick-abilities-heading">

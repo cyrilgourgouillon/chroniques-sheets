@@ -1,3 +1,5 @@
+export * from './characterCollection';
+export * from './characterDrafts';
 export * from './sheetFiles';
 export * from './sheetHistory';
 export * from './sheetPersistence';

@@ -148,3 +148,32 @@ test('opens the character appearance editor', async ({ page }) => {
   await appearance.getByRole('button', { name: 'Fermer l’apparence' }).click();
   await expect(appearance).toHaveCount(0);
 });
+
+test('rolls initiative with the sheet modifier from the quick reference', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await field(page, 'initiative').fill('+5');
+  await page.getByRole('button', { name: /Carac\. & comp\./ }).click();
+  const reference = page.getByRole('dialog', { name: /Caractéristiques & Compétences/ });
+  await expect(reference.getByText('+5', { exact: true })).toBeVisible();
+
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await reference.getByRole('button', { name: 'Lancer Initiative (normal)' }).click();
+  await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Initiative : 16');
+  await expect(reference).toBeVisible();
+});
+
+test('keeps a tool tooltip above the open quick reference', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Hover requires a mouse');
+  await openApp(page);
+  const launcher = page.getByRole('button', { name: /Carac\. & comp\./ });
+  await launcher.click();
+  const reference = page.getByRole('dialog', { name: /Caractéristiques & Compétences/ });
+  await expect(reference).toBeVisible();
+  await launcher.hover();
+
+  await expect.poll(() => launcher.evaluate((button) => getComputedStyle(button, '::after').opacity)).toBe('1');
+  const launcherLayer = await launcher.evaluate((button) => Number(getComputedStyle(button).zIndex));
+  const referenceLayer = await reference.evaluate((popup) => Number(getComputedStyle(popup).zIndex));
+  expect(launcherLayer).toBeGreaterThan(referenceLayer);
+});

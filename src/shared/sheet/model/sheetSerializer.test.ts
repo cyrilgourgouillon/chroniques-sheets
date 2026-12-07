@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
+import { version as appVersion } from '../../../../package.json';
 import { coerceFieldValues, parseSheet, serializeSheet } from './sheetSerializer';
 import { readStoredSheet, writeStoredSheet } from './sheetStorage';
 
@@ -59,7 +60,7 @@ describe('sheetSerializer', () => {
   test('should serialize growable collections as arrays when converting the flat sheet model', () => {
     const serialized = asObject(sampleSheet);
 
-    assert.equal(serialized.metadata.version, '2.0');
+    assert.equal(serialized.metadata.version, appVersion);
     assert.deepEqual(serialized.character.identity, {
       characterName: 'Kresk',
       class: 'Guerrier',
@@ -214,7 +215,7 @@ describe('sheetSerializer', () => {
       assert.deepEqual(readStoredSheet(), sampleSheet);
       assert.equal(writeStoredSheet(sampleSheet), true);
       const saved = JSON.parse(storage.get('perso_sheet'));
-      assert.equal(saved.metadata.version, '2.0');
+      assert.equal(saved.metadata.version, appVersion);
       assert.ok(Array.isArray(saved.weapons));
     } finally {
       if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);

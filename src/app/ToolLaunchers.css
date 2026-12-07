@@ -93,6 +93,8 @@
   background: #f1f8f5;
 }
 .sheet-tools .quick-reference-launcher:hover { background: #e4f1ec; }
+/* The launcher's stacking context must sit above the dock's open popup. */
+.sheet-tools [data-tooltip]:is(:hover, :focus-visible) { z-index: 201; }
 .sheet-tools .sheet-nav-launcher::after,
 .sheet-tools .file-actions-launcher::after,
 .sheet-tools .appearance-launcher::after,
@@ -104,7 +106,6 @@
   position: absolute;
   right: 50%;
   bottom: calc(100% + 8px);
-  z-index: 101;
   padding: 6px 9px;
   transform: translate(50%, 3px);
   border-radius: 7px;

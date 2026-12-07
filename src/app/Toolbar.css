@@ -7,3 +7,37 @@
 #toolbar h1 {
   flex: 1;
 }
+
+#toolbar .roster-launcher {
+  min-width: 0;
+  max-width: min(30vw, 16rem);
+}
+
+#toolbar .roster-launcher-name {
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.empty-roster {
+  max-width: 38rem;
+  margin: 6rem auto 2rem;
+  padding: 1.5rem;
+}
+
+@media (max-width: 520px) {
+  #toolbar .roster-launcher-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}

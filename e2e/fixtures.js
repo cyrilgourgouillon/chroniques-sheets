@@ -72,3 +72,10 @@ export async function openApp(page) {
 export function field(page, name) {
   return page.locator(`[data-field="${name}"]`);
 }
+
+export function readActiveCharacter(page) {
+  return page.evaluate(() => {
+    const { activeCharacterId, characters } = JSON.parse(localStorage.getItem('perso_characters'));
+    return characters[activeCharacterId]?.data;
+  });
+}

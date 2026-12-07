@@ -11,6 +11,7 @@ import { savingThrowBonus, skillBonus } from '@/features/character/model';
 import {
   buildSearchIndex,
   coinChange,
+  COMMAND_LETTERS,
   commandSuggestions,
   isActiveCommand,
   parseCommand,
@@ -19,7 +20,6 @@ import {
   scopedSearch,
   searchSheet,
   sectionLabel,
-  wantsSearchHelp,
   withoutIcon,
 } from '@/features/search/model';
 import type {
@@ -40,6 +40,16 @@ const NO_ACTIONS: QuickAction[] = [];
 const NO_SECTIONS: ReadonlySet<string> = new Set();
 const NO_RESOLUTION: CommandResolution = { action: null };
 const NO_RESULTS: { groups: SearchGroup[]; options: SearchEntry[] } = { groups: [], options: [] };
+
+const COMMAND_LABELS: Record<CommandLetter, TranslationKey> = {
+  t: 'startRollCommand',
+  a: 'addAnItem',
+  r: 'startRemoveCommand',
+  g: 'goToASection',
+  o: 'openCommandHelp',
+};
+
+const SEARCH_SHORTCUTS: readonly CommandLetter[] = ['t', 'g', 'a'];
 
 const EMPTY_COMMAND_MESSAGES: Record<CommandLetter, TranslationKey> = {
   t: 'rollCommandHint',
@@ -63,7 +73,7 @@ function searchContextHint(command: CommandLetter | null, isQuickCommand: boolea
   }
   const { section: scope } = scopedSearch(query);
   if (scope) return t('searchLimitedTo', { section: sectionLabel(scope) || t('thisSection') });
-  return t('searchResultsHint');
+  return '';
 }
 
 /** Older versions kept a search history; it is removed once per page load. */
@@ -101,13 +111,14 @@ export default function SheetSearch({
   const language = useLanguage();
   const { roll, rollExpression } = useDice();
   const [query, setQuery] = useState('');
-  const [searchHelpOpen, setSearchHelpOpen] = useState(true);
+  const [searchHelpOpen, setSearchHelpOpen] = useState(false);
   const [expandedResults, setExpandedResults] = useState<Record<string, boolean>>({});
   const [activeResultIndex, setActiveResultIndex] = useState(0);
   const setPendingTarget = usePendingTarget(apply, notify);
   const baseId = useId();
   const listboxId = `${baseId}-listbox`;
   const optionId = (index: number) => `${baseId}-option-${index}`;
+  const inputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef(new Map<number, HTMLElement>());
 
   // Everything below is only computed while the panel is open: the component stays mounted.
@@ -121,6 +132,11 @@ export default function SheetSearch({
   const parsed = useMemo(() => parseCommand(query), [query]);
   const isQuickCommand = Boolean(parsed);
   const activeCommand = isActiveCommand(parsed) ? parsed.command : null;
+  let commandPrefixes: readonly CommandLetter[] = [];
+  if (parsed?.wellFormed && !parsed.hasSeparator) {
+    if (!parsed.rawCommand) commandPrefixes = COMMAND_LETTERS;
+    else if (parsed.command) commandPrefixes = [parsed.command];
+  }
   const resolution = useMemo(
     () => (open ? resolveCommand(parsed, data, visibleSections) : NO_RESOLUTION),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -135,7 +151,7 @@ export default function SheetSearch({
     [open, isQuickCommand, entries, query, visibleSections],
   );
   // Keyboard order is display order: suggestions as listed, results flattened group by group.
-  const optionCount = isQuickCommand ? quickSuggestions.length : search.options.length;
+  const optionCount = isQuickCommand ? commandPrefixes.length || quickSuggestions.length : search.options.length;
   const activeIndex = activeResultIndex < optionCount ? activeResultIndex : 0;
 
   useEffect(clearLegacySearchHistory, []);
@@ -143,7 +159,7 @@ export default function SheetSearch({
   useEffect(() => {
     if (open) return;
     setQuery('');
-    setSearchHelpOpen(true);
+    setSearchHelpOpen(false);
     setExpandedResults({});
     setActiveResultIndex(0);
   }, [open]);
@@ -151,7 +167,7 @@ export default function SheetSearch({
   useEffect(() => {
     if (searchRequest.id === 0) return;
     setQuery(searchRequest.query);
-    setSearchHelpOpen(wantsSearchHelp(searchRequest.query));
+    setSearchHelpOpen(false);
     setExpandedResults({});
     setActiveResultIndex(0);
   }, [searchRequest]);
@@ -160,13 +176,16 @@ export default function SheetSearch({
     optionRefs.current.get(activeIndex)?.scrollIntoView({ block: 'nearest' });
   }, [activeIndex, query]);
 
-  /** Typing only opens or closes the help when the query crosses into or out of "needs help". */
   const changeQuery = (nextQuery: string) => {
-    const wantsHelp = wantsSearchHelp(nextQuery);
-    if (wantsHelp !== wantsSearchHelp(query)) setSearchHelpOpen(wantsHelp);
     setQuery(nextQuery);
+    setSearchHelpOpen(false);
     setExpandedResults({});
     setActiveResultIndex(0);
+  };
+
+  const changeQueryAndFocus = (nextQuery: string) => {
+    changeQuery(nextQuery);
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   const toggleHelp = useCallback(() => setSearchHelpOpen((current) => !current), []);
@@ -280,6 +299,11 @@ export default function SheetSearch({
   };
 
   const activateOption = () => {
+    const prefix = commandPrefixes[activeIndex];
+    if (prefix) {
+      changeQueryAndFocus(`>${prefix}:`);
+      return;
+    }
     if (isQuickCommand) {
       const action = quickSuggestions[activeIndex] || resolution.action;
       if (action) runQuickAction(action);
@@ -290,6 +314,7 @@ export default function SheetSearch({
   };
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
     if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && optionCount) {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
@@ -311,11 +336,31 @@ export default function SheetSearch({
   };
 
   const hint = query.trim() ? searchContextHint(activeCommand, isQuickCommand, query) : '';
-  const showResults = isQuickCommand ? Boolean(activeCommand) : Boolean(query.trim());
+  const showResults = isQuickCommand ? Boolean(activeCommand) || Boolean(commandPrefixes.length) : Boolean(query.trim());
+  const hasOptions = optionCount > 0;
+  const resultLabel = isQuickCommand ? t('quickActions') : t('searchResults');
   let emptyMessage = '';
   if (resolution.error) emptyMessage = resolution.error;
   else if (activeCommand && !quickSuggestions.length) emptyMessage = t(EMPTY_COMMAND_MESSAGES[activeCommand]);
   else if (!isQuickCommand && !search.options.length) emptyMessage = t('noSearchResults');
+
+  const renderCommandPrefix = (command: CommandLetter, index: number) => (
+    <button
+      type="button"
+      role="option"
+      id={optionId(index)}
+      ref={optionRef(index)}
+      tabIndex={-1}
+      aria-selected={activeIndex === index}
+      className="search-command-prefix"
+      key={command}
+      onMouseDown={keepInputFocus}
+      onClick={() => changeQueryAndFocus(`>${command}:`)}
+    >
+      <strong>{t(COMMAND_LABELS[command])}</strong>
+      <code className="search-token-command">{`>${command}:`}</code>
+    </button>
+  );
 
   const renderQuickAction = (action: QuickAction, index: number) => (
     <button
@@ -420,7 +465,7 @@ export default function SheetSearch({
         id="sheet-search-panel"
         isOpen={open}
         onClose={onToggle}
-        title={t('searchAndQuickCommands')}
+        title={t('searchTheSheet')}
         headerActions={<kbd>{t('esc')}</kbd>}
         initialFocus="#sheet-search-input"
         closeLabel={t('closeSearch')}
@@ -433,14 +478,16 @@ export default function SheetSearch({
                 <div className="search-field">
                   <input
                     id="sheet-search-input"
+                    ref={inputRef}
                     className="ef"
                     type="search"
+                    placeholder={t('searchPlaceholder')}
                     role="combobox"
                     aria-label={t('searchAndQuickCommands')}
                     aria-autocomplete="list"
-                    aria-expanded={showResults && optionCount > 0}
-                    aria-controls={listboxId}
-                    aria-activedescendant={showResults && optionCount > 0 ? optionId(activeIndex) : undefined}
+                    aria-expanded={hasOptions}
+                    aria-controls={hasOptions ? listboxId : undefined}
+                    aria-activedescendant={hasOptions ? optionId(activeIndex) : undefined}
                     value={query}
                     onChange={(event) => changeQuery(event.target.value)}
                     onKeyDown={onInputKeyDown}
@@ -449,7 +496,7 @@ export default function SheetSearch({
                   />
                 </div>
               </div>
-              {query && (
+              {activeCommand && (
                 <div className="search-query-preview" aria-hidden="true">
                   <span className="search-query-preview-label">{t('syntax')}</span>
                   <span className="search-query-preview-value">
@@ -457,10 +504,22 @@ export default function SheetSearch({
                   </span>
                 </div>
               )}
-              <SearchHelp expanded={searchHelpOpen} onToggle={toggleHelp} entries={entries} />
             </div>
-            {hint && <p className="search-context-hint" aria-live="polite">{hint}</p>}
-            {isQuickCommand && !activeCommand && query.trim() !== '>' && (
+            {!query.trim() && (
+              <div className="search-shortcuts" role="group" aria-label={t('quickActions')}>
+                <button type="button" className="search-command-menu-trigger" onClick={() => changeQueryAndFocus('>')}>
+                  <kbd aria-hidden="true">&gt;</kbd>
+                  {' '}
+                  {t('searchCommandShortcut')}
+                </button>
+                {SEARCH_SHORTCUTS.map((command) => (
+                  <button type="button" key={command} onClick={() => changeQueryAndFocus(`>${command}:`)}>
+                    {t(COMMAND_LABELS[command])}
+                  </button>
+                ))}
+              </div>
+            )}
+            {isQuickCommand && !showResults && (
               <p className="search-context-hint search-command-error" role="status" aria-live="polite">
                 <span className="search-command-error-icon" aria-hidden="true">!</span>
                 <span>
@@ -471,10 +530,12 @@ export default function SheetSearch({
             )}
             {showResults && (
               <div className="sheet-search-results">
-                {optionCount > 0 && (
-                  <div role="listbox" id={listboxId} aria-label={t(isQuickCommand ? 'quickActions' : 'searchResults')}>
+                {hasOptions && (
+                  <div role="listbox" id={listboxId} aria-label={resultLabel}>
                     {isQuickCommand
-                      ? renderGroup('quick-actions', t('quickActions'), quickSuggestions.map(renderQuickAction))
+                      ? renderGroup('quick-actions', resultLabel, commandPrefixes.length
+                        ? commandPrefixes.map(renderCommandPrefix)
+                        : quickSuggestions.map(renderQuickAction))
                       : search.groups.map((group) => renderGroup(
                         group.section,
                         group.label,
@@ -485,6 +546,29 @@ export default function SheetSearch({
                 {emptyMessage && <p className="search-empty-state" role="status">{emptyMessage}</p>}
               </div>
             )}
+            {hint && <p className="search-context-hint" aria-live="polite">{hint}</p>}
+            {hasOptions && (
+              <div className="search-keyboard-hints">
+                <span>
+                  <kbd>↑ ↓</kbd>
+                  {' '}
+                  {t('browseSearchOptions')}
+                </span>
+                <span>
+                  <kbd>↵</kbd>
+                  {' '}
+                  {t(isQuickCommand ? 'chooseSearchOption' : 'openSearchResult')}
+                </span>
+                {!isQuickCommand && search.options.some((entry) => entry.preview) && (
+                  <span>
+                    <kbd>→</kbd>
+                    {' '}
+                    {t('showDetails')}
+                  </span>
+                )}
+              </div>
+            )}
+            <SearchHelp expanded={searchHelpOpen} onToggle={toggleHelp} entries={entries} />
           </div>
         )}
       </Modal>

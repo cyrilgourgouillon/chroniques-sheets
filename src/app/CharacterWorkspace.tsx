@@ -1,0 +1,356 @@
+import {
+  useCallback, useEffect, useRef, useState,
+} from 'react';
+import { useCharacterSheet } from '@/features/character';
+import { CombatSummary } from '@/features/combat';
+import { DiceFlash, DiceProvider, DiceTray } from '@/features/dice';
+import { SheetNav } from '@/features/navigation';
+import { AppearancePanel } from '@/features/appearance';
+import { QuickReferencePanel } from '@/features/quick-reference';
+import { SheetSearch } from '@/features/search';
+import { ShortcutsHelp } from '@/features/shortcuts';
+import { SettingsModal } from '@/features/settings';
+import { SheetHistoryModal } from '@/features/history';
+import { useLinkedFile, useSheetFile } from '@/features/file-actions';
+import {
+  addCharacter, characterFileScope, CollectionConflict, downloadSheet, mergeCharacters,
+  removeCharacter, sameJson, saveCharacter, type CharacterCollection, type CharacterEntry,
+} from '@/shared/sheet/model';
+import type { NotifyStatus } from '@/shared/types/status';
+import Modal from '@/shared/ui/common/Modal';
+import SheetProvider from '@/shared/sheet/SheetProvider';
+import { t } from '@/shared/i18n';
+import Toolbar from './Toolbar';
+import JsonDrawer from './JsonDrawer';
+import CharacterSheet from './CharacterSheet';
+import SaveRecovery from './SaveRecovery';
+import CharacterRoster, { characterName } from './CharacterRoster';
+import type { useCharacterCollection } from './hooks/useCharacterCollection';
+import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
+
+// eslint-disable-next-line no-alert -- use the native confirmation for destructive operations
+const confirmAction = (message: string) => window.confirm(message);
+
+export default function CharacterWorkspace({ roster, notify }: { roster: ReturnType<typeof useCharacterCollection>; notify: NotifyStatus }) {
+  const {
+    collection, selected, choose, change,
+  } = roster;
+  const activeId = selected?.id ?? null;
+  const entry = activeId ? collection.characters[activeId] ?? null : null;
+  const transition = useRef(false);
+  const editing = useCallback(() => !transition.current, []);
+  const currentCollection = useRef(collection);
+  currentCollection.current = collection;
+  const onMissing = useCallback(() => choose(currentCollection.current), [choose]);
+  const save = useCallback(async (base: CharacterEntry, data: CharacterEntry['data'], generation?: string) => {
+    const next = await change((latest) => saveCharacter(latest, base, data, generation));
+    return next.characters[base.id];
+  }, [change]);
+  const [incoming, setIncoming] = useState<CharacterCollection | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [showCombatSummary, setShowCombatSummary] = useState(false);
+  const [toolbarHidden, setToolbarHidden] = useState(false);
+  const [activeTool, setActiveTool] = useState(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
+  const closeDrawer = useRef<(() => boolean) | null>(null);
+  const [searchRequest, setSearchRequest] = useState({ id: 0, query: '' });
+  const [restRequest, setRestRequest] = useState({ id: 0, rest: null });
+  const [sectionRevealRequest, setSectionRevealRequest] = useState({ id: 0, section: null });
+  const toggleTool = (tool) => setActiveTool((current) => (current === tool ? null : tool));
+  const requestSearchQuery = (query) => setSearchRequest((current) => ({ id: current.id + 1, query }));
+  const requestRest = (rest) => setRestRequest((current) => ({ id: current.id + 1, rest }));
+  const requestSectionReveal = (section) => setSectionRevealRequest((current) => ({ id: current.id + 1, section }));
+  const openTool = (tool) => {
+    if (tool === 'shortcuts') {
+      setActiveTool(null);
+      setShowShortcuts(true);
+    } else if (['sections', 'file', 'dice', 'quick-reference', 'appearance', 'settings', 'history'].includes(tool)) {
+      setShowShortcuts(false);
+      setActiveTool(tool);
+    }
+  };
+  useAppKeyboardShortcuts({
+    activeTool,
+    setActiveTool,
+    showCombatSummary,
+    showShortcuts,
+    setShowShortcuts,
+    toggleTool,
+    requestSearchQuery,
+    enabled: Boolean(activeId) && !busy && !incoming && activeTool !== 'roster',
+  });
+  const {
+    data, getDraft, getBase, update, apply, theme, replace, actionHistory, rollback,
+    saveState, revision, flush, discardDraft,
+  } = useCharacterSheet({
+    entry, generation: collection.generation, save, notify, editing, onMissing,
+  });
+
+  const linkedFile = useLinkedFile({
+    data,
+    savedData: entry?.data,
+    onLoad: replace,
+    notify,
+    characterId: entry && !roster.error ? characterFileScope(collection, entry) ?? entry.id : null,
+    otherScopes: () => Object.values(currentCollection.current.characters)
+      .filter((character) => character.id !== activeId)
+      .map((character) => characterFileScope(currentCollection.current, character)),
+    legacyOwner: activeId !== null && activeId === collection.legacyLinkedCharacterId,
+  });
+
+  const run = async (operation: () => Promise<void>) => {
+    if (transition.current || closeDrawer.current?.() === false) return;
+    transition.current = true;
+    setBusy(true);
+    try {
+      if (await flush()) {
+        await linkedFile.sync(getDraft());
+        await operation();
+      } else {
+        setActiveTool(null);
+        setIncoming(null);
+      }
+    } catch (error) {
+      notify(t(error instanceof CollectionConflict ? 'collectionChanged' : 'collectionOperationFailed'), 'error');
+    } finally {
+      transition.current = false;
+      setBusy(false);
+    }
+  };
+
+  const select = (id: string) => {
+    if (id === activeId) {
+      setActiveTool(null);
+      return;
+    }
+    run(async () => {
+      const next = await change((current) => {
+        if (!current.characters[id]) throw new CollectionConflict();
+        return { ...current, activeCharacterId: id };
+      });
+      choose(next);
+    });
+  };
+
+  const add = (sheet: CharacterEntry['data'], imported = false) => run(async () => {
+    const next = await change((current) => addCharacter(current, structuredClone(sheet)));
+    choose(next);
+    if (imported) notify(t('fileLoaded'), 'success');
+  });
+
+  const remove = () => run(async () => {
+    const base = getBase();
+    if (!confirmAction(t('deleteCharacterPrompt', { name: characterName(getDraft()) }))) return;
+    const next = await change((current) => {
+      if (current.generation !== collection.generation || !sameJson(current.characters[activeId], base)) throw new CollectionConflict();
+      return removeCharacter({ ...current, activeCharacterId: activeId }, activeId);
+    });
+    choose(next);
+  });
+
+  const importCollection = (replaceAll: boolean) => run(async () => {
+    if (!incoming || (replaceAll && !confirmAction(t('replaceCharactersPrompt')))) return;
+    const base = getBase();
+    const expected = { ...collection.characters };
+    if (base) expected[base.id] = base;
+    const next = await change((current) => {
+      if (replaceAll) {
+        if (current.generation !== collection.generation || !sameJson(expected, current.characters)) throw new CollectionConflict();
+        return { ...incoming, generation: crypto.randomUUID() };
+      }
+      const keepSelection = activeId && current.characters[activeId];
+      return mergeCharacters(keepSelection ? { ...current, activeCharacterId: activeId } : current, incoming);
+    });
+    choose(next);
+    setIncoming(null);
+    notify(t('collectionImportDone'), 'success');
+  });
+
+  const {
+    inputRef, openPicker, importFile, exportFile, exportAll,
+  } = useSheetFile({
+    getDraft,
+    onImport: (sheet) => { add(sheet, true); },
+    onCollectionFile: (backup) => { setActiveTool(null); setIncoming(backup); },
+    getCollection: async () => {
+      if (!(await flush())) return null;
+      try {
+        const latest = await change((current) => current);
+        return activeId && latest.characters[activeId] ? { ...latest, activeCharacterId: activeId } : latest;
+      } catch {
+        notify(t('collectionOperationFailed'), 'error');
+        return null;
+      }
+    },
+    notify,
+  });
+
+  useEffect(() => {
+    if (data.reduce_motion === 'true') {
+      document.documentElement.dataset.reduceMotion = 'true';
+    } else {
+      delete document.documentElement.dataset.reduceMotion;
+    }
+  }, [data.reduce_motion]);
+
+  useEffect(() => {
+    if (showCombatSummary) window.scrollTo(0, 0);
+  }, [showCombatSummary]);
+
+  useEffect(() => {
+    let previousY = window.scrollY;
+    const handleScroll = () => {
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - previousY;
+
+      if (currentY <= 8) {
+        setToolbarHidden(false);
+      } else if (Math.abs(delta) >= 6) {
+        const toolbar = document.getElementById('toolbar');
+        if (delta < 0 || !toolbar?.contains(document.activeElement)) {
+          setToolbarHidden(delta > 0);
+        }
+      }
+
+      if (Math.abs(delta) >= 6 || currentY <= 8) previousY = currentY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  return (
+    <SheetProvider
+      data={data}
+      update={update}
+      apply={apply}
+      actionHistory={actionHistory}
+      rollback={rollback}
+    >
+      <DiceProvider>
+        <main
+          data-theme={theme}
+          aria-busy={busy || undefined}
+          inert={busy}
+          data-view={showCombatSummary ? 'combat-summary' : 'sheet'}
+          data-toolbar-hidden={toolbarHidden ? 'true' : undefined}
+          data-json-drawer-open={jsonDrawerOpen ? 'true' : undefined}
+        >
+          <Toolbar
+            hasCharacter={Boolean(activeId)}
+            roster={(
+              <CharacterRoster
+                characters={Object.values(collection.characters)}
+                activeId={entry?.id ?? null}
+                data={data}
+                isOpen={activeTool === 'roster'}
+                onToggle={() => toggleTool('roster')}
+                onSelect={select}
+                onCreate={() => { add({}); }}
+                onImport={() => { setActiveTool(null); openPicker('character'); }}
+                onDuplicate={() => { add(getDraft()); }}
+                onDelete={remove}
+              />
+            )}
+            onOpenSettings={() => setActiveTool('settings')}
+            onOpenHistory={() => setActiveTool('history')}
+            onToggleCombatSummary={() => {
+              if (closeDrawer.current?.() !== false) setShowCombatSummary((current) => !current);
+            }}
+            combatSummaryOpen={showCombatSummary}
+            fileActions={!showCombatSummary ? {
+              open: activeTool === 'file',
+              onToggle: () => toggleTool('file'),
+              onLoad: openPicker,
+              onSave: (kind: string) => (kind === 'character' ? exportFile() : exportAll()),
+              hasCharacter: Boolean(entry),
+              onOpenJson: () => { setActiveTool(null); setJsonDrawerOpen(true); },
+              linkedFile,
+            } : null}
+          />
+          {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
+          {!activeId && (
+            <section className="empty-roster">
+              <h2>{t('emptyCharacters')}</h2>
+              <div className="roster-actions">
+                <button type="button" className="sheet-button" onClick={() => { add({}); }}>{t('newCharacter')}</button>
+                <button type="button" className="sheet-button" onClick={() => openPicker('character')}>{t('importCharacter')}</button>
+              </div>
+            </section>
+          )}
+          {activeId && (
+          <>
+            {showCombatSummary ? <CombatSummary key={revision} onBack={() => setShowCombatSummary(false)} /> : <CharacterSheet key={revision} onOpenAppearance={() => setActiveTool('appearance')} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />}
+            <div className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
+              {!showCombatSummary && (
+              <SheetSearch
+                open={activeTool === 'search'}
+                onToggle={() => toggleTool('search')}
+                notify={notify}
+                onOpenTool={openTool}
+                onOpenRest={requestRest}
+                onRevealSection={requestSectionReveal}
+                searchRequest={searchRequest}
+              />
+              )}
+              {!showCombatSummary && (
+              <QuickReferencePanel open={activeTool === 'quick-reference'} onToggle={() => toggleTool('quick-reference')} />
+              )}
+              {!showCombatSummary && (
+              <SheetNav
+                open={activeTool === 'sections'}
+                onToggle={() => toggleTool('sections')}
+                onOpenSettings={() => setActiveTool('settings')}
+              />
+              )}
+              <DiceTray open={activeTool === 'dice'} onToggle={() => toggleTool('dice')} />
+              {!showCombatSummary && (
+              <AppearancePanel open={activeTool === 'appearance'} onToggle={() => toggleTool('appearance')} />
+              )}
+              {!showCombatSummary && (
+              <ShortcutsHelp
+                open={showShortcuts}
+                onToggle={() => setShowShortcuts((current) => !current)}
+                onClose={() => setShowShortcuts(false)}
+              />
+              )}
+            </div>
+            <SettingsModal
+              isOpen={activeTool === 'settings'}
+              onClose={() => setActiveTool(null)}
+              theme={theme}
+              onThemeChange={(value) => update('theme', value)}
+            />
+            <SheetHistoryModal
+              isOpen={activeTool === 'history'}
+              onClose={() => setActiveTool(null)}
+            />
+            <DiceFlash reduceMotion={data.reduce_motion === 'true'} />
+            <SaveRecovery
+              state={saveState}
+              onRetrySave={flush}
+              onDownload={() => downloadSheet(getDraft())}
+              onDiscard={() => {
+                if (confirmAction(t('discardDraftPrompt'))) discardDraft();
+              }}
+            />
+          </>
+          )}
+          <Modal
+            isOpen={Boolean(incoming)}
+            onClose={() => { if (!busy) setIncoming(null); }}
+            title={t('importCollectionTitle')}
+            initialFocus="#merge-characters"
+          >
+            <div className="roster-actions">
+              <button type="button" id="merge-characters" className="sheet-button" disabled={busy} onClick={() => importCollection(false)}>{t('mergeCharactersLabel')}</button>
+              <button type="button" className="sheet-button" disabled={busy} onClick={() => importCollection(true)}>{t('replaceCharactersLabel')}</button>
+            </div>
+          </Modal>
+          <input ref={inputRef} type="file" accept=".json" hidden onChange={importFile} />
+        </main>
+      </DiceProvider>
+    </SheetProvider>
+  );
+}

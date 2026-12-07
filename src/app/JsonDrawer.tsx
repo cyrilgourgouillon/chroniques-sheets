@@ -1,8 +1,8 @@
 import {
-  useCallback, useEffect, useMemo, useRef, useState,
+  useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { serializeSheet } from '@/shared/sheet/model';
+import { sameJson, serializeSheet } from '@/shared/sheet/model';
 import { JSON_AUTOSAVE_DELAY_MS, parseJsonDraft, scheduleJsonAutosave } from '@/features/file-actions/jsonAutosave';
 import './JsonDrawer.css';
 
@@ -30,10 +30,16 @@ function highlightJson(text: string) {
   return nodes;
 }
 
-export default function JsonDrawer({ data, onApply, onClose }) {
+export default function JsonDrawer({
+  data, onApply, onClose, closeRef,
+}) {
   const [draft, setDraft] = useState(() => serializeSheet(data));
   const [message, setMessage] = useState('');
   const [dirty, setDirty] = useState(false);
+  const editBase = useRef(data);
+  const current = useRef(data);
+  current.current = data;
+  const changedElsewhere = dirty && !sameJson(editBase.current, data);
   const parsed = useMemo(() => parseJsonDraft(draft), [draft]);
   const draftRef = useRef(draft);
   const dirtyRef = useRef(dirty);
@@ -43,30 +49,44 @@ export default function JsonDrawer({ data, onApply, onClose }) {
   parsedRef.current = parsed;
 
   useEffect(() => {
-    if (!dirty) return undefined;
+    if (!dirtyRef.current) setDraft(serializeSheet(data));
+  }, [data]);
+
+  useEffect(() => {
+    if (!dirty || changedElsewhere) return undefined;
     return scheduleJsonAutosave(draft, (nextData) => {
+      if (!sameJson(editBase.current, current.current)) return;
       onApply(nextData);
+      dirtyRef.current = false;
       setDirty(false);
       setMessage(t('jsonChangesSaved'));
     }, JSON_AUTOSAVE_DELAY_MS);
-  }, [dirty, draft, onApply]);
+  }, [dirty, draft, changedElsewhere, onApply]);
 
   const requestClose = useCallback(() => {
     if (!dirtyRef.current) {
       onClose();
-      return;
+      return true;
     }
     const result = parsedRef.current;
-    if (result.value) {
+    if (result.value && !changedElsewhere) {
       onApply(result.value);
       dirtyRef.current = false;
       setDirty(false);
       onClose();
-      return;
+      return true;
     }
     // eslint-disable-next-line no-alert -- an invalid draft would otherwise be lost silently
-    if (window.confirm(t('discardInvalidJson'))) onClose();
-  }, [onApply, onClose]);
+    if (!window.confirm(t(changedElsewhere ? 'discardDraftPrompt' : 'discardInvalidJson'))) return false;
+    onClose();
+    return true;
+  }, [onApply, onClose, changedElsewhere]);
+
+  useImperativeHandle(closeRef, () => requestClose, [requestClose]);
+
+  let feedback = message || t('jsonAutosaveHint');
+  if (parsed.error) feedback = t('invalidJsonDetails', { error: parsed.error });
+  if (changedElsewhere) feedback = t('jsonDraftConflict');
 
   const copy = async () => {
     try {
@@ -100,7 +120,13 @@ export default function JsonDrawer({ data, onApply, onClose }) {
               autoCapitalize="off"
               autoComplete="off"
               value={draft}
-              onChange={(event) => { setDraft(event.target.value); setDirty(true); setMessage(''); }}
+              onChange={(event) => {
+                if (!dirtyRef.current) editBase.current = data;
+                dirtyRef.current = true;
+                setDraft(event.target.value);
+                setDirty(true);
+                setMessage('');
+              }}
               onScroll={(event) => {
                 const pre = event.currentTarget.previousElementSibling;
                 if (pre) { pre.scrollTop = event.currentTarget.scrollTop; pre.scrollLeft = event.currentTarget.scrollLeft; }
@@ -108,8 +134,8 @@ export default function JsonDrawer({ data, onApply, onClose }) {
             />
           </div>
           <div className="json-drawer-footer">
-            <p className={parsed.error ? 'json-drawer-error' : 'json-drawer-status'} role="status">
-              {parsed.error ? t('invalidJsonDetails', { error: parsed.error }) : (message || t('jsonAutosaveHint'))}
+            <p className={parsed.error || changedElsewhere ? 'json-drawer-error' : 'json-drawer-status'} role="status">
+              {feedback}
             </p>
             <div className="json-drawer-actions">
               <button type="button" onClick={copy}>{t('copyAll')}</button>
