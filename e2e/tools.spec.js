@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  expect, field, openApp, rollNormally, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
 
@@ -131,7 +131,7 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   }, value);
 
   await setNextRoll(0.999);
-  await check.click();
+  await rollNormally(page, check);
   const canvas = flash.locator('.dice-flight[data-sides="20"] canvas');
   await expect(canvas).toBeVisible();
   await expect(flash).toHaveAttribute('data-settled', 'false');
@@ -154,7 +154,7 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   await expect(flash).toHaveCount(0);
 
   await setNextRoll(0);
-  await check.click();
+  await rollNormally(page, check);
   await expect(flash).toHaveAttribute('data-critique', 'echec');
   await expect(flash.getByRole('status')).toContainText(': 7');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
@@ -369,7 +369,7 @@ test('reveals the roll name, signed modifier and total around the settled dice',
   await expect(modifier).toHaveCount(0);
 });
 
-test('chooses advantage and disadvantage from a check die context menu', async ({ page }) => {
+test('chooses advantage and disadvantage from a check die context menu', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await page.getByRole('button', { name: 'Lancer de dés' }).click();
@@ -382,6 +382,9 @@ test('chooses advantage and disadvantage from a check die context menu', async (
   const flash = page.locator('.dice-flash');
   await page.evaluate(() => { Math.random = () => 0.5; });
   await forceCheck.click();
+  if (testInfo.project.name === 'chromium-mobile') {
+    await modeMenu.getByRole('menuitem', { name: 'Normal', exact: true }).click();
+  }
   await expect(flash.getByRole('status')).toContainText(': 17');
   await expect(flash).toHaveCount(0);
 
@@ -413,6 +416,31 @@ test('chooses advantage and disadvantage from a check die context menu', async (
   await modeMenu.getByRole('menuitem', { name: 'Avantage', exact: true }).click();
   await expect(flash.getByRole('status')).toContainText(': 17');
   expect(await colouredDice(flash.locator('canvas'))).toEqual([true, false]);
+});
+
+test('offers every roll mode by touch on phone and tablet', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-mobile', 'Requires a touch screen');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  const forceCheck = page.getByRole('button', { name: /Force.*Sauvegarde/ });
+  const modeMenu = page.getByRole('menu', { name: /Choisir le mode pour/ });
+  const flash = page.locator('.dice-flash');
+
+  for (const width of [393, 800]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [mode, total] of [['Normal', 7], ['Avantage', 26], ['Désavantage', 7]]) {
+      await page.evaluate(() => {
+        window.__diceRandomValues = [0, 0.999];
+        window.__diceRandomIndex = 0;
+        Math.random = () => window.__diceRandomValues[window.__diceRandomIndex++];
+      });
+      await forceCheck.tap();
+      await expect(modeMenu).toBeVisible();
+      await modeMenu.getByRole('menuitem', { name: mode, exact: true }).tap();
+      await expect(flash.getByRole('status')).toContainText(`: ${total}`);
+      await expect(flash).toHaveCount(0);
+    }
+  }
 });
 
 test('uses keyboard shortcuts and keeps mobile content within the viewport', async ({ page }, testInfo) => {
@@ -475,7 +503,7 @@ test('rolls initiative with the sheet modifier from the quick reference', async 
   await expect(reference.getByText('+5', { exact: true })).toBeVisible();
 
   await page.evaluate(() => { Math.random = () => 0.5; });
-  await reference.getByRole('button', { name: 'Lancer Initiative (normal)' }).click();
+  await rollNormally(page, reference.getByRole('button', { name: 'Lancer Initiative ou choisir un mode' }));
   await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Initiative : 16');
   await expect(reference).toBeVisible();
 });

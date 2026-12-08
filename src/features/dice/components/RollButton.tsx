@@ -6,10 +6,8 @@ import DieIcon from './DieIcon';
 import { ROLL_MODES } from '../model/diceTypes';
 import { useDice } from '../context/DiceContext';
 
-const modeName = (mode) => t((ROLL_MODES.find((entry) => entry.value === mode) ?? ROLL_MODES[0]).labelKey).toLowerCase();
-
 /**
- * A normal click rolls once. Right-click opens per-roll mode choices for the d20.
+ * A mouse click rolls once. Touch and right-click open per-roll mode choices.
  */
 export default function RollButton({ label, bonus, children }: {
   label: string; bonus: number; children?: React.ReactNode;
@@ -19,7 +17,6 @@ export default function RollButton({ label, bonus, children }: {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const normalLabel = t('rollWithMode', { label, mode: modeName('normal') });
 
   useEffect(() => {
     if (!menu) return undefined;
@@ -46,11 +43,7 @@ export default function RollButton({ label, bonus, children }: {
     };
   }, [menu]);
 
-  const openModeMenu = (event) => {
-    event.preventDefault();
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX || bounds.left;
-    const y = event.clientY || bounds.bottom;
+  const openModeMenu = (bounds: DOMRect, x = bounds.left, y = bounds.bottom) => {
     setMenu({
       left: Math.max(8, Math.min(x, window.innerWidth - 190)),
       top: Math.max(8, Math.min(y, window.innerHeight - 140)),
@@ -64,12 +57,27 @@ export default function RollButton({ label, bonus, children }: {
         type="button"
         className={children ? 'roll-text-button' : 'roll-button'}
         title={t('rollModeInstruction', { label })}
-        aria-label={normalLabel}
+        aria-label={t('rollOrChooseMode', { label })}
         aria-haspopup="menu"
         aria-expanded={Boolean(menu)}
         aria-controls={menuId}
-        onClick={() => roll(label, bonus, 'normal')}
-        onContextMenu={openModeMenu}
+        onClick={(event) => {
+          if (window.matchMedia('(pointer: coarse)').matches) {
+            openModeMenu(event.currentTarget.getBoundingClientRect());
+          } else {
+            roll(label, bonus, 'normal');
+          }
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          openModeMenu(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            openModeMenu(event.currentTarget.getBoundingClientRect());
+          }
+        }}
       >
         {children ?? <DieIcon />}
       </button>
