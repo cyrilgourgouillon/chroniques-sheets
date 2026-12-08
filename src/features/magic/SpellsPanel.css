@@ -41,6 +41,70 @@
 .spell-filter-row input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--red); }
 .spell-filter-count { margin-left: auto; align-self: center; white-space: nowrap; }
 
+.spell-roll-fields {
+  display: grid;
+  min-inline-size: 0;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.spell-roll-fields legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--ink-light);
+  font: 700 10px var(--ui-font);
+}
+.spell-roll-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+}
+.spell-roll-field input { min-width: 0; width: 100%; }
+.spell-roll-field input[aria-invalid='true'] { border-color: var(--red); }
+.spell-roll-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--red);
+  font: 600 11px var(--ui-font);
+}
+.spell-roll-fields .remove-row { width: 32px; height: 32px; }
+.spell-roll-fields .add-row { justify-self: start; margin: 2px 0 0; }
+.app-modal.app-modal--spell-choice { width: min(390px, calc(100vw - 28px)); }
+.app-modal--spell-choice .app-modal-content { padding: 18px; font-size: 12px; }
+.app-modal--spell-choice .app-modal-heading { padding-bottom: 10px; }
+.app-modal--spell-choice .app-modal-heading h2 { font: 600 19px/1.25 var(--display-font); }
+.app-modal--spell-choice .app-modal-close { width: 32px; height: 32px; flex-basis: 32px; font-size: 21px; }
+.spell-choices { display: grid; gap: 5px; margin-top: 12px; }
+.spell-choices .sheet-button { min-height: 34px; padding: 5px 8px; font: 700 12px var(--ui-font); }
+.spell-choices .spell-roll-button { justify-content: flex-start; min-height: 34px; }
+.spell-slot-spend { margin-top: 5px; }
+.spell-roll-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 36px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--parch);
+  color: var(--ink);
+  font: 700 11px var(--ui-font);
+  cursor: pointer;
+}
+.spell-roll-button .die-icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--ink-light); }
+.spell-roll-button span { overflow-wrap: anywhere; }
+.spell-roll-button:hover:not(:disabled) { border-color: var(--gold); }
+.spell-roll-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.spell-roll-button:disabled { cursor: default; opacity: 0.45; }
+@media print {
+  .spell-slot-spend { display: none; }
+}
+
 /* ── SORTS EMPLACEMENTS ── */
 .spell-slots {
   display: grid;

@@ -426,10 +426,8 @@
 .app-modal-popup .app-modal-content { max-height: inherit; overflow-y: auto; overscroll-behavior: contain; padding: clamp(16px, 2vw, 22px); }
 .app-modal-popup .app-modal-heading { padding-bottom: 14px; }
 .app-modal-popup .app-modal-heading h2 { font-size: 21px; }
-.app-modal-popup--dice { width: min(500px, calc(100vw - 24px)); max-height: min(72dvh, calc(100dvh - 100px)); }
 @media (max-width: 600px) {
   .app-modal-popup { max-width: calc(100vw - 36px); }
-  .app-modal-popup--dice { width: min(500px, calc(100vw - 36px)); }
 }
 .app-modal-content { max-height: min(820px, calc(100dvh - 32px)); overflow-y: auto; padding: 28px; font-family: var(--ui-font); font-size: 15px; line-height: 1.45; }
 .app-modal-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
@@ -438,7 +436,6 @@
 .app-modal-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
 .app-modal-close { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 10px; color: var(--red); background: var(--parch-mid); font: 27px/1 var(--ui-font); cursor: pointer; }
 .app-modal-close:hover { border-color: var(--gold); background: var(--parch-dark); }
-.app-modal-popup--dice .dice-panel { position: static; width: auto; height: auto; max-height: none; overflow: visible; margin: 0; padding: 16px 0 0; }
 .app-modal::backdrop { background: rgba(12, 15, 13, 0.66); backdrop-filter: blur(4px); }
 @media (max-width: 390px) {
   .app-modal-content { padding: 19px; }

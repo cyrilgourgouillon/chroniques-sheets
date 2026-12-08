@@ -65,16 +65,19 @@ test('rolls a skill, a saving throw and a custom expression from quick commands'
   await runCommand(page, '>t:acrobaties');
   const flash = page.locator('.dice-flash');
   await expect(flash).toContainText('Acrobaties');
-  await expect(flash.locator('.dice-flash-total')).toHaveText(/\d+/);
+  await expect(flash.locator('.dice-flight canvas[data-dice-count="1"]')).toBeVisible();
   await expect(flash.getByRole('status')).toContainText(/^Acrobaties : \d+/);
 
   await runCommand(page, '>t:dextérité');
   await expect(flash).toContainText('Dextérité · Sauvegarde');
   await expect(flash.getByRole('status')).toContainText(/^Dextérité · Sauvegarde : \d+/);
 
-  await runCommand(page, '>t:2d6+3');
-  await expect(flash).toContainText('2d6+3');
-  await expect(flash.getByRole('status')).toContainText(/^2d6\+3 : \d+/);
+  await runCommand(page, '>t:2d6+1d8+3');
+  await expect(flash.locator('.dice-flight canvas[data-dice-count="3"]')).toBeVisible();
+  await expect(page.locator('.dice-backdrop')).toBeVisible();
+  await expect(flash).toContainText('2d6+1d8+3');
+  await expect(flash.locator('.dice-flash-total')).toBeVisible();
+  await expect(flash.getByRole('status')).toContainText(/^2d6\+1d8\+3 : \d+/);
 });
 
 test('adds inventory stock and coins through quick commands', async ({ page }) => {

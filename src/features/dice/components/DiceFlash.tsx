@@ -1,27 +1,23 @@
 import { t } from '@/shared/i18n';
-import { useState } from 'react';
-import RollDice from './RollDice';
-import { criticalOf } from '../model/dice';
+import { formatModifier } from '@/shared/utils/formatModifier';
+import { useEffect, useRef, useState } from 'react';
+import { criticalOf, isDieDropped, parseDiceExpression } from '../model/dice';
 import { useDice } from '../context/DiceContext';
-import { useTumble } from '../hooks/useTumble';
+import { CRITICAL_LABELS } from '../model/diceTypes';
 
-const CRITICAL_LABELS = {
-  reussite: 'criticalSuccess',
-  echec: 'criticalFailure',
-} as const;
+const RESULT_HOLD_MS = 3200;
 
-const CONFETTI_COLUMNS = 18;
-const CONFETTI_PIECES = Array.from({ length: 144 }, (_, index) => {
-  const row = Math.floor(index / CONFETTI_COLUMNS);
-  const column = index % CONFETTI_COLUMNS;
-  return {
-    left: `${(column * (100 / CONFETTI_COLUMNS) + (row % 2) * 2.8) % 100}%`,
-    top: `${-5 + row * 13}%`,
-    delay: `${((index * 7) % 6) * 0.035}s`,
-    duration: `${3.2 + (index % 5) * 0.12}s`,
-    shape: index % 4,
-  };
-});
+function flightLabel(label: string) {
+  const separator = ' · ';
+  const lastSeparator = label.lastIndexOf(separator);
+  const formulaStart = lastSeparator < 0 ? 0 : lastSeparator + separator.length;
+  const expression = parseDiceExpression(label.slice(formulaStart));
+  if (!expression) return label;
+  const diceTerms = expression.groups
+    .map(({ count, sides }) => `${count === 1 ? '' : count}d${sides}`)
+    .join(' + ');
+  return label.slice(0, formulaStart) + diceTerms;
+}
 
 /** Read by screen readers, invisible on screen. */
 const VISUALLY_HIDDEN = {
@@ -36,64 +32,136 @@ const VISUALLY_HIDDEN = {
   border: 0,
 } as const;
 
-/**
- * The latest roll, thrown up in the middle of the screen and faded away. Rolls
- * usually start from a bonus far from the tray, so the result comes to the player.
- */
-export default function DiceFlash({ reduceMotion = false }) {
-  const { lastRoll } = useDice();
-  if (!lastRoll) return null;
+export default function DiceFlash({ reduceMotion = false, dismissOnClick = true }) {
+  const { lastRoll, reveal } = useDice();
+  const still = reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const skipScene = lastRoll?.inTray && still;
+  useEffect(() => {
+    if (skipScene) reveal(lastRoll.id);
+  }, [lastRoll, reveal, skipScene]);
 
-  // remounting on the roll id is what replays the whole show for an equal result
-  return <Toast key={lastRoll.id} roll={lastRoll} reduceMotion={reduceMotion} />;
+  if (!lastRoll || skipScene) return null;
+
+  return (
+    <DieThrow
+      key={lastRoll.id}
+      roll={lastRoll}
+      reduceMotion={still}
+      dismissOnClick={dismissOnClick}
+      reveal={reveal}
+    />
+  );
 }
 
-function Toast({ roll, reduceMotion }) {
-  const { face, settled } = useTumble(roll, reduceMotion);
+function DieThrow({
+  roll, reduceMotion, dismissOnClick, reveal,
+}) {
+  const [settled, setSettled] = useState(false);
   const [visible, setVisible] = useState(true);
+  const scene = useRef<HTMLDivElement>(null);
+  const modifierText = useRef<HTMLSpanElement>(null);
   const critical = criticalOf(roll);
   const state = (settled && critical) || undefined;
+  const firstSides = roll.dieSides?.[0] ?? roll.sides;
+  const modifier = roll.modifier === 0 ? '' : formatModifier(roll.modifier).replace('-', '−');
+  const total = String(roll.total);
+  const showTotal = Boolean(modifier) || roll.kept.length > 1;
+
+  useEffect(() => {
+    const host = scene.current;
+    if (!visible || !host) return undefined;
+    let cancelled = false;
+    let animation: Awaited<ReturnType<typeof import('./dieAnimation').createDieAnimation>>;
+    const land = () => {
+      if (cancelled) return;
+      reveal(roll.id);
+      setSettled(true);
+    };
+
+    // The renderer is loaded on demand. The textual result also works without it.
+    import('./dieAnimation')
+      .then(({ createDieAnimation }) => {
+        if (cancelled) return null;
+        const dice = roll.dice.map((value, index) => ({
+          sides: roll.dieSides?.[index] ?? roll.sides,
+          value,
+          dropped: isDieDropped(roll, index),
+        }));
+        return createDieAnimation(host, dice, critical, modifierText.current);
+      })
+      .then((loaded) => {
+        if (cancelled) {
+          loaded?.destroy();
+          return;
+        }
+        if (loaded) {
+          animation = loaded;
+          animation.play(reduceMotion, land);
+        }
+      })
+      .catch(land);
+
+    return () => {
+      cancelled = true;
+      animation?.destroy();
+    };
+  }, [critical, reduceMotion, reveal, roll, visible]);
+
+  useEffect(() => {
+    if (!visible) return undefined;
+    const dismiss = () => {
+      reveal(roll.id);
+      setVisible(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    };
+    const timer = settled ? window.setTimeout(dismiss, RESULT_HOLD_MS) : undefined;
+    // A click also reaches the page. Enter only dismisses this throw.
+    if (dismissOnClick) window.addEventListener('click', dismiss, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('click', dismiss, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [dismissOnClick, reveal, roll.id, settled, visible]);
 
   if (!visible) return null;
 
   return (
     <>
-      {/* dims the sheet so the result carries the screen */}
-      <div className="dice-backdrop" data-critique={state} aria-hidden="true" />
-      {settled && critical === 'reussite' && (
-        <div className="dice-confetti" data-critique={state} aria-hidden="true">
-          {CONFETTI_PIECES.map((piece, index) => (
-            <span
-              key={index}
-              className={`dice-confetti-piece dice-confetti-piece--${piece.shape}`}
-              style={{
-                left: piece.left,
-                top: piece.top,
-                animationDelay: piece.delay,
-                animationDuration: piece.duration,
-              }}
-            />
-          ))}
-        </div>
-      )}
-      <div
-        className={settled ? 'dice-flash' : 'dice-flash tumbling'}
-        data-critique={state}
-        onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget) setVisible(false);
-        }}
-      >
-        {/* the flickering faces are decoration: assistive tech only hears the settled result below */}
-        <div aria-hidden="true" style={{ display: 'contents' }}>
-          <div className="dice-flash-label">{roll.label}</div>
-          <div className="dice-flash-total">{settled ? roll.total : face}</div>
-          <RollDice roll={roll} />
-          {/* rendered from the start, so settling does not resize the card */}
-          {critical && <div className="dice-flash-tag">{t(CRITICAL_LABELS[critical])}</div>}
-        </div>
-        <p role="status" style={VISUALLY_HIDDEN}>
-          {settled ? `${t('rollAnnouncement', { label: roll.label, total: roll.total })}${critical ? `, ${t(CRITICAL_LABELS[critical])}` : ''}` : ''}
-        </p>
+      <div className="dice-backdrop" data-settled={settled} data-critique={state} aria-hidden="true" />
+      <div className="dice-flash" data-settled={settled} data-critique={state} data-still={reduceMotion || undefined}>
+        <div className="dice-flight" ref={scene} data-sides={firstSides} aria-hidden="true" />
+        <div className="dice-flash-label" aria-hidden="true">{flightLabel(roll.label)}</div>
+        {modifier && (
+          <span
+            ref={modifierText}
+            className="dice-flight-modifier"
+            style={{ fontSize: `clamp(10px, ${48 / modifier.length}vw, 16px)` }}
+            aria-hidden="true"
+          >
+            {modifier}
+          </span>
+        )}
+        {showTotal && (
+          <div
+            className="dice-flash-total"
+            style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc(var(--dice-annotation-width, 90vw) * ${1.5 / total.length}))` }}
+            aria-hidden="true"
+          >
+            {total}
+          </div>
+        )}
+        {!roll.inTray && (
+          <p role="status" style={VISUALLY_HIDDEN}>
+            {settled ? `${t('rollAnnouncement', { label: roll.label, total: roll.total })}${critical ? `, ${t(CRITICAL_LABELS[critical])}` : ''}` : ''}
+          </p>
+        )}
       </div>
     </>
   );

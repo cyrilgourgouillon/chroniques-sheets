@@ -67,6 +67,7 @@ export const SPELLS = multiFieldList('sorts', 8, 'sort', [
   'rituel',
   'materiel',
   'notes',
+  'jets',
   'combat',
   'replie',
 ]);

@@ -57,6 +57,20 @@ const sampleSheet = {
 const asObject = (data) => JSON.parse(serializeSheet(data));
 
 describe('sheetSerializer', () => {
+  test('round-trips the option to dismiss dice animations on click', () => {
+    const serialized = serializeSheet({ dismiss_dice_on_click: 'false' });
+    assert.equal(JSON.parse(serialized).settings.dismissDiceOnClick, 'false');
+    assert.equal(parseSheet(serialized, { validateFields: true }).dismiss_dice_on_click, 'false');
+  });
+
+  test('preserves multiple spell rolls in grouped JSON and rejects non-string entries', () => {
+    const expressions = ['2d6+3', '1d8', ''];
+    const serialized = serializeSheet({ ...sampleSheet, sort1_jets: expressions });
+    assert.deepEqual(JSON.parse(serialized).spells.known[0].jets, expressions);
+    assert.deepEqual(parseSheet(serialized, { validateFields: true }).sort1_jets, expressions);
+    assert.throws(() => parseSheet('{"sort1_jets":["1d8",8]}', { validateFields: true }), /Invalid character field value/);
+  });
+
   test('should serialize growable collections as arrays when converting the flat sheet model', () => {
     const serialized = asObject(sampleSheet);
 

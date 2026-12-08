@@ -51,6 +51,7 @@ const EXTRA_SETTINGS = 'extra_settings';
 const TRAIT_FIELD_PATTERN = /^trait(\d+)$/;
 const SPELL_SLOT_PATTERN = /^emplacement_sort_(\d+)_(\d+)$/;
 const SPELL_SLOT_OVERRIDE_PATTERN = /^emplacements_sorts_niveau_(\d+)$/;
+const SPELL_ROLLS_FIELD_PATTERN = /^sort\d+_jets$/;
 
 const SCALAR_FIELDS = new Map();
 const addFields = (path, fields) => {
@@ -162,6 +163,7 @@ addFieldMap(['settings'], {
   theme: 'theme',
   textarea_mode: 'textAreaMode',
   reduce_motion: 'reduceMotion',
+  dismiss_dice_on_click: 'dismissDiceOnClick',
   compact_lists: 'compactLists',
   compact_weapons: 'compactWeapons',
   compact_spells: 'compactSpells',
@@ -529,12 +531,17 @@ const flattenModules = (modules) => {
 const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 'tile_widths', 'combat_summary_layout', EXTRA_SETTINGS]);
 
 /**
- * The interface reads every field as text. A hand-edited or foreign file can hold
+ * The interface reads most fields as text. A hand-edited or foreign file can hold
  * numbers, booleans or nested objects: numbers and booleans become their text form
  * (`5` → `'5'`, `true` → `'true'`), anything else is dropped instead of crashing a panel.
  */
 export const coerceFieldValues = (data: Record<string, unknown>) => Object.fromEntries(Object.entries(data).flatMap(([key, value]): [string, unknown][] => {
   if (FORBIDDEN_PATH_SEGMENTS.has(key)) return [];
+  if (SPELL_ROLLS_FIELD_PATTERN.test(key)) {
+    return Array.isArray(value) && value.every((expression) => typeof expression === 'string')
+      ? [[key, value]]
+      : [];
+  }
   if (typeof value === 'string') return [[key, value]];
   if (typeof value === 'number' && Number.isFinite(value)) return [[key, String(value)]];
   if (typeof value === 'boolean') return [[key, String(value)]];

@@ -14,3 +14,8 @@ export const ROLL_MODES = [
   { value: 'avantage', labelKey: 'advantage' as const, short: '▲' },
   { value: 'desavantage', labelKey: 'disadvantage' as const, short: '▼' },
 ];
+
+export const CRITICAL_LABELS = {
+  reussite: 'criticalSuccess',
+  echec: 'criticalFailure',
+} as const;

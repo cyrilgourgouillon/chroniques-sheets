@@ -42,7 +42,7 @@ const askBrowser = (message: string) => window.confirm(message);
 
 /** The sheet holds something worth keeping — an empty or untouched one never conflicts. */
 const hasContent = (sheet) => Object.entries(sheet).some(([key, value]) => (
-  !['theme', 'textarea_mode', 'reduce_motion'].includes(key) && value !== '' && value !== 'false'
+  !['theme', 'textarea_mode', 'reduce_motion', 'dismiss_dice_on_click'].includes(key) && value !== '' && value !== 'false'
 ));
 
 const fileApi = {

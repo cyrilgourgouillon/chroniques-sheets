@@ -164,6 +164,20 @@ export default function SettingsModal({
         <p className="settings-motion-description">{t('reduceMotionHint')}</p>
       </section>
 
+      <section className="settings-section" aria-labelledby="settings-dice-title">
+        <h3 id="settings-dice-title">{t('diceRoller')}</h3>
+        <label className="settings-motion-toggle">
+          <input
+            type="checkbox"
+            checked={data.dismiss_dice_on_click !== 'false'}
+            onChange={(event) => update('dismiss_dice_on_click', event.target.checked ? 'true' : 'false')}
+            aria-describedby="settings-dice-dismiss-hint"
+          />
+          <span>{t('dismissDiceOnClick')}</span>
+        </label>
+        <p id="settings-dice-dismiss-hint" className="settings-motion-description">{t('dismissDiceOnClickHint')}</p>
+      </section>
+
       <section className="settings-section" aria-labelledby="settings-compact-title">
         <h3 id="settings-compact-title">{t('compactDisplay')}</h3>
         <label className="settings-compact-toggle">

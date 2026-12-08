@@ -27,10 +27,26 @@
   gap: 0.5rem;
 }
 
-.empty-roster {
-  max-width: 38rem;
-  margin: 6rem auto 2rem;
-  padding: 1.5rem;
+main[data-empty-roster] #toolbar {
+  position: sticky;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  main[data-empty-roster] #toolbar {
+    grid-template: 'brand roster file' / minmax(0, 1fr) auto auto;
+  }
+
+  main[data-empty-roster] #toolbar > .roster-launcher {
+    grid-area: roster;
+    max-width: none;
+  }
+
+  main[data-empty-roster] #toolbar > .roster-launcher,
+  main[data-empty-roster] #toolbar .file-actions-launcher {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 520px) {

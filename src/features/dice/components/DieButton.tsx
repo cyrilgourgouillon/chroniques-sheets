@@ -1,15 +1,19 @@
 import { t } from '@/shared/i18n';
-/** One die of the tray. The silhouette comes from CSS, the colours from the theme. */
+import DieIcon from './DieIcon';
+
 export default function DieButton({ sides, shape, onClick }) {
   return (
     <button
       type="button"
-      className={`die die-${shape}`}
+      className="dice-quick-button"
       onClick={onClick}
       title={t('rollDie', { sides })}
       aria-label={t('rollDie', { sides })}
     >
-      <span className="die-label">
+      {sides === 20 ? <DieIcon className="dice-quick-icon" /> : (
+        <span className={`dice-quick-icon dice-quick-shape die-${shape}`} aria-hidden="true" />
+      )}
+      <span>
         {t('d')}
         {sides}
       </span>

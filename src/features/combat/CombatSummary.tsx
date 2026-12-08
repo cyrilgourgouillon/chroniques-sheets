@@ -5,7 +5,11 @@ import {
 } from '@/shared/sheet/sheetLists';
 import { range } from '@/shared/utils/range';
 import { listRowCount } from '@/shared/sheet/model';
-import { spellSlotField, spellSlotRows, isCantrip } from '@/features/magic/model';
+import {
+  spellSlotField, spellSlotRows, isCantrip, spellRollExpressions,
+} from '@/features/magic/model';
+import { SpellRollName, SpellSlotSpend } from '@/features/magic';
+import { RollButton, WeaponRollButton, WeaponDamageRollButton } from '@/features/dice';
 import {
   derivedInitiative,
   derivedPassivePerception,
@@ -96,6 +100,7 @@ export default function CombatSummary({ onBack }) {
       const weapon = weaponDetails(data, row);
       return {
         ...weapon,
+        row,
         attackBonus: weaponAttackBonus(data, row),
         damageBonus: weaponDamageBonus(data, row),
         damage: [weapon.damageDice, weapon.damageType].filter(Boolean).join(' '),
@@ -119,12 +124,14 @@ export default function CombatSummary({ onBack }) {
 
   const spells = range(listRowCount(data, SPELLS))
     .map((row) => ({
+      row,
       level: data[SPELLS.field(row, 'niveau')],
       cantrip: isCantrip(data, row),
       name: data[SPELLS.field(row, 'nom')],
       time: data[SPELLS.field(row, 'temps')],
       range: data[SPELLS.field(row, 'portee')],
       notes: data[SPELLS.field(row, 'notes')],
+      rolls: spellRollExpressions(data, row),
       concentration: flagged(data, SPELLS.field(row, 'concentration')),
       ritual: flagged(data, SPELLS.field(row, 'rituel')),
       included: included(data, SPELLS.field(row, 'combat'), SPELLS.field(row, 'nom')),
@@ -218,10 +225,14 @@ export default function CombatSummary({ onBack }) {
           <SummarySection title={t('savingThrows')} className="summary-saves" visible={visible.savingThrows}>
             <div className="summary-abilities">
               {savesByName.map((ability) => (
-                <div key={ability.key}>
+                <RollButton
+                  key={ability.key}
+                  label={t('savingThrowFor', { ability: withoutIcon(t(ability.labelKey)) })}
+                  bonus={savingThrowBonus(data, ability.key)}
+                >
                   <span>{withoutIcon(t(ability.labelKey))}</span>
                   <strong>{formatModifier(savingThrowBonus(data, ability.key))}</strong>
-                </div>
+                </RollButton>
               ))}
             </div>
             <div className="summary-death-saves">
@@ -233,10 +244,10 @@ export default function CombatSummary({ onBack }) {
           <SummarySection title={t('skills')} className="summary-skill-card" visible={visible.skills}>
             <div className="summary-skills">
               {sortSkills(SKILLS).map((skill) => (
-                <div key={skill.key}>
+                <RollButton key={skill.key} label={t(skill.labelKey)} bonus={skillBonus(data, skill)}>
                   <span>{t(skill.labelKey)}</span>
                   <strong>{formatModifier(skillBonus(data, skill))}</strong>
-                </div>
+                </RollButton>
               ))}
             </div>
           </SummarySection>
@@ -298,19 +309,19 @@ export default function CombatSummary({ onBack }) {
             hasContent={weapons.length > 0}
           >
             <ul className="summary-entry-list">
-              {weapons.length > 0 && weapons.map((weapon, index) => (
-                <li key={index}>
+              {weapons.map((weapon) => (
+                <li key={weapon.row}>
                   <div className="summary-entry-top">
                     <strong>{text(weapon.name)}</strong>
                     <span className="summary-attack-actions">
-                      <span>
+                      <WeaponRollButton row={weapon.row} bonus={weapon.attackBonus}>
                         <span>{t('attack')}</span>
                         <b>{formatModifier(weapon.attackBonus)}</b>
-                      </span>
-                      <span>
+                      </WeaponRollButton>
+                      <WeaponDamageRollButton row={weapon.row}>
                         <span>{t('damage')}</span>
                         <b>{formatModifier(weapon.damageBonus)}</b>
-                      </span>
+                      </WeaponDamageRollButton>
                     </span>
                   </div>
                   <div className="summary-entry-detail">
@@ -386,10 +397,10 @@ export default function CombatSummary({ onBack }) {
             hasContent={spells.length > 0}
           >
             <ul className="summary-entry-list">
-              {spells.length > 0 && spells.map((spell, index) => (
-                <li key={index}>
+              {spells.map((spell) => (
+                <li key={spell.row}>
                   <div className="summary-entry-top">
-                    <strong>{text(spell.name)}</strong>
+                    <SpellRollName name={text(spell.name)} expressions={spell.rolls} />
                     <span>{spell.cantrip ? t('searchCantrip') : t('spellLevelShort', { level: valueOr(spell.level) })}</span>
                   </div>
                   <div className="summary-entry-detail">
@@ -400,6 +411,7 @@ export default function CombatSummary({ onBack }) {
                     <span className="summary-spell-notes">{` · ${text(spell.notes)}`}</span>
                     )}
                   </div>
+                  <SpellSlotSpend row={spell.row} slots={slots} />
                 </li>
               ))}
             </ul>

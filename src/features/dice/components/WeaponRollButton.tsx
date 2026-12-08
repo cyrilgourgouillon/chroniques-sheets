@@ -5,7 +5,7 @@ import DieIcon from './DieIcon';
 import { useDice } from '../context/DiceContext';
 import RollButton from './RollButton';
 
-export function WeaponDamageRollButton({ row }) {
+export function WeaponDamageRollButton({ row, children }: { row: number; children?: React.ReactNode }) {
   const { data } = useSheet();
   const { rollExpression } = useDice();
   const weapon = weaponDetails(data, row);
@@ -21,19 +21,21 @@ export function WeaponDamageRollButton({ row }) {
   return (
     <button
       type="button"
-      className="roll-button weapon-roll-button"
+      className={children ? 'roll-text-button' : 'roll-button weapon-roll-button'}
       title={label}
       aria-label={label}
       disabled={!damageRoll}
       onClick={rollWeapon}
     >
-      <DieIcon />
+      {children ?? <DieIcon />}
     </button>
   );
 }
 
-export default function WeaponRollButton({ row, bonus }) {
+export default function WeaponRollButton({ row, bonus, children }: {
+  row: number; bonus: number; children?: React.ReactNode;
+}) {
   const { data } = useSheet();
   const { name } = weaponDetails(data, row);
-  return <RollButton label={t('weaponAttack', { name })} bonus={bonus} />;
+  return <RollButton label={t('weaponAttack', { name })} bonus={bonus}>{children}</RollButton>;
 }

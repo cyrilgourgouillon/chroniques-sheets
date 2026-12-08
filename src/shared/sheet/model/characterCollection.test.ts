@@ -117,7 +117,9 @@ test('round-trips individual and collection files, and validates their operation
   broken.characters[local.activeCharacterId].data.theme = {};
   assert.throws(() => parseCollectionFile(JSON.stringify(broken)));
   const restored = await changeCollection(() => parseCollectionFile(backup));
-  assert.deepEqual(restored, local);
+  const { routeAliases, ...restoredCollection } = restored;
+  assert.deepEqual(restoredCollection, local);
+  assert.deepEqual(new Set(Object.values(routeAliases)), new Set(Object.keys(local.characters)));
 });
 
 test('merges an identical ID once, remaps differing sheets and retains the active character', () => {
@@ -149,4 +151,39 @@ test('concurrent changes retain different sheets and reject stale revisions and 
   await changeCollection((current) => removeCharacter(current, two.id));
   await assert.rejects(changeCollection((current) => saveCharacter(current, saved.characters[two.id], {})), CollectionConflict);
   assert.equal((await initializeCollection()).characters[two.id], undefined);
+});
+
+test('keeps eight-character aliases distinct and reserves them after a deletion', async () => {
+  const ids = [
+    'abcdef01-2345-4000-8000-000000000001',
+    'ABCDEF01-2345-4000-8000-000000000002',
+    'abcdef01-2345-4000-8000-000000000003',
+  ];
+  const [first, second, third] = ids;
+  const timestamp = '2026-12-08T12:00:00.000Z';
+  const entry = (id: string) => ({
+    id, data: {}, createdAt: timestamp, updatedAt: timestamp,
+  });
+  values.set(COLLECTION_KEY, JSON.stringify({
+    ...emptyCollection(),
+    activeCharacterId: first,
+    characters: { [first]: entry(first), [second]: entry(second) },
+  }));
+
+  const initial = await initializeCollection();
+  const aliases = Object.keys(initial.routeAliases);
+  assert.equal(aliases.length, 2);
+  aliases.forEach((alias) => assert.match(alias, /^[0-9a-z]{8}$/));
+  assert.equal(writes, 0);
+
+  await changeCollection((current) => removeCharacter(current, first));
+  const replaced = await changeCollection(() => ({
+    ...emptyCollection(),
+    activeCharacterId: third,
+    characters: { [third]: entry(third) },
+  }));
+  assert.equal(replaced.routeAliases[aliases[0]], first);
+  assert.equal(replaced.routeAliases[aliases[1]], second);
+  assert.equal(Object.values(replaced.routeAliases).includes(third), true);
+  assert.deepEqual((await initializeCollection()).routeAliases, replaced.routeAliases);
 });

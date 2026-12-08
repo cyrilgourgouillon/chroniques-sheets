@@ -21,7 +21,8 @@ test('rolls initiative using Dexterity or the manual modifier on the sheet', asy
   const roll = page.getByRole('button', { name: 'Lancer Initiative (normal)', exact: true });
   const result = page.locator('.dice-flash');
   await roll.click();
-  await expect(result.locator('.roll-die.die-d20')).toHaveText('11');
+  await expect(result.locator('.dice-flight[data-sides="20"] canvas')).toBeVisible();
+  await expect(result.locator('.dice-flash-total')).toHaveText('13');
   await expect(result.getByRole('status')).toHaveText('Initiative : 13');
   await expect(field(page, 'initiative')).toHaveValue('');
   await expect(result).toHaveCount(0);
@@ -154,6 +155,110 @@ test('filters spells by name, level and flags', async ({ page }) => {
   await expect(field(page, 'sort2_nom')).toHaveCount(0);
 });
 
+test('saves and rolls spell expressions independently on the sheet and in combat', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+
+  const rolls = page.getByRole('group', { name: 'Jets de dés' });
+  const first = rolls.getByRole('textbox', { name: 'Expression du jet 1' });
+  const second = rolls.getByRole('textbox', { name: 'Expression du jet 2' });
+  const addRoll = rolls.getByRole('button', { name: 'Ajouter un jet' });
+  const removeFirst = rolls.getByRole('button', { name: 'Supprimer le jet 1' });
+  await expect(first).toHaveCount(0);
+  await addRoll.click();
+  await first.fill('2d6+3');
+  await addRoll.click();
+  await second.fill('21d6');
+  await expect(second).toHaveAttribute('aria-invalid', 'true');
+  await expect(rolls.getByRole('button', { name: 'Lancer Bouclier · 21d6' })).toBeDisabled();
+  await second.fill('1d8');
+
+  await page.reload();
+  await expect(first).toHaveValue('2d6+3');
+  await expect(second).toHaveValue('1d8');
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  const weaponDieColor = await page.locator('.weapon-total .roll-button .die-icon').first()
+    .evaluate((icon) => getComputedStyle(icon).color);
+  const firstRoll = rolls.getByRole('button', { name: 'Lancer Bouclier · 2d6+3' });
+  await expect(firstRoll.locator('.die-icon')).toHaveCSS('color', weaponDieColor);
+  await firstRoll.click();
+  await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · 2d6+3 : 11');
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Résumé' }).click();
+  const spellName = page.getByRole('button', { name: 'Bouclier', exact: true });
+  const choice = page.getByRole('dialog', { name: 'Choisir un jet pour Bouclier' });
+  const combatRoll = choice.getByRole('button', { name: 'Lancer Bouclier · 1d8' });
+  await expect(choice).toBeHidden();
+  await spellName.click();
+  await expect(choice.getByRole('button', { name: 'Lancer Bouclier · 2d6+3' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(spellName).toBeFocused();
+  await spellName.click();
+  await expect(combatRoll.locator('.die-icon')).toHaveCSS('color', weaponDieColor);
+  await combatRoll.click();
+  await expect(choice).toBeHidden();
+  await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · 1d8 : 5');
+
+  await page.getByRole('button', { name: 'Retour à la fiche' }).click();
+  await removeFirst.click();
+  await expect(first).toHaveValue('1d8');
+  await expect(second).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Résumé' }).click();
+  await spellName.click();
+  await expect(choice).toBeHidden();
+  await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · 1d8 : 5');
+  await page.getByRole('button', { name: 'Retour à la fiche' }).click();
+  await removeFirst.click();
+  await expect(rolls.getByRole('textbox')).toHaveCount(0);
+  await page.reload();
+  await expect(rolls.getByRole('textbox')).toHaveCount(0);
+  await addRoll.click();
+  await expect(first).toBeVisible();
+});
+
+test('rolls saving throws and both weapon actions by clicking their labels in combat', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.getByRole('button', { name: 'Résumé' }).click();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+
+  const summary = page.locator('.combat-summary');
+  const status = page.locator('.dice-flash').getByRole('status');
+  await summary.getByText('Force', { exact: true }).click();
+  await expect(status).toHaveText('Force · sauvegarde : 17');
+  await summary.getByRole('button', { name: 'Lancer Épée longue · attaque (normal)' }).getByText('Attaque').click();
+  await expect(status).toHaveText('Épée longue · attaque : 11');
+  await summary.getByRole('button', { name: 'Lancer les dégâts de Épée longue' }).getByText('Dégâts').click();
+  await expect(status).toHaveText('Épée longue · dégâts : 5');
+});
+
+test('spends an available slot of the chosen level without rolling dice', async ({ page }) => {
+  await openApp(page);
+  await field(page, 'sort1_niveau').fill('2');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Résumé' }).click();
+
+  const openChoice = page.getByRole('button', { name: /Dépenser un emplacement pour Bouclier/ });
+  const choice = page.getByRole('dialog', { name: 'Choisir un emplacement pour Bouclier' });
+  await expect(openChoice).toContainText('5 dispo.');
+  await openChoice.click();
+  await expect(choice.getByRole('button', { name: /^Niveau 1/ })).toHaveCount(0);
+  await choice.getByRole('button', { name: 'Niveau 3 · 2/2 disponibles' }).click();
+  await expect(choice).toBeHidden();
+  await expect(openChoice).toContainText('4 dispo.');
+  await expect(page.locator('.dice-flash')).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Emplacement de sort niveau 3, 1', exact: true })).toBeChecked();
+
+  await page.reload();
+  await expect(openChoice).toContainText('4 dispo.');
+  await openChoice.click();
+  await choice.getByRole('button', { name: 'Niveau 3 · 1/2 disponibles' }).click();
+  await openChoice.click();
+  await expect(choice.getByRole('button', { name: 'Niveau 3 · 0/2 disponibles' })).toBeDisabled();
+});
+
 test('manages spell slots with pact magic and overrides', async ({ page }) => {
   await openApp(page);
 
@@ -164,6 +269,12 @@ test('manages spell slots with pact magic and overrides', async ({ page }) => {
 
   await page.getByRole('checkbox', { name: 'Utiliser la magie de pacte' }).check();
   await expect(page.locator('#section-emplacements_sorts')).toContainText('Magie de pacte');
+
+  await page.getByRole('button', { name: /Dépenser un emplacement pour Bouclier/ }).click();
+  const choice = page.getByRole('dialog', { name: 'Choisir un emplacement pour Bouclier' });
+  await expect(choice.getByRole('button', { name: /^Niveau 2/ })).toHaveCount(0);
+  await choice.getByRole('button', { name: 'Niveau 3 · 2/2 disponibles' }).click();
+  await expect(page.locator('.slot-row').filter({ hasText: 'Niveau 3' }).first()).toContainText('Dépensés : 1/2');
 
   await page.getByRole('button', { name: /Repos court/ }).click();
   await page.getByRole('button', { name: 'Confirmer le repos' }).click();

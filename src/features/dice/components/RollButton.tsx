@@ -11,7 +11,9 @@ const modeName = (mode) => t((ROLL_MODES.find((entry) => entry.value === mode) ?
 /**
  * A normal click rolls once. Right-click opens per-roll mode choices for the d20.
  */
-export default function RollButton({ label, bonus }) {
+export default function RollButton({ label, bonus, children }: {
+  label: string; bonus: number; children?: React.ReactNode;
+}) {
   const { roll } = useDice();
   const [menu, setMenu] = useState(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -60,7 +62,7 @@ export default function RollButton({ label, bonus }) {
       <button
         ref={buttonRef}
         type="button"
-        className="roll-button"
+        className={children ? 'roll-text-button' : 'roll-button'}
         title={t('rollModeInstruction', { label })}
         aria-label={normalLabel}
         aria-haspopup="menu"
@@ -69,7 +71,7 @@ export default function RollButton({ label, bonus }) {
         onClick={() => roll(label, bonus, 'normal')}
         onContextMenu={openModeMenu}
       >
-        <DieIcon />
+        {children ?? <DieIcon />}
       </button>
       {menu && (
         <div
