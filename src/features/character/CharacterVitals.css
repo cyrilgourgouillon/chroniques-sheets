@@ -71,6 +71,29 @@
   gap: 12px 16px;
 }
 
+.identity-personality {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.identity-personality .identity-fields {
+  margin-top: 0;
+}
+
+.identity-personality .meta-label {
+  display: block;
+}
+
+.identity-personality .markdown-field > textarea.ef,
+.identity-personality .markdown-field > .markdown-preview {
+  padding: 8px 44px 8px 10px;
+  line-height: 1.45;
+}
+
+.identity-personality .markdown-toggle {
+  right: 10px;
+}
+
 .meta-label.center {
   text-align: center;
 }
