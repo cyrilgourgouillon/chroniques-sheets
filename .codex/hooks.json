@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/session-start.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/session-start.js\"",
             "timeout": 15,
             "statusMessage": "OpenWolf session bootstrap"
           }
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/pre-bash.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/pre-bash.js\"",
             "timeout": 5,
             "statusMessage": "OpenWolf shell precheck"
           }
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/pre-read.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/pre-read.js\"",
             "timeout": 5,
             "statusMessage": "OpenWolf read precheck"
           }
@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/pre-write.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/pre-write.js\"",
             "timeout": 5,
             "statusMessage": "OpenWolf write precheck"
           }
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/post-bash.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/post-bash.js\"",
             "timeout": 10,
             "statusMessage": "OpenWolf shell tracking"
           }
@@ -65,7 +65,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/post-read.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/post-read.js\"",
             "timeout": 5,
             "statusMessage": "OpenWolf read tracking"
           }
@@ -76,7 +76,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/post-write.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/post-write.js\"",
             "timeout": 10,
             "statusMessage": "OpenWolf anatomy update"
           }
@@ -89,7 +89,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/precompact.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/precompact.js\"",
             "timeout": 5,
             "statusMessage": "OpenWolf compaction snapshot"
           }
@@ -102,7 +102,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/session-end.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/session-end.js\"",
             "timeout": 3,
             "statusMessage": "OpenWolf final flush"
           }
@@ -115,7 +115,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/user-prompt-submit.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/user-prompt-submit.js\"",
             "timeout": 5,
             "statusMessage": "OpenWolf context refresh"
           }
@@ -128,7 +128,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"/Users/cyrilg/Documents/github/fiche-perso/.wolf/hooks/stop.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.wolf/hooks/stop.js\"",
             "timeout": 10,
             "statusMessage": "OpenWolf session wrap-up"
           }

@@ -15,7 +15,7 @@ export default defineConfig({
   expect: { timeout: 5_000 },
   outputDir: 'test-results',
   use: {
-    baseURL: 'http://127.0.0.1:4174/fiche-perso/',
+    baseURL: 'http://127.0.0.1:4174/chroniques-sheets/',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -31,7 +31,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4174 --strictPort',
-    url: 'http://127.0.0.1:4174/fiche-perso/',
+    url: 'http://127.0.0.1:4174/chroniques-sheets/',
     reuseExistingServer: false,
     timeout: 120_000,
   },

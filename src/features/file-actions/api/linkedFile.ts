@@ -1,5 +1,6 @@
 import { t } from '@/shared/i18n';
 
+// Keep the existing database so previously linked files remain available after the rename.
 const DB_NAME = 'fiche-perso';
 const STORE_NAME = 'handles';
 const HANDLE_KEY = 'linked_file';
