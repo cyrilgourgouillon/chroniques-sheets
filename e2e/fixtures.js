@@ -43,8 +43,6 @@ export const SHEET_FIXTURE = {
   emplacement_sort_1_1: 'true',
 };
 
-export const APP_PATH = '/fiche-perso/';
-
 export const test = base.extend({
   context: async ({ context }, use) => {
     await context.addInitScript((sheet) => {
@@ -65,7 +63,7 @@ export const test = base.extend({
 export { expect };
 
 export async function openApp(page) {
-  await page.goto(APP_PATH);
+  await page.goto('./');
   await expect(page.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela');
 }
 

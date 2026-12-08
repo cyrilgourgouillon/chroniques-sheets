@@ -1,10 +1,10 @@
 export const app = {
   advancedEditing: { fr: 'Édition avancée', en: 'Advanced editing' },
-  appTitle: { fr: 'Chroniques — Fiche de personnage', en: 'Chronicles — Character Sheet' },
+  appTitle: { fr: 'Chroniques Sheets — Fiche de personnage', en: 'Chroniques Sheets — Character Sheet' },
   backupRecoveryHelp: { fr: 'Téléchargez le fichier brut avant de repartir sur une fiche vierge. Vous pourrez ensuite tenter de le réparer et le réimporter.', en: 'Download the raw file before starting with a blank sheet. You can then try to repair and re-import it.' },
   characterSheet: { fr: 'Fiche de personnage', en: 'Character sheet' },
   characterSheetTools: { fr: 'Outils de la fiche', en: 'Character sheet tools' },
-  chronicles: { fr: 'Chroniques', en: 'Chronicles' },
+  chronicles: { fr: 'Chroniques Sheets', en: 'Chroniques Sheets' },
   closeJson: { fr: 'Fermer le JSON', en: 'Close JSON' },
   copyAll: { fr: 'Copier tout', en: 'Copy all' },
   damagedSaveMessage: { fr: 'La sauvegarde de ce navigateur est endommagée ou illisible. Rien n’a été écrasé :', en: 'This browser’s save is damaged or unreadable. Nothing was overwritten:' },
