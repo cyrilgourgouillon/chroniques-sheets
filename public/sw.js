@@ -11,7 +11,8 @@
  * file is precached (lazy chunks included) and files of older deploys are dropped,
  * so the cache does not grow with every deploy. Bump CACHE to retire everything.
  */
-const CACHE = 'fiche-perso-v5';
+const CACHE_PREFIX = 'chroniques-sheets-';
+const CACHE = `${CACHE_PREFIX}v1`;
 const SHELL = [new URL('./', self.location).pathname];
 const ASSETS_PATH = new URL('./assets/', self.location).pathname;
 const MANIFEST_URL = new URL('./asset-manifest.json', self.location).href;
@@ -30,7 +31,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys
+        .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+        .map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });

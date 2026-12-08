@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import appPackage from '../package.json' with { type: 'json' };
 import {
   expect, field, openApp, readActiveCharacter, test,
 } from './fixtures.js';
@@ -105,7 +106,7 @@ test('uses all four file menu operations, merges safely and confirms replacement
     dialog.getByRole('button', { name: 'Exporter le personnage', exact: true }).click(),
   ]);
   const single = JSON.parse(await readFile(await individual.path(), 'utf8'));
-  expect(single.metadata.version).toBe('4.0.0');
+  expect(single.metadata.version).toBe(appPackage.version);
   expect(single.character.identity.characterName).toBe('Mira');
   expect(single.characters).toBeUndefined();
 
@@ -115,7 +116,7 @@ test('uses all four file menu operations, merges safely and confirms replacement
     dialog.getByRole('button', { name: 'Exporter tous les personnages' }).click(),
   ]);
   const archive = JSON.parse(await readFile(await backup.path(), 'utf8'));
-  expect(archive.metadata).toMatchObject({ version: '4.0.0', type: 'collection' });
+  expect(archive.metadata).toMatchObject({ version: appPackage.version, type: 'collection' });
   expect(Object.keys(archive.characters)).toHaveLength(2);
   await page.keyboard.press('Escape');
 

@@ -1,8 +1,8 @@
-# Chroniques — Fiche de personnage
+# Chroniques Sheets — Fiche de personnage
 
 <https://github.com/cyrilgourgouillon/chroniques-sheets>
 
-Chroniques permet de gérer plusieurs fiches de personnage dans un navigateur. Les fiches sont
+Chroniques Sheets permet de gérer plusieurs fiches de personnage dans un navigateur. Les fiches sont
 enregistrées localement et peuvent être exportées ou importées en JSON. L’interface est disponible
 en français et en anglais.
 
@@ -16,6 +16,10 @@ en français et en anglais.
 - Paramètres de mise en page, thèmes, affichage des zones de texte et réduction des animations.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
+
+### Nouveautés de la 4.0.1
+
+- Le site GitHub Pages passe à `/chroniques-sheets/`. Sur le même domaine, les fiches du navigateur et les liaisons de fichiers existantes restent accessibles.
 
 ### Nouveautés de la 4.0.0
 
@@ -37,7 +41,7 @@ Le projet utilise Node.js 26.14.0 (voir `.nvmrc`).
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173/fiche-perso/
+npm run dev      # http://localhost:5173/chroniques-sheets/
 npm run lint
 npm run typecheck
 npm test
@@ -102,7 +106,7 @@ Le JSON individuel conserve la structure groupée historique.
 
 ```json
 {
-  "metadata": { "version": "4.0.0", "formatVersion": "2.0" },
+  "metadata": { "version": "4.0.1", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]
