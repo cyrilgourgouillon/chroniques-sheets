@@ -7,12 +7,13 @@ test('rolls a mix of dice with shaped results and rejects invalid expressions', 
   await openApp(page);
   await page.getByRole('button', { name: 'Lancer de dés' }).click();
   const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
-  const expression = diceDialog.getByRole('textbox', { name: 'Lancer une expression de dés' });
+  const expression = diceDialog.getByRole('textbox', { name: 'Jet personnalisé' });
   const roll = diceDialog.getByRole('button', { name: 'Lancer', exact: true });
 
   await expect(roll).toBeDisabled();
   await expression.fill('12d6+9d8');
   await expect(roll).toBeDisabled();
+  await expect(expression).toHaveAccessibleDescription('Maximum 20 dés par jet.');
   await expression.fill('2d6+d8+d20+3');
   await expect(roll).toBeEnabled();
   await roll.click();
@@ -21,9 +22,10 @@ test('rolls a mix of dice with shaped results and rejects invalid expressions', 
   await expect(result.locator('.roll-modifier')).toHaveText('+3');
   await expect(result.locator('.roll-die.die-d6')).toHaveCount(2);
   await expect(result.locator('.roll-die.die-d8')).toHaveCount(1);
-  const flashDie = page.locator('.dice-flash .roll-die.die-d20');
-  await expect(flashDie).toBeVisible();
-  await expect(flashDie).toHaveCSS('clip-path', 'polygon(50% 0px, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)');
+  const d20 = result.locator('.roll-die.die-d20');
+  await expect(d20).toBeVisible();
+  await expect(d20).toHaveCSS('clip-path', 'polygon(50% 0px, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)');
+  await expect(page.locator('.dice-flash')).toHaveCount(0);
   const dice = await result.locator('.roll-die').allInnerTexts();
   expect(dice).toHaveLength(4);
   const values = dice.map(Number);
@@ -34,19 +36,45 @@ test('rolls a mix of dice with shaped results and rejects invalid expressions', 
   await expect(result.locator('.roll-total')).toHaveText(String(values.reduce((sum, value) => sum + value, 3)));
 });
 
-test('shows confetti for a natural 20 and a monochrome backdrop for a natural 1', async ({ page }) => {
+test('rerolls the same dice and clears the tray history', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
-  const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
-  const expression = diceDialog.getByRole('textbox', { name: 'Lancer une expression de dés' });
-  const roll = diceDialog.getByRole('button', { name: 'Lancer', exact: true });
+  const launcher = page.getByRole('button', { name: 'Lancer de dés' });
+  await launcher.click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  const result = tray.locator('.dice-last');
+  const history = tray.locator('.dice-log');
+
+  await page.evaluate(() => { Math.random = () => 0.999; });
+  await tray.getByRole('button', { name: 'Lancer un d20' }).click();
+  await expect(result).toContainText('Critique');
+  await expect(tray.getByRole('status')).toContainText('1d20 : 20');
+  await page.evaluate(() => { Math.random = () => 0; });
+  await tray.getByRole('button', { name: 'Relancer', exact: true }).click();
+  await expect(result).toContainText('Échec critique');
+  await expect(tray.getByRole('status')).toContainText('1d20 : 1');
+
+  const disclosure = history.locator('summary');
+  await disclosure.click();
+  await expect(history.getByRole('listitem')).toHaveCount(2);
+  await history.getByRole('button', { name: 'Effacer l’historique' }).click();
+  await expect(disclosure).toBeFocused();
+  await expect(disclosure).toContainText('0');
+  await expect(tray.getByText('Choisissez un dé pour lancer.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tray).toHaveCount(0);
+  await expect(launcher).toBeFocused();
+});
+
+test('shows confetti for a natural 20 and a monochrome backdrop for a natural 1 from the sheet', async ({ page }) => {
+  await openApp(page);
+  const check = page.getByRole('button', { name: /Force.*Sauvegarde/ });
   const flash = page.locator('.dice-flash');
 
-  await expression.fill('1d20');
   await page.evaluate(() => { Math.random = () => 0.999; });
-  await roll.click();
+  await check.click();
   await expect(flash).toHaveAttribute('data-critique', 'reussite');
-  await expect(flash.locator('.dice-flash-total')).toHaveText('20');
+  await expect(flash.locator('.roll-die')).toHaveText('20');
   await expect(page.locator('.dice-confetti')).toHaveCSS('z-index', '115');
   await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
   await page.waitForTimeout(800);
@@ -54,9 +82,9 @@ test('shows confetti for a natural 20 and a monochrome backdrop for a natural 1'
   await expect(flash).toHaveCount(0);
 
   await page.evaluate(() => { Math.random = () => 0; });
-  await roll.click();
+  await check.click();
   await expect(flash).toHaveAttribute('data-critique', 'echec');
-  await expect(flash.locator('.dice-flash-total')).toHaveText('1');
+  await expect(flash.locator('.roll-die')).toHaveText('1');
   await expect(page.locator('.dice-backdrop[data-critique="echec"]')).toHaveCSS(
     'backdrop-filter',
     'grayscale(1) brightness(0.35)',
@@ -123,6 +151,12 @@ test('uses keyboard shortcuts and keeps mobile content within the viewport', asy
     document: document.documentElement.scrollWidth,
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
+  await expect(tray).toHaveCount(0);
 });
 
 test('shows navigation and quick reference and can fold and unfold sections', async ({ page }) => {

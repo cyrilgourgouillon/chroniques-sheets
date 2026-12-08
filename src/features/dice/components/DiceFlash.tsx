@@ -4,11 +4,7 @@ import RollDice from './RollDice';
 import { criticalOf } from '../model/dice';
 import { useDice } from '../context/DiceContext';
 import { useTumble } from '../hooks/useTumble';
-
-const CRITICAL_LABELS = {
-  reussite: 'criticalSuccess',
-  echec: 'criticalFailure',
-} as const;
+import { CRITICAL_LABELS } from '../model/diceTypes';
 
 const CONFETTI_COLUMNS = 18;
 const CONFETTI_PIECES = Array.from({ length: 144 }, (_, index) => {
@@ -42,7 +38,7 @@ const VISUALLY_HIDDEN = {
  */
 export default function DiceFlash({ reduceMotion = false }) {
   const { lastRoll } = useDice();
-  if (!lastRoll) return null;
+  if (!lastRoll || lastRoll.inTray) return null;
 
   // remounting on the roll id is what replays the whole show for an equal result
   return <Toast key={lastRoll.id} roll={lastRoll} reduceMotion={reduceMotion} />;

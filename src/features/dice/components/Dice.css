@@ -10,17 +10,6 @@
   justify-content: flex-end;
   width: min(522px, calc(100vw - 24px));
 }
-.dice-widget .dice-panel {
-  width: 100%;
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.dice-panel .section-title {
-  justify-content: flex-start;
-  text-align: left;
-}
 .dice-launcher {
   display: inline-flex;
   min-height: 48px;
@@ -50,45 +39,8 @@
   color: var(--red);
 }
 
-.dice-tray {
-  display: flex;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.die {
-  position: relative;
-  padding: 0;
-  border: none;
-  background: linear-gradient(160deg, var(--red-light), var(--red));
-  color: var(--parch);
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-}
-.die:hover {
-  transform: translateY(-2px) rotate(-4deg);
-}
-.die:active {
-  transform: scale(0.94) rotate(6deg);
-}
-.die:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-/* the numeral sits low in a triangle and centred everywhere else */
-.die-label {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .die-d4 {
   clip-path: polygon(50% 4%, 100% 100%, 0 100%);
-}
-.die-d4 .die-label {
-  align-items: flex-end;
-  padding-bottom: 4px;
 }
 .die-d6 {
   border-radius: 8px;
@@ -109,33 +61,6 @@
   border-radius: 50%;
 }
 
-.dice-expression {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-}
-.dice-expression .ef {
-  flex: 1;
-}
-.dice-expression .dice-submit {
-  flex: 0 0 auto;
-}
-/* ── ROLL RESULTS ── */
-.roll {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 10px;
-}
-.roll-label {
-  flex: 1;
-  min-width: 0;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .roll-detail {
   display: flex;
   flex-wrap: wrap;
@@ -173,36 +98,6 @@
   opacity: 0.4;
   text-decoration: line-through;
 }
-.roll-total {
-  min-width: 34px;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1;
-  text-align: right;
-}
-.roll[data-critique='reussite'] {
-  border-left-color: var(--yellow);
-}
-.roll[data-critique='reussite'] .roll-total {
-  color: var(--red-light);
-}
-.roll[data-critique='echec'] {
-  border-left-color: var(--ink-light);
-}
-.roll[data-critique='echec'] .roll-total {
-  color: var(--ink-light);
-}
-.roll-compact {
-  padding: 3px 8px;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid rgba(122, 92, 46, 0.15);
-  border-radius: 0;
-}
-.roll-compact .roll-total {
-  font-size: 16px;
-}
-
 /* ── ROLL TOAST ──
    The latest roll, thrown in the middle of the screen with the total in evidence. */
 .dice-backdrop {
@@ -571,10 +466,6 @@
  * specific than the global '*' rule, and drop the decorative child animations.
  */
 @media (prefers-reduced-motion: reduce) {
-  .die:hover,
-  .die:active {
-    transform: none;
-  }
   /* the hook skips the tumble too, so the toast simply appears with its result */
   .dice-flash .dice-flash-total,
   .dice-flash .roll-detail,
@@ -710,11 +601,462 @@ html[data-reduce-motion='true'] .dice-flash {
   width: 20px;
   height: 20px;
 }
-/* the same die, sitting inline in a sentence */
-.die-icon.inline {
-  display: inline-block;
-  width: 17px;
-  height: 17px;
-  vertical-align: -3px;
+
+/* Tray popup */
+.sheet-tools:has(.app-modal-popup--dice) {
+  /* Keep the close button reachable above the fixed sheet toolbar on short screens. */
+  z-index: 101;
+}
+
+.app-modal-popup.app-modal-popup--dice {
+  width: min(480px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  max-height: calc(100vh - 92px);
+  max-height: calc(100dvh - 92px);
+}
+
+.app-modal-popup--dice .app-modal-content {
+  padding: clamp(13px, 3vw, 20px);
+}
+
+.app-modal-popup--dice .app-modal-heading {
+  padding-bottom: 12px;
+  border-bottom: 0;
+}
+
+.app-modal-popup--dice .app-modal-heading h2 {
+  color: var(--ink);
+  font-size: 24px;
+}
+
+.app-modal-popup--dice .app-modal-close {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-light);
+}
+
+.app-modal-popup--dice .app-modal-close:hover {
+  background: var(--parch-dark);
+  color: var(--ink);
+}
+
+.dice-panel {
+  display: grid;
+  gap: 16px;
+  container-type: inline-size;
+}
+
+.dice-panel :is(button, summary, input):focus-visible,
+.app-modal-popup--dice .app-modal-close:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.dice-result {
+  --dice-result-accent: color-mix(in srgb, var(--yellow) 78%, var(--parch));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 140px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--toolbar-end);
+  border-radius: 13px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 100% 100%, var(--toolbar-end), transparent 75%),
+    var(--toolbar-start);
+  color: var(--parch);
+}
+
+.dice-result-mark {
+  position: absolute;
+  z-index: -1;
+  top: -36px;
+  right: -22px;
+  width: 180px;
+  height: 180px;
+  color: var(--dice-result-accent);
+  opacity: .13;
+  pointer-events: none;
+}
+
+.dice-result-header {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dice-result-header h3 {
+  margin: 0;
+  color: var(--dice-result-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.dice-reroll {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--dice-result-accent) 42%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--toolbar-start) 70%, transparent);
+  color: var(--parch);
+  font: 700 12px var(--ui-font);
+  cursor: pointer;
+}
+
+.dice-reroll > span {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.dice-reroll:hover {
+  border-color: var(--dice-result-accent);
+  background: var(--toolbar-end);
+}
+
+.dice-result .dice-reroll:focus-visible {
+  outline-color: var(--dice-result-accent);
+}
+
+.dice-empty {
+  align-self: center;
+  margin: 0;
+  padding-inline-end: 55px;
+  color: color-mix(in srgb, var(--parch) 88%, var(--toolbar-start));
+  font: 18px/1.25 var(--display-font);
+}
+
+.dice-last {
+  align-self: center;
+  min-width: 0;
+  animation: dice-result-in 220ms ease-out;
+}
+
+@keyframes dice-result-in {
+  from { opacity: .5; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dice-panel .roll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.roll-breakdown {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.roll-label {
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.roll-note {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.roll-total {
+  font-family: var(--display-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  text-align: right;
+}
+
+.dice-last .roll-total {
+  color: var(--parch);
+  font-size: clamp(30px, 12cqi, 52px);
+}
+
+.dice-last .roll-total[data-wide] {
+  font-size: 16px;
+}
+
+.dice-last .roll-note,
+.dice-last [data-critique='reussite'] .roll-total {
+  color: var(--dice-result-accent);
+}
+
+.dice-result[data-critique='reussite'] {
+  border-color: var(--dice-result-accent);
+}
+
+.dice-last .roll-detail {
+  color: var(--parch);
+}
+
+.dice-last .roll-die {
+  background: color-mix(in srgb, var(--dice-result-accent) 55%, var(--toolbar-start));
+}
+
+.dice-last .roll-die::before {
+  background: var(--toolbar-start);
+}
+
+.dice-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dice-quick h3,
+.dice-expression label {
+  display: block;
+  margin: 0 0 7px;
+  color: var(--ink);
+  font: 700 13px var(--ui-font);
+}
+
+.dice-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.dice-quick-button {
+  display: grid;
+  flex: 1 0 calc((100% - 30px) / 7);
+  min-width: 44px;
+  min-height: 58px;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 3px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--parch) 92%, var(--red));
+  color: var(--ink);
+  font: 700 11px var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.dice-quick-button:hover {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--parch) 83%, var(--red));
+}
+
+.dice-quick-button:active {
+  background: var(--parch-dark);
+  box-shadow: inset 0 2px 3px var(--shadow);
+}
+
+.dice-quick-icon {
+  display: block;
+  width: 23px;
+  height: 23px;
   color: var(--red);
+}
+
+.dice-quick-shape {
+  position: relative;
+  isolation: isolate;
+  background: currentColor;
+}
+
+.dice-quick-shape::before {
+  position: absolute;
+  inset: 1.5px;
+  border-radius: inherit;
+  background:
+    linear-gradient(145deg, transparent 48%, currentColor 50%, transparent 54%),
+    linear-gradient(30deg, var(--parch) 40%, var(--parch-dark));
+  clip-path: inherit;
+  content: '';
+}
+
+.dice-quick-shape.die-d6 {
+  width: 20px;
+  height: 20px;
+  margin-block: 1.5px;
+  border-radius: 4px;
+}
+
+@container (width < 338px) {
+  .dice-quick-button {
+    flex: 0 0 calc((100% - 15px) / 4);
+  }
+}
+
+.dice-expression-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.dice-expression input,
+.dice-submit {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.dice-expression input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--parch) 72%, white);
+  color: var(--ink);
+  font: 500 16px var(--ui-font);
+}
+
+.dice-expression input::placeholder {
+  color: var(--ink-light);
+  opacity: 1;
+}
+
+.dice-expression input[aria-invalid='true'] {
+  border-color: var(--failure);
+}
+
+.dice-submit {
+  padding: 0 16px;
+  border-color: var(--toolbar-start);
+  background: var(--toolbar-start);
+  color: var(--parch);
+  font: 700 13px var(--ui-font);
+  cursor: pointer;
+}
+
+.dice-submit:hover:not(:disabled) {
+  background: var(--toolbar-end);
+}
+
+.dice-submit:disabled {
+  border-color: var(--border);
+  background: var(--parch-dark);
+  color: var(--ink-light);
+  cursor: not-allowed;
+}
+
+.dice-expression-hint,
+.dice-log-empty {
+  margin: 6px 0 0;
+  color: var(--ink-light);
+  font-size: 12px;
+}
+
+.dice-expression-hint[data-error] {
+  color: var(--failure);
+}
+
+.dice-log {
+  border-top: 1px solid var(--border);
+}
+
+.dice-log summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 1px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.dice-log summary:hover {
+  color: var(--red);
+}
+
+.dice-log summary::-webkit-details-marker {
+  display: none;
+}
+
+.dice-log summary::after {
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 3px auto;
+  border: solid var(--red);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  content: '';
+}
+
+.dice-log[open] summary::after {
+  margin-block: 3px 0;
+  transform: rotate(225deg);
+}
+
+.dice-log-count {
+  min-width: 22px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--parch-dark);
+  color: var(--ink-light);
+  font-size: 11px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dice-log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dice-log-list li {
+  padding: 8px 3px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dice-log-list .roll-label {
+  font-size: 12px;
+}
+
+.dice-log-list .roll-detail {
+  font-size: 11px;
+}
+
+.dice-log-list .roll-total {
+  color: var(--ink);
+  font-size: 19px;
+}
+
+.dice-log-list .roll-total[data-wide] {
+  font-size: 13px;
+}
+
+.dice-log-list .roll-note {
+  color: var(--ink-light);
+}
+
+.dice-clear {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 700 12px var(--ui-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dice-clear:hover {
+  color: var(--failure);
 }
