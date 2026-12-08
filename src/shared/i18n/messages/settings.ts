@@ -57,6 +57,8 @@ export const settings = {
   ranger: { fr: 'Rôdeur', en: 'Ranger' },
   reduceMotion: { fr: 'Réduire les animations', en: 'Reduce motion' },
   reduceMotionHint: { fr: 'Raccourcit les animations et désactive le défilement fluide.', en: 'Shortens animations and disables smooth scrolling.' },
+  dismissDiceOnClick: { fr: 'Fermer l’animation en cliquant', en: 'Dismiss dice animation on click' },
+  dismissDiceOnClickHint: { fr: 'Entrée permet toujours de fermer l’animation.', en: 'You can always press Enter to dismiss the animation.' },
   resetLayout: { fr: 'Réinitialiser la configuration', en: 'Reset layout' },
   restorePanelHint: { fr: 'Choisissez la largeur et la position pour réafficher un bloc.', en: 'Choose a width and position to show a panel again.' },
   rightColumn: { fr: 'Colonne droite', en: 'Right column' },

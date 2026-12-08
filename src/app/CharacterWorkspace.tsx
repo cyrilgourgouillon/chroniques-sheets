@@ -351,7 +351,10 @@ export default function CharacterWorkspace({
               isOpen={activeTool === 'history'}
               onClose={() => setActiveTool(null)}
             />
-            <DiceFlash reduceMotion={data.reduce_motion === 'true'} />
+            <DiceFlash
+              reduceMotion={data.reduce_motion === 'true'}
+              dismissOnClick={data.dismiss_dice_on_click !== 'false'}
+            />
             <SaveRecovery
               state={saveState}
               onRetrySave={flush}

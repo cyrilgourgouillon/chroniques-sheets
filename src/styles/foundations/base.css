@@ -19,9 +19,8 @@ html {
 /*
  * Reduced motion, in one place for both triggers: the OS setting and the
  * sheet's own toggle (App sets html[data-reduce-motion='true']). Keep the two
- * declaration lists identical. Animations that carry timing the UI depends on
- * (the dice toast and its animationend, the rest overlay) opt back out in
- * dice.css and rest.css with more specific rules.
+ * declaration lists identical. Animations that carry timing the UI depends on, such as the rest overlay,
+ * use more specific rules to opt out.
  */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -6,11 +6,6 @@
   background: color-mix(in srgb, var(--yellow) 12%, transparent) !important;
 }
 
-main[data-view='combat-summary'] .dice-backdrop,
-main[data-view='combat-summary'] .dice-flash {
-  display: none !important;
-}
-
 .combat-summary {
   width: min(1500px, calc(100% - clamp(32px, 4vw, 88px)));
   margin: 96px auto 32px;

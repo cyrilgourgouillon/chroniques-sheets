@@ -162,6 +162,7 @@ addFieldMap(['settings'], {
   theme: 'theme',
   textarea_mode: 'textAreaMode',
   reduce_motion: 'reduceMotion',
+  dismiss_dice_on_click: 'dismissDiceOnClick',
   compact_lists: 'compactLists',
   compact_weapons: 'compactWeapons',
   compact_spells: 'compactSpells',

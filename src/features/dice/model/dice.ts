@@ -41,6 +41,11 @@ export const rollCheck = ({ label, bonus = 0, mode = 'normal' }) => {
   };
 };
 
+/** A tied check keeps the first die, so exactly one die is discarded. */
+export function isDieDropped(roll: { dice: number[]; kept: number[] }, index: number) {
+  return roll.dice.length > roll.kept.length && index !== roll.dice.indexOf(roll.kept[0]);
+}
+
 const DICE_GROUP = /^(\d*)\s*d\s*(\d+)$/i;
 const DICE_START = /^(?:\d*\s*d\s*\d|\d+\s*d\b)/i;
 
@@ -101,18 +106,6 @@ export const rollExpression = (input, label = input.trim()) => {
     total: total(dice, modifier),
   };
 };
-
-/**
- * A plausible total for the tumbling animation: the same dice as `roll`, thrown
- * again, so the number that flickers has the right magnitude.
- */
-export const randomTotalLike = (roll) => roll.kept.reduce(
-  (running, _, index) => running + rollDie(roll.dieSides?.[index] ?? roll.sides),
-  roll.modifier,
-);
-
-/** Delays between tumbles, slowing down like a die losing momentum. */
-export const TUMBLE_DELAYS_MS = [45, 45, 50, 55, 65, 80, 100, 130, 175, 230];
 
 /** A natural 20 or a natural 1 on a d20 — worth showing differently. */
 export const criticalOf = (roll) => {

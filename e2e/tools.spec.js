@@ -1,6 +1,26 @@
 import {
   expect, field, openApp, test,
 } from './fixtures.js';
+import { runCommand } from './helpers/commands.js';
+
+async function colouredDice(canvas) {
+  return canvas.evaluate((surface) => {
+    const { width, height } = surface;
+    const { data } = surface.getContext('2d').getImageData(0, 0, width, height);
+    let left = width;
+    let right = 0;
+    const coloured = [];
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index + 3] !== 255) continue;
+      const x = (index / 4) % width;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      if (data[index] - data[index + 2] > 30) coloured.push(x);
+    }
+    const halfway = (left + right) / 2;
+    return [coloured.some((x) => x < halfway), coloured.some((x) => x >= halfway)];
+  });
+}
 
 test('rolls a mix of dice with shaped results and rejects invalid expressions', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -66,31 +86,279 @@ test('rerolls the same dice and clears the tray history', async ({ page }) => {
   await expect(launcher).toBeFocused();
 });
 
-test('shows confetti for a natural 20 and a monochrome backdrop for a natural 1 from the sheet', async ({ page }) => {
+test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 from the sheet', async ({ page }, testInfo) => {
   await openApp(page);
   const check = page.getByRole('button', { name: /Force.*Sauvegarde/ });
   const flash = page.locator('.dice-flash');
 
-  await page.evaluate(() => { Math.random = () => 0.999; });
+  const setNextRoll = (value) => page.evaluate((next) => {
+    const random = Math.random;
+    Math.random = () => {
+      Math.random = random;
+      return next;
+    };
+  }, value);
+
+  await setNextRoll(0.999);
   await check.click();
+  const canvas = flash.locator('.dice-flight[data-sides="20"] canvas');
+  await expect(canvas).toBeVisible();
+  await expect(flash).toHaveAttribute('data-settled', 'false');
+  await expect(canvas).not.toHaveAttribute('data-critical-effect');
   await expect(flash).toHaveAttribute('data-critique', 'reussite');
-  await expect(flash.locator('.roll-die')).toHaveText('20');
-  await expect(page.locator('.dice-confetti')).toHaveCSS('z-index', '115');
+  await expect(flash.getByRole('status')).toContainText(': 26');
+  await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
+  await expect.poll(() => canvas.evaluate((surface) => {
+    const { width, height, clientWidth } = surface;
+    const scale = width / clientWidth;
+    const size = Math.round(80 * scale);
+    const pixels = surface.getContext('2d').getImageData(
+      (width - size) / 2, height / 2 - 155 * scale, size, size / 2,
+    ).data;
+    return pixels.some((alpha, index) => index % 4 === 3 && alpha > 0);
+  })).toBe(true);
   await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/critical-success.png' });
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: testInfo.outputPath('critical-success.png') });
   await expect(flash).toHaveCount(0);
 
-  await page.evaluate(() => { Math.random = () => 0; });
+  await setNextRoll(0);
   await check.click();
   await expect(flash).toHaveAttribute('data-critique', 'echec');
-  await expect(flash.locator('.roll-die')).toHaveText('1');
+  await expect(flash.getByRole('status')).toContainText(': 7');
+  await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
   await expect(page.locator('.dice-backdrop[data-critique="echec"]')).toHaveCSS(
     'backdrop-filter',
     'grayscale(1) brightness(0.35)',
   );
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/critical-failure.png' });
+  await expect.poll(() => canvas.evaluate((surface) => {
+    const { width, height } = surface;
+    const context = surface.getContext('2d');
+    const cornerWidth = Math.floor(width / 4);
+    const cornerHeight = Math.floor(height / 4);
+    return [0, width - cornerWidth].flatMap((x) => [0, height - cornerHeight].map((y) => {
+      const { data } = context.getImageData(x, y, cornerWidth, cornerHeight);
+      return data.some((alpha, index) => index % 4 === 3 && alpha > 0);
+    }));
+  })).toEqual([true, true, true, true]);
+  await page.screenshot({ path: testInfo.outputPath('critical-failure.png') });
+});
+
+test('previews both critical animations without recording a roll', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  const flash = page.locator('.dice-flash');
+  const canvas = flash.locator('canvas');
+  const success = tray.getByRole('button', { name: 'Tester le 20 critique' });
+  const failure = tray.getByRole('button', { name: 'Tester le 1 critique' });
+
+  await success.click();
+  await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
+  await expect(flash.getByRole('status')).toContainText('1d20 : 20');
+  await failure.click();
+  await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
+  await expect(flash.getByRole('status')).toContainText('1d20 : 1');
+  await expect(tray.locator('.dice-log-count')).toHaveText('0');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await success.click();
+  await expect(flash.getByRole('status')).toContainText('1d20 : 20');
+  await expect(canvas).not.toHaveAttribute('data-critical-effect');
+});
+
+test('throws a die from the tray without obscuring its controls', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  await tray.getByRole('button', { name: 'Lancer un d8' }).click();
+  const flash = page.locator('.dice-flash');
+  await expect(flash.locator('.dice-flight[data-sides="8"] canvas')).toBeVisible();
+  await expect(flash).toHaveCSS('pointer-events', 'none');
+  await expect(tray.getByRole('status')).toHaveText('1d8 : 5');
+  const backdrop = page.locator('.dice-backdrop');
+  await expect(backdrop).toHaveCSS('background-color', 'rgba(10, 12, 16, 0.66)');
+  await expect(backdrop).toHaveCSS('pointer-events', 'none');
+  await tray.getByRole('button', { name: 'Relancer', exact: true }).click();
+  await expect(tray.locator('.dice-log-count')).toHaveText('2');
+
+  await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
+  await page.getByRole('button', { name: 'Résumé', exact: true }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await tray.getByRole('button', { name: 'Lancer un d6' }).click();
+  await expect(flash.locator('.dice-flight[data-sides="6"] canvas')).toBeVisible();
+});
+
+test('reveals the tray result on landing or when the throw is dismissed', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  const launch = tray.getByRole('button', { name: 'Lancer un d8' });
+  const latest = tray.locator('.dice-last');
+  const count = tray.locator('.dice-log-count');
+  const flash = page.locator('.dice-flash');
+
+  await launch.click();
+  await expect(tray.getByText('Jet en cours…', { exact: true })).toBeVisible();
+  await expect(latest).toHaveCount(0);
+  await expect(count).toHaveText('0');
+  await expect(flash).toHaveAttribute('data-settled', 'true');
+  await expect(latest.locator('.roll-total')).toHaveText('5');
+  await expect(flash.locator('.dice-flash-total')).toHaveCount(0);
+  await page.waitForTimeout(850);
+  await expect(flash).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(flash).toHaveCount(0);
+  await expect(count).toHaveText('1');
+
+  await launch.click();
+  await expect(latest).toHaveCount(0);
+  await expect(flash).toHaveAttribute('data-settled', 'false');
+  await tray.getByRole('heading', { name: 'Dernier jet' }).click();
+  await expect(flash).toHaveCount(0);
+  await expect(latest.locator('.roll-total')).toHaveText('5');
+  await expect(count).toHaveText('2');
+
+  await launch.click();
+  await expect(flash).toHaveAttribute('data-settled', 'false');
+  await page.keyboard.press('Enter');
+  await expect(flash).toHaveCount(0);
+  await expect(latest.locator('.roll-total')).toHaveText('5');
+  await expect(count).toHaveText('3');
+});
+
+test('can turn off click dismissal for dice animations and restore it', async ({ page }) => {
+  await openApp(page);
+  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  const option = settings.getByRole('checkbox', { name: 'Fermer l’animation en cliquant' });
+  const openSettings = () => page.getByRole('button', { name: 'Paramètres' }).click();
+  const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  const openTray = () => page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const launch = tray.getByRole('button', { name: 'Lancer un d8' });
+  const clickPage = () => tray.getByRole('heading', { name: 'Dernier jet' }).click();
+  const flash = page.locator('.dice-flash');
+
+  await openSettings();
+  await expect(option).toBeChecked();
+  await option.uncheck();
+  await closeSettings();
+  await page.reload();
+  await openSettings();
+  await expect(option).not.toBeChecked();
+  await closeSettings();
+
+  await openTray();
+  await launch.click();
+  await clickPage();
+  await expect(flash).toHaveAttribute('data-settled', 'true');
+  await clickPage();
+  await expect(flash).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(flash).toHaveCount(0);
+
+  await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
+  await openSettings();
+  await option.check();
+  await closeSettings();
+  await openTray();
+  await launch.click();
+  await clickPage();
+  await expect(flash).toHaveCount(0);
+  await expect(tray.locator('.dice-log-count')).toHaveText('2');
+});
+
+test('shades 3D dice with the active sheet theme', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  const canvas = page.locator('.dice-flash[data-settled="true"] canvas');
+  await page.evaluate(() => { Math.random = () => 0.47; });
+
+  const colourBalance = () => canvas.evaluate((surface) => {
+    const pixels = surface.getContext('2d').getImageData(0, 0, surface.width, surface.height).data;
+    let red = 0;
+    let blue = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (pixels[index + 3] !== 255) continue;
+      if (pixels[index] - pixels[index + 2] > 30) red += 1;
+      if (pixels[index + 2] - pixels[index] > 30) blue += 1;
+    }
+    return blue - red;
+  });
+
+  for (const [theme, balance] of [['fighter', -1], ['wizard', 1]]) {
+    await page.getByRole('button', { name: 'Paramètres' }).click();
+    const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+    await settings.getByLabel('Apparence de la fiche').selectOption(theme);
+    await settings.getByRole('button', { name: 'Terminé' }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-theme', theme);
+    await runCommand(page, '>t:d20');
+    await expect.poll(async () => (await colourBalance()) * balance).toBeGreaterThan(100);
+  }
+});
+
+test('renders one d100 ball alongside a regular d10', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.evaluate(() => { Math.random = () => 0.999; });
+  await runCommand(page, '>t:d10+d100');
+  const flash = page.locator('.dice-flash');
+  await expect(flash.locator('canvas[data-dice-count="2"]')).toBeVisible();
+  await expect(flash.locator('.dice-flash-total')).toHaveText('110');
+  await expect(flash.getByRole('status')).toHaveText('d10+d100 : 110');
+});
+
+test('reveals the roll name, signed modifier and total around the settled dice', async ({ page }) => {
+  await openApp(page);
+  const flash = page.locator('.dice-flash');
+  const label = flash.locator('.dice-flash-label');
+  const modifier = flash.locator('.dice-flight-modifier');
+  const total = flash.locator('.dice-flash-total');
+
+  await runCommand(page, '>t:2d6+5');
+  await expect(flash).toHaveAttribute('data-settled', 'false');
+  await expect(label).toBeHidden();
+  await expect(modifier).toBeHidden();
+  await expect(total).toBeHidden();
+  await expect(label).toBeVisible();
+  await expect(label).toHaveText('2d6');
+  await expect(modifier).toBeVisible();
+  await expect(modifier).toHaveText('+5');
+  await expect(modifier).toHaveCSS('animation-delay', '0.15s');
+  await expect(modifier).toHaveCSS('color', 'rgb(236, 200, 117)');
+  await expect(modifier).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(total).toBeVisible();
+  await expect(total).toHaveCSS('animation-delay', '0.3s');
+  await expect(flash.locator('.roll-detail')).toHaveCount(0);
+  const totalSize = await total.evaluate((value) => parseFloat(getComputedStyle(value).fontSize));
+  const modifierSize = await modifier.evaluate((badge) => parseFloat(getComputedStyle(badge).fontSize));
+  expect(totalSize).toBeGreaterThan(modifierSize * 2);
+  const diceRight = await flash.locator('canvas').evaluate((canvas) => {
+    const { width, height } = canvas;
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+    let right = 0;
+    for (let pixel = 0; pixel < width * height; pixel += 1) {
+      if (data[pixel * 4 + 3] === 255) right = Math.max(right, pixel % width);
+    }
+    const rect = canvas.getBoundingClientRect();
+    return rect.left + ((right + 1) / width) * rect.width;
+  });
+  expect((await modifier.boundingBox()).x).toBeGreaterThan(diceRight);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await runCommand(page, '>t:d6-1');
+  await expect(modifier).toBeVisible();
+  await expect(modifier).toHaveText('−1');
+  await runCommand(page, '>t:d6');
+  await expect(flash).toHaveAttribute('data-settled', 'true');
+  await expect(modifier).toHaveCount(0);
+  await expect(total).toHaveCount(0);
+  await runCommand(page, '>t:2d6');
+  await expect(total).toBeVisible();
+  await expect(modifier).toHaveCount(0);
 });
 
 test('chooses advantage and disadvantage from a check die context menu', async ({ page }) => {
@@ -106,7 +374,7 @@ test('chooses advantage and disadvantage from a check die context menu', async (
   const flash = page.locator('.dice-flash');
   await page.evaluate(() => { Math.random = () => 0.5; });
   await forceCheck.click();
-  await expect(flash.locator('.roll-die')).toHaveCount(1);
+  await expect(flash.getByRole('status')).toContainText(': 17');
   await expect(flash).toHaveCount(0);
 
   await page.evaluate(() => {
@@ -117,19 +385,25 @@ test('chooses advantage and disadvantage from a check die context menu', async (
   await forceCheck.click({ button: 'right' });
   await expect(modeMenu.getByRole('menuitem')).toHaveCount(3);
   await modeMenu.getByRole('menuitem', { name: 'Avantage', exact: true }).click();
-  await expect(flash.locator('.roll-die')).toHaveCount(2);
-  await expect(flash.locator('.roll-die.dropped')).toHaveText('1');
-  await expect(flash.locator('.roll-die:not(.dropped)')).toHaveText('20');
+  await expect(flash.locator('canvas[data-dice-count="2"]')).toBeVisible();
+  await expect(flash.getByRole('status')).toContainText(': 26');
+  expect(await colouredDice(flash.locator('canvas'))).toEqual([false, true]);
   await expect(flash).toHaveCount(0);
 
   await page.evaluate(() => {
-    window.__diceRandomValues = [0.999, 0];
+    window.__diceRandomValues = [0, 0.999];
     window.__diceRandomIndex = 0;
   });
   await forceCheck.click({ button: 'right' });
   await modeMenu.getByRole('menuitem', { name: 'Désavantage', exact: true }).click();
-  await expect(flash.locator('.roll-die.dropped')).toHaveText('20');
-  await expect(flash.locator('.roll-die:not(.dropped)')).toHaveText('1');
+  await expect(flash.getByRole('status')).toContainText(': 7');
+  expect(await colouredDice(flash.locator('canvas'))).toEqual([true, false]);
+
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await forceCheck.click({ button: 'right' });
+  await modeMenu.getByRole('menuitem', { name: 'Avantage', exact: true }).click();
+  await expect(flash.getByRole('status')).toContainText(': 17');
+  expect(await colouredDice(flash.locator('canvas'))).toEqual([true, false]);
 });
 
 test('uses keyboard shortcuts and keeps mobile content within the viewport', async ({ page }, testInfo) => {

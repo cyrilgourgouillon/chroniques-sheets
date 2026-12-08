@@ -95,432 +95,134 @@
   padding-top: 0.55em;
 }
 .roll-die.dropped {
-  opacity: 0.4;
+  opacity: 0.65;
+  filter: grayscale(1);
   text-decoration: line-through;
 }
-/* ── ROLL TOAST ──
-   The latest roll, thrown in the middle of the screen with the total in evidence. */
+
 .dice-backdrop {
   position: fixed;
   inset: 0;
   z-index: 110;
   pointer-events: none;
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(0, 0, 0, 0.5),
-    rgba(0, 0, 0, 0.32) 45%,
-    rgba(0, 0, 0, 0) 78%
-  );
-  animation: dice-backdrop 4s ease-out forwards;
+  background-color: rgba(10, 12, 16, .66);
+  animation: dice-backdrop-enter 260ms ease-out both;
 }
-/* a natural 20 washes the whole screen warm */
+
 .dice-backdrop[data-critique='reussite'] {
-  animation:
-    dice-backdrop 4s ease-out forwards,
-    crit-wash 1s ease-out;
+  background-image: radial-gradient(ellipse, rgba(184, 134, 11, .34), transparent 75%);
 }
-@keyframes dice-backdrop {
-  0% {
-    opacity: 0;
-  }
-  6% {
-    opacity: 1;
-  }
-  87% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes crit-wash {
-  0%,
-  100% {
-    background: radial-gradient(
-      circle at 50% 50%,
-      rgba(0, 0, 0, 0.5),
-      rgba(0, 0, 0, 0.32) 45%,
-      rgba(0, 0, 0, 0) 78%
-    );
-  }
-  25% {
-    background: radial-gradient(
-      circle at 50% 50%,
-      rgba(184, 134, 11, 0.45),
-      rgba(0, 0, 0, 0.4) 50%,
-      rgba(0, 0, 0, 0) 80%
-    );
-  }
-}
+
 .dice-backdrop[data-critique='echec'] {
-  background: rgba(0, 0, 0, 0.38);
-  backdrop-filter: grayscale(1) brightness(0.35);
+  background: rgba(0, 0, 0, .38);
+  backdrop-filter: grayscale(1) brightness(.35);
 }
-.dice-confetti {
+
+@keyframes dice-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dice-flash,
+.dice-flight {
   position: fixed;
   inset: 0;
-  z-index: 115;
-  overflow: hidden;
   pointer-events: none;
-  animation: confetti-fade 4.8s ease-out forwards;
 }
-.dice-confetti-piece {
-  position: absolute;
-  top: 0;
-  width: 8px;
-  height: 13px;
-  border-radius: 2px;
-  animation: confetti-fall 3.2s linear forwards;
+
+.dice-flash {
+  z-index: 120;
 }
-.dice-confetti-piece--0 {
-  background: var(--yellow);
+
+:is(.dice-flash, .dice-backdrop)[data-settled='true'] {
+  animation: dice-flight-fade 3.2s ease-out forwards;
 }
-.dice-confetti-piece--1 {
-  width: 10px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--red-light);
-}
-.dice-confetti-piece--2 {
-  width: 7px;
-  height: 15px;
-  background: var(--success);
-}
-.dice-confetti-piece--3 {
-  width: 11px;
-  height: 8px;
-  background: #a76fcb;
-}
-@keyframes confetti-fall {
-  from { transform: translate3d(-4px, -18px, 0) rotate(-20deg); }
-  to { transform: translate3d(12px, calc(100vh + 24px), 0) rotate(540deg); }
-}
-@keyframes confetti-fade {
-  0% { opacity: 0.95; }
+
+@keyframes dice-flight-fade {
+  0%, 85% { opacity: 1; }
   100% { opacity: 0; }
 }
-.dice-flash {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  z-index: 120;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: min(260px, calc(100vw - 40px));
-  max-width: calc(100vw - 24px);
-  padding: 18px 28px 16px;
-  background-image: radial-gradient(ellipse at 50% 0, var(--parch-mid), var(--parch) 70%);
-  box-shadow:
-    0 18px 50px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  animation: dice-flash 4s ease-out forwards;
-}
-.dice-flash-label {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--red);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
+
+.dice-flash-label,
+.dice-flight-modifier,
 .dice-flash-total {
-  font-size: 68px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-/* while the die is still bouncing: the number flickers and the dice stay hidden */
-.dice-flash.tumbling .dice-flash-total {
-  color: var(--ink-light);
-  opacity: 0.75;
-  animation: tumble 90ms ease-in-out infinite alternate;
-}
-.dice-flash.tumbling .roll-detail,
-.dice-flash.tumbling .dice-flash-tag {
-  visibility: hidden;
-}
-/* `:not(.tumbling)` starts matching the moment the die settles, which is what
-   kicks these reveal animations off */
-.dice-flash:not(.tumbling) .roll-detail,
-.dice-flash:not(.tumbling) .dice-flash-tag {
-  animation: settle-in 260ms ease-out;
-}
-.dice-flash:not(.tumbling) .dice-flash-total {
-  animation: settle-pop 240ms ease-out;
-}
-@keyframes settle-pop {
-  from {
-    transform: scale(1.22);
-    opacity: 0.65;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-@keyframes tumble {
-  from {
-    transform: translateY(-3px) rotate(-2.5deg) scale(0.94);
-  }
-  to {
-    transform: translateY(3px) rotate(2.5deg) scale(1.02);
-  }
-}
-@keyframes settle-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.dice-flash .roll-detail {
-  justify-content: center;
-  font-size: 15px;
-}
-.dice-flash-tag {
-  margin-top: 2px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-}
-/* quick to arrive, a long hold to read it, then a soft exit */
-@keyframes dice-flash {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.85);
-  }
-  6% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  87% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -58%) scale(0.98);
-  }
-}
-
-/* a natural 20 pops and glows, a natural 1 shudders */
-.dice-flash[data-critique='reussite'] {
-  border-color: var(--yellow);
-}
-.dice-flash[data-critique='reussite'] .dice-flash-total,
-.dice-flash[data-critique='reussite'] .dice-flash-tag {
-  color: var(--red-light);
-}
-.dice-flash[data-critique='reussite'] .dice-flash-total {
-  position: relative;
-  animation:
-    crit-pop 1100ms cubic-bezier(0.2, 1.6, 0.35, 1),
-    crit-glow 1800ms ease-out;
-}
-/* a ring of impact blows out from behind the number */
-.dice-flash[data-critique='reussite'] .dice-flash-total::before {
-  content: '';
   position: absolute;
+  visibility: hidden;
+  text-shadow: 0 2px 7px #090705, 0 1px 2px #090705;
+}
+
+.dice-flash-label,
+.dice-flash-total {
+  left: var(--dice-group-center, 50%);
+  translate: -50%;
+  max-width: var(--dice-annotation-width, calc(100vw - 24px));
+  text-align: center;
+}
+
+.dice-flash-label {
+  top: var(--dice-group-top, 42%);
+  translate: -50% calc(-100% - 14px);
+  width: max-content;
+  color: var(--parch);
+  font: 650 13px/1.25 var(--ui-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dice-flight-modifier {
   top: 50%;
-  left: 50%;
-  width: 90px;
-  height: 90px;
-  margin: -45px 0 0 -45px;
-  border: 4px solid var(--yellow);
-  border-radius: 50%;
-  animation: crit-ring 900ms ease-out forwards;
-}
-.dice-flash[data-critique='echec'] {
-  border-color: var(--ink-light);
-}
-.dice-flash[data-critique='echec'] .dice-flash-total,
-.dice-flash[data-critique='echec'] .dice-flash-tag {
-  color: var(--ink-light);
-}
-.dice-flash[data-critique='echec'] .dice-flash-total {
-  animation: crit-shake 950ms ease-out;
-}
-/* the verdict lands with its own beat */
-.dice-flash[data-critique] .dice-flash-tag {
-  font-size: 13px;
-  animation:
-    settle-in 260ms ease-out,
-    tag-beat 900ms ease-out 200ms;
-}
-@keyframes tag-beat {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(1.18);
-  }
-  55% {
-    transform: scale(0.97);
-  }
-  75% {
-    transform: scale(1.06);
-  }
-}
-@keyframes crit-pop {
-  0% {
-    transform: scale(0.2) rotate(-20deg);
-    opacity: 0;
-  }
-  32% {
-    transform: scale(2) rotate(9deg);
-    opacity: 1;
-  }
-  52% {
-    transform: scale(0.78) rotate(-6deg);
-  }
-  68% {
-    transform: scale(1.3) rotate(4deg);
-  }
-  84% {
-    transform: scale(0.92) rotate(-2deg);
-  }
-  100% {
-    transform: scale(1) rotate(0);
-  }
-}
-@keyframes crit-glow {
-  0%,
-  100% {
-    text-shadow: none;
-  }
-  18% {
-    text-shadow:
-      0 0 10px var(--yellow),
-      0 0 32px var(--yellow),
-      0 0 64px var(--yellow);
-  }
-  45% {
-    text-shadow:
-      0 0 6px var(--yellow),
-      0 0 16px var(--yellow);
-  }
-  68% {
-    text-shadow:
-      0 0 12px var(--yellow),
-      0 0 38px var(--yellow);
-  }
-}
-@keyframes crit-ring {
-  0% {
-    transform: scale(0.25);
-    opacity: 0.95;
-    border-width: 6px;
-  }
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-    border-width: 1px;
-  }
-}
-@keyframes crit-shake {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(0);
-  }
-  9% {
-    transform: translate(-13px, 3px) rotate(-7deg) scale(1.08);
-  }
-  21% {
-    transform: translate(13px, -3px) rotate(7deg) scale(1.08);
-  }
-  33% {
-    transform: translate(-11px, 4px) rotate(-6deg);
-  }
-  45% {
-    transform: translate(10px, -2px) rotate(5deg);
-  }
-  57% {
-    transform: translate(-7px, 3px) rotate(-4deg);
-  }
-  69% {
-    transform: translate(5px, -1px) rotate(3deg);
-  }
-  81% {
-    transform: translate(-3px, 2px) rotate(-2deg);
-  }
-  92% {
-    transform: translate(2px, 0) rotate(1deg);
-  }
+  left: 65%;
+  translate: 0 -50%;
+  color: var(--yellow);
+  font-family: var(--ui-font);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  --dice-reveal-delay: 150ms;
+  --dice-reveal-shift: 4px;
 }
 
-/*
- * Reduced motion (OS setting or the sheet's own toggle). The global rule in
- * base.css shrinks every animation to 0.01ms with !important, which would make
- * the toast fire animationend at once and unmount. So both paths re-declare the
- * toast and its backdrop with a 4s static hold, also !important and more
- * specific than the global '*' rule, and drop the decorative child animations.
- */
-@media (prefers-reduced-motion: reduce) {
-  /* the hook skips the tumble too, so the toast simply appears with its result */
-  .dice-flash .dice-flash-total,
-  .dice-flash .roll-detail,
-  .dice-flash .dice-flash-tag {
-    animation: none !important;
-  }
-  .dice-flash[data-critique='reussite'] .dice-flash-total::before {
-    display: none;
-  }
-  .dice-confetti {
-    display: none;
-  }
-  .dice-backdrop[data-critique='echec'] {
-    backdrop-filter: grayscale(1) brightness(0.35);
-  }
-  .dice-backdrop,
-  .dice-flash {
-    animation: dice-flash-still 4s steps(1) forwards !important;
-  }
+.dice-flash-total {
+  top: calc(var(--dice-group-bottom, 58%) + 12px);
+  color: var(--yellow);
+  font-family: var(--display-font);
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  --dice-reveal-delay: 300ms;
+  --dice-reveal-scale: .94;
 }
 
-html[data-reduce-motion='true'] .dice-flash .dice-flash-total,
-html[data-reduce-motion='true'] .dice-flash .roll-detail,
-html[data-reduce-motion='true'] .dice-flash .dice-flash-tag {
+.dice-flash[data-settled='true'] :is(.dice-flash-label, .dice-flight-modifier, .dice-flash-total) {
+  visibility: visible;
+  animation: dice-text-reveal 185ms ease-out var(--dice-reveal-delay, 0ms) both;
+}
+
+.dice-flash[data-still] :is(.dice-flash-label, .dice-flight-modifier, .dice-flash-total) {
   animation: none !important;
 }
 
-html[data-reduce-motion='true'] .dice-flash[data-critique='reussite'] .dice-flash-total::before {
-  display: none;
+@keyframes dice-text-reveal {
+  from {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(var(--dice-reveal-shift, 0px)) scale(var(--dice-reveal-scale, 1));
+  }
+  to {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-html[data-reduce-motion='true'] .dice-confetti {
-  display: none;
-}
-
-html[data-reduce-motion='true'] .dice-backdrop[data-critique='echec'] {
-  backdrop-filter: grayscale(1) brightness(0.35);
+@media (prefers-reduced-motion: reduce) {
+  .dice-backdrop,
+  .dice-flash { animation: none !important; }
 }
 
 html[data-reduce-motion='true'] .dice-backdrop,
-html[data-reduce-motion='true'] .dice-flash {
-  animation: dice-flash-still 4s steps(1) forwards !important;
-}
-
-/* fully shown for 93% of the 4s, then gone: the end fires animationend */
-@keyframes dice-flash-still {
-  0%,
-  93% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
+html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
 
 /*
  * The "roll this" button that sits next to a computed bonus. A monochrome die
@@ -832,6 +534,13 @@ html[data-reduce-motion='true'] .dice-flash {
   flex-wrap: wrap;
   justify-content: center;
   gap: 5px;
+}
+
+.dice-critical-previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 6px;
 }
 
 .dice-quick-button {

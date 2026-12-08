@@ -1,16 +1,3 @@
-/* The dice result moment keeps the new interface palette. */
-.dice-flash {
-  border: 1px solid var(--gold);
-  border-radius: 18px;
-  background: linear-gradient(145deg, var(--parch), var(--parch-mid));
-}
-
-.dice-flash-label,
-.dice-flash-tag { font-family: var(--ui-font); }
-.dice-flash-total { color: var(--red); font-family: var(--display-font); }
-  .dice-flash { min-width: min(280px, calc(100vw - 28px)); }
-
-
 @media (max-width: 1199px) {
   .sheet { gap: 14px; }
   .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -1,7 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import {
+  useCallback, useMemo, useRef, useState,
+} from 'react';
 import { rollCheck, rollDice as rollPlainDice, rollExpression as rollTyped } from '../model/dice';
 
 const LOG_LENGTH = 10;
+type CriticalPreview = ReturnType<typeof rollPlainDice> & { id: number };
 
 /**
  * The dice tray: the latest roll and a short history.
@@ -10,18 +13,24 @@ const LOG_LENGTH = 10;
  * so they are neither saved nor exported, and a reload starts a fresh table.
  */
 export function useDiceTray() {
-  const [log, setLog] = useState([]);
+  const [{ log, pendingId, preview }, setHistory] = useState({
+    log: [], pendingId: null, preview: null as CriticalPreview | null,
+  });
+  const sequence = useRef(0);
 
   const record = useCallback((generate, inTray = false) => {
     const roll = generate();
     if (!roll) return null;
-    // the id lets the flash animation replay even for an identical result
-    setLog((current) => [
-      {
-        ...roll, inTray, generate, id: (current[0]?.id ?? 0) + 1,
-      },
-      ...current,
-    ].slice(0, LOG_LENGTH));
+    sequence.current += 1;
+    const id = sequence.current;
+    const entry = {
+      ...roll, inTray, generate, id,
+    };
+    setHistory((current) => ({
+      log: [entry, ...current.log].slice(0, LOG_LENGTH),
+      pendingId: id,
+      preview: null,
+    }));
     return roll;
   }, []);
 
@@ -38,12 +47,39 @@ export function useDiceTray() {
   );
   const reroll = useCallback((previous) => record(previous.generate, true), [record]);
 
-  const clear = useCallback(() => setLog([]), []);
+  const previewCritical = useCallback((value: 1 | 20) => {
+    sequence.current += 1;
+    const entry = {
+      id: sequence.current,
+      label: '1d20',
+      sides: 20,
+      dice: [value],
+      kept: [value],
+      modifier: 0,
+      total: value,
+    };
+    setHistory((current) => ({ ...current, pendingId: null, preview: entry }));
+  }, []);
+
+  const reveal = useCallback((id) => {
+    setHistory((current) => (current.pendingId === id ? { ...current, pendingId: null } : current));
+  }, []);
+
+  const clear = useCallback(() => setHistory({ log: [], pendingId: null, preview: null }), []);
 
   return useMemo(
     () => ({
-      log, lastRoll: log[0] || null, roll, rollDice, rollExpression, reroll, clear,
+      log: pendingId === null ? log : log.slice(1),
+      lastRoll: preview || log[0] || null,
+      rolling: pendingId !== null,
+      reveal,
+      roll,
+      rollDice,
+      rollExpression,
+      reroll,
+      previewCritical,
+      clear,
     }),
-    [log, roll, rollDice, rollExpression, reroll, clear],
+    [log, pendingId, preview, reveal, roll, rollDice, rollExpression, reroll, previewCritical, clear],
   );
 }

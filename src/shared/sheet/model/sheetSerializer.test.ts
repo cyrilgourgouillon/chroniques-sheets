@@ -57,6 +57,12 @@ const sampleSheet = {
 const asObject = (data) => JSON.parse(serializeSheet(data));
 
 describe('sheetSerializer', () => {
+  test('round-trips the option to dismiss dice animations on click', () => {
+    const serialized = serializeSheet({ dismiss_dice_on_click: 'false' });
+    assert.equal(JSON.parse(serialized).settings.dismissDiceOnClick, 'false');
+    assert.equal(parseSheet(serialized, { validateFields: true }).dismiss_dice_on_click, 'false');
+  });
+
   test('should serialize growable collections as arrays when converting the flat sheet model', () => {
     const serialized = asObject(sampleSheet);
 

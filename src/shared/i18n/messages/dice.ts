@@ -5,6 +5,7 @@ export const dice = {
   diceRoller: { fr: 'Lancer de dés', en: 'Dice roller' },
   diceLatestRoll: { fr: 'Dernier jet', en: 'Latest roll' },
   diceEmpty: { fr: 'Choisissez un dé pour lancer.', en: 'Choose a die to roll.' },
+  diceRolling: { fr: 'Jet en cours…', en: 'Rolling…' },
   diceQuickRoll: { fr: 'Dés rapides', en: 'Quick dice' },
   diceReroll: { fr: 'Relancer', en: 'Reroll' },
   diceCustomRoll: { fr: 'Jet personnalisé', en: 'Custom roll' },
@@ -28,5 +29,7 @@ export const dice = {
   weaponDamageRoll: { fr: '{name} · dégâts', en: '{name} · damage' },
   criticalSuccess: { fr: '✦ Critique ✦', en: '✦ Critical hit ✦' },
   criticalFailure: { fr: '☠ Échec critique', en: '☠ Critical failure' },
+  previewCriticalSuccess: { fr: 'Tester le 20 critique', en: 'Test critical 20' },
+  previewCriticalFailure: { fr: 'Tester le 1 critique', en: 'Test critical 1' },
   rollAnnouncement: { fr: '{label} : {total}', en: '{label}: {total}' },
 } as const;

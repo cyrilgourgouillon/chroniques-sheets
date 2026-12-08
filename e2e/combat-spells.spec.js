@@ -21,7 +21,8 @@ test('rolls initiative using Dexterity or the manual modifier on the sheet', asy
   const roll = page.getByRole('button', { name: 'Lancer Initiative (normal)', exact: true });
   const result = page.locator('.dice-flash');
   await roll.click();
-  await expect(result.locator('.roll-die.die-d20')).toHaveText('11');
+  await expect(result.locator('.dice-flight[data-sides="20"] canvas')).toBeVisible();
+  await expect(result.locator('.dice-flash-total')).toHaveText('13');
   await expect(result.getByRole('status')).toHaveText('Initiative : 13');
   await expect(field(page, 'initiative')).toHaveValue('');
   await expect(result).toHaveCount(0);

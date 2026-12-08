@@ -12,8 +12,9 @@ import { useDice } from '../context/DiceContext';
 
 export default function DiceTray({ open, onToggle }) {
   const {
-    log, lastRoll, rollDice, rollExpression, reroll, clear,
+    log, rolling, rollDice, rollExpression, reroll, previewCritical, clear,
   } = useDice();
+  const lastRoll = rolling ? null : log[0];
   const [expression, setExpression] = useState('');
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -102,7 +103,7 @@ export default function DiceTray({ open, onToggle }) {
               <div className="dice-last" key={lastRoll.id}>
                 <RollResult roll={lastRoll} />
               </div>
-            ) : <p className="dice-empty">{t('diceEmpty')}</p>}
+            ) : <p className="dice-empty">{t(rolling ? 'diceRolling' : 'diceEmpty')}</p>}
             <div className="dice-announcement" role="status" aria-atomic="true">
               {lastRoll?.inTray && (
                 <span key={lastRoll.id}>
@@ -119,6 +120,14 @@ export default function DiceTray({ open, onToggle }) {
               {DICE_TYPES.map(({ sides, shape }) => (
                 <DieButton key={sides} sides={sides} shape={shape} onClick={() => rollDice(sides)} />
               ))}
+            </div>
+            <div className="dice-critical-previews">
+              <button type="button" className="dice-submit" onClick={() => previewCritical(20)}>
+                {t('previewCriticalSuccess')}
+              </button>
+              <button type="button" className="dice-submit" onClick={() => previewCritical(1)}>
+                {t('previewCriticalFailure')}
+              </button>
             </div>
           </div>
 

@@ -3,7 +3,6 @@ import test, { describe } from 'node:test';
 import {
   criticalOf,
   parseDiceExpression,
-  randomTotalLike,
   rollCheck,
   rollDie,
   rollDice,
@@ -86,7 +85,6 @@ describe('dice', () => {
       assert.deepEqual(roll.dice, [1, 6, 8, 20]);
       assert.deepEqual(roll.dieSides, [6, 6, 8, 20]);
       assert.equal(roll.total, 33);
-      assert.equal(randomTotalLike(roll), 33);
       assert.equal(criticalOf(roll), null);
     });
   });
@@ -103,7 +101,6 @@ describe('dice', () => {
       });
       assert.equal(rollExpression('1d8', 'Épée · dégâts').label, 'Épée · dégâts');
       assert.equal(rollExpression('invalid'), null);
-      assert.equal(randomTotalLike({ sides: 6, kept: [1, 6], modifier: 3 }), 10);
     });
 
     assert.equal(criticalOf({ sides: 20, kept: [20] }), 'reussite');
