@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useCallback, useEffect, useRef, useState,
+} from 'react';
+import { useLocation, useMatches, useNavigate } from 'react-router';
 import {
   addCharacter, clearCharacterDraft, downloadRawFile, downloadSheet, InvalidCollection, recoverCollection,
+  type CharacterCollection,
 } from '@/shared/sheet/model';
 import Modal from '@/shared/ui/common/Modal';
 import { t, useLanguage } from '@/shared/i18n';
 import CharacterWorkspace from './CharacterWorkspace';
+import { characterPath } from './characterRoutes';
 import { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useStatusMessage } from './hooks/useStatusMessage';
 
@@ -14,6 +19,22 @@ const confirmAction = (message: string) => window.confirm(message);
 export default function App() {
   const language = useLanguage();
   const roster = useCharacterCollection();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const route = useMatches().at(-1);
+  const { characterId } = route.params;
+  const showCombatSummary = route.id === 'combat';
+  const [lastCharacterId, setLastCharacterId] = useState<string | null>(null);
+  // Keep the editor mounted after an external deletion so the draft can be recovered.
+  const activeId = characterId
+    && (Object.hasOwn(roster.collection.characters, characterId) || characterId === lastCharacterId)
+    ? characterId : null;
+  if (activeId !== lastCharacterId) setLastCharacterId(activeId);
+  const fallbackPath = activeId ? null : characterPath(roster.collection.activeCharacterId);
+  const choose = useCallback((next: CharacterCollection, replace = false) => {
+    const path = characterPath(next.activeCharacterId);
+    if (path !== pathname) navigate(path, { replace });
+  }, [navigate, pathname]);
   const [status, notify] = useStatusMessage();
   const statusRef = useRef<HTMLSpanElement>(null);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
@@ -36,20 +57,25 @@ export default function App() {
   }, [status.message]);
 
   useEffect(() => {
+    if (!roster.loading && !error && !journal && fallbackPath && pathname !== fallbackPath) {
+      navigate(fallbackPath, { replace: true });
+    }
+  }, [roster.loading, error, journal, fallbackPath, pathname, navigate]);
+
+  useEffect(() => {
     if (roster.loading || error || journal) return;
-    const id = roster.selected?.id ?? null;
-    if (previousId.current !== null && previousId.current !== id) {
+    if (previousId.current !== null && previousId.current !== activeId) {
       document.getElementById('roster-launcher')?.focus({ preventScroll: true });
     }
-    previousId.current = id;
-  }, [roster.loading, roster.selected, error, journal]);
+    previousId.current = activeId;
+  }, [roster.loading, activeId, error, journal]);
 
   const recover = async () => {
     if (!confirmAction(t('resetCollectionPrompt'))) return;
     try {
       const next = await recoverCollection(raw);
       roster.accept(next);
-      roster.choose(next);
+      choose(next, true);
       setRecoveryFailed(false);
     } catch {
       setRecoveryFailed(true);
@@ -62,7 +88,7 @@ export default function App() {
       try {
         const { data } = journal.payload;
         const next = await roster.change((current) => addCharacter(current, data));
-        roster.choose(next);
+        choose(next, true);
       } catch {
         setRecoveryFailed(true);
         return;
@@ -76,7 +102,14 @@ export default function App() {
   return (
     <>
       {roster.loading ? <p role="status">{t('loadingCharacters')}</p> : (
-        <CharacterWorkspace key={roster.selected?.id ?? 'empty'} roster={roster} notify={notify} />
+        <CharacterWorkspace
+          key={activeId ?? 'empty'}
+          activeId={activeId}
+          showCombatSummary={showCombatSummary}
+          choose={choose}
+          roster={roster}
+          notify={notify}
+        />
       )}
       <span
         ref={statusRef}

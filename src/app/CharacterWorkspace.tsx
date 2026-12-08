@@ -1,6 +1,7 @@
 import {
-  useCallback, useEffect, useRef, useState,
+  useCallback, useEffect, useEffectEvent, useRef, useState,
 } from 'react';
+import { useBlocker, useNavigate } from 'react-router';
 import { useCharacterSheet } from '@/features/character';
 import { CombatSummary } from '@/features/combat';
 import { DiceFlash, DiceProvider, DiceTray } from '@/features/dice';
@@ -25,30 +26,38 @@ import JsonDrawer from './JsonDrawer';
 import CharacterSheet from './CharacterSheet';
 import SaveRecovery from './SaveRecovery';
 import CharacterRoster, { characterName } from './CharacterRoster';
+import { characterPath } from './characterRoutes';
 import type { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
 
 // eslint-disable-next-line no-alert -- use the native confirmation for destructive operations
 const confirmAction = (message: string) => window.confirm(message);
 
-export default function CharacterWorkspace({ roster, notify }: { roster: ReturnType<typeof useCharacterCollection>; notify: NotifyStatus }) {
-  const {
-    collection, selected, choose, change,
-  } = roster;
-  const activeId = selected?.id ?? null;
+interface CharacterWorkspaceProps {
+  roster: ReturnType<typeof useCharacterCollection>;
+  notify: NotifyStatus;
+  activeId: string | null;
+  showCombatSummary: boolean;
+  choose: (next: CharacterCollection, replace?: boolean) => void;
+}
+
+export default function CharacterWorkspace({
+  roster, notify, activeId, showCombatSummary, choose,
+}: CharacterWorkspaceProps) {
+  const { collection, change } = roster;
+  const navigate = useNavigate();
   const entry = activeId ? collection.characters[activeId] ?? null : null;
   const transition = useRef(false);
   const editing = useCallback(() => !transition.current, []);
   const currentCollection = useRef(collection);
   currentCollection.current = collection;
-  const onMissing = useCallback(() => choose(currentCollection.current), [choose]);
+  const onMissing = useCallback(() => choose(currentCollection.current, true), [choose]);
   const save = useCallback(async (base: CharacterEntry, data: CharacterEntry['data'], generation?: string) => {
     const next = await change((latest) => saveCharacter(latest, base, data, generation));
     return next.characters[base.id];
   }, [change]);
   const [incoming, setIncoming] = useState<CharacterCollection | null>(null);
   const [busy, setBusy] = useState(false);
-  const [showCombatSummary, setShowCombatSummary] = useState(false);
   const [toolbarHidden, setToolbarHidden] = useState(false);
   const [activeTool, setActiveTool] = useState(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -99,24 +108,42 @@ export default function CharacterWorkspace({ roster, notify }: { roster: ReturnT
     legacyOwner: activeId !== null && activeId === collection.legacyLinkedCharacterId,
   });
 
-  const run = async (operation: () => Promise<void>) => {
-    if (transition.current || closeDrawer.current?.() === false) return;
+  const run = async (operation: () => void | Promise<void>) => {
+    if (transition.current || closeDrawer.current?.() === false) return false;
     transition.current = true;
     setBusy(true);
     try {
       if (await flush()) {
         await linkedFile.sync(getDraft());
         await operation();
-      } else {
-        setActiveTool(null);
-        setIncoming(null);
+        return true;
       }
+      setActiveTool(null);
+      setIncoming(null);
     } catch (error) {
       notify(t(error instanceof CollectionConflict ? 'collectionChanged' : 'collectionOperationFailed'), 'error');
     } finally {
       transition.current = false;
       setBusy(false);
     }
+    return false;
+  };
+
+  // Toolbar and roster actions already guard their own transitions.
+  const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) => (
+    historyAction === 'POP' && Boolean(activeId) && currentLocation.pathname !== nextLocation.pathname
+  ));
+  const resumeHistoryNavigation = useEffectEvent(async () => {
+    if (blocker.state !== 'blocked') return;
+    if (!(await run(blocker.proceed))) blocker.reset();
+  });
+  useEffect(() => {
+    resumeHistoryNavigation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Effect Events are not dependencies
+  }, [blocker]);
+
+  const toggleCombatSummary = () => {
+    if (closeDrawer.current?.() !== false) navigate(characterPath(activeId, !showCombatSummary));
   };
 
   const select = (id: string) => {
@@ -146,7 +173,7 @@ export default function CharacterWorkspace({ roster, notify }: { roster: ReturnT
       if (current.generation !== collection.generation || !sameJson(current.characters[activeId], base)) throw new CollectionConflict();
       return removeCharacter({ ...current, activeCharacterId: activeId }, activeId);
     });
-    choose(next);
+    choose(next, true);
   });
 
   const importCollection = (replaceAll: boolean) => run(async () => {
@@ -255,9 +282,7 @@ export default function CharacterWorkspace({ roster, notify }: { roster: ReturnT
             )}
             onOpenSettings={() => setActiveTool('settings')}
             onOpenHistory={() => setActiveTool('history')}
-            onToggleCombatSummary={() => {
-              if (closeDrawer.current?.() !== false) setShowCombatSummary((current) => !current);
-            }}
+            onToggleCombatSummary={toggleCombatSummary}
             combatSummaryOpen={showCombatSummary}
             fileActions={!showCombatSummary ? {
               open: activeTool === 'file',
@@ -281,7 +306,7 @@ export default function CharacterWorkspace({ roster, notify }: { roster: ReturnT
           )}
           {activeId && (
           <>
-            {showCombatSummary ? <CombatSummary key={revision} onBack={() => setShowCombatSummary(false)} /> : <CharacterSheet key={revision} onOpenAppearance={() => setActiveTool('appearance')} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />}
+            {showCombatSummary ? <CombatSummary key={revision} onBack={toggleCombatSummary} /> : <CharacterSheet key={revision} onOpenAppearance={() => setActiveTool('appearance')} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />}
             <div className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
               {!showCombatSummary && (
               <SheetSearch

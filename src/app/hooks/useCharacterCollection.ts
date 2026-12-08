@@ -3,25 +3,19 @@ import {
 } from 'react';
 import {
   changeCollection, COLLECTION_KEY, CollectionConflict, emptyCollection, initializeCollection,
-  InvalidCollection, readCollection, restoreCharacterDrafts, type CharacterCollection, type CharacterEntry,
+  InvalidCollection, readCollection, restoreCharacterDrafts, type CharacterCollection,
   type CharacterDraft,
 } from '@/shared/sheet/model';
 
 export function useCharacterCollection() {
   const [collection, setCollection] = useState(emptyCollection);
-  const [selected, setSelected] = useState<CharacterEntry | null>(null);
   const [loading, setLoading] = useState(true);
   const [drafts, setDrafts] = useState<CharacterDraft[]>([]);
   const [error, setError] = useState<Error | null>(null);
 
-  const choose = useCallback((next: CharacterCollection) => {
-    setSelected(next.characters[next.activeCharacterId] ?? null);
-  }, []);
-
   const accept = useCallback((next: CharacterCollection) => {
     setCollection(next);
     setError(null);
-    setSelected((current) => current ?? next.characters[next.activeCharacterId] ?? null);
   }, []);
 
   const retry = useCallback(async () => {
@@ -74,6 +68,6 @@ export function useCharacterCollection() {
   }, [accept]);
 
   return {
-    collection, selected, choose, change, error, loading, retry, accept, drafts, setDrafts,
+    collection, change, error, loading, retry, accept, drafts, setDrafts,
   };
 }
