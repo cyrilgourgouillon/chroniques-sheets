@@ -10,6 +10,7 @@ export const COLLECTION_KEY = 'perso_characters';
 const SCHEMA_VERSION = 1;
 const COLLECTION_FORMAT_VERSION = 1;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ROUTE_ALIAS = /^[0-9a-z]{8}$/;
 
 export interface CharacterEntry {
   id: string;
@@ -25,6 +26,8 @@ export interface CharacterCollection {
   /** Owner of the 3.3 file handle, local to this browser. */
   legacyLinkedCharacterId?: string;
   generation?: string;
+  /** Local aliases are reserved even when their characters are deleted. */
+  routeAliases?: Record<string, string>;
 }
 
 export class CollectionConflict extends Error {}
@@ -67,7 +70,7 @@ function validateCollection(value: unknown, allowMissingActive = false): Charact
     }
   });
   const {
-    characters, activeCharacterId, legacyLinkedCharacterId, generation,
+    characters, activeCharacterId, legacyLinkedCharacterId, generation, routeAliases,
   } = value;
   if (activeCharacterId !== null && (typeof activeCharacterId !== 'string' || !UUID.test(activeCharacterId))) {
     throw new TypeError('Invalid active character ID');
@@ -85,13 +88,36 @@ function validateCollection(value: unknown, allowMissingActive = false): Charact
     && (typeof generation !== 'string' || !UUID.test(generation))) {
     throw new TypeError('Invalid collection generation');
   }
+  if (!allowMissingActive && routeAliases !== undefined
+    && (!isRecord(routeAliases)
+      || Object.entries(routeAliases).some(([alias, id]) => !ROUTE_ALIAS.test(alias) || typeof id !== 'string' || !UUID.test(id))
+      || new Set(Object.values(routeAliases)).size !== Object.keys(routeAliases).length)) {
+    throw new TypeError('Invalid character route aliases');
+  }
   return {
     schemaVersion: SCHEMA_VERSION,
     activeCharacterId: hasActive ? activeCharacterId : firstId,
     characters,
     ...(!allowMissingActive && legacyLinkedCharacterId ? { legacyLinkedCharacterId } : {}),
     ...(!allowMissingActive && generation ? { generation } : {}),
+    ...(!allowMissingActive && routeAliases ? { routeAliases } : {}),
   };
+}
+
+function assignRouteAliases(collection: CharacterCollection, previous = collection.routeAliases) {
+  const routeAliases = { ...previous };
+  const assigned = new Set(Object.values(routeAliases));
+  Object.keys(collection.characters).forEach((id) => {
+    if (assigned.has(id)) return;
+    let number = parseInt(id.replaceAll('-', '').slice(0, 10), 16);
+    let alias = number.toString(36).padStart(8, '0');
+    while (Object.hasOwn(routeAliases, alias)) {
+      number += 1;
+      alias = number.toString(36).padStart(8, '0');
+    }
+    routeAliases[alias] = id;
+  });
+  return Object.keys(routeAliases).length ? { ...collection, routeAliases } : collection;
 }
 
 export function parseIndividualFile(text: string): SheetData {
@@ -176,14 +202,14 @@ export function removeCharacter(collection: CharacterCollection, id: string): Ch
 
 export function readCollection(raw: string): CharacterCollection {
   try {
-    return validateCollection(JSON.parse(raw));
+    return assignRouteAliases(validateCollection(JSON.parse(raw)));
   } catch {
     throw new InvalidCollection(raw);
   }
 }
 
-function writeCollection(next: CharacterCollection) {
-  const raw = JSON.stringify(next);
+function writeCollection(next: CharacterCollection, previousAliases?: CharacterCollection['routeAliases']) {
+  const raw = JSON.stringify(assignRouteAliases(next, previousAliases));
   // Validate before the atomic setItem. Verify that the committed payload was retained.
   const verified = readCollection(raw);
   localStorage.setItem(COLLECTION_KEY, raw);
@@ -234,7 +260,7 @@ export function changeCollection(
     if (raw === null && localStorage.getItem(LEGACY_KEY) !== null) throw new CollectionConflict();
     const current = raw === null ? emptyCollection() : readCollection(raw);
     const next = change(current);
-    return next === current ? current : writeCollection(next);
+    return next === current ? current : writeCollection(next, current.routeAliases);
   });
 }
 

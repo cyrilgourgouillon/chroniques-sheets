@@ -14,6 +14,8 @@ const router = createHashRouter([{
     { index: true, element: null },
     { path: CHARACTER_ROUTE, element: null },
     { path: COMBAT_ROUTE, id: 'combat', element: null },
+    { path: '/personnages/:characterId', element: null },
+    { path: '/personnages/:characterId/combat', id: 'legacy-combat', element: null },
     { path: '*', element: null },
   ],
 }]);

@@ -143,7 +143,7 @@ export default function CharacterWorkspace({
   }, [blocker]);
 
   const toggleCombatSummary = () => {
-    if (closeDrawer.current?.() !== false) navigate(characterPath(activeId, !showCombatSummary));
+    if (closeDrawer.current?.() !== false) navigate(characterPath(activeId, collection.routeAliases, !showCombatSummary));
   };
 
   const select = (id: string) => {

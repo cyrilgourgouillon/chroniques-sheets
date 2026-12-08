@@ -9,7 +9,7 @@ import {
 import Modal from '@/shared/ui/common/Modal';
 import { t, useLanguage } from '@/shared/i18n';
 import CharacterWorkspace from './CharacterWorkspace';
-import { characterPath } from './characterRoutes';
+import { characterIdFromRoute, characterPath } from './characterRoutes';
 import { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useStatusMessage } from './hooks/useStatusMessage';
 
@@ -22,17 +22,20 @@ export default function App() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const route = useMatches().at(-1);
-  const { characterId } = route.params;
-  const showCombatSummary = route.id === 'combat';
+  const { routeAliases } = roster.collection;
+  const characterId = characterIdFromRoute(route.params.characterId, routeAliases);
+  const showCombatSummary = route.id === 'combat' || route.id === 'legacy-combat';
   const [lastCharacterId, setLastCharacterId] = useState<string | null>(null);
   // Keep the editor mounted after an external deletion so the draft can be recovered.
   const activeId = characterId
     && (Object.hasOwn(roster.collection.characters, characterId) || characterId === lastCharacterId)
     ? characterId : null;
   if (activeId !== lastCharacterId) setLastCharacterId(activeId);
-  const fallbackPath = activeId ? null : characterPath(roster.collection.activeCharacterId);
+  const canonicalPath = activeId
+    ? characterPath(activeId, routeAliases, showCombatSummary)
+    : characterPath(roster.collection.activeCharacterId, routeAliases);
   const choose = useCallback((next: CharacterCollection, replace = false) => {
-    const path = characterPath(next.activeCharacterId);
+    const path = characterPath(next.activeCharacterId, next.routeAliases);
     if (path !== pathname) navigate(path, { replace });
   }, [navigate, pathname]);
   const [status, notify] = useStatusMessage();
@@ -57,10 +60,10 @@ export default function App() {
   }, [status.message]);
 
   useEffect(() => {
-    if (!roster.loading && !error && !journal && fallbackPath && pathname !== fallbackPath) {
-      navigate(fallbackPath, { replace: true });
+    if (!roster.loading && !error && !journal && pathname !== canonicalPath) {
+      navigate(canonicalPath, { replace: true });
     }
-  }, [roster.loading, error, journal, fallbackPath, pathname, navigate]);
+  }, [roster.loading, error, journal, canonicalPath, pathname, navigate]);
 
   useEffect(() => {
     if (roster.loading || error || journal) return;

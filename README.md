@@ -17,6 +17,10 @@ en français et en anglais.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
 
+### Nouveautés de la 4.1.3
+
+- Les adresses des fiches (`#/characters/<id>`) et des résumés de combat (`#/characters/<id>/combat`) utilisent un identifiant de 8 caractères. Les anciens liens redirigent vers la nouvelle adresse.
+
 ### Nouveautés de la 4.1.2
 
 - Chaque personnage dispose d’une adresse de fiche (`#/personnages/<id>`) et d’une adresse de résumé de combat (`#/personnages/<id>/combat`). Ces liens ouvrent la fiche dans le navigateur où elle est enregistrée. Les boutons précédent et suivant permettent de retrouver les vues visitées.
@@ -110,7 +114,7 @@ Le JSON individuel conserve la structure groupée historique.
 
 ```json
 {
-  "metadata": { "version": "4.1.2", "formatVersion": "2.0" },
+  "metadata": { "version": "4.1.3", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]

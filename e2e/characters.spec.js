@@ -28,8 +28,10 @@ async function upload(page, kind, data) {
 
 test('opens character and combat routes directly and restores them through browser history', async ({ page, context }) => {
   await openApp(page);
-  await expect(page).toHaveURL(/#\/personnages\/[a-f0-9-]+$/);
+  await expect(page).toHaveURL(/#\/characters\/[0-9a-z]{8}$/);
   const kaelaUrl = page.url();
+  const kaelaId = await page.evaluate(() => JSON.parse(localStorage.getItem('perso_characters')).activeCharacterId);
+  expect(kaelaId).toMatch(/^[a-f0-9-]{36}$/);
   await upload(page, 'Importer un personnage', '{"nom_personnage":"Mira"}');
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
   const miraUrl = page.url();
@@ -56,7 +58,17 @@ test('opens character and combat routes directly and restores them through brows
   await direct.goto(`${kaelaUrl}/combat`);
   await expect(direct.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await expect(direct.locator('#roster-launcher')).toContainText('Kaela');
+  const legacyKaelaUrl = kaelaUrl.replace('/characters/', '/personnages/');
+  await direct.goto(`${legacyKaelaUrl.replace(/[^/]+$/, kaelaId)}/combat`);
+  await expect(direct).toHaveURL(`${kaelaUrl}/combat`);
+  await expect(direct.locator('#roster-launcher')).toContainText('Kaela');
+  const encodedKaelaId = Buffer.from(kaelaId.replaceAll('-', ''), 'hex').toString('base64url');
+  await direct.goto(`${kaelaUrl.replace(/[^/]+$/, encodedKaelaId)}/combat`);
+  await expect(direct).toHaveURL(`${kaelaUrl}/combat`);
   await direct.locator('#btn-combat').click();
+  await expect(direct).toHaveURL(kaelaUrl);
+  await expect(field(direct, 'nom_personnage')).toHaveValue('Kaela');
+  await direct.goto(legacyKaelaUrl);
   await expect(direct).toHaveURL(kaelaUrl);
   await expect(field(direct, 'nom_personnage')).toHaveValue('Kaela');
   await direct.goto(`${miraUrl.replace(/[^/]+$/, 'inconnu')}/combat`);
