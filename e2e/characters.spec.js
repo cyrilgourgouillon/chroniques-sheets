@@ -26,6 +26,45 @@ async function upload(page, kind, data) {
   await (await chooser).setFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(data) });
 }
 
+test('opens character and combat routes directly and restores them through browser history', async ({ page, context }) => {
+  await openApp(page);
+  await expect(page).toHaveURL(/#\/personnages\/[a-f0-9-]+$/);
+  const kaelaUrl = page.url();
+  await upload(page, 'Importer un personnage', '{"nom_personnage":"Mira"}');
+  await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
+  const miraUrl = page.url();
+  expect(miraUrl).not.toBe(kaelaUrl);
+
+  await field(page, 'nom_personnage').fill('Mira modifiée');
+  await page.goBack();
+  await expect(page).toHaveURL(kaelaUrl);
+  await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
+  await page.goForward();
+  await expect(page).toHaveURL(miraUrl);
+  await expect(field(page, 'nom_personnage')).toHaveValue('Mira modifiée');
+
+  await page.locator('#btn-combat').click();
+  await expect(page).toHaveURL(`${miraUrl}/combat`);
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
+  await page.reload();
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
+  await page.goBack();
+  await expect(page).toHaveURL(miraUrl);
+  await expect(field(page, 'nom_personnage')).toHaveValue('Mira modifiée');
+
+  const direct = await context.newPage();
+  await direct.goto(`${kaelaUrl}/combat`);
+  await expect(direct.locator('main')).toHaveAttribute('data-view', 'combat-summary');
+  await expect(direct.locator('#roster-launcher')).toContainText('Kaela');
+  await direct.locator('#btn-combat').click();
+  await expect(direct).toHaveURL(kaelaUrl);
+  await expect(field(direct, 'nom_personnage')).toHaveValue('Kaela');
+  await direct.goto(`${miraUrl.replace(/[^/]+$/, 'inconnu')}/combat`);
+  await expect(direct).toHaveURL(miraUrl);
+  await expect(field(direct, 'nom_personnage')).toHaveValue('Mira modifiée');
+  await direct.close();
+});
+
 test('switches independent sheets from the header, persists the selection, and confirms deletion', async ({ page }) => {
   await openApp(page);
   await rosterButton(page).focus();
@@ -214,4 +253,28 @@ test('flushes the JSON drawer before switching and keeps the other character unc
   await expect(drawer).toHaveCount(0);
   await choose(page, 'Kaela JSON');
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela JSON');
+});
+
+test('lets an invalid JSON draft block browser back navigation', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'JSON editor is desktop-only');
+  await openApp(page);
+  const kaelaUrl = page.url();
+  await upload(page, 'Importer un personnage', '{"nom_personnage":"Mira"}');
+  await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
+  const miraUrl = page.url();
+  const drawer = await openJsonEditor(page);
+  const editor = drawer.getByRole('textbox', { name: 'JSON brut éditable' });
+  await editor.fill('{');
+
+  const dismissed = page.waitForEvent('dialog').then((dialog) => dialog.dismiss());
+  await page.goBack();
+  await dismissed;
+  await expect(page).toHaveURL(miraUrl);
+  await expect(editor).toHaveValue('{');
+
+  const accepted = page.waitForEvent('dialog').then((dialog) => dialog.accept());
+  await page.goBack();
+  await accepted;
+  await expect(page).toHaveURL(kaelaUrl);
+  await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
 });
