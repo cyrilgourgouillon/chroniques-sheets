@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, readActiveCharacter, test,
+  expect, field, openApp, readActiveCharacter, rollNormally, test,
 } from './fixtures.js';
 
 test('opens the combat summary and returns to the editable sheet', async ({ page }) => {
@@ -8,7 +8,7 @@ test('opens the combat summary and returns to the editable sheet', async ({ page
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await expect(page.getByRole('button', { name: 'Retour à la fiche' })).toBeVisible();
   await expect(page.locator('.combat-summary').getByText('Kaela', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lancer Initiative (normal)', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Lancer Initiative ou choisir un mode', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Retour à la fiche' }).click();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
 });
@@ -18,9 +18,9 @@ test('rolls initiative using Dexterity or the manual modifier on the sheet', asy
   await openApp(page);
   await page.evaluate(() => { Math.random = () => 0.5; });
 
-  const roll = page.getByRole('button', { name: 'Lancer Initiative (normal)', exact: true });
+  const roll = page.getByRole('button', { name: 'Lancer Initiative ou choisir un mode', exact: true });
   const result = page.locator('.dice-flash');
-  await roll.click();
+  await rollNormally(page, roll);
   await expect(result.locator('.dice-flight[data-sides="20"] canvas')).toBeVisible();
   await expect(result.locator('.dice-flash-total')).toHaveText('13');
   await expect(result.getByRole('status')).toHaveText('Initiative : 13');
@@ -28,7 +28,7 @@ test('rolls initiative using Dexterity or the manual modifier on the sheet', asy
   await expect(result).toHaveCount(0);
 
   await field(page, 'initiative').fill('-3');
-  await roll.click();
+  await rollNormally(page, roll);
   await expect(result.getByRole('status')).toHaveText('Initiative : 8');
 });
 
@@ -226,9 +226,9 @@ test('rolls saving throws and both weapon actions by clicking their labels in co
 
   const summary = page.locator('.combat-summary');
   const status = page.locator('.dice-flash').getByRole('status');
-  await summary.getByText('Force', { exact: true }).click();
+  await rollNormally(page, summary.getByText('Force', { exact: true }));
   await expect(status).toHaveText('Force · sauvegarde : 17');
-  await summary.getByRole('button', { name: 'Lancer Épée longue · attaque (normal)' }).getByText('Attaque').click();
+  await rollNormally(page, summary.getByRole('button', { name: 'Lancer Épée longue · attaque ou choisir un mode' }).getByText('Attaque'));
   await expect(status).toHaveText('Épée longue · attaque : 11');
   await summary.getByRole('button', { name: 'Lancer les dégâts de Épée longue' }).getByText('Dégâts').click();
   await expect(status).toHaveText('Épée longue · dégâts : 5');

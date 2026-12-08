@@ -71,6 +71,15 @@ export function field(page, name) {
   return page.locator(`[data-field="${name}"]`);
 }
 
+export async function rollNormally(page, target) {
+  await target.click();
+  if (await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)) {
+    const menu = page.getByRole('menu', { name: /Choisir le mode pour/ });
+    await expect(menu).toBeVisible();
+    await menu.getByRole('menuitem', { name: 'Normal', exact: true }).click();
+  }
+}
+
 export function readActiveCharacter(page) {
   return page.evaluate(() => {
     const { activeCharacterId, characters } = JSON.parse(localStorage.getItem('perso_characters'));

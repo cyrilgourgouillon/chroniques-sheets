@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  expect, field, openApp, rollNormally, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
 
@@ -131,7 +131,7 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   }, value);
 
   await setNextRoll(0.999);
-  await check.click();
+  await rollNormally(page, check);
   const canvas = flash.locator('.dice-flight[data-sides="20"] canvas');
   await expect(canvas).toBeVisible();
   await expect(flash).toHaveAttribute('data-settled', 'false');
@@ -154,7 +154,7 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   await expect(flash).toHaveCount(0);
 
   await setNextRoll(0);
-  await check.click();
+  await rollNormally(page, check);
   await expect(flash).toHaveAttribute('data-critique', 'echec');
   await expect(flash.getByRole('status')).toContainText(': 7');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
@@ -503,7 +503,7 @@ test('rolls initiative with the sheet modifier from the quick reference', async 
   await expect(reference.getByText('+5', { exact: true })).toBeVisible();
 
   await page.evaluate(() => { Math.random = () => 0.5; });
-  await reference.getByRole('button', { name: 'Lancer Initiative (normal)' }).click();
+  await rollNormally(page, reference.getByRole('button', { name: 'Lancer Initiative ou choisir un mode' }));
   await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Initiative : 16');
   await expect(reference).toBeVisible();
 });
