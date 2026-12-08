@@ -1,4 +1,5 @@
 import LabeledField from '@/shared/ui/fields/LabeledField';
+import TextAreaField from '@/shared/ui/fields/TextAreaField';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { PixelAvatar } from '@/features/appearance';
 
@@ -13,6 +14,13 @@ const IDENTITY_FIELDS = [
   { labelKey: 'alignment' as const, name: 'alignement' },
 ];
 
+const PERSONALITY_FIELDS = [
+  { labelKey: 'personalityTraits', name: 'trait_personnalite' },
+  { labelKey: 'ideals', name: 'ideal' },
+  { labelKey: 'bonds', name: 'lien' },
+  { labelKey: 'flaws', name: 'defaut' },
+] as const;
+
 /** "Elfe · Magicien / Évocation", dropping the separators of whatever is missing. */
 const identitySummary = (data) => {
   const parts = [data.classe, data.sous_classe].map((part) => part?.trim()).filter(Boolean);
@@ -21,7 +29,7 @@ const identitySummary = (data) => {
 
 export default function IdentityBlock({ onOpenAppearance }) {
   const { data } = useSheet();
-  const name = data.nom_personnage?.trim();
+  const characterName = data.nom_personnage?.trim();
   const summary = identitySummary(data);
 
   return (
@@ -37,8 +45,8 @@ export default function IdentityBlock({ onOpenAppearance }) {
           <PixelAvatar data={data} />
         </button>
         <div className="char-title-copy">
-          <div className={name ? 'char-name ef-display' : 'char-name ef-display unnamed'}>
-            {name || t('unnamed')}
+          <div className={characterName ? 'char-name ef-display' : 'char-name ef-display unnamed'}>
+            {characterName || t('unnamed')}
           </div>
           {summary && <div className="char-name-sub">{summary}</div>}
         </div>
@@ -48,6 +56,17 @@ export default function IdentityBlock({ onOpenAppearance }) {
           <LabeledField key={field.name} name={field.name} label={t(field.labelKey)} />
         ))}
       </div>
+      <section className="identity-personality" aria-labelledby="identity-personality-title">
+        <h2 className="section-title" id="identity-personality-title">{t('personality')}</h2>
+        <div className="identity-fields">
+          {PERSONALITY_FIELDS.map(({ labelKey, name }) => (
+            <div key={name}>
+              <label className="meta-label" htmlFor={`identity-${name}`}>{t(labelKey)}</label>
+              <TextAreaField id={`identity-${name}`} name={name} className="ef short" rows={2} />
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

@@ -38,6 +38,26 @@ test('manages death saves, inspiration, level and experience', async ({ page }) 
   await expect(field(page, 'niveau')).toHaveValue('6');
 });
 
+test('edits and restores the four personality fields', async ({ page }) => {
+  await openApp(page);
+
+  const fields = [
+    ['Traits de personnalité', 'Je tiens parole.\nJe garde mon calme.'],
+    ['Idéaux', 'Personne ne reste derrière.'],
+    ['Liens', 'Mon ancienne compagnie.'],
+    ['Défauts', 'Je refuse de demander de l’aide.'],
+  ];
+  const personality = page.getByRole('region', { name: 'Personnalité' });
+  for (const [label, value] of fields) {
+    await personality.getByRole('textbox', { name: label }).fill(value);
+  }
+
+  await page.reload();
+  for (const [label, value] of fields) {
+    await expect(personality.getByRole('textbox', { name: label })).toHaveValue(value);
+  }
+});
+
 test('adjusts hit points through temp HP, healing and temporary HP', async ({ page }) => {
   await openApp(page);
 
