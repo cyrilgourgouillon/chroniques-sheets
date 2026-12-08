@@ -15,7 +15,7 @@ import ListOrderItem from '@/shared/ui/lists/ListOrderItem';
 import { SPELLS } from '@/shared/sheet/sheetLists';
 import { useListPanel } from '@/shared/hooks/useListPanel';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
-import { isCantrip } from '@/features/magic/model';
+import { isCantrip, spellSlotRows } from '@/features/magic/model';
 import { range } from '@/shared/utils/range';
 import { t } from '@/shared/i18n';
 import {
@@ -25,6 +25,8 @@ import {
   derivedSpellcastingModifier,
   formatModifier,
 } from '@/features/character/model';
+import { SpellRollFields } from './SpellRolls';
+import SpellSlotSpend from './SpellSlotSpend';
 
 const SPELL_META_FIELDS = [
   {
@@ -53,7 +55,8 @@ export default function SpellsPanel({ sectionRevealRequest }) {
   const {
     rowCount, addRow, isOrdering, displayRows, controls, rowProps,
   } = useListPanel(SPELLS);
-  const { data, update } = useSheet();
+  const { data } = useSheet();
+  const slots = spellSlotRows(data);
   const [nameFilter, setNameFilter] = useState('');
   const [levelFilter, setLevelFilter] = useState('all');
   const [ritualOnly, setRitualOnly] = useState(false);
@@ -144,7 +147,7 @@ export default function SpellsPanel({ sectionRevealRequest }) {
       <ListFoldControls {...controls} orderingDisabled={visibleSpells.length !== rowCount} />
       <ul className={`capacite-list spell-list${data.compact_spells === 'true' ? ' compact-list' : ''}`}>
         {displayRows(visibleSpells).map((index, position) => (
-          <SpellRow key={index} {...rowProps(index, position)} />
+          <SpellRow key={index} {...rowProps(index, position)} slots={slots} />
         ))}
       </ul>
       {!isOrdering && visibleSpells.length === 0 && <p className="filter-empty">{t('noMatchingSpells')}</p>}
@@ -162,6 +165,7 @@ function SpellRow({
   removable,
   isRowEmpty,
   removeRow,
+  slots,
 }) {
   const { data, update } = useSheet();
   const [folded, setFolded] = useSheetFlag(SPELLS.field(index, 'replie'));
@@ -250,6 +254,9 @@ function SpellRow({
               </label>
             ))}
           </div>
+
+          <SpellRollFields row={index} />
+          <SpellSlotSpend row={index} slots={slots} />
 
           <div className="spell-notes-field">
             <label htmlFor={`spell-notes-${index + 1}`}>{t('notesAndDescription')}</label>

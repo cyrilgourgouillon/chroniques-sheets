@@ -29,6 +29,7 @@ import CharacterRoster, { characterName } from './CharacterRoster';
 import { characterPath } from './characterRoutes';
 import type { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
+import './EmptyRoster.css';
 
 // eslint-disable-next-line no-alert -- use the native confirmation for destructive operations
 const confirmAction = (message: string) => window.confirm(message);
@@ -47,6 +48,7 @@ export default function CharacterWorkspace({
   const { collection, change } = roster;
   const navigate = useNavigate();
   const entry = activeId ? collection.characters[activeId] ?? null : null;
+  const emptyRoster = !activeId && Object.keys(collection.characters).length === 0;
   const transition = useRef(false);
   const editing = useCallback(() => !transition.current, []);
   const currentCollection = useRef(collection);
@@ -261,6 +263,7 @@ export default function CharacterWorkspace({
           aria-busy={busy || undefined}
           inert={busy}
           data-view={showCombatSummary ? 'combat-summary' : 'sheet'}
+          data-empty-roster={emptyRoster || undefined}
           data-toolbar-hidden={toolbarHidden ? 'true' : undefined}
           data-json-drawer-open={jsonDrawerOpen ? 'true' : undefined}
         >
@@ -295,12 +298,20 @@ export default function CharacterWorkspace({
             } : null}
           />
           {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
-          {!activeId && (
-            <section className="empty-roster">
-              <h2>{t('emptyCharacters')}</h2>
-              <div className="roster-actions">
-                <button type="button" className="sheet-button" onClick={() => { add({}); }}>{t('newCharacter')}</button>
-                <button type="button" className="sheet-button" onClick={() => openPicker('character')}>{t('importCharacter')}</button>
+          {emptyRoster && (
+            <section className="empty-roster" aria-labelledby="empty-roster-title">
+              <span className="empty-roster-mark" aria-hidden="true">✦</span>
+              <h2 id="empty-roster-title">{t('emptyCharacters')}</h2>
+              <p>{t('emptyRosterHelp')}</p>
+              <div className="empty-roster-actions">
+                <button type="button" className="sheet-button empty-roster-create" onClick={() => { add({}); }}>
+                  <span aria-hidden="true">＋</span>
+                  {t('newCharacter')}
+                </button>
+                <button type="button" className="sheet-button" onClick={() => openPicker('character')}>
+                  <span aria-hidden="true">↑</span>
+                  {t('importCharacter')}
+                </button>
               </div>
             </section>
           )}

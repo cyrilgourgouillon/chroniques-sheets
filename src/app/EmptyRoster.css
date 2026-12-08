@@ -1,0 +1,86 @@
+.empty-roster {
+  width: min(calc(100% - 2rem), 40rem);
+  margin: clamp(2rem, 10vh, 6rem) auto 2rem;
+  padding: clamp(1.5rem, 5vw, 3.25rem);
+  border: 1px solid var(--gold);
+  border-radius: 1.25rem;
+  color: var(--ink);
+  background: radial-gradient(ellipse at top, var(--parch), var(--parch-dark));
+  box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 24%), inset 0 0 0 4px var(--parch);
+  text-align: center;
+}
+
+.empty-roster-mark {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin: 0 auto 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  color: var(--gold-text);
+  background: color-mix(in srgb, var(--gold) 10%, var(--parch));
+  font: 1.75rem/1 var(--display-font);
+}
+
+.empty-roster h2 {
+  font: 400 clamp(1.875rem, 5vw, 2.75rem)/1.15 var(--display-font);
+}
+
+.empty-roster p {
+  max-width: 34ch;
+  margin: 0.75rem auto 0;
+  color: var(--ink-light);
+  font: 1rem/1.5 var(--ui-font);
+}
+
+.empty-roster-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  max-width: 30rem;
+  margin: 1.625rem auto 0;
+}
+
+.empty-roster-actions .sheet-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--gold-text);
+  border-radius: 0.625rem;
+  background: var(--parch);
+  color: var(--ink);
+  font: 700 0.875rem/1.35 var(--ui-font);
+}
+
+.empty-roster-actions .sheet-button:hover:not(:disabled) {
+  background: var(--parch-dark);
+}
+
+.empty-roster-actions .sheet-button:focus-visible {
+  outline-color: var(--gold-text);
+}
+
+.empty-roster-actions .empty-roster-create {
+  border-color: var(--toolbar-start);
+  background: var(--toolbar-start);
+  color: #fffaf0;
+}
+
+.empty-roster-actions .empty-roster-create:hover:not(:disabled) {
+  background: var(--toolbar-end);
+}
+
+.empty-roster-actions span {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+@media (max-width: 520px) {
+  .empty-roster-actions {
+    grid-template-columns: 1fr;
+  }
+}

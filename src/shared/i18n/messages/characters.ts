@@ -12,6 +12,10 @@ export const characters = {
   deleteCharacter: { fr: 'Supprimer le personnage', en: 'Delete character' },
   deleteCharacterPrompt: { fr: 'Supprimer définitivement « {name} » de ce navigateur ?', en: 'Permanently delete “{name}” from this browser?' },
   emptyCharacters: { fr: 'Aucun personnage', en: 'No characters' },
+  emptyRosterHelp: {
+    fr: 'Commencez avec une fiche vierge ou reprenez une fiche enregistrée au format JSON.',
+    en: 'Start with a blank sheet or pick up where you left off with a saved JSON file.',
+  },
   exportCharacter: { fr: 'Exporter le personnage', en: 'Export character' },
   exportAllCharacters: { fr: 'Exporter tous les personnages', en: 'Export all characters' },
   importCharacter: { fr: 'Importer un personnage', en: 'Import character' },

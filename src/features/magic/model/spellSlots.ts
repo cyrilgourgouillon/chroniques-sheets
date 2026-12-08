@@ -1,6 +1,7 @@
 import { MAX_SPELL_LEVEL, PACT_SLOTS_BY_LEVEL, SPELL_SLOTS_BY_LEVEL } from '../data/spellSlotTable';
 import { characterLevel, isFlagged } from '../../character/model/characterMath';
 import { range } from '../../../shared/utils/range';
+import type { SheetData } from '../../../shared/sheet/types';
 
 export const spellSlotField = (spellLevel, slotIndex) => `emplacement_sort_${spellLevel}_${slotIndex + 1}`;
 export const spellSlotOverrideField = (spellLevel) => `emplacements_sorts_niveau_${spellLevel}`;
@@ -35,4 +36,13 @@ export const spellSlotRows = (data) => {
       spent: spentSlots(data, spellLevel, total),
     };
   });
+};
+
+export const spendSpellSlot = (data: SheetData, level: number): SheetData => {
+  const slot = spellSlotRows(data)[level - 1];
+  if (!slot || slot.spent >= slot.total) return data;
+  const field = range(slot.total)
+    .map((index) => spellSlotField(level, index))
+    .find((name) => !isFlagged(data, name));
+  return field ? { ...data, [field]: 'true' } : data;
 };

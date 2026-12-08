@@ -25,7 +25,11 @@ export const listRowCount = (data, list) => {
 };
 
 /** A row counts as empty when every field is blank (an unticked box included). */
-export const isRowEmpty = (data, list, row) => list.rowFields(row).every((key) => !data[key] || data[key] === 'false');
+export const isRowEmpty = (data, list, row) => list.rowFields(row).every((key) => {
+  const value = data[key];
+  if (Array.isArray(value)) return value.every((item) => typeof item === 'string' && !item.trim());
+  return !value || value === 'false';
+});
 
 export const withRowAdded = (data, list) => ({
   ...data,

@@ -22,6 +22,37 @@ async function colouredDice(canvas) {
   });
 }
 
+test('pins a named roll, restores it across reloads and removes it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  const openTray = () => page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  const expression = tray.getByRole('textbox', { name: 'Jet personnalisé' });
+  const pin = tray.getByRole('button', { name: 'Épingler ce jet' });
+  const favorite = tray.getByRole('button', { name: 'Potion de soins 2d4+2' });
+
+  await openTray();
+  await expect(pin).toBeDisabled();
+  await expression.fill('2d4+2');
+  await pin.click();
+  const name = tray.getByRole('textbox', { name: 'Nom du jet favori' });
+  await expect(name).toBeFocused();
+  await name.fill('Potion de soins');
+  await tray.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(favorite).toBeVisible();
+  await expect(tray.getByRole('status')).toBeEmpty();
+
+  await page.reload();
+  await openTray();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await favorite.click();
+  await expect(tray.getByRole('status')).toHaveText('Potion de soins : 8');
+  await tray.getByRole('button', { name: 'Retirer Potion de soins (2d4+2) des favoris' }).click();
+  await page.reload();
+  await openTray();
+  await expect(favorite).toHaveCount(0);
+});
+
 test('rolls a mix of dice with shaped results and rejects invalid expressions', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
@@ -142,29 +173,6 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
     }));
   })).toEqual([true, true, true, true]);
   await page.screenshot({ path: testInfo.outputPath('critical-failure.png') });
-});
-
-test('previews both critical animations without recording a roll', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
-  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
-  const flash = page.locator('.dice-flash');
-  const canvas = flash.locator('canvas');
-  const success = tray.getByRole('button', { name: 'Tester le 20 critique' });
-  const failure = tray.getByRole('button', { name: 'Tester le 1 critique' });
-
-  await success.click();
-  await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
-  await expect(flash.getByRole('status')).toContainText('1d20 : 20');
-  await failure.click();
-  await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
-  await expect(flash.getByRole('status')).toContainText('1d20 : 1');
-  await expect(tray.locator('.dice-log-count')).toHaveText('0');
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await success.click();
-  await expect(flash.getByRole('status')).toContainText('1d20 : 20');
-  await expect(canvas).not.toHaveAttribute('data-critical-effect');
 });
 
 test('throws a die from the tray without obscuring its controls', async ({ page }) => {
@@ -387,6 +395,7 @@ test('chooses advantage and disadvantage from a check die context menu', async (
   await modeMenu.getByRole('menuitem', { name: 'Avantage', exact: true }).click();
   await expect(flash.locator('canvas[data-dice-count="2"]')).toBeVisible();
   await expect(flash.getByRole('status')).toContainText(': 26');
+  await expect(flash.locator('canvas')).not.toHaveAttribute('data-critical-effect');
   expect(await colouredDice(flash.locator('canvas'))).toEqual([false, true]);
   await expect(flash).toHaveCount(0);
 

@@ -5,6 +5,7 @@ import Modal from '@/shared/ui/common/Modal';
 import { t } from '@/shared/i18n';
 import DieButton from './DieButton';
 import DieIcon from './DieIcon';
+import DiceFavorites from './DiceFavorites';
 import RollResult from './RollResult';
 import { CRITICAL_LABELS, DICE_TYPES } from '../model/diceTypes';
 import { criticalOf, MAX_DICE_PER_ROLL, readDiceExpression } from '../model/dice';
@@ -12,7 +13,7 @@ import { useDice } from '../context/DiceContext';
 
 export default function DiceTray({ open, onToggle }) {
   const {
-    log, rolling, rollDice, rollExpression, reroll, previewCritical, clear,
+    log, rolling, rollDice, rollExpression, reroll, clear,
   } = useDice();
   const lastRoll = rolling ? null : log[0];
   const [expression, setExpression] = useState('');
@@ -121,14 +122,6 @@ export default function DiceTray({ open, onToggle }) {
                 <DieButton key={sides} sides={sides} shape={shape} onClick={() => rollDice(sides)} />
               ))}
             </div>
-            <div className="dice-critical-previews">
-              <button type="button" className="dice-submit" onClick={() => previewCritical(20)}>
-                {t('previewCriticalSuccess')}
-              </button>
-              <button type="button" className="dice-submit" onClick={() => previewCritical(1)}>
-                {t('previewCriticalFailure')}
-              </button>
-            </div>
           </div>
 
           <form className="dice-expression" onSubmit={submitExpression}>
@@ -154,6 +147,8 @@ export default function DiceTray({ open, onToggle }) {
               {expressionHint}
             </p>
           </form>
+
+          <DiceFavorites expression={expression} valid={validExpression} />
 
           <details className="dice-log" ref={history}>
             <summary>
