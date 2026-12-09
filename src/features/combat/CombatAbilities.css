@@ -169,7 +169,6 @@
 .save-item input[type='checkbox'],
 .skill-item input[type='checkbox'],
 .proficiency-item input[type='checkbox'],
-.capacite-options input[type='checkbox'],
 .spell-flags input[type='checkbox'],
 .slot-boxes input[type='checkbox'] {
   accent-color: var(--red);

@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { ABILITIES, SKILLS, sortSkills } from '@/features/character';
 import {
-  CLASS_FEATURES, CLASS_FEATURES_USED, SPELLS, WEAPONS,
+  CLASS_FEATURES, SPELLS, WEAPONS,
 } from '@/shared/sheet/sheetLists';
 import { range } from '@/shared/utils/range';
 import { listRowCount } from '@/shared/sheet/model';
+import { CLASS_FEATURE_RESTS, classFeatureRecovery } from '@/shared/sheet/model/classFeatureUsage';
+import ClassFeatureCounter from '@/features/campaign/ClassFeatureCounter';
 import {
   spellSlotField, spellSlotRows, isCantrip, spellRollExpressions,
 } from '@/features/magic/model';
@@ -111,13 +113,16 @@ export default function CombatSummary({ onBack }) {
 
   const features = range(listRowCount(data, CLASS_FEATURES))
     .map((row) => ({
+      row,
       title: data[CLASS_FEATURES.field(row)],
       description: data[CLASS_FEATURES.field(row, 'description')],
       innate: flagged(data, CLASS_FEATURES.field(row, 'innee')),
-      usedField: CLASS_FEATURES_USED.field(row),
-      used: flagged(data, CLASS_FEATURES_USED.field(row)),
-      shortRest: flagged(data, CLASS_FEATURES.field(row, 'repos_court')),
-      longRest: flagged(data, CLASS_FEATURES.field(row, 'repos_long')),
+      recovery: CLASS_FEATURE_RESTS.flatMap(({ rest, labelKey }) => {
+        const rule = classFeatureRecovery(data, row, rest);
+        if (rule.mode === 'none') return [];
+        const amount = rule.mode === 'partial' ? `+${rule.amount}` : t('featureRecoverAll');
+        return [t('featureRestRecovery', { rest: t(labelKey), amount })];
+      }).join(' · '),
       included: included(data, CLASS_FEATURES.field(row, 'combat'), CLASS_FEATURES.field(row)),
     }))
     .filter((feature) => text(feature.title) && feature.included);
@@ -274,28 +279,18 @@ export default function CombatSummary({ onBack }) {
             hasContent={features.length > 0}
           >
             <ul className="summary-entry-list">
-              {features.length > 0 && features.map((feature, index) => (
-                <li key={index} className={feature.used ? 'feature-used' : ''}>
+              {features.map((feature) => (
+                <li key={feature.row}>
                   <div className="summary-entry-top">
                     <strong>{text(feature.title)}</strong>
                     {feature.innate ? (
                       <span className="summary-feature-innate">{t('innate')}</span>
                     ) : (
-                      <label className="summary-feature-used">
-                        <Checkbox
-                          name={feature.usedField}
-                          aria-label={t('markFeatureUsed', { title: text(feature.title) })}
-                        />
-                        <span>{t(feature.used ? 'used' : 'available')}</span>
-                      </label>
+                      <ClassFeatureCounter row={feature.row} title={text(feature.title)} />
                     )}
                   </div>
                   {text(feature.description) && <div className="summary-entry-detail">{text(feature.description)}</div>}
-                  {!feature.innate && (feature.shortRest || feature.longRest) && (
-                    <small>
-                      {t('featureRecovery', { rests: [feature.shortRest && t('shortRestExample'), feature.longRest && t('longRestExample')].filter(Boolean).join(' / ') })}
-                    </small>
-                  )}
+                  {!feature.innate && feature.recovery && <small>{feature.recovery}</small>}
                 </li>
               ))}
             </ul>

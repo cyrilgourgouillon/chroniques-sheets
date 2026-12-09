@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { afterLongRest, afterShortRest } from './rest';
+import { classFeatureUsage } from '../../../shared/sheet/model/classFeatureUsage';
 
 const deathSaves = {
   mort_succes_1: 'true',
@@ -66,5 +67,28 @@ describe('rest', () => {
     assert.equal(rested.emplacement_sort_1_1, undefined);
     assert.equal(rested.emplacement_sort_9_3, undefined);
     for (const field of Object.keys(deathSaves)) assert.equal(field in rested, false);
+  });
+
+  test('recovers fixed quantities independently at each rest, up to the usage maximum', () => {
+    const data = {
+      capacite1_usages_max: '4',
+      capacite1_usages_depenses: '3',
+      capacite1_recup_court: 'partial',
+      capacite1_recup_court_quantite: '2',
+      capacite1_recup_long: 'partial',
+      capacite1_recup_long_quantite: '1',
+      capacite2_usages_max: '3',
+      capacite2_usages_depenses: '2',
+      capacite2_repos_court: 'true',
+      capacite2_recup_long: 'none',
+    };
+
+    const afterShort = afterShortRest(data);
+    const afterLong = afterLongRest(data);
+    assert.equal(classFeatureUsage(afterShort, 0).remaining, 3);
+    assert.equal(classFeatureUsage(afterShortRest(afterShort), 0).remaining, 4);
+    assert.equal(classFeatureUsage(afterLong, 0).remaining, 2);
+    assert.equal(classFeatureUsage(afterLong, 1).remaining, 1);
+    assert.equal(classFeatureUsage(data, 0).remaining, 1);
   });
 });

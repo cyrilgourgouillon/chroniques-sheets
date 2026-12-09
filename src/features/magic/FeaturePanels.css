@@ -57,15 +57,6 @@
   min-height: 76px;
 }
 
-.capacite-options {
-  gap: 7px 12px;
-  color: var(--ink-light);
-  font-family: var(--ui-font);
-  font-size: 12px;
-}
-
-.capacite-options .capacite-used { color: var(--red); }
-
 .capacite-list li.has-bottom-right-control > .combat-include-toggle {
   position: absolute;
   bottom: 8px;

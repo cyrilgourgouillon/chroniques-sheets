@@ -31,6 +31,37 @@ test('imports a JSON sheet, exports it, and reports invalid JSON', async ({ page
   await expect(page.getByRole('status')).toContainText('Fichier de personnage invalide');
 });
 
+test('imports spent, short-rest and innate class features from an older JSON file', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Fichier' }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'fiche-4.1.4.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      metadata: { version: '4.1.4', formatVersion: '2.0' },
+      character: { identity: { characterName: 'Mira' } },
+      classFeatures: [
+        { titre: 'Fougue', description: 'Action bonus', utilisee: 'true', repos_court: 'true', combat: 'true' },
+        { titre: 'Évasion', innee: 'true' },
+      ],
+    })),
+  });
+
+  await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
+  const counter = page.getByRole('group', { name: 'Usages · Fougue' });
+  await expect(counter).toContainText('0 / 1');
+  await expect(counter.getByRole('button', { name: 'Utiliser Fougue' })).toBeDisabled();
+  await expect(page.getByRole('textbox', { name: 'Description de la capacité 1' })).toHaveValue('Action bonus');
+  await expect(page.getByRole('combobox', { name: 'Type de capacité 2' })).toHaveValue('true');
+  await expect(page.getByRole('group', { name: 'Usages · Évasion' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Repos long/ }).click();
+  await page.getByRole('dialog', { name: /Repos long/ }).getByRole('button', { name: 'Confirmer le repos' }).click();
+  await expect(counter).toContainText('1 / 1');
+  await page.reload();
+  await expect(counter).toContainText('1 / 1');
+});
+
 test('preserves corrupt storage and asks before replacing it', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => {
