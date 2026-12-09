@@ -155,18 +155,6 @@
 .compact-list .spell-notes-field .markdown-preview,
 .compact-list .weapon-notes-field .markdown-preview { padding: 7px 40px 30px 10px; }
 
-.class-feature-title-line {
-  display: flex;
-  flex-wrap: wrap;
-  min-width: 0;
-  align-items: center;
-  gap: 7px;
-}
-.class-feature-title-line > .ef:not(.class-feature-type-select) {
-  flex: 1 1 110px;
-  min-width: 90px;
-}
-
 .aidedd-search-button {
   display: inline-flex;
   width: 38px;

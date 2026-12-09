@@ -10,6 +10,7 @@ import {
 } from '../../../shared/sheet/sheetLists';
 import { SECTIONS, sectionAnchor } from '../../../shared/sheet/sections';
 import { listRowCount } from '../../../shared/sheet/model/sheetRows';
+import { CLASS_FEATURE_RESTS, classFeatureRecovery, classFeatureUsage } from '../../../shared/sheet/model/classFeatureUsage';
 import { weaponAttackBonus, weaponDetails } from '../../combat/model/weaponMath';
 import { range } from '../../../shared/utils/range';
 import {
@@ -211,10 +212,9 @@ export function buildSearchIndex(data: SheetValues): SearchEntry[] {
     previewFields: ['description'],
     largeTextFields: ['description'],
     hideDetail: true,
-    badges: (row) => [
-      ...(data[CLASS_FEATURES.field(row, 'repos_court')] === 'true' ? [badge(t('searchRecharge'), t('shortRest'))] : []),
-      ...(data[CLASS_FEATURES.field(row, 'repos_long')] === 'true' ? [badge(t('searchRecharge'), t('longRest'))] : []),
-    ],
+    badges: (row) => (classFeatureUsage(data, row) ? CLASS_FEATURE_RESTS
+      .filter(({ rest }) => classFeatureRecovery(data, row, rest).mode !== 'none')
+      .map(({ labelKey }) => badge(t('searchRecharge'), t(labelKey))) : []),
   });
   addRows(QUESTS, 'quetes', 'titre', {
     detailFields: ['pnj', 'lieu', 'recompense', 'description', 'notes'],

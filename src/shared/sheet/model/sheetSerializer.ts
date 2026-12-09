@@ -26,7 +26,10 @@ const ARRAY_LISTS = [
     key: 'classFeatures',
     path: ['classFeatures'],
     list: CLASS_FEATURES,
-    fields: ['titre', 'description', 'innee', 'repos_court', 'repos_long', 'utilisee', 'combat', 'replie'],
+    fields: [
+      'titre', 'description', 'innee', 'repos_court', 'repos_long', 'utilisee', 'combat', 'replie',
+      'usages_max', 'usages_depenses', 'recup_court', 'recup_long', 'recup_court_quantite', 'recup_long_quantite',
+    ],
     rowPattern: /^capacite(?:_utilisee)?(\d+)/,
     field: (row, name) => {
       if (name === 'titre') return CLASS_FEATURES.field(row);
@@ -562,7 +565,7 @@ export const parseSheet = (text: string, { validateFields = false } = {}) => {
     throw new TypeError('Expected an individual sheet');
   }
 
-  const grouped = ['life', 'characteristics', 'spellSlots', 'character', 'settings', 'proficiencies', 'equipment']
+  const grouped = ['life', 'characteristics', 'spellSlots', 'character', 'settings', 'proficiencies', 'equipment', 'classFeatures']
     .some((key) => key in parsed);
   const historicalLists = 'lists' in parsed && 'character' in parsed;
   let data;

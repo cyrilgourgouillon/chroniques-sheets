@@ -3,6 +3,7 @@ import test, { describe } from 'node:test';
 import { version as appVersion } from '../../../../package.json';
 import { coerceFieldValues, parseSheet, serializeSheet } from './sheetSerializer';
 import { readStoredSheet, writeStoredSheet } from './sheetStorage';
+import { classFeatureRecovery, classFeatureUsage, recoverClassFeatureUses } from './classFeatureUsage';
 
 const sampleSheet = {
   nom_personnage: 'Kresk',
@@ -166,6 +167,24 @@ describe('sheetSerializer', () => {
     assert.deepEqual(parseSheet(serializeSheet(data)), data);
   });
 
+  test('round-trips a class feature counter and its recovery rules', () => {
+    const data = {
+      ...sampleSheet,
+      capacite1_usages_max: '4',
+      capacite1_usages_depenses: '2',
+      capacite1_recup_court: 'partial',
+      capacite1_recup_court_quantite: '1',
+      capacite1_recup_long: 'all',
+    };
+    const [feature] = asObject(data).classFeatures;
+    assert.equal(feature.usages_max, '4');
+    assert.equal(feature.usages_depenses, '2');
+    assert.equal(feature.recup_court, 'partial');
+    assert.equal(feature.recup_court_quantite, '1');
+    assert.equal(feature.recup_long, 'all');
+    assert.deepEqual(parseSheet(serializeSheet(data)), data);
+  });
+
   test('should import legacy envelopes and bare field maps when parsing old sheet data', () => {
     const legacyEnvelope = {
       metadata: { version: '1.1' },
@@ -173,6 +192,32 @@ describe('sheetSerializer', () => {
     };
     assert.deepEqual(parseSheet(JSON.stringify(legacyEnvelope)), sampleSheet);
     assert.deepEqual(parseSheet(JSON.stringify(sampleSheet)), sampleSheet);
+  });
+
+  test('keeps legacy feature use and recovery across flat, wrapped and grouped JSON', () => {
+    const flat = {
+      capacite1: 'Fougue',
+      capacite_utilisee1: true,
+      capacite1_repos_court: true,
+      capacite2: 'Évasion',
+      capacite2_innee: true,
+    };
+    const classFeatures = [
+      { titre: 'Fougue', utilisee: true, repos_court: true },
+      { titre: 'Évasion', innee: true },
+    ];
+    const formats = [flat, { data: flat }, { character: {}, lists: { classFeatures } }, { classFeatures }];
+
+    for (const input of formats) {
+      const data = parseSheet(JSON.stringify(input), { validateFields: true });
+      assert.equal(data.capacite1, 'Fougue');
+      assert.deepEqual(classFeatureUsage(data, 0), { remaining: 0, maximum: 1, spent: 1 });
+      assert.equal(classFeatureUsage(data, 1), null);
+      assert.equal(classFeatureRecovery(data, 0, 'court').mode, 'all');
+      assert.equal(classFeatureRecovery(data, 0, 'long').mode, 'all');
+      assert.equal(classFeatureUsage(recoverClassFeatureUses(data, 'long'), 0).remaining, 1);
+      assert.equal(classFeatureUsage(parseSheet(serializeSheet(data)), 0).remaining, 0);
+    }
   });
 
   test('should migrate the previous shared compact setting to both component settings', () => {

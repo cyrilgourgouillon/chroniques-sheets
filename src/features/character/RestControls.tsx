@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Modal from '@/shared/ui/common/Modal';
-import { afterLongRest, afterShortRest, classFeatureUsedFields } from '@/features/character/model';
+import { afterLongRest, afterShortRest } from '@/features/character/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { CLASS_FEATURES } from '@/shared/sheet/sheetLists';
+import { listRowCount } from '@/shared/sheet/model';
+import { classFeatureUsage } from '@/shared/sheet/model/classFeatureUsage';
+import { range } from '@/shared/utils/range';
 import { spellSlotRows, usesPactMagic } from '@/features/magic/model';
 
 import { t } from '@/shared/i18n';
@@ -29,7 +33,7 @@ const displayValue = (value) => (value === undefined || value === '' ? '—' : v
 
 const spentSlots = (spent: number, total: number) => t(spent > 1 ? 'slotsSpent' : 'slotSpent', { spent, total });
 
-function restChanges(data, nextData, rest) {
+function restChanges(data, nextData) {
   const changes = [];
   const deathSaves = [
     { key: 'mort_succes', label: t('restSaveSuccesses') },
@@ -43,13 +47,14 @@ function restChanges(data, nextData, rest) {
     if (before !== after) changes.push({ label, before, after });
   });
 
-  classFeatureUsedFields(data, rest).forEach((usedField) => {
-    if (!marked(data[usedField]) || marked(nextData[usedField])) return;
-    const row = usedField.replace('capacite_utilisee', '');
+  range(listRowCount(data, CLASS_FEATURES)).forEach((row) => {
+    const before = classFeatureUsage(data, row);
+    const after = classFeatureUsage(nextData, row);
+    if (!before || !after || before.remaining === after.remaining) return;
     changes.push({
-      label: String(data[`capacite${row}`] || t('restFeature', { row })),
-      before: t('used'),
-      after: t('available'),
+      label: String(data[CLASS_FEATURES.field(row)] || t('restFeature', { row: row + 1 })),
+      before: t('featureUsageCount', before),
+      after: t('featureUsageCount', after),
     });
   });
 
@@ -105,7 +110,7 @@ export default function RestControls({ restRequest }) {
     if (rest) setSelectedRest(rest);
   }, [restRequest]);
 
-  const preview = selectedRest ? restChanges(data, selectedRest.transform(data), selectedRest.rest) : [];
+  const preview = selectedRest ? restChanges(data, selectedRest.transform(data)) : [];
   const confirmRest = () => {
     if (!selectedRest) return;
     apply(selectedRest.transform);

@@ -326,16 +326,18 @@
   white-space: nowrap;
 }
 
-.summary-feature-used {
-  flex: 0 0 auto;
-  display: flex;
+.summary-features .summary-entry-top {
+  flex-wrap: wrap;
   align-items: center;
+  row-gap: 3px;
+}
+
+.summary-features .class-feature-counter {
   gap: 5px;
-  color: var(--ink-light);
-  font-family: var(--ui-font);
-  font-size: 9px;
-  font-weight: 700;
-  cursor: pointer;
+}
+
+.summary-features .class-feature-counter-label {
+  display: none;
 }
 
 .summary-feature-innate {
@@ -343,20 +345,6 @@
   color: var(--ink-light);
   font-size: 9px;
   font-weight: 700;
-  text-transform: uppercase;
-}
-
-.summary-feature-used input[type='checkbox'] {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(--red);
-  cursor: pointer;
-}
-
-.summary-entry-list .feature-used .summary-feature-used,
-.summary-entry-list .feature-used .summary-feature-used span {
-  color: var(--failure);
   text-transform: uppercase;
 }
 
