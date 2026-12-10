@@ -139,6 +139,7 @@ export default function App() {
         onSelect={(id) => rosterActions.current?.select(id)}
         onCreate={() => rosterActions.current?.create()}
         onImport={() => rosterActions.current?.import()}
+        onPaste={() => rosterActions.current?.paste()}
         onDuplicate={() => rosterActions.current?.duplicate()}
         onDelete={() => rosterActions.current?.remove()}
       />

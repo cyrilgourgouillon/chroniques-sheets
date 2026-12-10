@@ -1,5 +1,5 @@
 import {
-  useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState,
+  useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
   type Ref,
 } from 'react';
 import { useBlocker, useNavigate } from 'react-router';
@@ -15,7 +15,7 @@ import { SettingsModal } from '@/features/settings';
 import { SheetHistoryModal } from '@/features/history';
 import { useLinkedFile, useSheetFile } from '@/features/file-actions';
 import {
-  addCharacter, characterFileScope, CollectionConflict, downloadSheet, mergeCharacters,
+  addCharacter, characterFileScope, CollectionConflict, downloadSheet, mergeCharacters, parseIndividualFile,
   removeCharacter, sameJson, saveCharacter, type CharacterCollection, type CharacterEntry,
 } from '@/shared/sheet/model';
 import type { NotifyStatus } from '@/shared/types/status';
@@ -36,10 +36,17 @@ import './EmptyRoster.css';
 // eslint-disable-next-line no-alert -- use the native confirmation for destructive operations
 const confirmAction = (message: string) => window.confirm(message);
 
+const getPastedJsonStatus = (isValid: boolean | null) => {
+  if (isValid === null) return { validity: 'empty', message: t('pasteCharacterJsonPending') };
+  if (isValid) return { validity: 'valid', message: t('pasteCharacterJsonValid') };
+  return { validity: 'invalid', message: t('pasteCharacterJsonInvalid') };
+};
+
 export interface RosterActions {
   select: (id: string) => void;
   create: () => void;
   import: () => void;
+  paste: () => void;
   duplicate: () => void;
   remove: () => void;
 }
@@ -74,6 +81,19 @@ export default function CharacterWorkspace({
     return next.characters[base.id];
   }, [change]);
   const [incoming, setIncoming] = useState<CharacterCollection | null>(null);
+  const [pasteCharacterOpen, setPasteCharacterOpen] = useState(false);
+  const [pastedCharacterJson, setPastedCharacterJson] = useState('');
+  const [pasteCharacterError, setPasteCharacterError] = useState('');
+  const pastedJsonIsValid = useMemo(() => {
+    if (!pastedCharacterJson.trim()) return null;
+    try {
+      parseIndividualFile(pastedCharacterJson);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [pastedCharacterJson]);
+  const pastedJsonStatus = getPastedJsonStatus(pastedJsonIsValid);
   const [busy, setBusy] = useState(false);
   const [toolbarHidden, setToolbarHidden] = useState(false);
   const [activeTool, setActiveTool] = useState(null);
@@ -184,6 +204,36 @@ export default function CharacterWorkspace({
     if (imported) notify(t('fileLoaded'), 'success');
   });
 
+  const openPasteCharacter = () => {
+    setPastedCharacterJson('');
+    setPasteCharacterError('');
+    setPasteCharacterOpen(true);
+  };
+
+  const pasteFromClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        setPasteCharacterError(t('clipboardEmpty'));
+        return;
+      }
+      setPastedCharacterJson(text);
+      setPasteCharacterError('');
+    } catch {
+      setPasteCharacterError(t('clipboardReadFailed'));
+    }
+  };
+
+  const submitPastedCharacter = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    try {
+      const sheet = parseIndividualFile(pastedCharacterJson);
+      if (await add(sheet, true)) setPasteCharacterOpen(false);
+    } catch {
+      setPasteCharacterError(t('invalidPastedCharacterJson'));
+    }
+  };
+
   const remove = () => run(async () => {
     const base = getBase();
     if (!confirmAction(t('deleteCharacterPrompt', { name: characterName(getDraft()) }))) return;
@@ -235,6 +285,7 @@ export default function CharacterWorkspace({
     select,
     create: () => { add({}); },
     import: () => { if (!transition.current) openPicker('character'); },
+    paste: openPasteCharacter,
     duplicate: () => { add(getDraft()); },
     remove,
   }));
@@ -311,6 +362,7 @@ export default function CharacterWorkspace({
               onLoad: openPicker,
               onSave: (kind: string) => (kind === 'character' ? exportFile() : exportAll()),
               hasCharacter: Boolean(entry),
+              onPasteCharacter: openPasteCharacter,
               onOpenJson: () => { setActiveTool(null); setJsonDrawerOpen(true); },
               linkedFile,
             } : null}
@@ -329,6 +381,10 @@ export default function CharacterWorkspace({
                 <button type="button" className="sheet-button" onClick={() => openPicker('character')}>
                   <span aria-hidden="true">↑</span>
                   {t('importCharacter')}
+                </button>
+                <button type="button" className="sheet-button empty-roster-paste" onClick={openPasteCharacter}>
+                  <span aria-hidden="true">{'{}'}</span>
+                  {t('pasteCharacterJson')}
                 </button>
               </div>
             </section>
@@ -404,6 +460,57 @@ export default function CharacterWorkspace({
               <button type="button" id="merge-characters" className="sheet-button" disabled={busy} onClick={() => importCollection(false)}>{t('mergeCharactersLabel')}</button>
               <button type="button" className="sheet-button" disabled={busy} onClick={() => importCollection(true)}>{t('replaceCharactersLabel')}</button>
             </div>
+          </Modal>
+          <Modal
+            isOpen={pasteCharacterOpen}
+            onClose={() => setPasteCharacterOpen(false)}
+            title={t('pasteCharacterJsonTitle')}
+            initialFocus="#paste-character-json"
+            className="app-modal--paste-character"
+          >
+            <form className="paste-character-form" onSubmit={submitPastedCharacter}>
+              <p id="paste-character-help">{t('pasteCharacterJsonHelp')}</p>
+              <div className="paste-character-json-label">
+                <label htmlFor="paste-character-json">{t('pasteCharacterJsonLabel')}</label>
+                <button
+                  type="button"
+                  className="sheet-button"
+                  disabled={busy}
+                  onClick={pasteFromClipboard}
+                >
+                  {t('pasteFromClipboard')}
+                </button>
+              </div>
+              <textarea
+                id="paste-character-json"
+                className="ef paste-character-json"
+                rows={12}
+                value={pastedCharacterJson}
+                onChange={(event) => {
+                  setPastedCharacterJson(event.target.value);
+                  setPasteCharacterError('');
+                }}
+                aria-invalid={Boolean(pasteCharacterError) || undefined}
+                aria-describedby={pasteCharacterError
+                  ? 'paste-character-help paste-character-error'
+                  : 'paste-character-help'}
+                spellCheck={false}
+                required
+              />
+              <p
+                className="paste-character-validity"
+                role="status"
+                data-validity={pastedJsonStatus.validity}
+              >
+                {`${t('pasteCharacterJsonValidity')}: ${pastedJsonStatus.message}`}
+              </p>
+              {pasteCharacterError && <p id="paste-character-error" role="alert">{pasteCharacterError}</p>}
+              <div className="paste-character-form-actions">
+                <button type="submit" className="sheet-button" disabled={busy || !pastedCharacterJson.trim()}>
+                  {t('addPastedCharacter')}
+                </button>
+              </div>
+            </form>
           </Modal>
           <input ref={inputRef} type="file" accept=".json" hidden onChange={importFile} />
         </main>

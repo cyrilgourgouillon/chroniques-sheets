@@ -23,6 +23,7 @@ interface CharacterRosterProps {
   onSelect: (id: string) => void;
   onCreate: () => void;
   onImport: () => void;
+  onPaste: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }
@@ -48,7 +49,7 @@ export function RosterLauncher({
 }
 
 export default function CharacterRoster({
-  characters, activeId, draft, isOpen, onClose, onSelect, onCreate, onImport, onDuplicate, onDelete,
+  characters, activeId, draft, isOpen, onClose, onSelect, onCreate, onImport, onPaste, onDuplicate, onDelete,
 }: CharacterRosterProps) {
   return (
     <Modal id="character-roster" isOpen={isOpen} onClose={onClose} title={t('characterRoster')} className="app-modal--roster">
@@ -90,6 +91,10 @@ export default function CharacterRoster({
             <button type="button" className="sheet-button" aria-label={t('importCharacter')} onClick={onImport}>
               <span aria-hidden="true">↑</span>
               {t('importCharacterShort')}
+            </button>
+            <button type="button" className="sheet-button" aria-label={t('pasteCharacterJson')} onClick={onPaste}>
+              <span aria-hidden="true">{'{}'}</span>
+              {t('pasteCharacterJsonShort')}
             </button>
           </div>
           {activeId && (
