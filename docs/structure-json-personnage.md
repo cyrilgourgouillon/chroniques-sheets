@@ -53,12 +53,13 @@ Une fiche peut commencer avec seulement `{"character":{"identity":{"characterNam
   },
   "combat": { "armorClass": "12", "shield": "false", "speed": "9 m", "size": "M" },
   "weapons": [{
-    "nom": "Dague", "caracteristique": "dexterite", "maitrise": "true",
+    "nom": "Dague", "caracteristique": "dexterite", "maitrise": "true", "jets": ["1d6 feu"],
     "degats_de": "1d4", "type_degats": "perforant"
   }],
   "classFeatures": [{
     "titre": "Récupération arcanique",
     "description": "Appliquer la règle de récupération arcanique de la table.",
+    "jets": ["1d6"],
     "usages_max": "1",
     "usages_depenses": "0",
     "recup_court": "none",
@@ -453,6 +454,7 @@ Les six clés de caractéristique sont `force`, `dexterite`, `constitution`, `in
 | `degats_de` | Expression des dés de dégâts, par exemple `"1d8"` ou `"1d8+1d6"`. |
 | `type_degats` | Type de dégâts saisi, par exemple `"tranchant"`. |
 | `degats` | Ancienne représentation combinée, par exemple `"1d8 tranchant"`. Sert à compléter `degats_de` ou `type_degats` s’ils sont absents. Utilisez les deux champs séparés pour une nouvelle arme. |
+| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["1d6", "2d8+3"]`. Elles sont disponibles depuis le nom de l’arme dans le résumé de combat; elles ne remplacent ni le jet d’attaque ni celui des dégâts. |
 | `notes` | Propriétés, portée ou règles particulières renseignées en texte libre. |
 | `combat` | Case d’inclusion dans le résumé de combat. Par défaut, une arme nommée est incluse. |
 | `replie` | Case d’affichage. `"true"` replie la ligne. |
@@ -472,6 +474,7 @@ Chaque ligne de `classFeatures` décrit une capacité accordée par votre classe
 | `usages_depenses` | Nombre d’usages consommés, de 0 au maximum. La fiche borne un entier valide au maximum. Si la valeur est absente ou invalide, elle lit l’ancienne case `utilisee`. |
 | `recup_court`, `recup_long` | Mode saisi pour le repos court et le repos long, respectivement. `"none"` conserve tous les usages dépensés, `"all"` remet le compteur des dépenses à 0 et `"partial"` retire la quantité prévue des dépenses, jusqu’à un minimum de 0. Chaque mode explicite s’applique indépendamment. |
 | `recup_court_quantite`, `recup_long_quantite` | Nombre d’usages restitués par le repos correspondant en mode `"partial"`. Entrez un entier positif. Une valeur absente, invalide ou égale à 0 donne 1. |
+| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["2d6+3"]`. Elles sont disponibles depuis le nom de la capacité dans le résumé de combat. |
 | `utilisee` | Ancienne case d’usage. `"true"` compte comme un usage dépensé, sinon 0. Elle sert de valeur de repli pour `usages_depenses`. |
 | `repos_court` | Ancienne case de récupération. `"true"` donne une récupération totale au repos court et au repos long si le mode explicite du repos correspondant est absent ou invalide. |
 | `repos_long` | Ancienne case de récupération. `"true"` donne une récupération totale au repos long si `recup_long` est absent ou invalide. Avec les deux anciennes cases décochées, la récupération par défaut est `"none"`. |
@@ -506,7 +509,7 @@ Ce bloc sert à une seule source d’incantation. Pour une autre source, inscriv
 | `combat` | Case d’inclusion dans le résumé de combat. Par défaut, un sort nommé est inclus. |
 | `replie` | Case d’affichage. `"true"` replie la ligne. |
 
-Une expression de dés commence par un groupe `NdF`, avec `N` dés et `F` faces. Un nombre de dés omis vaut 1, comme dans `d20`. On peut ajouter d’autres groupes et ajouter ou soustraire des constantes entières, comme dans `2d6+1d4-1`. La limite est de 20 dés par jet. Cette syntaxe vaut aussi pour `weapons[].degats_de`.
+Une expression de dés commence par un groupe `NdF`, avec `N` dés et `F` faces. Un nombre de dés omis vaut 1, comme dans `d20`. On peut ajouter d’autres groupes et ajouter ou soustraire des constantes entières, comme dans `2d6+1d4-1`. La limite est de 20 dés par jet. Cette syntaxe vaut aussi pour `weapons[].degats_de` et les champs `jets` des sorts, capacités et armes.
 
 ### Emplacements de sorts
 

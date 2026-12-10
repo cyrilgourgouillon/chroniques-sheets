@@ -8,7 +8,7 @@ en français et en anglais.
 
 ## Fonctionnalités
 
-- Fiche complète : stats, compétences, armes (maîtrise et jets d’attaque/dégâts), sorts, équipement, quêtes et notes.
+- Fiche complète : stats, compétences, armes (maîtrise et jets d’attaque/dégâts), sorts, capacités de classe, équipement, quêtes et notes. Les sorts, capacités et armes acceptent des expressions de dés personnalisées.
 - Portrait pixel-art personnalisable.
 - Calculs automatiques pour bonus et emplacements de sorts, y compris la magie de pacte de l’occultiste.
 - Dés, jets et historique des derniers lancers.
@@ -56,6 +56,7 @@ en français et en anglais.
 - Référence rapide de carac. et compétences.
 - Paramètres avancés de disposition.
 - Résumé de combat et apparence personnalisable.
+- Jets personnalisés pour les sorts, les capacités et les armes, avec ajout, suppression et lancer depuis la fiche ou le résumé de combat.
 
 ## Démarrage rapide
 

@@ -29,6 +29,7 @@ const ARRAY_LISTS = [
     fields: [
       'titre', 'description', 'innee', 'repos_court', 'repos_long', 'utilisee', 'combat', 'replie',
       'usages_max', 'usages_depenses', 'recup_court', 'recup_long', 'recup_court_quantite', 'recup_long_quantite',
+      'jets',
     ],
     rowPattern: /^capacite(?:_utilisee)?(\d+)/,
     field: (row, name) => {
@@ -54,7 +55,7 @@ const EXTRA_SETTINGS = 'extra_settings';
 const TRAIT_FIELD_PATTERN = /^trait(\d+)$/;
 const SPELL_SLOT_PATTERN = /^emplacement_sort_(\d+)_(\d+)$/;
 const SPELL_SLOT_OVERRIDE_PATTERN = /^emplacements_sorts_niveau_(\d+)$/;
-const SPELL_ROLLS_FIELD_PATTERN = /^sort\d+_jets$/;
+const ROLL_EXPRESSIONS_FIELD_PATTERN = /^(?:arme|sort|capacite)\d+_jets$/;
 
 const SCALAR_FIELDS = new Map();
 const addFields = (path, fields) => {
@@ -541,7 +542,7 @@ const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 't
  */
 export const coerceFieldValues = (data: Record<string, unknown>) => Object.fromEntries(Object.entries(data).flatMap(([key, value]): [string, unknown][] => {
   if (FORBIDDEN_PATH_SEGMENTS.has(key)) return [];
-  if (SPELL_ROLLS_FIELD_PATTERN.test(key)) {
+  if (ROLL_EXPRESSIONS_FIELD_PATTERN.test(key)) {
     return Array.isArray(value) && value.every((expression) => typeof expression === 'string')
       ? [[key, value]]
       : [];

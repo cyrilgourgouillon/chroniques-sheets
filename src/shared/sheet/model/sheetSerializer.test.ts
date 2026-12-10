@@ -72,6 +72,20 @@ describe('sheetSerializer', () => {
     assert.throws(() => parseSheet('{"sort1_jets":["1d8",8]}', { validateFields: true }), /Invalid character field value/);
   });
 
+  test('round-trips custom rolls on class features and weapons', () => {
+    const data = {
+      ...sampleSheet,
+      capacite1_jets: ['2d6+3'],
+      arme1_jets: ['1d8', '1d4+1'],
+    };
+    const serialized = asObject(data);
+    assert.deepEqual(serialized.classFeatures[0].jets, ['2d6+3']);
+    assert.deepEqual(serialized.weapons[0].jets, ['1d8', '1d4+1']);
+    assert.deepEqual(parseSheet(JSON.stringify(serialized), { validateFields: true }), data);
+    assert.throws(() => parseSheet('{"capacite1_jets":["1d8",8]}', { validateFields: true }), /Invalid character field value/);
+    assert.throws(() => parseSheet('{"arme1_jets":["1d8",8]}', { validateFields: true }), /Invalid character field value/);
+  });
+
   test('should serialize growable collections as arrays when converting the flat sheet model', () => {
     const serialized = asObject(sampleSheet);
 

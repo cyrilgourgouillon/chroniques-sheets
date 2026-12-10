@@ -10,8 +10,10 @@ import ClassFeatureCounter from '@/features/campaign/ClassFeatureCounter';
 import {
   spellSlotField, spellSlotRows, isCantrip, spellRollExpressions,
 } from '@/features/magic/model';
-import { SpellRollName, SpellSlotSpend } from '@/features/magic';
-import { RollButton, WeaponRollButton, WeaponDamageRollButton } from '@/features/dice';
+import { SpellSlotSpend } from '@/features/magic';
+import {
+  readRollExpressions, RollButton, RollExpressionName, WeaponRollButton, WeaponDamageRollButton,
+} from '@/features/dice';
 import {
   derivedInitiative,
   derivedPassivePerception,
@@ -106,6 +108,7 @@ export default function CombatSummary({ onBack }) {
         attackBonus: weaponAttackBonus(data, row),
         damageBonus: weaponDamageBonus(data, row),
         damage: [weapon.damageDice, weapon.damageType].filter(Boolean).join(' '),
+        rolls: readRollExpressions(data, WEAPONS.field(row, 'jets')),
         included: included(data, WEAPONS.field(row, 'combat'), WEAPONS.field(row, 'nom')),
       };
     })
@@ -116,6 +119,7 @@ export default function CombatSummary({ onBack }) {
       row,
       title: data[CLASS_FEATURES.field(row)],
       description: data[CLASS_FEATURES.field(row, 'description')],
+      rolls: readRollExpressions(data, CLASS_FEATURES.field(row, 'jets')),
       innate: flagged(data, CLASS_FEATURES.field(row, 'innee')),
       recovery: CLASS_FEATURE_RESTS.flatMap(({ rest, labelKey }) => {
         const rule = classFeatureRecovery(data, row, rest);
@@ -282,7 +286,7 @@ export default function CombatSummary({ onBack }) {
               {features.map((feature) => (
                 <li key={feature.row}>
                   <div className="summary-entry-top">
-                    <strong>{text(feature.title)}</strong>
+                    <RollExpressionName name={text(feature.title)} expressions={feature.rolls} />
                     {feature.innate ? (
                       <span className="summary-feature-innate">{t('innate')}</span>
                     ) : (
@@ -307,7 +311,7 @@ export default function CombatSummary({ onBack }) {
               {weapons.map((weapon) => (
                 <li key={weapon.row}>
                   <div className="summary-entry-top">
-                    <strong>{text(weapon.name)}</strong>
+                    <RollExpressionName name={text(weapon.name)} expressions={weapon.rolls} />
                     <span className="summary-attack-actions">
                       <WeaponRollButton row={weapon.row} bonus={weapon.attackBonus}>
                         <span>{t('attack')}</span>
@@ -395,7 +399,7 @@ export default function CombatSummary({ onBack }) {
               {spells.map((spell) => (
                 <li key={spell.row}>
                   <div className="summary-entry-top">
-                    <SpellRollName name={text(spell.name)} expressions={spell.rolls} />
+                    <RollExpressionName name={text(spell.name)} expressions={spell.rolls} />
                     <span>{spell.cantrip ? t('searchCantrip') : t('spellLevelShort', { level: valueOr(spell.level) })}</span>
                   </div>
                   <div className="summary-entry-detail">

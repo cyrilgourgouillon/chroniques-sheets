@@ -14,6 +14,7 @@ import { useListPanel } from '@/shared/hooks/useListPanel';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
 import { CLASS_FEATURE_RESTS, classFeatureRecovery } from '@/shared/sheet/model/classFeatureUsage';
 import { t } from '@/shared/i18n';
+import { RollExpressionFields } from '@/features/dice';
 import ClassFeatureCounter from './ClassFeatureCounter';
 
 export default function ClassFeaturesPanel() {
@@ -103,6 +104,12 @@ function ClassFeatureRow({
       )}
       {!folded && (
         <TextAreaField name={CLASS_FEATURES.field(index, 'description')} placeholder={t('description')} aria-label={t('featureDescription', { row: index + 1 })} />
+      )}
+      {!folded && (
+        <RollExpressionFields
+          field={CLASS_FEATURES.field(index, 'jets')}
+          name={featureName}
+        />
       )}
     </ListItem>
   );
