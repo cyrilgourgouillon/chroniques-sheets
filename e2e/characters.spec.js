@@ -10,7 +10,14 @@ const rosterDialog = (page) => page.getByRole('dialog', { name: 'Personnages' })
 
 async function choose(page, name) {
   await rosterButton(page).click();
-  await rosterDialog(page).getByRole('button', { name: new RegExp(name) }).click();
+  const roster = rosterDialog(page);
+  const dialog = await roster.elementHandle();
+  const selected = roster.getByRole('button', { name: new RegExp(name) });
+  await selected.click();
+  await expect(selected).toHaveAttribute('aria-current', 'true');
+  expect(await dialog.evaluate((element) => element.isConnected && element.open)).toBe(true);
+  await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await expect(rosterButton(page)).toBeFocused();
 }
 
 async function fileMenu(page) {
@@ -82,14 +89,20 @@ test('switches independent sheets from the header, persists the selection, and c
   await rosterButton(page).focus();
   await page.keyboard.press('Enter');
   const roster = rosterDialog(page);
-  await expect(roster.getByRole('button', { name: /Kaela.*Guerrière.*Niveau 5.*Personnage actif/ })).toHaveAttribute('aria-current', 'true');
+  const kaela = roster.getByRole('button', { name: /Kaela.*Guerrière.*Niveau 5.*Personnage actif/ });
+  await kaela.click();
+  await expect(kaela).toHaveAttribute('aria-current', 'true');
   await page.keyboard.press('Escape');
   await expect(roster).toHaveCount(0);
 
   const legacy = await page.evaluate(() => localStorage.getItem('perso_sheet'));
   await field(page, 'nom_personnage').fill('Kaela avant transition');
   await rosterButton(page).click();
+  const createDialog = await roster.elementHandle();
   await roster.getByRole('button', { name: 'Créer un personnage' }).click();
+  await expect(roster.getByRole('button', { name: /Sans nom.*Personnage actif/ })).toHaveAttribute('aria-current', 'true');
+  expect(await createDialog.evaluate((element) => element.isConnected && element.open)).toBe(true);
+  await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(field(page, 'nom_personnage')).toHaveValue('');
   await field(page, 'nom_personnage').fill('Mira');
   await expect(field(page, 'niveau')).not.toHaveValue('5');
@@ -105,10 +118,16 @@ test('switches independent sheets from the header, persists the selection, and c
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
 
   await rosterButton(page).click();
+  const duplicateDialog = await roster.elementHandle();
   await roster.getByRole('button', { name: 'Dupliquer le personnage' }).click();
+  await expect(roster.getByRole('button', { name: 'Mira', exact: true })).toBeVisible();
+  await expect(roster.getByRole('button', { name: /Mira.*Personnage actif/ })).toHaveAttribute('aria-current', 'true');
+  expect(await duplicateDialog.evaluate((element) => element.isConnected && element.open)).toBe(true);
+  await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
   await field(page, 'nom_personnage').fill('Mira bis');
   await rosterButton(page).click();
+  const deleteDialog = await roster.elementHandle();
   await expect(roster.getByRole('button', { name: 'Mira', exact: true })).toBeVisible();
   const deletion = roster.getByRole('button', { name: 'Supprimer le personnage' });
   await Promise.all([
@@ -121,6 +140,9 @@ test('switches independent sheets from the header, persists the selection, and c
     page.waitForEvent('dialog').then((dialog) => dialog.accept()),
     deletion.click(),
   ]);
+  await expect(roster.getByRole('button', { name: /Kaela avant transition/ })).toHaveAttribute('aria-current', 'true');
+  expect(await deleteDialog.evaluate((element) => element.isConnected && element.open)).toBe(true);
+  await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela avant transition');
   expect(await page.evaluate(() => localStorage.getItem('perso_sheet'))).toBe(legacy);
 
@@ -134,6 +156,21 @@ test('switches independent sheets from the header, persists the selection, and c
   await page.getByRole('button', { name: 'Done' }).click();
   await rosterButton(page).click();
   await expect(page.getByRole('dialog', { name: 'Characters' }).getByRole('button', { name: 'Create a character' })).toBeVisible();
+});
+
+test('keeps the character selector open when importing a sheet', async ({ page }) => {
+  await openApp(page);
+  await rosterButton(page).click();
+  const roster = rosterDialog(page);
+  const dialog = await roster.elementHandle();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    roster.getByRole('button', { name: 'Importer un personnage' }).click(),
+  ]);
+  await expect(roster).toBeVisible();
+  await chooser.setFiles({ name: 'mira.json', mimeType: 'application/json', buffer: Buffer.from('{"nom_personnage":"Mira"}') });
+  await expect(roster.getByRole('button', { name: /Mira/ })).toHaveAttribute('aria-current', 'true');
+  expect(await dialog.evaluate((element) => element.isConnected && element.open)).toBe(true);
 });
 
 test('uses all four file menu operations, merges safely and confirms replacement', async ({ page }) => {

@@ -1,46 +1,67 @@
 import { t } from '@/shared/i18n';
+import { AvatarHat, AvatarTop, AvatarTrousers } from './AvatarClothing';
+import AvatarFace from './AvatarFace';
+import { CLOTHING_COLORS, clothingColorKey } from './avatarColors';
 
 const RACES = [
   {
-    value: 'human', label: 'Humain', labelKey: 'human' as const, skin: '#e9b58b', hair: '#533629', feature: 'human',
+    value: 'human', label: 'Humain', labelKey: 'human' as const, skin: '#e9b58b', hair: '#533629',
   },
   {
-    value: 'elf', label: 'Elfe', labelKey: 'elf' as const, skin: '#f1c5a0', hair: '#355f49', feature: 'elf',
+    value: 'elf', label: 'Elfe', labelKey: 'elf' as const, skin: '#f1c5a0', hair: '#355f49',
   },
   {
-    value: 'dwarf', label: 'Nain', labelKey: 'dwarf' as const, skin: '#d69b72', hair: '#74472f', feature: 'beard',
+    value: 'dwarf', label: 'Nain', labelKey: 'dwarf' as const, skin: '#d69b72', hair: '#74472f',
   },
   {
-    value: 'halfling', label: 'Halfelin', labelKey: 'halfling' as const, skin: '#efbf94', hair: '#70442d', feature: 'halfling',
+    value: 'halfling', label: 'Halfelin', labelKey: 'halfling' as const, skin: '#efbf94', hair: '#70442d',
   },
   {
-    value: 'gnome', label: 'Gnome', labelKey: 'gnome' as const, skin: '#e7af88', hair: '#a95038', feature: 'beard',
+    value: 'gnome', label: 'Gnome', labelKey: 'gnome' as const, skin: '#e7af88', hair: '#a95038',
   },
   {
-    value: 'half-elf', label: 'Demi-elfe', labelKey: 'halfElf' as const, skin: '#e8b38e', hair: '#795136', feature: 'elf',
+    value: 'orc', label: 'Orc', labelKey: 'orc' as const, skin: '#7fa65d', hair: '#344b31',
   },
   {
-    value: 'half-orc', label: 'Demi-orc', labelKey: 'halfOrc' as const, skin: '#95aa72', hair: '#3c4932', feature: 'orc',
+    value: 'tiefling', label: 'Tieffelin', labelKey: 'tiefling' as const, skin: '#cb7772', hair: '#4a2949',
   },
-  {
-    value: 'orc', label: 'Orc', labelKey: 'orc' as const, skin: '#7fa65d', hair: '#344b31', feature: 'orc',
-  },
-  {
-    value: 'tiefling', label: 'Tieffelin', labelKey: 'tiefling' as const, skin: '#cb7772', hair: '#4a2949', feature: 'tiefling',
-  },
-];
+] as const;
 
 export const AVATAR_RACES = RACES.map(({ value, label, labelKey }) => ({ value, label, labelKey }));
 
+export const AVATAR_HAIR_COLORS = [
+  { value: 'default', labelKey: 'modelHairColor', color: undefined },
+  { value: 'black', labelKey: 'black', color: '#28232b' },
+  { value: 'brown', labelKey: 'brown', color: '#684332' },
+  { value: 'blond', labelKey: 'blondHair', color: '#d6b15e' },
+  { value: 'copper', labelKey: 'copperHair', color: '#ac5134' },
+  { value: 'silver', labelKey: 'silverHair', color: '#a7a8b4' },
+  { value: 'white', labelKey: 'white', color: '#e9dfd3' },
+  { value: 'teal', labelKey: 'emerald', color: '#39795e' },
+  { value: 'plum', labelKey: 'amethyst', color: '#79578f' },
+  { value: 'chestnut', labelKey: 'chestnut', color: '#935b38' },
+  { value: 'ash', labelKey: 'ashBlond', color: '#aa967c' },
+  { value: 'burgundy', labelKey: 'burgundy', color: '#752d46' },
+  { value: 'pink', labelKey: 'rose', color: '#ce769c' },
+  { value: 'blue', labelKey: 'azure', color: '#417bac' },
+  { value: 'ice', labelKey: 'iceBlue', color: '#8bcad4' },
+  { value: 'moss', labelKey: 'moss', color: '#637943' },
+  { value: 'lavender', labelKey: 'lavender', color: '#ae92ce' },
+] as const;
+
+export function avatarHairColorFor(value: unknown) {
+  return AVATAR_HAIR_COLORS.find((option) => option.value === value) ?? AVATAR_HAIR_COLORS[0];
+}
+
 /** Species names (lower case, without accents) → sprite. */
 const RACE_ALIASES = {
-  'half-elf': 'half-elf',
-  'half-elfe': 'half-elf',
-  'half-orc': 'half-orc',
+  'half-elf': 'elf',
+  'half-elfe': 'elf',
+  'half-orc': 'orc',
   halfelin: 'halfling',
-  'demi-elfe': 'half-elf',
-  'demi-elf': 'half-elf',
-  'demi-orc': 'half-orc',
+  'demi-elfe': 'elf',
+  'demi-elf': 'elf',
+  'demi-orc': 'orc',
   halfling: 'halfling',
   tieffelin: 'tiefling',
   nain: 'dwarf',
@@ -71,54 +92,31 @@ const speciesKey = (species: unknown) => String(species ?? '')
   .toLocaleLowerCase('fr')
   .replace(/^demi[- ]/, 'demi-');
 
+export function avatarRaceSelection(value: unknown) {
+  if (value === 'half-elf') return 'elf';
+  if (value === 'half-orc') return 'orc';
+  return RACES.find((race) => race.value === value)?.value ?? 'auto';
+}
+
 export function avatarRaceFor(data) {
-  if (isRace(data.avatar_race)) return data.avatar_race;
+  const selection = avatarRaceSelection(data.avatar_race);
+  if (selection !== 'auto') return selection;
   const speciesRace = RACE_ALIASES[speciesKey(data.espece)];
   return isRace(speciesRace) ? speciesRace : 'human';
 }
 
-const SHIRT_COLORS = {
-  crimson: '#b84f48',
-  ocean: '#397a9a',
-  teal: '#438b78',
-  plum: '#775a91',
-  gold: '#d09a3d',
-  charcoal: '#4d5364',
-  brown: '#8b5e3c',
-  black: '#27272a',
-  white: '#f3f1e9',
-};
-
-const TROUSER_COLORS = {
-  crimson: '#a54642',
-  ocean: '#315d83',
-  teal: '#376b5c',
-  plum: '#654b7b',
-  gold: '#a8782e',
-  charcoal: '#3e4352',
-  brown: '#70472f',
-  black: '#26262a',
-  white: '#deddd7',
-};
-
-/** Green-skinned races get a green shadow under the nose; everyone else a warm one. */
-const GREEN_SKINS = new Set(['#7fa65d', '#95aa72']);
-
-const TROUSER_STYLES = new Set(['puffy', 'leggings', 'shorts', 'greaves', 'cargo']);
-
 /** A tiny, deliberately blocky portrait built from crisp SVG pixels. */
 export default function PixelAvatar({ data, className = '' }) {
   const race = RACES.find(({ value }) => value === avatarRaceFor(data)) || RACES[0];
-  const top = SHIRT_COLORS[data.avatar_shirt_color] || SHIRT_COLORS.teal;
-  const legs = TROUSER_COLORS[data.avatar_trousers_color] || TROUSER_COLORS.plum;
+  const top = CLOTHING_COLORS[clothingColorKey(data.avatar_shirt_color, 'teal')].color;
+  const legs = CLOTHING_COLORS[clothingColorKey(data.avatar_trousers_color, 'plum')].trousers;
+  const hair = avatarHairColorFor(data.avatar_hair_color).color ?? race.hair;
   const topStyle = data.avatar_shirt_style || 'tunic';
   const trouserStyle = data.avatar_trousers_style || 'straight';
   const gender = data.avatar_gender || 'male';
   const weapon = data.avatar_weapon || 'none';
   const hatStyle = data.avatar_hat_style || 'none';
-  const hat = SHIRT_COLORS[data.avatar_hat_color] || SHIRT_COLORS.gold;
-  const skinShadow = GREEN_SKINS.has(race.skin) ? '#5e7948' : '#bf8968';
-  const { hair } = race;
+  const hat = CLOTHING_COLORS[clothingColorKey(data.avatar_hat_color, 'gold')].color;
 
   return (
     <svg
@@ -131,206 +129,11 @@ export default function PixelAvatar({ data, className = '' }) {
       <rect x="2" y="2" width="44" height="52" rx="8" fill="var(--avatar-back, #f0dfbd)" />
       <rect x="5" y="5" width="38" height="46" rx="5" fill="var(--avatar-back-inner, #f8edda)" />
 
-      {/* ears and the head */}
-      {race.feature === 'elf' && (
-      <>
-        <rect x="8" y="14" width="7" height="3" fill={race.skin} />
-        <rect x="10" y="12" width="5" height="2" fill={race.skin} />
-        <rect x="33" y="14" width="7" height="3" fill={race.skin} />
-        <rect x="33" y="12" width="5" height="2" fill={race.skin} />
-      </>
-      )}
-      <rect x="14" y="9" width="20" height="17" fill={race.skin} />
-      <rect x="12" y="13" width="3" height="8" fill={race.skin} />
-      <rect x="33" y="13" width="3" height="8" fill={race.skin} />
-      <rect x="17" y="20" width="14" height="3" fill={skinShadow} />
-      {race.feature === 'tiefling' && (
-      <>
-        <rect x="14" y="5" width="4" height="5" fill={race.hair} />
-        <rect x="12" y="3" width="3" height="3" fill={race.hair} />
-        <rect x="30" y="5" width="4" height="5" fill={race.hair} />
-        <rect x="33" y="3" width="3" height="3" fill={race.hair} />
-      </>
-      )}
-      <rect x="14" y="8" width="20" height="5" fill={hair} />
-      <rect x="14" y="12" width="3" height="5" fill={hair} />
-      <rect x="31" y="12" width="3" height="3" fill={hair} />
-      {gender === 'female' && (
-      <>
-        <rect x="13" y="14" width="4" height="9" fill={hair} />
-        <rect x="31" y="14" width="4" height="9" fill={hair} />
-        <rect x="14" y="21" width="3" height="3" fill={hair} />
-        <rect x="31" y="21" width="3" height="3" fill={hair} />
-      </>
-      )}
-      {hatStyle === 'cap' && (
-      <g aria-hidden="true">
-        <rect x="17" y="4" width="14" height="5" fill={hat} />
-        <rect x="14" y="8" width="20" height="3" fill={hat} />
-        <rect x="29" y="9" width="7" height="2" fill={hat} />
-      </g>
-      )}
-      {hatStyle === 'hood' && (
-      <g aria-hidden="true">
-        <rect x="13" y="6" width="22" height="5" fill={hat} />
-        <rect x="11" y="10" width="5" height="12" fill={hat} />
-        <rect x="32" y="10" width="5" height="12" fill={hat} />
-        <rect x="15" y="7" width="18" height="2" fill={hat} />
-      </g>
-      )}
-      {hatStyle === 'wizard' && (
-      <g aria-hidden="true">
-        <rect x="10" y="9" width="28" height="2" fill={hat} />
-        <rect x="15" y="7" width="18" height="2" fill={hat} />
-        <rect x="18" y="4" width="12" height="3" fill={hat} />
-        <rect x="21" y="2" width="6" height="2" fill={hat} />
-        <rect x="20" y="8" width="2" height="2" fill="#f2dba9" />
-      </g>
-      )}
-      {hatStyle === 'crown' && (
-      <g aria-hidden="true">
-        <rect x="15" y="7" width="18" height="4" fill={hat} />
-        <rect x="15" y="4" width="3" height="4" fill={hat} />
-        <rect x="22" y="3" width="4" height="5" fill={hat} />
-        <rect x="30" y="4" width="3" height="4" fill={hat} />
-        <rect x="22" y="8" width="4" height="2" fill="#b84f48" />
-      </g>
-      )}
-      <rect x="18" y="15" width="2" height="2" fill="#302b2c" />
-      <rect x="28" y="15" width="2" height="2" fill="#302b2c" />
-      <rect x="22" y="20" width="4" height="1" fill="#814c48" />
-      {race.feature === 'orc' && (
-      <>
-        <rect x="17" y="21" width="2" height="3" fill="#fff0d4" />
-        <rect x="29" y="21" width="2" height="3" fill="#fff0d4" />
-      </>
-      )}
-      {race.feature === 'beard' && gender !== 'female' && (
-      <>
-        <rect x="17" y="21" width="14" height="5" fill={hair} />
-        <rect x="20" y="25" width="8" height="2" fill={hair} />
-      </>
-      )}
-      {race.feature === 'halfling' && (
-      <>
-        <rect x="12" y="24" width="4" height="2" fill="#70442d" />
-        <rect x="32" y="24" width="4" height="2" fill="#70442d" />
-      </>
-      )}
+      <AvatarFace feature={race.value} skin={race.skin} hair={hair} gender={gender} />
+      <AvatarHat style={hatStyle} color={hat} />
 
-      {/* sleeves, tunic, doublet, or flowing robe */}
-      <rect x="11" y="28" width="26" height="14" fill={top} />
-      <rect x="7" y="30" width="5" height="10" fill={top} />
-      <rect x="36" y="30" width="5" height="10" fill={top} />
-      <rect x="7" y="38" width="5" height="3" fill={race.skin} />
-      <rect x="36" y="38" width="5" height="3" fill={race.skin} />
-      {topStyle === 'doublet' && (
-      <>
-        <rect x="22" y="28" width="4" height="14" fill="#f2dba9" />
-        <rect x="17" y="30" width="5" height="3" fill="#f2dba9" />
-        <rect x="26" y="30" width="5" height="3" fill="#f2dba9" />
-        <rect x="23" y="34" width="2" height="2" fill="#78512e" />
-      </>
-      )}
-      {topStyle === 'robe' && (
-      <>
-        <rect x="9" y="39" width="30" height="5" fill={top} />
-        <rect x="13" y="42" width="6" height="5" fill={top} />
-        <rect x="29" y="42" width="6" height="5" fill={top} />
-        <rect x="12" y="29" width="3" height="12" fill="#f0d58b" />
-      </>
-      )}
-      {topStyle === 'armor' && (
-      <>
-        <rect x="9" y="29" width="7" height="6" fill="#bfc8c5" />
-        <rect x="32" y="29" width="7" height="6" fill="#bfc8c5" />
-        <rect x="14" y="29" width="20" height="12" fill={top} />
-        <rect x="17" y="31" width="14" height="2" fill="#d7ddd7" />
-        <rect x="22" y="32" width="4" height="7" fill="#aab4b0" />
-        <rect x="23" y="34" width="2" height="3" fill="#f2dba9" />
-        <rect x="12" y="37" width="3" height="3" fill="#bfc8c5" />
-        <rect x="33" y="37" width="3" height="3" fill="#bfc8c5" />
-      </>
-      )}
-      {topStyle === 'cape' && (
-      <>
-        <rect x="8" y="30" width="4" height="14" fill={top} />
-        <rect x="36" y="30" width="4" height="14" fill={top} />
-        <rect x="10" y="28" width="7" height="5" fill={top} />
-        <rect x="31" y="28" width="7" height="5" fill={top} />
-        <rect x="10" y="42" width="3" height="4" fill={top} />
-        <rect x="35" y="42" width="3" height="4" fill={top} />
-        <rect x="22" y="29" width="4" height="3" fill="#f2dba9" />
-      </>
-      )}
-      {topStyle === 'tabard' && (
-      <>
-        <rect x="17" y="28" width="14" height="14" fill="#f0e2c4" />
-        <rect x="15" y="39" width="4" height="6" fill={top} />
-        <rect x="29" y="39" width="4" height="6" fill={top} />
-        <rect x="20" y="30" width="8" height="2" fill={top} />
-        <rect x="22" y="33" width="4" height="5" fill={top} />
-      </>
-      )}
-      {topStyle === 'tunic' && (
-      <>
-        <rect x="14" y="39" width="20" height="3" fill="#87654b" />
-        <rect x="22" y="31" width="4" height="2" fill="#f2dba9" />
-      </>
-      )}
-
-      {/* Five trouser silhouettes, from everyday to adventure-ready. */}
-      {trouserStyle === 'puffy' && (
-      <>
-        <rect x="13" y="42" width="10" height="7" fill={legs} />
-        <rect x="25" y="42" width="10" height="7" fill={legs} />
-        <rect x="14" y="48" width="8" height="3" fill={legs} />
-        <rect x="26" y="48" width="8" height="3" fill={legs} />
-      </>
-      )}
-      {trouserStyle === 'leggings' && (
-      <>
-        <rect x="16" y="42" width="6" height="10" fill={legs} />
-        <rect x="26" y="42" width="6" height="10" fill={legs} />
-        <rect x="14" y="48" width="8" height="2" fill={legs} />
-        <rect x="26" y="48" width="8" height="2" fill={legs} />
-      </>
-      )}
-      {trouserStyle === 'shorts' && (
-      <>
-        <rect x="14" y="42" width="8" height="6" fill={legs} />
-        <rect x="26" y="42" width="8" height="6" fill={legs} />
-        <rect x="15" y="48" width="6" height="3" fill={race.skin} />
-        <rect x="27" y="48" width="6" height="3" fill={race.skin} />
-      </>
-      )}
-      {trouserStyle === 'greaves' && (
-      <>
-        <rect x="14" y="42" width="8" height="9" fill={legs} />
-        <rect x="26" y="42" width="8" height="9" fill={legs} />
-        <rect x="14" y="46" width="8" height="3" fill="#bfc8c5" />
-        <rect x="26" y="46" width="8" height="3" fill="#bfc8c5" />
-      </>
-      )}
-      {trouserStyle === 'cargo' && (
-      <>
-        <rect x="14" y="42" width="8" height="9" fill={legs} />
-        <rect x="26" y="42" width="8" height="9" fill={legs} />
-        <rect x="12" y="44" width="4" height="5" fill="#c9ad7e" />
-        <rect x="32" y="44" width="4" height="5" fill="#c9ad7e" />
-        <rect x="12" y="46" width="4" height="1" fill="#8b6b43" />
-        <rect x="32" y="46" width="4" height="1" fill="#8b6b43" />
-      </>
-      )}
-      {!TROUSER_STYLES.has(trouserStyle) && (
-      <>
-        <rect x="14" y="42" width="8" height="9" fill={legs} />
-        <rect x="26" y="42" width="8" height="9" fill={legs} />
-      </>
-      )}
-      <rect x="13" y="51" width="10" height="3" fill="#49352f" />
-      <rect x="25" y="51" width="10" height="3" fill="#49352f" />
-      <rect x="23" y="29" width="2" height="2" fill="#fff1c9" />
+      <AvatarTrousers style={trouserStyle} color={legs} skin={race.skin} />
+      <AvatarTop style={topStyle} color={top} skin={race.skin} />
 
       {weapon === 'axe' && (
       <g aria-hidden="true">

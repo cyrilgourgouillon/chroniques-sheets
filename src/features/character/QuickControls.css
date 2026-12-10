@@ -450,11 +450,22 @@
 }
 .app-modal-popup--reference .quick-reference-panel { width: auto; max-height: none; overflow: visible; margin: 0; padding: 16px 0 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-family: var(--ui-font); }
 
-.app-modal-popup--appearance { width: min(440px, calc(100vw - 24px)); max-height: min(76dvh, calc(100dvh - 100px)); }
+.app-modal-popup--appearance { width: min(520px, calc(100vw - 24px)); max-height: min(76dvh, calc(100dvh - 100px)); }
 @media (max-width: 600px) {
-  .app-modal-popup--appearance { width: min(440px, calc(100vw - 36px)); }
+  .app-modal-popup--appearance { width: min(520px, calc(100vw - 36px)); }
 }
-.app-modal-popup--appearance .appearance-panel-content { padding-top: 16px; }
+.app-modal-popup--appearance .app-modal-content { display: flex; flex-direction: column; overflow: hidden; }
+.app-modal-popup--appearance .app-modal-heading { flex: 0 0 auto; }
+.app-modal-popup--appearance .appearance-panel-content {
+  min-height: 0;
+  margin: 16px -5px -5px;
+  padding: 0 5px 5px;
+  overflow-y: auto;
+  scroll-padding-top: 180px;
+}
+@media (max-height: 520px) {
+  .app-modal-popup--appearance .appearance-panel-content { scroll-padding-top: 0; }
+}
 
 .app-modal-popup--navigation { width: min(620px, calc(100vw - 24px)); max-height: min(72dvh, calc(100dvh - 100px)); }
 @media (max-width: 600px) {

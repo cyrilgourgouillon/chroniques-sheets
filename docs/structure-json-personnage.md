@@ -126,17 +126,270 @@ Le bloc `metadata` est facultatif à l’import individuel. L’application le r
 
 L’ancienne clé `character.background.storyFlag` partage un champ interne avec `characteristics.skills.histoire.proficient`. La valeur est exportée sous ce dernier chemin. Utilisez-le pour la maîtrise d’Histoire et placez le récit dans `notes.notes`.
 
-Les réglages suivants sont tous des choix visuels dans `character.appearance.avatar`. Ils peuvent être omis.
+### Configurer l’avatar
 
-| Clé | Valeurs et défaut |
+L’**Atelier d’avatar** permet de composer un portrait en pixel art indépendant de la fiche de jeu. Pour l’ouvrir, cliquez sur le portrait à côté du nom du personnage ou ouvrez le panneau **Apparence**. L’aperçu reste visible au-dessus des réglages et se met à jour à chaque choix.
+
+L’atelier comporte trois onglets :
+
+| Onglet | Personnalisation disponible |
 | --- | --- |
-| `gender` | `male` (défaut), `female`. |
-| `race` | `human`, `elf`, `dwarf`, `halfling`, `gnome`, `half-elf`, `half-orc`, `orc`, `tiefling`. Si le choix est absent ou inconnu, la fiche essaie de reconnaître `identity.species`, puis utilise `human`. |
-| `shirtStyle` | `tunic` (défaut), `doublet`, `robe`, `armor`, `cape`, `tabard`. |
-| `trousersStyle` | `straight` (défaut), `puffy`, `leggings`, `shorts`, `greaves`, `cargo`. |
-| `hatStyle` | `none` (défaut), `cap`, `hood`, `wizard`, `crown`. |
-| `weapon` | `none` (défaut), `axe`, `sword_one`, `sword_two`, `bow`, `sword_shield`, `boxing`. Ce choix affecte le dessin. |
-| `shirtColor`, `trousersColor`, `hatColor` | Chacune accepte `crimson`, `ocean`, `teal`, `plum`, `gold`, `charcoal`, `brown`, `black`, `white`. Les défauts respectifs sont `teal`, `plum`, `gold`. |
+| **Portrait** | Modèle d’espèce, genre et couleur des cheveux (16 teintes et un choix automatique). |
+| **Tenue** | 9 styles de hauts, 9 styles de bas et une palette de 18 couleurs pour chaque pièce. |
+| **Accessoires** | 7 types de couvre-chefs ou aucun, 18 couleurs de couvre-chef et 6 représentations d’armes ou aucune. |
+
+#### Structure JSON et valeurs par défaut
+
+Tous les réglages visuels se trouvent dans `character.appearance.avatar`. Les valeurs sont des **chaînes de caractères** : utilisez les codes JSON indiqués dans les tableaux, et non les libellés français ou les valeurs hexadécimales. Respectez leur casse.
+
+| Clé dans `avatar` | Rôle | Valeur par défaut |
+| --- | --- | --- |
+| `race` | Modèle du sprite | `auto` |
+| `gender` | Genre du sprite | `male` |
+| `hairColor` | Couleur des cheveux, sourcils et barbe | `default` |
+| `shirtStyle` | Style du haut | `tunic` |
+| `shirtColor` | Couleur du haut | `teal` |
+| `trousersStyle` | Style du bas | `straight` |
+| `trousersColor` | Couleur du bas | `plum` |
+| `hatStyle` | Style du couvre-chef | `none` |
+| `hatColor` | Couleur du couvre-chef | `gold` |
+| `weapon` | Arme représentée sur le sprite | `none` |
+
+Toutes les clés sont facultatives. Il est possible de ne personnaliser qu’une partie du portrait : les autres réglages retrouvent leurs valeurs par défaut lorsqu’ils sont omis. À l’export, les choix enregistrés figurent dans ce bloc ; à l’import, l’application redessine le sprite à partir de ces valeurs.
+
+**Les réglages sont purement cosmétiques.** Une armure, une cotte de mailles ou une arme représentée sur l’avatar ne modifie ni la classe d’armure, ni les attaques, ni les maîtrises, ni l’inventaire. Ces données doivent être renseignées séparément dans `combat`, `weapons`, `proficiencies` et `equipment`. La description physique en texte libre reste dans `character.appearance.description`.
+
+#### 1. Portrait
+
+**Modèle et genre**
+
+| Réglage | Libellé | Code JSON |
+| --- | --- | --- |
+| `race` | Selon l’espèce | `auto` |
+| `race` | Humain | `human` |
+| `race` | Elfe | `elf` |
+| `race` | Nain | `dwarf` |
+| `race` | Halfelin | `halfling` |
+| `race` | Gnome | `gnome` |
+| `race` | Orc | `orc` |
+| `race` | Tieffelin | `tiefling` |
+| `gender` | Masculin | `male` |
+| `gender` | Féminin | `female` |
+
+**Couleurs de cheveux — `hairColor`**
+
+Les cheveux disposent d’une palette propre, distincte de celle des vêtements. Les 17 choix suivants sont présentés dans l’ordre du menu de l’atelier.
+
+| Libellé | Code JSON |
+| --- | --- |
+| Selon le modèle | `default` |
+| Noir | `black` |
+| Marron | `brown` |
+| Blond | `blond` |
+| Cuivré | `copper` |
+| Argenté | `silver` |
+| Blanc | `white` |
+| Émeraude | `teal` |
+| Améthyste | `plum` |
+| Châtain | `chestnut` |
+| Blond cendré | `ash` |
+| Bordeaux | `burgundy` |
+| Rose | `pink` |
+| Azur | `blue` |
+| Bleu glacier | `ice` |
+| Vert mousse | `moss` |
+| Lavande | `lavender` |
+
+> Attention : les codes ne sont pas toujours identiques d’une palette à l’autre. Par exemple, Rose correspond à `pink` pour les cheveux et à `rose` pour les vêtements ; Azur correspond à `blue` pour les cheveux et à `ocean` pour les vêtements.
+
+#### 2. Tenue
+
+Le haut et le bas sont réglables indépendamment, tant pour leur forme que pour leur couleur. Le champ nommé **Pantalon** dans l’interface comprend également les jupes, les kilts et les bottes hautes.
+
+| Haut (`shirtStyle`) | Code JSON | Bas (`trousersStyle`) | Code JSON |
+| --- | --- | --- | --- |
+| Tunique | `tunic` | Droites | `straight` |
+| Pourpoint | `doublet` | Bouffantes | `puffy` |
+| Robe | `robe` | Ajustées | `leggings` |
+| Armure | `armor` | Courtes | `shorts` |
+| Cape | `cape` | Jambières | `greaves` |
+| Tabard | `tabard` | Cargo | `cargo` |
+| Manteau | `coat` | Jupe | `skirt` |
+| Gilet | `vest` | Kilt | `kilt` |
+| Cotte de mailles | `mail` | Bottes hautes | `riding` |
+
+Utilisez `shirtColor` pour le haut et `trousersColor` pour le bas. Les deux champs acceptent les 18 codes de la palette commune détaillée plus bas. Ils peuvent être identiques ou différents.
+
+Exemple de tenue avec une cotte de mailles vert mousse et des bottes hautes couleur miel :
+
+```json
+{
+  "shirtStyle": "mail",
+  "shirtColor": "moss",
+  "trousersStyle": "riding",
+  "trousersColor": "gold"
+}
+```
+
+Ce fragment est à placer **dans** `character.appearance.avatar`.
+
+#### 3. Accessoires
+
+**Couvre-chefs — `hatStyle`**
+
+| Libellé | Code JSON |
+| --- | --- |
+| Sans chapeau | `none` |
+| Bonnet | `cap` |
+| Capuche | `hood` |
+| Chapeau de mage | `wizard` |
+| Couronne | `crown` |
+| Béret | `beret` |
+| Casque | `helmet` |
+| Diadème | `circlet` |
+
+`hatColor` utilise la même palette de 18 couleurs que les vêtements. Ce réglage est affiché dans l’atelier lorsqu’un couvre-chef est sélectionné. Avec `hatStyle: "none"`, aucune couleur de chapeau n’est visible.
+
+**Armes et accessoires de combat — `weapon`**
+
+| Libellé | Code JSON |
+| --- | --- |
+| Aucune | `none` |
+| Hache | `axe` |
+| Épée à une main | `sword_one` |
+| Épée à deux mains | `sword_two` |
+| Arc | `bow` |
+| Épée et bouclier | `sword_shield` |
+| Boxe (gants) | `boxing` |
+
+Pour afficher un béret couleur miel et des gants de boxe, par exemple, utilisez :
+
+```json
+{
+  "hatStyle": "beret",
+  "hatColor": "gold",
+  "weapon": "boxing"
+}
+```
+
+Ce fragment est également à placer dans `character.appearance.avatar`.
+
+#### 4. Palette commune des vêtements et couvre-chefs
+
+Cette palette est partagée par `shirtColor`, `trousersColor` et `hatColor`. Chaque pièce conserve sa propre couleur. Dans l’atelier, une coche et le nom de la teinte indiquent la sélection actuelle.
+
+Les couleurs sont présentées ci-dessous dans l’ordre visuel de la grille (de gauche à droite, puis de haut en bas). Les valeurs hexadécimales représentent les pastilles de l’interface à titre de référence ; elles ne doivent pas être utilisées à la place des codes JSON. Le rendu du sprite, notamment celui du pantalon, peut employer des nuances propres à chaque pièce.
+
+| Rangée | Libellé | Code JSON | Pastille |
+| --- | --- | --- | --- |
+| 1 | Écarlate | `crimson` | `#b84f48` |
+| 1 | Corail | `coral` | `#e67c65` |
+| 1 | Rose | `rose` | `#ca7198` |
+| 1 | Améthyste | `plum` | `#775a91` |
+| 1 | Violet | `violet` | `#57439e` |
+| 2 | Bleu nuit | `navy` | `#34497e` |
+| 2 | Azur | `ocean` | `#397a9a` |
+| 2 | Bleu glacier | `ice` | `#90c9db` |
+| 2 | Émeraude | `teal` | `#438b78` |
+| 2 | Vert mousse | `moss` | `#677d45` |
+| 3 | Vert citron | `lime` | `#adec6d` |
+| 3 | Miel | `gold` | `#d09a3d` |
+| 3 | Sable | `sand` | `#d7bc90` |
+| 3 | Marron | `brown` | `#8b5e3c` |
+| 3 | Acier | `steel` | `#9ca6b6` |
+| 4 | Ardoise | `charcoal` | `#4d5364` |
+| 4 | Noir | `black` | `#27272a` |
+| 4 | Blanc | `white` | `#f3f1e9` |
+
+#### 5. Traits du visage et choix automatique du modèle
+
+Le modèle fixe la couleur de peau, la couleur de cheveux par défaut et les attributs comme les oreilles pointues, les cornes ou les défenses. Le genre féminin allonge les cheveux sur les côtés. Les modèles Nain et Gnome affichent une barbe pour le genre masculin. `hairColor` teinte les cheveux, les sourcils et la barbe. Si le champ est absent, inconnu ou à `"default"`, le portrait reprend la couleur du modèle. Pour décrire des détails supplémentaires tels que la couleur des yeux ou une cicatrice, utilisez `character.appearance.description`.
+
+Chaque réglage est facultatif. Retirez une clé pour retrouver sa valeur par défaut. Un modèle sélectionné explicitement reste affiché si l’espèce du personnage change. Les anciennes valeurs `half-elf` et `half-orc` affichent respectivement les modèles `elf` et `orc`. Le libellé d’espèce de la fiche est indépendant de ce choix.
+
+Si `avatar.race` vaut `auto`, est absent ou est inconnu, l’application essaie de choisir un modèle à partir de `character.identity.species`. Elle ignore les espaces en début et fin de texte, la casse et les accents. Elle accepte aussi un espace après « demi », comme dans `"Demi elfe"`. Les correspondances sont les suivantes, après normalisation.
+
+| Modèle | Noms reconnus dans `character.identity.species` |
+| --- | --- |
+| `human` | `humain`, `human`, `aasimar`, `goliath` |
+| `elf` | `elfe`, `elf`, `demi-elfe`, `demi-elf`, `half-elf`, `half-elfe` |
+| `dwarf` | `nain`, `dwarf` |
+| `halfling` | `halfelin`, `halfling` |
+| `gnome` | `gnome` |
+| `orc` | `orc`, `demi-orc`, `half-orc` |
+| `tiefling` | `tieffelin`, `tiefling`, `drakeide`, `dragonborn` |
+
+Une espèce absente ou sans correspondance affiche le modèle `human`. Pour conserver un libellé personnalisé comme `"Elfe des bois"` tout en choisissant son portrait, renseignez explicitement `avatar.race`.
+
+#### 6. Exemples complets de personnalisation
+
+**Exemple A — Elfe aventurière**
+
+Manteau bleu nuit, cheveux lavande, bottes hautes sable, béret rose et arc. Cet exemple peut être importé directement comme fiche individuelle minimale.
+
+```json
+{
+  "character": {
+    "identity": { "characterName": "Lys", "species": "Elfe des bois" },
+    "appearance": {
+      "description": "Lys porte un manteau bleu nuit et tient un arc court.",
+      "avatar": {
+        "race": "elf",
+        "gender": "female",
+        "hairColor": "lavender",
+        "shirtStyle": "coat",
+        "shirtColor": "navy",
+        "trousersStyle": "riding",
+        "trousersColor": "sand",
+        "hatStyle": "beret",
+        "hatColor": "rose",
+        "weapon": "bow"
+      }
+    }
+  }
+}
+```
+
+**Exemple B — Elfe combattant, inspiré des captures de l’atelier**
+
+Cheveux roses, cotte de mailles vert mousse, bottes hautes miel, béret miel et gants de boxe. Le genre du sprite est laissé à sa valeur par défaut dans cet exemple.
+
+```json
+{
+  "character": {
+    "identity": {
+      "characterName": "Aventurier",
+      "species": "Elfe"
+    },
+    "appearance": {
+      "description": "Un elfe aux cheveux roses, vêtu d’une cotte de mailles vert mousse, de bottes hautes et d’un béret couleur miel.",
+      "avatar": {
+        "race": "elf",
+        "hairColor": "pink",
+        "shirtStyle": "mail",
+        "shirtColor": "moss",
+        "trousersStyle": "riding",
+        "trousersColor": "gold",
+        "hatStyle": "beret",
+        "hatColor": "gold",
+        "weapon": "boxing"
+      }
+    }
+  }
+}
+```
+
+#### 7. Consignes de génération d’un avatar (manuelle ou par IA)
+
+Pour construire un avatar cohérent à partir d’une description ou d’un questionnaire de personnage :
+
+1. Choisissez le modèle à partir de l’espèce. Conservez `auto` si la correspondance automatique convient, ou choisissez explicitement le sprite pour une espèce personnalisée.
+2. Sélectionnez le genre et la couleur des cheveux conformément aux informations fournies. N’inventez pas de choix imposé par la classe ; si une préférence n’est pas renseignée, utilisez une valeur par défaut ou proposez un choix esthétique.
+3. Composez une tenue adaptée au style du personnage, avec un haut, un bas et leurs couleurs respectives. Les vêtements peuvent refléter son historique, son environnement et sa personnalité, sans modifier ses statistiques.
+4. Choisissez le couvre-chef et l’arme décorative si ces accessoires correspondent au concept. Utilisez `none` si aucun accessoire n’est souhaité.
+5. Vérifiez chaque code dans les tableaux de cette section. Ne remplacez pas les codes par des libellés traduits, des couleurs hexadécimales ou des valeurs inventées. Si un détail n’est pas configurable (par exemple une cicatrice ou une couleur d’yeux), écrivez-le dans `character.appearance.description`.
+6. Conservez les valeurs existantes lors d’une modification partielle d’un avatar. Pour une fiche neuve, les clés non nécessaires peuvent être omises.
+7. Vérifiez séparément la cohérence de l’équipement réel et des statistiques de combat avec les règles de la table.
 
 ## Niveau et vitalité
 
