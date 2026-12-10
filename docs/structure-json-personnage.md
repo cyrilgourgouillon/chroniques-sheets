@@ -1,6 +1,6 @@
 # Créer un personnage en JSON pour Chroniques Sheets
 
-Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe et l’exporte Chroniques Sheets 4.1.4. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
+Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe et l’exporte Chroniques Sheets 4.2.0. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
 
 ## Créer et importer le fichier
 
@@ -58,7 +58,11 @@ Une fiche peut commencer avec seulement `{"character":{"identity":{"characterNam
   }],
   "classFeatures": [{
     "titre": "Récupération arcanique",
-    "description": "Appliquer la règle de récupération arcanique de la table."
+    "description": "Appliquer la règle de récupération arcanique de la table.",
+    "usages_max": "1",
+    "usages_depenses": "0",
+    "recup_court": "none",
+    "recup_long": "all"
   }],
   "spells": {
     "casting": { "ability": "intelligence" },
@@ -97,7 +101,7 @@ Le bloc `metadata` est facultatif à l’import individuel. L’application le r
 | `classe` | Copie de `character.identity.class`, ou `""`. |
 | `niveau` | Copie de `life.level`, ou `""`. |
 | `theme` | Copie de `settings.theme`, ou `"fighter"`. |
-| `version` | Version de l’application, ici `"4.1.4"`. |
+| `version` | Version de l’application, ici `"4.2.0"`. |
 | `formatVersion` | Version du format individuel, `"2.0"`. |
 | `generatedAt` | Date et heure UTC au format ISO 8601. Ajoutées au téléchargement. |
 
@@ -204,18 +208,24 @@ Les six clés de caractéristique sont `force`, `dexterite`, `constitution`, `in
 
 ## Capacités de classe
 
-Chaque ligne de `classFeatures` décrit une capacité accordée par votre classe, votre espèce, un don ou une règle de table. La version 4.1.4 suit une seule case d’usage par capacité.
+Chaque ligne de `classFeatures` décrit une capacité accordée par votre classe, votre espèce, un don ou une règle de table. Une capacité suivie a son propre compteur d’usages et un réglage pour chaque type de repos.
 
 | Clé dans `classFeatures[]` | Saisie ou calcul |
 | --- | --- |
 | `titre` | Nom saisi de la capacité. |
 | `description` | Effet, conditions et éventuelle limite d’usage, en texte libre. |
-| `innee` | `"true"` pour une capacité innée affichée sans suivi d’usage. Sinon, la fiche affiche la case d’usage et les réglages de récupération. |
-| `utilisee` | `"true"` quand l’usage suivi a été dépensé. |
-| `repos_court` | `"true"` pour effacer `utilisee` après un repos court ou long, pour une capacité suivie. |
-| `repos_long` | `"true"` pour effacer `utilisee` après un repos long, pour une capacité suivie. |
+| `innee` | `"true"` pour une capacité affichée sans suivi d’usage. Sinon, la fiche affiche le compteur et les réglages de récupération. |
+| `usages_max` | Maximum saisi selon la règle de la capacité. Entrez un entier positif. La fiche utilise 1 si la valeur est absente, invalide ou égale à 0. |
+| `usages_depenses` | Nombre d’usages consommés, de 0 au maximum. La fiche borne un entier valide au maximum. Si la valeur est absente ou invalide, elle lit l’ancienne case `utilisee`. |
+| `recup_court`, `recup_long` | Mode saisi pour le repos court et le repos long, respectivement. `"none"` conserve tous les usages dépensés, `"all"` remet le compteur des dépenses à 0 et `"partial"` retire la quantité prévue des dépenses, jusqu’à un minimum de 0. Chaque mode explicite s’applique indépendamment. |
+| `recup_court_quantite`, `recup_long_quantite` | Nombre d’usages restitués par le repos correspondant en mode `"partial"`. Entrez un entier positif. Une valeur absente, invalide ou égale à 0 donne 1. |
+| `utilisee` | Ancienne case d’usage. `"true"` compte comme un usage dépensé, sinon 0. Elle sert de valeur de repli pour `usages_depenses`. |
+| `repos_court` | Ancienne case de récupération. `"true"` donne une récupération totale au repos court et au repos long si le mode explicite du repos correspondant est absent ou invalide. |
+| `repos_long` | Ancienne case de récupération. `"true"` donne une récupération totale au repos long si `recup_long` est absent ou invalide. Avec les deux anciennes cases décochées, la récupération par défaut est `"none"`. |
 | `combat` | Case d’inclusion dans le résumé de combat. Par défaut, une capacité avec un titre est incluse. |
 | `replie` | Case d’affichage. `"true"` replie la ligne. |
+
+**Usages disponibles** = `usages_max − usages_depenses`, après application des valeurs de repli et des bornes. Par exemple, avec un maximum de 3 et 2 usages dépensés, il reste 1 usage. Une récupération partielle de 1 fait passer les usages dépensés à 1 et les usages disponibles à 2.
 
 ## Incantation et sorts
 
