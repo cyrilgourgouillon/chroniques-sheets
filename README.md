@@ -18,6 +18,10 @@ en français et en anglais.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
 
+### Nouveautés de la 4.2.3
+
+- Jets personnalisés pour les sorts, les capacités et les armes, lançables depuis la fiche ou le résumé de combat.
+
 ### Nouveautés de la 4.2.2
 
 - Tour rapide guidé des sections de la fiche et des outils, lancé depuis l’aide des raccourcis clavier. Chaque étape met en évidence la zone concernée, assombrit le reste de l’écran et fait défiler la page si nécessaire; le parcours s’adapte aussi au résumé de combat.
@@ -56,7 +60,6 @@ en français et en anglais.
 - Référence rapide de carac. et compétences.
 - Paramètres avancés de disposition.
 - Résumé de combat et apparence personnalisable.
-- Jets personnalisés pour les sorts, les capacités et les armes, avec ajout, suppression et lancer depuis la fiche ou le résumé de combat.
 
 ## Démarrage rapide
 
@@ -131,7 +134,7 @@ exemple à copier, décrit chaque champ et détaille les valeurs calculées par 
 
 ```json
 {
-  "metadata": { "version": "4.2.2", "formatVersion": "2.0" },
+  "metadata": { "version": "4.2.3", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]
