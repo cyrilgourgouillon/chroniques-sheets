@@ -93,10 +93,9 @@ const speciesKey = (species: unknown) => String(species ?? '')
   .replace(/^demi[- ]/, 'demi-');
 
 export function avatarRaceSelection(value: unknown) {
-  if (isRace(value)) return value;
   if (value === 'half-elf') return 'elf';
   if (value === 'half-orc') return 'orc';
-  return 'auto';
+  return RACES.find((race) => race.value === value)?.value ?? 'auto';
 }
 
 export function avatarRaceFor(data) {

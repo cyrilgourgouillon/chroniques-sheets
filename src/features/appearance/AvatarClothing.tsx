@@ -50,6 +50,33 @@ export function AvatarHat({ style, color }: GarmentProps) {
           <rect x="23" y="8" width="1" height="1" fill="#f08a80" />
         </g>
       );
+    case 'beret':
+      return (
+        <g aria-hidden="true">
+          <path fill={OUTLINE} d="M19 3h5v2h8v2h4v5h-5v2H13v-2h-3V8h3V6h6Z" />
+          <path fill={color} d="M20 4h3v2h9v2h3v3h-5v2H14v-2h-3V9h3V7h6Z" />
+          <path fill={LIGHT} opacity=".48" d="M15 8h6V7h8v1h-7v1h-7Z" />
+          <path fill={SHADOW} opacity=".5" d="M11 10h23v1h-4v2H14v-2h-3Z" />
+        </g>
+      );
+    case 'helmet':
+      return (
+        <g aria-hidden="true">
+          <path fill={OUTLINE} d="M17 4h14v2h4v3h2v12h-3v2h-3v-8h-5v5h-4v-5h-5v8h-3v-2h-3V9h2V6h4Z" />
+          <path fill={color} d="M17 5h14v2h4v3h1v10h-3v2h-1v-8h-7v5h-2v-5h-7v8h-1v-2h-3V10h2V7h3Z" />
+          <path fill={STEEL} d="M18 6h12v2h-5v4h10v2H25v5h-2v-5H13v-2h10V8h-5Z" />
+          <path fill={LIGHT} opacity=".7" d="M18 6h11v1H18ZM14 11h7v1h-7ZM13 15h1v4h-1Z" />
+        </g>
+      );
+    case 'circlet':
+      return (
+        <g aria-hidden="true">
+          <path fill={OUTLINE} d="M13 10h7v1h2V9h4v2h2v-1h7v4h-8v2h-6v-2h-8Z" />
+          <path fill={color} d="M14 11h6v1h3v-2h2v2h3v-1h6v2h-8v2h-4v-2h-8Z" />
+          <path fill={LIGHT} opacity=".65" d="M14 11h6v1h-6ZM28 11h6v1h-6Z" />
+          <rect x="23" y="12" width="2" height="2" fill="#eee1bc" />
+        </g>
+      );
     default:
       return null;
   }
@@ -104,6 +131,33 @@ export function AvatarTrousers({ style, color, skin }: GarmentProps & { skin: st
           <path fill={color} d="M12 44h6v5h-6ZM30 44h6v5h-6Z" />
           <path fill={LIGHT} opacity=".5" d="M12 44h6v2h-6ZM30 44h6v2h-6Z" />
           <path fill={GOLD} d="M14 46h2v1h-2ZM32 46h2v1h-2Z" />
+        </>
+      )}
+      {style === 'skirt' && (
+        <>
+          <path fill={OUTLINE} d="M15 41h18v3h3v4h2v3H10v-3h2v-4h3Z" />
+          <path fill={color} d="M16 41h16v4h3v4h2v1H11v-1h2v-4h3Z" />
+          <path fill={LIGHT} opacity=".45" d="M17 43h2v3h-1v3h-2v-3h1ZM24 43h2v6h-2Z" />
+          <path fill={SHADOW} opacity=".35" d="M29 43h2v4h2v3h-4ZM11 49h26v1H11Z" />
+        </>
+      )}
+      {style === 'kilt' && (
+        <>
+          <path fill={skin} d="M15 46h6v5h-6ZM27 46h6v5h-6Z" />
+          <path fill={OUTLINE} d="M14 41h20v2h1v5H13v-5h1Z" />
+          <path fill={color} d="M15 41h18v3h1v3H14v-3h1Z" />
+          <path fill={SHADOW} opacity=".45" d="M17 42h2v5h-2ZM28 42h2v5h-2ZM14 45h20v2H14Z" />
+          <path fill={LIGHT} opacity=".45" d="M15 43h18v1H15ZM21 42h1v5h-1ZM31 42h1v5h-1Z" />
+          <path fill="#614139" d="M22 43h5v3h-1v1h-3v-1h-1Z" />
+        </>
+      )}
+      {style === 'riding' && (
+        <>
+          <path fill={OUTLINE} d="M12 44h11v8H12ZM25 44h11v8H25Z" />
+          <path fill="#755044" d="M13 45h9v7h-9ZM26 45h9v7h-9Z" />
+          <path fill={color} d="M13 45h9v2h-9ZM26 45h9v2h-9Z" />
+          <path fill="#aa7860" d="M14 48h2v4h-2ZM27 48h2v4h-2Z" />
+          <path fill={GOLD} d="M19 46h2v2h-2ZM32 46h2v2h-2Z" />
         </>
       )}
       <path fill={OUTLINE} d="M13 51h10v1h1v2H12v-2h1ZM25 51h10v1h2v2H25Z" />
@@ -174,6 +228,33 @@ export function AvatarTop({ style, color, skin }: GarmentProps & { skin: string 
           <path fill="#e4cf9f" d="M17 30h14v13h-3v2h-8v-2h-3Z" />
           <path fill="#c6a16d" d="M29 31h2v12h-3v2h-2v-2h3Z" />
           <path fill={color} d="M22 32h4v3h3v3h-3v4h-4v-4h-3v-3h3Z" />
+        </>
+      )}
+      {style === 'coat' && (
+        <>
+          <path fill={OUTLINE} d="M13 36h22v7h2v5h-9v-2h-8v2h-9v-5h2Z" />
+          <path fill={color} d="M14 36h20v8h2v3h-7v-2H19v2h-7v-3h2Z" />
+          <path fill={SHADOW} opacity=".52" d="M22 30h4v15h-4ZM31 36h3v8h2v3h-5Z" />
+          <path fill={LIGHT} opacity=".55" d="M16 28h4v3h2v3h-3v-2h-3ZM28 28h4v4h-3v2h-3v-3h2Z" />
+          <path fill={GOLD} d="M18 36h2v1h-2ZM18 40h2v1h-2ZM28 36h2v1h-2ZM28 40h2v1h-2Z" />
+        </>
+      )}
+      {style === 'vest' && (
+        <>
+          <path fill="#d9c5a3" d="M11 29h6v4h-2v5h-3v-1H8v-6h3ZM31 29h6v2h3v6h-4v1h-3v-5h-2Z" />
+          <path fill={LIGHT} opacity=".65" d="M9 32h4v1H9ZM35 32h4v1h-4Z" />
+          <path fill={OUTLINE} d="M19 29h2v2h2v2h2v-2h2v-2h2v3h-2v2h-2v8h-2v-8h-2v-2h-2Z" />
+          <path fill={GOLD} d="M24 35h1v1h-1ZM24 38h1v1h-1Z" />
+          <path fill={SHADOW} opacity=".42" d="M15 36h5v1h-5ZM28 36h5v1h-5Z" />
+        </>
+      )}
+      {style === 'mail' && (
+        <>
+          <path fill={STEEL} d="M9 31h4v6H9ZM35 31h4v6h-4ZM15 30h5v2h8v-2h5v9H15Z" />
+          <path fill="#586a76" d="M10 32h2v1h-2ZM36 32h2v1h-2ZM16 32h3v1h-3ZM21 33h3v1h-3ZM26 32h3v1h-3ZM29 34h3v1h-3ZM17 35h3v1h-3ZM23 36h3v1h-3ZM28 37h3v1h-3Z" />
+          <path fill={LIGHT} opacity=".75" d="M16 31h2v1h-2ZM20 34h2v1h-2ZM25 34h2v1h-2ZM27 35h2v1h-2ZM18 37h2v1h-2Z" />
+          <path fill={color} d="M13 38h22v3H13Z" />
+          <rect x="22" y="38" width="4" height="3" fill={GOLD} />
         </>
       )}
     </g>

@@ -128,7 +128,7 @@ L’ancienne clé `character.background.storyFlag` partage un champ interne avec
 
 ### Configurer l’avatar
 
-Dans la fiche, cliquez sur le portrait à côté du nom ou ouvrez **Apparence**, puis utilisez l’**Atelier d’avatar**. L’aperçu se met à jour au fur et à mesure. À l’export, les choix enregistrés figurent dans `character.appearance.avatar`. À l’import, Chroniques Sheets redessine le portrait en pixel art à partir de ces réglages. Le fichier contient les choix du portrait sous forme de chaînes.
+Dans la fiche, cliquez sur le portrait à côté du nom ou ouvrez **Apparence**, puis utilisez l’**Atelier d’avatar**. L’atelier est réparti en trois vues. **Portrait** regroupe le modèle, le genre et les cheveux. **Tenue** permet de choisir les vêtements et leurs couleurs. **Accessoires** réunit le chapeau et l’arme. L’aperçu reste au-dessus des commandes et se met à jour à chaque choix. Dans les palettes, une coche et le nom de la teinte indiquent la couleur sélectionnée. À l’export, les choix enregistrés figurent dans `character.appearance.avatar`. À l’import, Chroniques Sheets redessine le portrait en pixel art à partir de ces réglages. Le fichier contient les choix du portrait sous forme de chaînes.
 
 `character.appearance.description` est le texte libre affiché dans le panneau **Apparence**. Les choix du portrait n’affectent ni la classe d’armure ni l’équipement de la fiche.
 
@@ -139,14 +139,14 @@ Dans le JSON, utilisez le code entre guillemets, par exemple `"trousersStyle": "
 | Réglage dans l’atelier | Clé JSON | Libellés et valeurs acceptées | Valeur par défaut |
 | --- | --- | --- | --- |
 | Genre | `gender` | Masculin (`male`), Féminin (`female`) | `male` |
-| Race du sprite | `race` | Humain (`human`), Elfe (`elf`), Nain (`dwarf`), Halfelin (`halfling`), Gnome (`gnome`), Demi-elfe (`half-elf`), Demi-orc (`half-orc`), Orc (`orc`), Tieffelin (`tiefling`) | Déduite de l’espèce, avec `human` en dernier recours |
-| Couleur des cheveux | `hairColor` | Selon le modèle (`default`), Noir (`black`), Marron (`brown`), Blond (`blond`), Cuivré (`copper`), Argenté (`silver`), Blanc (`white`), Émeraude (`teal`), Améthyste (`plum`) | `default` |
-| Haut | `shirtStyle` | Tunique (`tunic`), Pourpoint (`doublet`), Robe (`robe`), Armure (`armor`), Cape (`cape`), Tabard (`tabard`) | `tunic` |
-| Couleur du haut | `shirtColor` | Les neuf couleurs de la palette ci-dessous | `teal` |
-| Pantalon | `trousersStyle` | Droites (`straight`), Bouffantes (`puffy`), Ajustées (`leggings`), Courtes (`shorts`), Jambières (`greaves`), Cargo (`cargo`) | `straight` |
-| Couleur du pantalon | `trousersColor` | Les neuf couleurs de la palette ci-dessous | `plum` |
-| Chapeau | `hatStyle` | Sans chapeau (`none`), Bonnet (`cap`), Capuche (`hood`), Chapeau de mage (`wizard`), Couronne (`crown`) | `none` |
-| Couleur du chapeau | `hatColor` | Les neuf couleurs de la palette ci-dessous. L’atelier affiche ce réglage quand un chapeau est sélectionné. | `gold` |
+| Race du sprite | `race` | Selon l’espèce (`auto`), Humain (`human`), Elfe (`elf`), Nain (`dwarf`), Halfelin (`halfling`), Gnome (`gnome`), Orc (`orc`), Tieffelin (`tiefling`) | `auto` |
+| Couleur des cheveux | `hairColor` | Selon le modèle (`default`), Noir (`black`), Marron (`brown`), Blond (`blond`), Cuivré (`copper`), Argenté (`silver`), Blanc (`white`), Émeraude (`teal`), Améthyste (`plum`), Châtain (`chestnut`), Blond cendré (`ash`), Bordeaux (`burgundy`), Rose (`pink`), Azur (`blue`), Bleu glacier (`ice`), Vert mousse (`moss`), Lavande (`lavender`) | `default` |
+| Haut | `shirtStyle` | Tunique (`tunic`), Pourpoint (`doublet`), Robe (`robe`), Armure (`armor`), Cape (`cape`), Tabard (`tabard`), Manteau (`coat`), Gilet (`vest`), Cotte de mailles (`mail`) | `tunic` |
+| Couleur du haut | `shirtColor` | Les 18 couleurs de la palette ci-dessous | `teal` |
+| Pantalon | `trousersStyle` | Droites (`straight`), Bouffantes (`puffy`), Ajustées (`leggings`), Courtes (`shorts`), Jambières (`greaves`), Cargo (`cargo`), Jupe (`skirt`), Kilt (`kilt`), Bottes hautes (`riding`) | `straight` |
+| Couleur du pantalon | `trousersColor` | Les 18 couleurs de la palette ci-dessous | `plum` |
+| Chapeau | `hatStyle` | Sans chapeau (`none`), Bonnet (`cap`), Capuche (`hood`), Chapeau de mage (`wizard`), Couronne (`crown`), Béret (`beret`), Casque (`helmet`), Diadème (`circlet`) | `none` |
+| Couleur du chapeau | `hatColor` | Les 18 couleurs de la palette ci-dessous. L’atelier affiche ce réglage quand un chapeau est sélectionné. | `gold` |
 | Arme | `weapon` | Aucune (`none`), Hache (`axe`), Épée à une main (`sword_one`), Épée à deux mains (`sword_two`), Arc (`bow`), Épée et bouclier (`sword_shield`), Boxe (gants) (`boxing`) | `none` |
 
 #### Palette des vêtements
@@ -164,25 +164,32 @@ Choisissez une couleur indépendamment pour le haut, le pantalon et le chapeau. 
 | Marron | `brown` | `#8b5e3c` |
 | Noir | `black` | `#27272a` |
 | Blanc | `white` | `#f3f1e9` |
+| Corail | `coral` | `#e67c65` |
+| Rose | `rose` | `#ca7198` |
+| Violet | `violet` | `#57439e` |
+| Bleu nuit | `navy` | `#34497e` |
+| Bleu glacier | `ice` | `#90c9db` |
+| Vert mousse | `moss` | `#677d45` |
+| Vert citron | `lime` | `#adec6d` |
+| Sable | `sand` | `#d7bc90` |
+| Acier | `steel` | `#9ca6b6` |
 
 #### Traits du visage et choix automatique du modèle
 
 Le modèle fixe la couleur de peau, la couleur de cheveux par défaut et les attributs comme les oreilles pointues, les cornes ou les défenses. Le genre féminin allonge les cheveux sur les côtés. Les modèles Nain et Gnome affichent une barbe pour le genre masculin. `hairColor` teinte les cheveux, les sourcils et la barbe. Si le champ est absent, inconnu ou à `"default"`, le portrait reprend la couleur du modèle. Pour décrire des détails supplémentaires tels que la couleur des yeux ou une cicatrice, utilisez `character.appearance.description`.
 
-Chaque réglage est facultatif. Retirez une clé pour retrouver sa valeur par défaut. Une valeur de `race` reconnue fixe le modèle du portrait, même si l’espèce du personnage change.
+Chaque réglage est facultatif. Retirez une clé pour retrouver sa valeur par défaut. Un modèle sélectionné explicitement reste affiché si l’espèce du personnage change. Les anciennes valeurs `half-elf` et `half-orc` affichent respectivement les modèles `elf` et `orc`. Le libellé d’espèce de la fiche est indépendant de ce choix.
 
-Si `avatar.race` est absent ou inconnu, l’application essaie de choisir un modèle à partir de `character.identity.species`. Elle ignore les espaces en début et fin de texte, la casse et les accents. Elle accepte aussi un espace après « demi », comme dans `"Demi elfe"`. Les correspondances sont les suivantes, après normalisation.
+Si `avatar.race` vaut `auto`, est absent ou est inconnu, l’application essaie de choisir un modèle à partir de `character.identity.species`. Elle ignore les espaces en début et fin de texte, la casse et les accents. Elle accepte aussi un espace après « demi », comme dans `"Demi elfe"`. Les correspondances sont les suivantes, après normalisation.
 
 | Modèle | Noms reconnus dans `character.identity.species` |
 | --- | --- |
 | `human` | `humain`, `human`, `aasimar`, `goliath` |
-| `elf` | `elfe`, `elf` |
+| `elf` | `elfe`, `elf`, `demi-elfe`, `demi-elf`, `half-elf`, `half-elfe` |
 | `dwarf` | `nain`, `dwarf` |
 | `halfling` | `halfelin`, `halfling` |
 | `gnome` | `gnome` |
-| `half-elf` | `demi-elfe`, `demi-elf`, `half-elf`, `half-elfe` |
-| `half-orc` | `demi-orc`, `half-orc` |
-| `orc` | `orc` |
+| `orc` | `orc`, `demi-orc`, `half-orc` |
 | `tiefling` | `tieffelin`, `tiefling`, `drakeide`, `dragonborn` |
 
 Une espèce absente ou sans correspondance affiche le modèle `human`. Pour conserver un libellé personnalisé comme `"Elfe des bois"` tout en choisissant son portrait, renseignez explicitement `avatar.race`.
@@ -192,17 +199,17 @@ Une espèce absente ou sans correspondance affiche le modèle `human`. Pour cons
   "character": {
     "identity": { "characterName": "Lys", "species": "Elfe des bois" },
     "appearance": {
-      "description": "Lys porte une cape verte et tient un arc court.",
+      "description": "Lys porte un manteau bleu nuit et tient un arc court.",
       "avatar": {
         "race": "elf",
         "gender": "female",
-        "hairColor": "silver",
-        "shirtStyle": "cape",
-        "shirtColor": "teal",
-        "trousersStyle": "leggings",
-        "trousersColor": "charcoal",
-        "hatStyle": "hood",
-        "hatColor": "brown",
+        "hairColor": "lavender",
+        "shirtStyle": "coat",
+        "shirtColor": "navy",
+        "trousersStyle": "riding",
+        "trousersColor": "sand",
+        "hatStyle": "beret",
+        "hatColor": "rose",
         "weapon": "bow"
       }
     }

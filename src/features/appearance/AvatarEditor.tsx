@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useSheet } from '@/shared/sheet/SheetContext';
-import { t } from '@/shared/i18n';
+import { t, type TranslationKey } from '@/shared/i18n';
 import PixelAvatar, {
-  AVATAR_HAIR_COLORS, AVATAR_RACES, avatarHairColorFor, avatarRaceFor,
+  AVATAR_HAIR_COLORS, AVATAR_RACES, avatarHairColorFor, avatarRaceFor, avatarRaceSelection,
 } from './PixelAvatar';
+import { CLOTHING_COLOR_OPTIONS, clothingColorKey } from './avatarColors';
 
 const SHIRT_STYLES = [
   { value: 'tunic', labelKey: 'tunic' },
@@ -11,6 +13,9 @@ const SHIRT_STYLES = [
   { value: 'armor', labelKey: 'armorStyle' },
   { value: 'cape', labelKey: 'cape' },
   { value: 'tabard', labelKey: 'tabard' },
+  { value: 'coat', labelKey: 'avatarCoat' },
+  { value: 'vest', labelKey: 'avatarVest' },
+  { value: 'mail', labelKey: 'avatarMail' },
 ] as const;
 
 const TROUSER_STYLES = [
@@ -20,6 +25,9 @@ const TROUSER_STYLES = [
   { value: 'shorts', labelKey: 'short' },
   { value: 'greaves', labelKey: 'greaves' },
   { value: 'cargo', labelKey: 'cargo' },
+  { value: 'skirt', labelKey: 'avatarSkirt' },
+  { value: 'kilt', labelKey: 'avatarKilt' },
+  { value: 'riding', labelKey: 'avatarRidingBoots' },
 ] as const;
 
 const WEAPONS = [
@@ -43,64 +51,61 @@ const HAT_STYLES = [
   { value: 'hood', labelKey: 'hood' },
   { value: 'wizard', labelKey: 'wizardHat' },
   { value: 'crown', labelKey: 'crown' },
+  { value: 'beret', labelKey: 'avatarBeret' },
+  { value: 'helmet', labelKey: 'avatarHelmet' },
+  { value: 'circlet', labelKey: 'avatarCirclet' },
 ] as const;
 
-const COLORS = [
-  { value: 'crimson', labelKey: 'scarlet', color: '#b84f48' },
-  { value: 'ocean', labelKey: 'azure', color: '#397a9a' },
-  { value: 'teal', labelKey: 'emerald', color: '#438b78' },
-  { value: 'plum', labelKey: 'amethyst', color: '#775a91' },
-  { value: 'gold', labelKey: 'honey', color: '#d09a3d' },
-  { value: 'charcoal', labelKey: 'slate', color: '#4d5364' },
-  { value: 'brown', labelKey: 'brown', color: '#8b5e3c' },
-  { value: 'black', labelKey: 'black', color: '#27272a' },
-  { value: 'white', labelKey: 'white', color: '#f3f1e9' },
+const SECTIONS = [
+  { id: 'portrait', label: 'avatarPortrait' },
+  { id: 'outfit', label: 'avatarOutfit' },
+  { id: 'accessories', label: 'avatarAccessories' },
 ] as const;
+
+interface ChoiceProps {
+  label: string;
+  field: string;
+  selected: string;
+  onChange: (field: string, value: string) => void;
+}
+
+interface StyleChoiceProps extends ChoiceProps {
+  options: readonly { value: string; labelKey: TranslationKey }[];
+}
 
 function StyleChoices({
-  label, field, options, selected, onChange, className = '', asSelect = false,
-}) {
+  label, field, options, selected, onChange,
+}: StyleChoiceProps) {
+  const value = options.some((option) => option.value === selected) ? selected : options[0].value;
+
   return (
-    <fieldset className={`avatar-choice-group ${className}`.trim()}>
-      <legend>{label}</legend>
-      {asSelect ? (
-        <select
-          className="ef avatar-style-select"
-          aria-label={label}
-          value={selected}
-          onChange={(event) => onChange(field, event.target.value)}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
-          ))}
-        </select>
-      ) : (
-        <div className="avatar-style-options">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className="avatar-style-button"
-              aria-pressed={selected === option.value}
-              onClick={() => onChange(field, option.value)}
-            >
-              {t(option.labelKey)}
-            </button>
-          ))}
-        </div>
-      )}
-    </fieldset>
+    <label className="avatar-select-field">
+      <span>{label}</span>
+      <select
+        className="ef avatar-style-select"
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(field, event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
+        ))}
+      </select>
+    </label>
   );
 }
 
 function ColorChoices({
   label, field, selected, onChange,
-}) {
+}: ChoiceProps) {
+  const selection = CLOTHING_COLOR_OPTIONS.find((option) => option.value === selected);
+
   return (
-    <fieldset className="avatar-choice-group avatar-color-group">
+    <fieldset className="avatar-color-group">
       <legend>{label}</legend>
+      <span className="avatar-color-name">{selection && t(selection.labelKey)}</span>
       <div className="avatar-color-options">
-        {COLORS.map((color) => (
+        {CLOTHING_COLOR_OPTIONS.map((color) => (
           <button
             key={color.value}
             type="button"
@@ -119,79 +124,91 @@ function ColorChoices({
 
 export default function AvatarEditor() {
   const { data, update } = useSheet();
-  const race = avatarRaceFor(data);
-  const shirtStyle = data.avatar_shirt_style || 'tunic';
-  const trousersStyle = data.avatar_trousers_style || 'straight';
-  const shirtColor = data.avatar_shirt_color || 'teal';
-  const trousersColor = data.avatar_trousers_color || 'plum';
-  const gender = data.avatar_gender || 'male';
-  const weapon = data.avatar_weapon || 'none';
-  const hatStyle = data.avatar_hat_style || 'none';
-  const hatColor = data.avatar_hat_color || 'gold';
+  const [section, setSection] = useState<(typeof SECTIONS)[number]['id']>('portrait');
+  const race = AVATAR_RACES.find((option) => option.value === avatarRaceFor(data)) ?? AVATAR_RACES[0];
+  const hatStyle = HAT_STYLES.find(({ value }) => value === data.avatar_hat_style)?.value ?? 'none';
 
   return (
     <section className="avatar-workshop" aria-label={t('avatarWorkshop')}>
-      <div className="avatar-workshop-heading">
-        <PixelAvatar data={data} />
-        <div>
-          <h3>{t('avatarTagline')}</h3>
-          <p>{t('avatarIntro')}</p>
+      <div className="avatar-workshop-toolbar">
+        <div className="avatar-workshop-heading">
+          <div className="avatar-preview">
+            <PixelAvatar data={data} />
+          </div>
+          <div>
+            <h3>{t('avatarWorkshop')}</h3>
+            <p>{t(race.labelKey)}</p>
+          </div>
         </div>
-      </div>
 
-      <div className="avatar-identity-controls">
-        <StyleChoices
-          label={t('gender')}
-          field="avatar_gender"
-          options={GENDERS}
-          selected={gender}
-          onChange={update}
-          className="avatar-gender-group"
-        />
-
-        <label className="avatar-race-field">
-          <span>{t('spriteAncestry')}</span>
-          <select className="ef" value={race} onChange={(event) => update('avatar_race', event.target.value)}>
-            {AVATAR_RACES.map((option) => (
-              <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <StyleChoices
-        label={t('hairColor')}
-        field="avatar_hair_color"
-        options={AVATAR_HAIR_COLORS}
-        selected={avatarHairColorFor(data.avatar_hair_color).value}
-        onChange={update}
-        asSelect
-      />
-
-      <div className="avatar-outfit-grid">
-        <div className="avatar-outfit-card">
-          <StyleChoices label={t('top')} field="avatar_shirt_style" options={SHIRT_STYLES} selected={shirtStyle} onChange={update} asSelect />
-          <ColorChoices label={t('topColor')} field="avatar_shirt_color" selected={shirtColor} onChange={update} />
-        </div>
-        <div className="avatar-outfit-card">
-          <StyleChoices label={t('trousers')} field="avatar_trousers_style" options={TROUSER_STYLES} selected={trousersStyle} onChange={update} asSelect />
-          <ColorChoices label={t('trouserColor')} field="avatar_trousers_color" selected={trousersColor} onChange={update} />
-        </div>
-      </div>
-
-      <div className="avatar-outfit-card avatar-hat-card">
-        <StyleChoices label={t('hat')} field="avatar_hat_style" options={HAT_STYLES} selected={hatStyle} onChange={update} asSelect />
-        {hatStyle !== 'none' && <ColorChoices label={t('hatColor')} field="avatar_hat_color" selected={hatColor} onChange={update} />}
-      </div>
-
-      <label className="avatar-race-field avatar-weapon-field">
-        <span>{t('weapon')}</span>
-        <select className="ef" value={weapon} onChange={(event) => update('avatar_weapon', event.target.value)}>
-          {WEAPONS.map((option) => (
-            <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
+        <div className="avatar-section-controls" role="group" aria-label={t('avatarWorkshop')}>
+          {SECTIONS.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>
+              {t(label)}
+            </button>
           ))}
-        </select>
-      </label>
+        </div>
+      </div>
+
+      {section === 'portrait' && (
+        <div className="avatar-identity-controls">
+          <StyleChoices
+            label={t('spriteAncestry')}
+            field="avatar_race"
+            options={[{ value: 'auto', labelKey: 'avatarSpeciesDefault' }, ...AVATAR_RACES]}
+            selected={avatarRaceSelection(data.avatar_race)}
+            onChange={update}
+          />
+          <fieldset className="avatar-gender-group">
+            <legend>{t('gender')}</legend>
+            <div>
+              {GENDERS.map(({ value, labelKey }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="avatar-style-button"
+                  aria-pressed={(data.avatar_gender === 'female' ? 'female' : 'male') === value}
+                  onClick={() => update('avatar_gender', value)}
+                >
+                  {t(labelKey)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <StyleChoices
+            label={t('hairColor')}
+            field="avatar_hair_color"
+            options={AVATAR_HAIR_COLORS}
+            selected={avatarHairColorFor(data.avatar_hair_color).value}
+            onChange={update}
+          />
+        </div>
+      )}
+
+      {section === 'outfit' && (
+        <div className="avatar-outfit-grid">
+          <div className="avatar-outfit-card">
+            <StyleChoices label={t('top')} field="avatar_shirt_style" options={SHIRT_STYLES} selected={data.avatar_shirt_style || 'tunic'} onChange={update} />
+            <ColorChoices label={t('topColor')} field="avatar_shirt_color" selected={clothingColorKey(data.avatar_shirt_color, 'teal')} onChange={update} />
+          </div>
+          <div className="avatar-outfit-card">
+            <StyleChoices label={t('trousers')} field="avatar_trousers_style" options={TROUSER_STYLES} selected={data.avatar_trousers_style || 'straight'} onChange={update} />
+            <ColorChoices label={t('trouserColor')} field="avatar_trousers_color" selected={clothingColorKey(data.avatar_trousers_color, 'plum')} onChange={update} />
+          </div>
+        </div>
+      )}
+
+      {section === 'accessories' && (
+        <div className="avatar-outfit-grid">
+          <div className="avatar-outfit-card">
+            <StyleChoices label={t('hat')} field="avatar_hat_style" options={HAT_STYLES} selected={hatStyle} onChange={update} />
+            {hatStyle !== 'none' && <ColorChoices label={t('hatColor')} field="avatar_hat_color" selected={clothingColorKey(data.avatar_hat_color, 'gold')} onChange={update} />}
+          </div>
+          <div className="avatar-outfit-card">
+            <StyleChoices label={t('weapon')} field="avatar_weapon" options={WEAPONS} selected={data.avatar_weapon || 'none'} onChange={update} />
+          </div>
+        </div>
+      )}
     </section>
   );
 }

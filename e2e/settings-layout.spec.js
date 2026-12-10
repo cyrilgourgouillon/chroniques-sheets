@@ -86,17 +86,24 @@ test('edits the avatar and keeps preferences after reload', async ({ page }) => 
   await page.getByRole('button', { name: "Ouvrir l'apparence du personnage" }).click();
   const appearance = page.getByRole('dialog', { name: 'Apparence' });
   await appearance.getByRole('button', { name: 'Féminin' }).click();
-  await appearance.getByLabel('Race du sprite').selectOption('elf');
+  const ancestry = appearance.getByLabel('Race du sprite');
+  await expect(ancestry).toHaveValue('auto');
+  await expect(ancestry.locator('option[value^="half-"]')).toHaveCount(0);
+  await ancestry.selectOption('elf');
   const hairColor = appearance.getByLabel('Couleur des cheveux');
   await expect(hairColor).toHaveValue('default');
   const avatar = appearance.getByRole('img', { name: 'Avatar pixel art : Elfe' });
   await expect(avatar.locator('[fill="#355f49"]').first()).toBeVisible();
   await hairColor.selectOption('blond');
   await expect(avatar.locator('[fill="#d6b15e"]').first()).toBeVisible();
-  await appearance.getByLabel('Haut').selectOption('robe');
-  await appearance.locator('.avatar-color-group').filter({ hasText: 'Couleur du haut' })
-    .getByRole('button').first().click();
-  await appearance.getByLabel('Chapeau').selectOption('hood');
+  await appearance.getByRole('button', { name: 'Tenue' }).click();
+  await appearance.getByLabel('Haut', { exact: true }).selectOption('coat');
+  await appearance.getByLabel('Pantalon', { exact: true }).selectOption('kilt');
+  await appearance.getByRole('group', { name: 'Couleur du haut' })
+    .getByRole('button', { name: 'Bleu nuit' }).click();
+  await expect(avatar.locator('[fill="#34497e"]').first()).toBeVisible();
+  await appearance.getByRole('button', { name: 'Accessoires' }).click();
+  await appearance.getByLabel('Chapeau', { exact: true }).selectOption('helmet');
   await appearance.getByLabel('Arme').selectOption('bow');
   await appearance.getByRole('button', { name: 'Fermer l’apparence' }).click();
 
@@ -110,8 +117,13 @@ test('edits the avatar and keeps preferences after reload', async ({ page }) => 
   await expect(savedAvatar.locator('[fill="#d6b15e"]').first()).toBeVisible();
   await reopened.getByLabel('Couleur des cheveux').selectOption('default');
   await expect(savedAvatar.locator('[fill="#355f49"]').first()).toBeVisible();
-  await expect(reopened.getByLabel('Haut')).toHaveValue('robe');
-  await expect(reopened.getByLabel('Chapeau')).toHaveValue('hood');
+  await reopened.getByRole('button', { name: 'Tenue' }).click();
+  await expect(reopened.getByLabel('Haut', { exact: true })).toHaveValue('coat');
+  await expect(reopened.getByLabel('Pantalon', { exact: true })).toHaveValue('kilt');
+  await expect(reopened.getByRole('group', { name: 'Couleur du haut' })
+    .getByRole('button', { name: 'Bleu nuit' })).toHaveAttribute('aria-pressed', 'true');
+  await reopened.getByRole('button', { name: 'Accessoires' }).click();
+  await expect(reopened.getByLabel('Chapeau', { exact: true })).toHaveValue('helmet');
   await expect(reopened.getByLabel('Arme')).toHaveValue('bow');
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
 });
