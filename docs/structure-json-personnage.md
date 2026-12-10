@@ -1,0 +1,372 @@
+# Créer un personnage en JSON pour Chroniques Sheets
+
+Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe et l’exporte Chroniques Sheets 4.1.4. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
+
+## Créer et importer le fichier
+
+1. Copiez l’exemple dans un fichier texte nommé, par exemple, `iris.json`, encodé en UTF-8.
+2. Personnalisez les valeurs en gardant les noms de clés et leur casse. Supprimez les propriétés inutiles. Le JSON utilise des guillemets doubles, avec une virgule seulement entre deux éléments. Écrivez les sauts de ligne d’un texte sous la forme `\n`.
+3. Dans Chroniques Sheets, ouvrez **Fichier → Charger → Importer un personnage**. Si la collection est vide, vous pouvez aussi utiliser le bouton d’import de l’accueil. L’import crée et sélectionne une nouvelle fiche.
+
+Une fiche peut commencer avec seulement `{"character":{"identity":{"characterName":"Iris"}}}`. Gardez au moins un bloc reconnu à la racine (`character`, `life`, `characteristics`, `spellSlots`, `equipment`, `proficiencies` ou `settings`). Ainsi, les tableaux comme `weapons` et `classFeatures` sont lus comme faisant partie d’une fiche groupée.
+
+### Exemple à copier
+
+```json
+{
+  "character": {
+    "identity": {
+      "characterName": "Iris Vif-Argent",
+      "class": "Magicien",
+      "species": "Humaine",
+      "background": "Sage"
+    },
+    "background": {
+      "personality": "Je prends des notes sur tout.",
+      "ideal": "Le savoir se partage."
+    },
+    "appearance": {
+      "description": "Un manteau bleu couvert de poches.",
+      "avatar": { "gender": "female", "shirtStyle": "robe", "shirtColor": "ocean" }
+    },
+    "traits": ["Formation d’érudite"]
+  },
+  "life": {
+    "level": "1",
+    "experience": "0",
+    "inspiration": "false",
+    "hitPoints": { "maximum": "8", "current": "8", "temporary": "0" },
+    "hitDice": { "maximum": "1d6", "remaining": "1d6" }
+  },
+  "characteristics": {
+    "abilities": {
+      "force": "8", "dexterite": "14", "constitution": "14",
+      "intelligence": "16", "sagesse": "12", "charisme": "10"
+    },
+    "savingThrows": { "intelligence": "true", "sagesse": "true" },
+    "skills": {
+      "arcanes": { "proficient": "true" },
+      "histoire": { "proficient": "true" },
+      "investigation": { "proficient": "true" },
+      "intuition": { "proficient": "true" }
+    }
+  },
+  "combat": { "armorClass": "12", "shield": "false", "speed": "9 m", "size": "M" },
+  "weapons": [{
+    "nom": "Dague", "caracteristique": "dexterite", "maitrise": "true",
+    "degats_de": "1d4", "type_degats": "perforant"
+  }],
+  "classFeatures": [{
+    "titre": "Récupération arcanique",
+    "description": "Appliquer la règle de récupération arcanique de la table."
+  }],
+  "spells": {
+    "casting": { "ability": "intelligence" },
+    "known": [
+      { "nom": "Trait de feu", "niveau": "0", "cantrip": "true", "jets": ["1d10"] },
+      { "nom": "Bouclier", "niveau": "1", "temps": "1 réaction", "portee": "Personnelle" }
+    ]
+  },
+  "spellSlots": { "pactMagic": "false", "levels": [] },
+  "proficiencies": { "weapons": "Dagues", "languages": "Commun, elfique" },
+  "equipment": {
+    "currency": { "gold": "10" },
+    "inventory": [{ "nom": "Grimoire", "quantite": "1" }]
+  },
+  "quests": [{ "titre": "Retrouver le grimoire perdu", "statut": "en_cours" }],
+  "notes": { "notes": "Demander conseil à la bibliothécaire." },
+  "settings": { "theme": "wizard" }
+}
+```
+
+Cet exemple donne un bonus de maîtrise de +2, une sauvegarde d’Intelligence de +5, une initiative de +2, une perception passive de 11, un DD de sort de 13, une attaque de sort de +5 et deux emplacements de niveau 1 disponibles. La dague a un bonus d’attaque de +4 et inflige `1d4+2` dégâts perforants.
+
+### Types et valeurs absentes
+
+- Les champs ordinaires sont des **chaînes**. Écrivez `"15"` pour un score et `"true"` ou `"false"` pour une case. À l’import, un nombre JSON fini ou un booléen JSON dans un champ ordinaire est converti en chaîne. Les exceptions structurées sont indiquées ci-dessous.
+- Une clé facultative peut être omise. Évitez `null`, les objets et les tableaux dans les champs ordinaires. Laissez les champs de surcharge absents ou à `""` pour bénéficier du calcul automatique. `"0"` compte comme une valeur renseignée.
+- Les listes de fiches sont des tableaux ordonnés. Les lignes sont des objets, sauf `character.traits` et `equipment.magicItems`, qui contiennent des chaînes. Chaque liste de lignes accepte jusqu’à 200 entrées. Une liste de lignes explicite vide laisse une ligne vierge dans l’interface. Si elle est omise, le nombre de lignes initial est de 6 armes, 8 capacités, 8 sorts, 1 objet d’inventaire, 3 liens magiques ou 2 quêtes. Les traits omis donnent un tableau vide à l’export.
+
+## Métadonnées
+
+Le bloc `metadata` est facultatif à l’import individuel. L’application le reconstruit à la sauvegarde à partir de la fiche et de sa propre version.
+
+| Clé dans `metadata` | Valeur à l’export |
+| --- | --- |
+| `name` | Copie de `character.identity.characterName`, ou `"Sans titre"`. |
+| `classe` | Copie de `character.identity.class`, ou `""`. |
+| `niveau` | Copie de `life.level`, ou `""`. |
+| `theme` | Copie de `settings.theme`, ou `"fighter"`. |
+| `version` | Version de l’application, ici `"4.1.4"`. |
+| `formatVersion` | Version du format individuel, `"2.0"`. |
+| `generatedAt` | Date et heure UTC au format ISO 8601. Ajoutées au téléchargement. |
+
+## Identité, personnalité et apparence
+
+| Clé | Origine de la valeur |
+| --- | --- |
+| `character.identity.characterName` | Nom du personnage, saisi. Sert aussi au nom du fichier téléchargé. |
+| `character.identity.name` | Ancien champ de nom, conservé pour compatibilité. Pour nommer la fiche actuelle, utilisez `characterName`. |
+| `character.identity.class` | Classe ou texte décrivant les classes, saisi. |
+| `character.identity.subclass` | Sous-classe saisie, si déjà choisie. |
+| `character.identity.species` | Espèce saisie, également utilisée comme indice pour l’avatar par défaut. |
+| `character.identity.background` | Nom de l’historique, par exemple `"Sage"`. |
+| `character.identity.alignment` | Alignement, en texte libre. |
+| `character.background.personality` | Traits de personnalité librement rédigés. |
+| `character.background.ideal` | Idéal ou valeurs du personnage, en texte libre. |
+| `character.background.bond` | Liens et attaches du personnage, en texte libre. |
+| `character.background.flaw` | Défauts du personnage, en texte libre. |
+| `character.background.historySkillNotes` | Anciennes notes liées à la compétence Histoire, conservées à l’import et à l’export. Les nouvelles notes peuvent aller dans `notes.notes`. |
+| `character.appearance.description` | Description physique en texte libre. |
+| `character.traits` | Tableau de textes pour les traits importés, par exemple `["Vision dans le noir"]`. Pour suivre une capacité dans l’interface, utilisez `classFeatures`. |
+
+L’ancienne clé `character.background.storyFlag` partage un champ interne avec `characteristics.skills.histoire.proficient`. La valeur est exportée sous ce dernier chemin. Utilisez-le pour la maîtrise d’Histoire et placez le récit dans `notes.notes`.
+
+Les réglages suivants sont tous des choix visuels dans `character.appearance.avatar`. Ils peuvent être omis.
+
+| Clé | Valeurs et défaut |
+| --- | --- |
+| `gender` | `male` (défaut), `female`. |
+| `race` | `human`, `elf`, `dwarf`, `halfling`, `gnome`, `half-elf`, `half-orc`, `orc`, `tiefling`. Si le choix est absent ou inconnu, la fiche essaie de reconnaître `identity.species`, puis utilise `human`. |
+| `shirtStyle` | `tunic` (défaut), `doublet`, `robe`, `armor`, `cape`, `tabard`. |
+| `trousersStyle` | `straight` (défaut), `puffy`, `leggings`, `shorts`, `greaves`, `cargo`. |
+| `hatStyle` | `none` (défaut), `cap`, `hood`, `wizard`, `crown`. |
+| `weapon` | `none` (défaut), `axe`, `sword_one`, `sword_two`, `bow`, `sword_shield`, `boxing`. Ce choix affecte le dessin. |
+| `shirtColor`, `trousersColor`, `hatColor` | Chacune accepte `crimson`, `ocean`, `teal`, `plum`, `gold`, `charcoal`, `brown`, `black`, `white`. Les défauts respectifs sont `teal`, `plum`, `gold`. |
+
+## Niveau et vitalité
+
+| Clé dans `life` | Saisie ou calcul |
+| --- | --- |
+| `level` | Niveau total saisi de 1 à 20. Les calculs utilisent 1 si le champ est vide ou illisible et bornent le niveau à cet intervalle. |
+| `experience` | Total de PX saisi. Mettez `"0"` au départ si applicable. Le niveau se règle séparément. |
+| `inspiration` | Case cochée quand le personnage dispose de son inspiration. |
+| `hitPoints.maximum` | Maximum saisi. Pour la création, appliquez les règles de la classe et de la table. En général au niveau 1, prenez le maximum du dé de vie de la classe et ajoutez le modificateur de Constitution. Aux niveaux suivants, ajoutez le résultat du dé ou la valeur fixe autorisée, le modificateur de Constitution et les éventuels autres bonus. |
+| `hitPoints.current` | PV actuels saisis. Initialisez-les au maximum si le personnage commence en pleine santé. Le repos long recopie le maximum. |
+| `hitPoints.temporary` | Réserve temporaire saisie, vide ou `"0"` au départ. L’ajustement rapide de PV conserve le plus grand montant lors d’un gain de PV temporaires. Le repos long efface ce champ. |
+| `hitDice.maximum` | Réserve maximale saisie sous forme de texte, par exemple `"3d8"` pour trois dés de vie à 8 faces. Reportez les dés des classes selon les niveaux pris dans chacune. |
+| `hitDice.remaining` | Réserve restante saisie dans la même notation. Initialisez-la au maximum pour une réserve pleine. Le repos long recopie le maximum intégral. |
+| `deathSaves.successes`, `deathSaves.failures` | Anciens champs scalaires conservés à l’import et à l’export. Les cases de l’interface lisent les six clés numérotées de `other`. |
+
+Les ajustements rapides prennent les nombres entiers des champs de PV. Les dégâts consomment d’abord les PV temporaires, puis les PV actuels jusqu’à un minimum de 0. Les soins sont plafonnés au maximum s’il est renseigné et valide. Le repos court efface les marques de sauvegarde contre la mort et laisse le joueur ajuster ses PV et dés de vie.
+
+## Caractéristiques, sauvegardes et compétences
+
+Les six clés de caractéristique sont `force`, `dexterite`, `constitution`, `intelligence`, `sagesse`, `charisme`.
+
+| Clé dans `characteristics` | Saisie ou calcul |
+| --- | --- |
+| `abilities.<caractéristique>` | Score final établi avec les règles de la table, après les ajustements applicables. Le calcul utilise 10 si le champ est vide ou illisible. **Modificateur** = `plancher((score − 10) / 2)`. Ainsi 15 donne +2 et 9 donne −1. |
+| `proficiencyBonus` | Surcharge du bonus de maîtrise. Vide ou absent, le bonus vaut `1 + plafond(niveau / 4)`. Cela donne +2 aux niveaux 1–4, +3 aux niveaux 5–8, +4 aux niveaux 9–12, +5 aux niveaux 13–16 et +6 aux niveaux 17–20. |
+| `savingThrows.<caractéristique>` | Case de maîtrise pour cette sauvegarde. **Bonus de sauvegarde** = modificateur de la caractéristique + bonus de maîtrise si la case est cochée. |
+| `skills.<compétence>.proficient` | Case de maîtrise de la compétence. |
+| `skills.<compétence>.multiplier` | Multiplicateur du bonus de maîtrise. Par défaut `"1"`. Entrez `"2"` pour l’expertise et cochez aussi `proficient`. La fiche arrondit à l’entier inférieur les valeurs finies à partir de 1 et utilise 1 en dessous. |
+
+**Bonus de compétence** = modificateur de la caractéristique associée + bonus de maîtrise × multiplicateur si `proficient` est coché. Avec une compétence non maîtrisée, seul le modificateur s’applique. Les jets de compétence et de sauvegarde ajoutent le bonus calculé au résultat du d20.
+
+| Caractéristique | Clés dans `skills` |
+| --- | --- |
+| Force | `athletisme` |
+| Dextérité | `acrobaties`, `discretion`, `escamotage` |
+| Constitution | Aucune compétence. |
+| Intelligence | `arcanes`, `histoire`, `investigation`, `nature`, `religion` |
+| Sagesse | `dressage`, `intuition`, `medecine`, `perception`, `survie` |
+| Charisme | `intimidation`, `persuasion`, `representation`, `tromperie` |
+
+## Combat et armes
+
+| Clé dans `combat` | Saisie ou calcul |
+| --- | --- |
+| `armorClass` | Classe d’armure finale saisie selon l’armure ou la formule retenue, en incluant le bouclier et les autres bonus applicables. Par exemple, sans armure ni autre effet, 10 + modificateur de Dextérité donne la CA usuelle. |
+| `shield` | Case indiquant qu’un bouclier est équipé. Le total reste celui saisi dans `armorClass`. |
+| `initiative` | Surcharge du bonus d’initiative. Le jet utilise le modificateur de Dextérité lorsque la valeur est vide ou non numérique. |
+| `speed` | Vitesse de déplacement finale saisie avec son unité, par exemple `"9 m"`. |
+| `size` | Catégorie de taille saisie, par exemple `"M"` ou `"Moyenne"`. |
+| `passivePerception` | Surcharge affichée. Vide ou absente, la fiche affiche `10 + bonus de la compétence perception`, expertise comprise. |
+
+`weapons` contient un objet par arme ou mode d’attaque.
+
+| Clé dans `weapons[]` | Saisie ou calcul |
+| --- | --- |
+| `nom` | Nom saisi de l’arme ou de l’attaque. |
+| `caracteristique` | Clé de la caractéristique à ajouter à l’attaque et aux dégâts. Omettez la clé si aucun modificateur de caractéristique ne s’applique. |
+| `maitrise` | Case ajoutant le bonus de maîtrise à l’attaque. |
+| `bonus` | Bonus **additionnel** d’attaque saisi, par exemple `"1"` pour une arme +1. Vide ou illisible, il vaut 0. |
+| `bonus_degats` | Bonus **additionnel** de dégâts saisi, par exemple `"1"` pour une arme +1. Vide ou illisible, il vaut 0. |
+| `degats_de` | Expression des dés de dégâts, par exemple `"1d8"` ou `"1d8+1d6"`. |
+| `type_degats` | Type de dégâts saisi, par exemple `"tranchant"`. |
+| `degats` | Ancienne représentation combinée, par exemple `"1d8 tranchant"`. Sert à compléter `degats_de` ou `type_degats` s’ils sont absents. Utilisez les deux champs séparés pour une nouvelle arme. |
+| `notes` | Propriétés, portée ou règles particulières renseignées en texte libre. |
+| `combat` | Case d’inclusion dans le résumé de combat. Par défaut, une arme nommée est incluse. |
+| `replie` | Case d’affichage. `"true"` replie la ligne. |
+
+**Bonus d’attaque** = `bonus` + modificateur de la caractéristique sélectionnée + bonus de maîtrise si `maitrise` est cochée. Le jet d’attaque ajoute le résultat au d20. **Jet de dégâts** = résultat de `degats_de` (constante éventuelle incluse) + `bonus_degats` + modificateur de la caractéristique sélectionnée. Indiquez chaque bonus fixe une seule fois.
+
+## Capacités de classe
+
+Chaque ligne de `classFeatures` décrit une capacité accordée par votre classe, votre espèce, un don ou une règle de table. La version 4.1.4 suit une seule case d’usage par capacité.
+
+| Clé dans `classFeatures[]` | Saisie ou calcul |
+| --- | --- |
+| `titre` | Nom saisi de la capacité. |
+| `description` | Effet, conditions et éventuelle limite d’usage, en texte libre. |
+| `innee` | `"true"` pour une capacité innée affichée sans suivi d’usage. Sinon, la fiche affiche la case d’usage et les réglages de récupération. |
+| `utilisee` | `"true"` quand l’usage suivi a été dépensé. |
+| `repos_court` | `"true"` pour effacer `utilisee` après un repos court ou long, pour une capacité suivie. |
+| `repos_long` | `"true"` pour effacer `utilisee` après un repos long, pour une capacité suivie. |
+| `combat` | Case d’inclusion dans le résumé de combat. Par défaut, une capacité avec un titre est incluse. |
+| `replie` | Case d’affichage. `"true"` replie la ligne. |
+
+## Incantation et sorts
+
+| Clé dans `spells.casting` | Saisie ou calcul |
+| --- | --- |
+| `ability` | Clé de la caractéristique d’incantation accordée par vos règles. La fiche utilise `intelligence` par défaut. |
+| `modifier` | Surcharge numérique. Vide ou absent, ce champ utilise le modificateur de `ability`. Une surcharge se répercute sur les deux formules suivantes. |
+| `saveDifficulty` | Surcharge d’affichage du DD. Vide ou absente, la formule est `8 + bonus de maîtrise + modificateur d’incantation`. |
+| `attackBonus` | Surcharge d’affichage du bonus d’attaque de sort. Vide ou absente, la formule est `bonus de maîtrise + modificateur d’incantation`. |
+
+Ce bloc sert à une seule source d’incantation. Pour une autre source, inscrivez ses valeurs dans les notes des sorts concernés. Les jets saisis dans les sorts utilisent leur propre expression.
+
+| Clé dans `spells.known[]` | Saisie ou calcul |
+| --- | --- |
+| `nom` | Nom du sort choisi. Ajoutez chaque sort que vous souhaitez avoir sur la fiche. |
+| `niveau` | Niveau du sort, de `"0"` pour un tour de magie à `"9"` pour un sort de niveau 9. |
+| `temps` | Temps d’incantation saisi, par exemple `"1 action"`. |
+| `portee` | Portée saisie, par exemple `"18 m"` ou `"Personnelle"`. |
+| `cantrip` | Case « tour de magie ». Si absente, la fiche considère le niveau `"0"` comme un tour de magie. |
+| `concentration` | Case indiquant que le sort exige de la concentration. |
+| `rituel` | Case indiquant un sort rituel. |
+| `materiel` | Case indiquant une composante matérielle. Détaillez-la dans les notes si utile. |
+| `notes` | Effet, durée, composantes et autres détails saisis. |
+| `jets` | Tableau de chaînes telles que `["2d6+3", "1d20+5"]`. Le jet additionne les dés et les constantes de l’expression. Inscrivez le bonus d’attaque ou les dés supplémentaires dans l’expression si le sort en utilise. |
+| `combat` | Case d’inclusion dans le résumé de combat. Par défaut, un sort nommé est inclus. |
+| `replie` | Case d’affichage. `"true"` replie la ligne. |
+
+Une expression de dés commence par un groupe `NdF`, avec `N` dés et `F` faces. Un nombre de dés omis vaut 1, comme dans `d20`. On peut ajouter d’autres groupes et ajouter ou soustraire des constantes entières, comme dans `2d6+1d4-1`. La limite est de 20 dés par jet. Cette syntaxe vaut aussi pour `weapons[].degats_de`.
+
+### Emplacements de sorts
+
+| Clé | Saisie ou calcul |
+| --- | --- |
+| `spellSlots.pactMagic` | Case sélectionnant la table de magie de pacte. Si elle est absente ou décochée, la fiche utilise la table de lanceur complet à partir du niveau total. |
+| `spellSlots.levels` | Tableau des niveaux avec une surcharge ou des cases de dépense à enregistrer. `[]` ou une clé absente laisse les totaux par défaut et tous les emplacements disponibles. |
+| `spellSlots.levels[].level` | Niveau d’emplacement. Utilisez un entier JSON de **1 à 9**, sans guillemets. |
+| `spellSlots.levels[].override` | Total manuel pour ce niveau. La fiche lit un entier et le borne entre 0 et 20. Absent ou vide, le total vient de la table. `"0"` retire les emplacements de ce niveau. |
+| `spellSlots.levels[].slots` | Tableau facultatif des cases à enregistrer pour le niveau. |
+| `spellSlots.levels[].slots[].number` | Numéro de la case dans ce niveau, sous forme d’entier JSON sans guillemets, de 1 au total disponible. |
+| `spellSlots.levels[].slots[].used` | État de la case. `"true"` signifie dépensé. Une case absente ou à `"false"` est disponible. |
+
+Le nombre disponible est le total du niveau diminué du nombre de cases dépensées dans ce total. Un sort de niveau 1 ou plus peut consommer un emplacement de son niveau ou d’un niveau supérieur, via une action distincte du jet de dés. Le repos long récupère tous les emplacements. Le repos court les récupère si `pactMagic` est coché.
+
+Pour un demi-lanceur, un multiclassé ou un personnage sans incantation, comparez les totaux attendus selon les règles de la table à la ligne du **niveau total** ci-dessous. Saisissez un `override` pour chaque niveau d’emplacement qui diffère, y compris `"0"` quand la table par défaut accorde un emplacement de trop. À un personnage sans incantation de niveau 1, par exemple, attribuez `"spellSlots": {"levels": [{"level": 1, "override": "0"}]}`.
+
+Dans la colonne « Lanceur complet », les nombres indiquent le total de chaque niveau d’emplacement en partant du niveau 1. Les niveaux au-delà de la liste valent 0. La magie de pacte donne tous ses emplacements à un seul niveau.
+
+| Niveau du personnage | Lanceur complet | Magie de pacte |
+| --- | --- | --- |
+| 1 | 2 | 1 de niv. 1 |
+| 2 | 3 | 2 de niv. 1 |
+| 3 | 4, 2 | 2 de niv. 2 |
+| 4 | 4, 3 | 2 de niv. 2 |
+| 5 | 4, 3, 2 | 2 de niv. 3 |
+| 6 | 4, 3, 3 | 2 de niv. 3 |
+| 7 | 4, 3, 3, 1 | 2 de niv. 4 |
+| 8 | 4, 3, 3, 2 | 2 de niv. 4 |
+| 9 | 4, 3, 3, 3, 1 | 2 de niv. 5 |
+| 10 | 4, 3, 3, 3, 2 | 2 de niv. 5 |
+| 11–12 | 4, 3, 3, 3, 2, 1 | 3 de niv. 5 |
+| 13–14 | 4, 3, 3, 3, 2, 1, 1 | 3 de niv. 5 |
+| 15–16 | 4, 3, 3, 3, 2, 1, 1, 1 | 3 de niv. 5 |
+| 17 | 4, 3, 3, 3, 2, 1, 1, 1, 1 | 4 de niv. 5 |
+| 18 | 4, 3, 3, 3, 3, 1, 1, 1, 1 | 4 de niv. 5 |
+| 19 | 4, 3, 3, 3, 3, 2, 1, 1, 1 | 4 de niv. 5 |
+| 20 | 4, 3, 3, 3, 3, 2, 2, 1, 1 | 4 de niv. 5 |
+
+## Maîtrises, équipement et journal
+
+| Clé | Saisie ou calcul |
+| --- | --- |
+| `proficiencies.armor.light` | Case de maîtrise des armures légères. |
+| `proficiencies.armor.medium` | Case de maîtrise des armures intermédiaires. |
+| `proficiencies.armor.heavy` | Case de maîtrise des armures lourdes. |
+| `proficiencies.armor.shields` | Case de maîtrise des boucliers. Pour indiquer qu’un bouclier est équipé, cochez aussi `combat.shield`. |
+| `proficiencies.weapons` | Liste d’armes ou catégories maîtrisées, en texte libre. Le jet de chaque arme lit la case `weapons[].maitrise`. |
+| `proficiencies.tools` | Outils maîtrisés, en texte libre. |
+| `proficiencies.languages` | Langues connues, en texte libre. |
+| `equipment.currency.copper` | Nombre saisi de pièces de cuivre (pc). |
+| `equipment.currency.silver` | Nombre saisi de pièces d’argent (pa). |
+| `equipment.currency.electrum` | Nombre saisi de pièces d’électrum (pe). |
+| `equipment.currency.gold` | Nombre saisi de pièces d’or (po). |
+| `equipment.currency.platinum` | Nombre saisi de pièces de platine (pp). |
+| `equipment.inventory[].nom` | Nom saisi de l’objet. |
+| `equipment.inventory[].quantite` | Quantité saisie, par exemple `"2"`. Les commandes d’inventaire lisent un entier et traitent une valeur vide, illisible ou négative comme 0. |
+| `equipment.magicItems` | Tableau de chaînes décrivant les objets liés magiquement. |
+| `equipment.notes` | Détails d’équipement, en texte libre. |
+| `notes.notes` | Notes générales ou récit du personnage, en texte libre. |
+
+Chaque ligne de `quests` est un objet.
+
+| Clé dans `quests[]` | Saisie ou calcul |
+| --- | --- |
+| `titre` | Titre saisi de la quête. |
+| `statut` | Statut choisi parmi `""` (sans statut), `proposee`, `en_cours`, `terminee`, `echouee`, `abandonnee`. |
+| `pnj` | Personnages non joueurs concernés, en texte libre. |
+| `lieu` | Lieu saisi. |
+| `recompense` | Récompense décrite en texte libre. Reportez les gains dans l’inventaire ou les pièces au besoin. |
+| `description` | Objectif ou description de la quête, en texte libre. |
+| `notes` | Suivi de la quête, en texte libre. |
+| `replie` | Case d’affichage. `"true"` replie la ligne. |
+
+## Réglages facultatifs
+
+Vous pouvez omettre le bloc `settings` entier. Il contient des préférences propres à cette fiche.
+
+| Clé dans `settings` | Valeur et défaut |
+| --- | --- |
+| `theme` | `fighter` (défaut), `rogue`, `wizard`, `druid`, `paladin`, `necromancer`, `barbarian`, `assassin`, `bard`, `monk`, `warlock`, `ranger`. |
+| `textAreaMode` | `edit` (défaut) pour écrire, `visual` pour l’aperçu. |
+| `reduceMotion` | `"true"` pour réduire les animations de dés. Défaut `"false"`. |
+| `dismissDiceOnClick` | `"true"` par défaut. `"false"` désactive la fermeture de l’animation de dés au clic. |
+| `compactWeapons` | `"true"` pour l’affichage compact des armes. Désactivé par défaut. |
+| `compactSpells` | `"true"` pour l’affichage compact des sorts. Désactivé par défaut. |
+| `compactLists` | Ancien réglage, recopié vers `compactWeapons` et `compactSpells` si ces clés sont absentes, puis retiré du format exporté. |
+| `skillSort` | `name` (défaut) trie par nom. `ability` trie par caractéristique puis par nom. |
+| `questStatusFilter` | `all` (défaut), `active` (proposées ou en cours), `terminee`, `echouee`, `abandonnee`. |
+| `sections.<id>.folded` | `"true"` pour replier le panneau. Les IDs repliables sont `armes`, `capacites`, `emplacements_sorts`, `sorts`, `pieces`, `equipement`, `maitrises`, `quetes`, `notes`. |
+| `tileLayout` | Objet ordonnant les panneaux de la fiche dans quatre zones. Voir la disposition ci-dessous. |
+| `combatSummaryLayout` | Objet de visibilité des blocs du résumé, avec de vrais booléens JSON `true` ou `false`, sans guillemets. |
+
+Disposition par défaut de `settings.tileLayout`, avec une liste ordonnée d’identifiants par zone.
+
+```json
+{
+  "top": ["header", "caracteristiques"],
+  "left": ["combat", "armes", "capacites", "pieces"],
+  "right": ["emplacements_sorts", "sorts", "equipement", "maitrises"],
+  "bottom": ["notes", "quetes"]
+}
+```
+
+Pour une disposition personnalisée, donnez les quatre tableaux. Un identifiant omis masque sa tuile. L’en-tête `header` revient toujours au début de `top`. `caracteristiques` appartient à une zone pleine largeur (`top` ou `bottom`). La normalisation ignore les doublons et les identifiants inconnus. L’ancienne zone `wide` reste lisible et se répartit entre `top` et `bottom`.
+
+Dans `settings.combatSummaryLayout`, les clés `statistics`, `savingThrows`, `skills`, `classFeatures`, `attacks`, `spellcasting`, `spellSlots` et `spells` valent `true` par défaut. `coins` et `appearance` valent `false` par défaut. Par exemple, `{"coins": true}` demande d’afficher les pièces et garde les autres valeurs par défaut. Certains blocs s’affichent selon le contenu de la fiche.
+
+## Cases de sauvegarde contre la mort et champs hérités
+
+`other` contient des champs du modèle interne sans emplacement dédié dans le format groupé. Pour initialiser une fiche neuve, omettez ce bloc. Pour transférer une fiche en cours de partie, les cases suivantes sont renseignées à la main, chacune avec `"true"` ou `"false"`.
+
+| Clés dans `other` | Valeur |
+| --- | --- |
+| `mort_succes_1`, `mort_succes_2`, `mort_succes_3` | Première, deuxième et troisième cases de réussite. |
+| `mort_echecs_1`, `mort_echecs_2`, `mort_echecs_3` | Première, deuxième et troisième cases d’échec. |
+
+Les deux types de repos effacent ces cases. Le fichier stocke l’état de chaque case individuellement. Par exemple, `"other": {"mort_succes_1": "true"}` coche une réussite.
+
+Les anciens réglages de disposition peuvent aussi apparaître dans `other`. `tile_order` est un tableau d’identifiants, `tile_sides` associe un identifiant à `left` ou `right`, et `tile_widths` associe un identifiant à un booléen JSON (`true` pour une tuile large). La fiche utilise ces réglages si aucune disposition groupée n’est définie. Les exports peuvent préserver des champs supplémentaires dans `settings` et des valeurs simples dans `other`. Pour un nouveau personnage, choisissez les chemins documentés plutôt que de dupliquer des champs internes dans `other`.
+
+## Anciens fichiers et sauvegardes de collection
+
+L’import individuel accepte aussi le format historique plat, l’enveloppe `{ "metadata": {}, "data": { ... } }` et l’ancien format `{ "metadata": {}, "character": { ... }, "lists": { ... } }`. Le format groupé documenté ici est celui à partager pour créer une fiche.
+
+Une sauvegarde de collection se charge via **Fichier → Charger** en choisissant la collection. Son objet racine contient `metadata` (`type: "collection"`, `formatVersion: 1`, `version` de l’application et `generatedAt` à l’export), `schemaVersion: 1`, `activeCharacterId` et `characters`. Les entrées de `characters` sont indexées par UUID. Chacune contient `id` (le même UUID), `createdAt` et `updatedAt` (dates ISO à l’export), et `data` (champs internes plats). L’import individuel attribue lui-même l’identifiant et les dates.

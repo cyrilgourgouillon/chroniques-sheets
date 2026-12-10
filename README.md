@@ -110,7 +110,9 @@ L’import de collection propose la fusion par défaut. Une collision d’UUID e
 différentes crée un nouvel UUID. Le remplacement demande une confirmation et restaure le
 personnage actif de la sauvegarde.
 
-Le JSON individuel conserve la structure groupée historique.
+Le JSON individuel conserve la structure groupée historique. Le
+[guide de création d’un personnage en JSON](docs/structure-json-personnage.md) fournit un
+exemple à copier, décrit chaque champ et détaille les valeurs calculées par la fiche.
 
 ```json
 {
