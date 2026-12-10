@@ -1,6 +1,6 @@
 # Créer un personnage en JSON pour Chroniques Sheets
 
-Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe et l’exporte Chroniques Sheets 4.2.0. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
+Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe et l’exporte Chroniques Sheets 4.2.2. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
 
 ## Créer et importer le fichier
 
@@ -101,7 +101,7 @@ Le bloc `metadata` est facultatif à l’import individuel. L’application le r
 | `classe` | Copie de `character.identity.class`, ou `""`. |
 | `niveau` | Copie de `life.level`, ou `""`. |
 | `theme` | Copie de `settings.theme`, ou `"fighter"`. |
-| `version` | Version de l’application, ici `"4.2.0"`. |
+| `version` | Version de l’application, ici `"4.2.2"`. |
 | `formatVersion` | Version du format individuel, `"2.0"`. |
 | `generatedAt` | Date et heure UTC au format ISO 8601. Ajoutées au téléchargement. |
 

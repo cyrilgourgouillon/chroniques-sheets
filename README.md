@@ -18,6 +18,19 @@ en français et en anglais.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
 
+### Nouveautés de la 4.2.2
+
+- Tour rapide guidé des sections de la fiche et des outils, lancé depuis l’aide des raccourcis clavier. Chaque étape met en évidence la zone concernée, assombrit le reste de l’écran et fait défiler la page si nécessaire; le parcours s’adapte aussi au résumé de combat.
+- Après la création ou l’import du premier personnage, une invitation permet de lancer le tour ou de le refuser.
+
+### Nouveautés de la 4.2.1
+
+- Portrait pixel-art personnalisable avec des visages, vêtements et couvre-chefs redessinés, ainsi que des couleurs réglables séparément pour les cheveux, les sourcils et la barbe.
+
+### Nouveautés de la 4.2.0
+
+- Compteurs d’utilisation pour les capacités de classe, avec récupération configurable lors des repos et suivi dans le résumé de combat.
+
 ### Nouveautés de la 4.1.3
 
 - Les adresses des fiches (`#/characters/<id>`) et des résumés de combat (`#/characters/<id>/combat`) utilisent un identifiant de 8 caractères. Les anciens liens redirigent vers la nouvelle adresse.
@@ -117,7 +130,7 @@ exemple à copier, décrit chaque champ et détaille les valeurs calculées par 
 
 ```json
 {
-  "metadata": { "version": "4.1.3", "formatVersion": "2.0" },
+  "metadata": { "version": "4.2.2", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]
