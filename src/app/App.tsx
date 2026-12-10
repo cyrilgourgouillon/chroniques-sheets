@@ -6,9 +6,11 @@ import {
   addCharacter, clearCharacterDraft, downloadRawFile, downloadSheet, InvalidCollection, recoverCollection,
   type CharacterCollection,
 } from '@/shared/sheet/model';
+import type { SheetData } from '@/shared/sheet/types';
 import Modal from '@/shared/ui/common/Modal';
 import { t, useLanguage } from '@/shared/i18n';
-import CharacterWorkspace from './CharacterWorkspace';
+import CharacterRoster from './CharacterRoster';
+import CharacterWorkspace, { type RosterActions } from './CharacterWorkspace';
 import { characterIdFromRoute, characterPath } from './characterRoutes';
 import { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useStatusMessage } from './hooks/useStatusMessage';
@@ -26,11 +28,17 @@ export default function App() {
   const characterId = characterIdFromRoute(route.params.characterId, routeAliases);
   const showCombatSummary = route.id === 'combat' || route.id === 'legacy-combat';
   const [lastCharacterId, setLastCharacterId] = useState<string | null>(null);
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [rosterDraft, setRosterDraft] = useState<SheetData | null>(null);
+  const rosterActions = useRef<RosterActions>(null);
   // Keep the editor mounted after an external deletion so the draft can be recovered.
   const activeId = characterId
     && (Object.hasOwn(roster.collection.characters, characterId) || characterId === lastCharacterId)
     ? characterId : null;
-  if (activeId !== lastCharacterId) setLastCharacterId(activeId);
+  if (activeId !== lastCharacterId) {
+    setLastCharacterId(activeId);
+    setRosterDraft(null);
+  }
   const canonicalPath = activeId
     ? characterPath(activeId, routeAliases, showCombatSummary)
     : characterPath(roster.collection.activeCharacterId, routeAliases);
@@ -42,6 +50,7 @@ export default function App() {
   const statusRef = useRef<HTMLSpanElement>(null);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   const previousId = useRef<string | null>(null);
+  const wasRosterOpen = useRef(false);
   const { error } = roster;
   const journal = error ? null : roster.drafts[0];
   const raw = error instanceof InvalidCollection ? error.raw : null;
@@ -67,11 +76,13 @@ export default function App() {
 
   useEffect(() => {
     if (roster.loading || error || journal) return;
-    if (previousId.current !== null && previousId.current !== activeId) {
+    const switched = previousId.current !== null && previousId.current !== activeId;
+    if (!rosterOpen && (switched || wasRosterOpen.current)) {
       document.getElementById('roster-launcher')?.focus({ preventScroll: true });
     }
     previousId.current = activeId;
-  }, [roster.loading, activeId, error, journal]);
+    wasRosterOpen.current = rosterOpen;
+  }, [roster.loading, activeId, error, journal, rosterOpen]);
 
   const recover = async () => {
     if (!confirmAction(t('resetCollectionPrompt'))) return;
@@ -111,9 +122,26 @@ export default function App() {
           showCombatSummary={showCombatSummary}
           choose={choose}
           roster={roster}
+          rosterOpen={rosterOpen}
+          onOpenRoster={() => setRosterOpen(true)}
+          onRosterDraftChange={setRosterDraft}
+          rosterActionsRef={rosterActions}
           notify={notify}
         />
       )}
+      {/* Keep the native dialog mounted while the editor switches characters. */}
+      <CharacterRoster
+        characters={Object.values(roster.collection.characters)}
+        activeId={activeId && Object.hasOwn(roster.collection.characters, activeId) ? activeId : null}
+        draft={rosterDraft}
+        isOpen={rosterOpen}
+        onClose={() => { setRosterOpen(false); setRosterDraft(null); }}
+        onSelect={(id) => rosterActions.current?.select(id)}
+        onCreate={() => rosterActions.current?.create()}
+        onImport={() => rosterActions.current?.import()}
+        onDuplicate={() => rosterActions.current?.duplicate()}
+        onDelete={() => rosterActions.current?.remove()}
+      />
       <span
         ref={statusRef}
         id="save-status"

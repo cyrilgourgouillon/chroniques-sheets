@@ -87,6 +87,12 @@ test('edits the avatar and keeps preferences after reload', async ({ page }) => 
   const appearance = page.getByRole('dialog', { name: 'Apparence' });
   await appearance.getByRole('button', { name: 'Féminin' }).click();
   await appearance.getByLabel('Race du sprite').selectOption('elf');
+  const hairColor = appearance.getByLabel('Couleur des cheveux');
+  await expect(hairColor).toHaveValue('default');
+  const avatar = appearance.getByRole('img', { name: 'Avatar pixel art : Elfe' });
+  await expect(avatar.locator('[fill="#355f49"]').first()).toBeVisible();
+  await hairColor.selectOption('blond');
+  await expect(avatar.locator('[fill="#d6b15e"]').first()).toBeVisible();
   await appearance.getByLabel('Haut').selectOption('robe');
   await appearance.locator('.avatar-color-group').filter({ hasText: 'Couleur du haut' })
     .getByRole('button').first().click();
@@ -99,6 +105,11 @@ test('edits the avatar and keeps preferences after reload', async ({ page }) => 
   const reopened = page.getByRole('dialog', { name: 'Apparence' });
   await expect(reopened.getByRole('button', { name: 'Féminin' })).toHaveAttribute('aria-pressed', 'true');
   await expect(reopened.getByLabel('Race du sprite')).toHaveValue('elf');
+  await expect(reopened.getByLabel('Couleur des cheveux')).toHaveValue('blond');
+  const savedAvatar = reopened.getByRole('img', { name: 'Avatar pixel art : Elfe' });
+  await expect(savedAvatar.locator('[fill="#d6b15e"]').first()).toBeVisible();
+  await reopened.getByLabel('Couleur des cheveux').selectOption('default');
+  await expect(savedAvatar.locator('[fill="#355f49"]').first()).toBeVisible();
   await expect(reopened.getByLabel('Haut')).toHaveValue('robe');
   await expect(reopened.getByLabel('Chapeau')).toHaveValue('hood');
   await expect(reopened.getByLabel('Arme')).toHaveValue('bow');

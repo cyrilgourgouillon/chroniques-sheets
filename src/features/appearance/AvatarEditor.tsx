@@ -1,6 +1,8 @@
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { t } from '@/shared/i18n';
-import PixelAvatar, { AVATAR_RACES, avatarRaceFor } from './PixelAvatar';
+import PixelAvatar, {
+  AVATAR_HAIR_COLORS, AVATAR_RACES, avatarHairColorFor, avatarRaceFor,
+} from './PixelAvatar';
 
 const SHIRT_STYLES = [
   { value: 'tunic', labelKey: 'tunic' },
@@ -156,6 +158,15 @@ export default function AvatarEditor() {
           </select>
         </label>
       </div>
+
+      <StyleChoices
+        label={t('hairColor')}
+        field="avatar_hair_color"
+        options={AVATAR_HAIR_COLORS}
+        selected={avatarHairColorFor(data.avatar_hair_color).value}
+        onChange={update}
+        asSelect
+      />
 
       <div className="avatar-outfit-grid">
         <div className="avatar-outfit-card">

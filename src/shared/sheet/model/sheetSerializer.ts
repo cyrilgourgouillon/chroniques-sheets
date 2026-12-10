@@ -85,6 +85,7 @@ SCALAR_FIELDS.set('apparence', ['character', 'appearance', 'description']);
 addFieldMap(['character', 'appearance', 'avatar'], {
   avatar_gender: 'gender',
   avatar_race: 'race',
+  avatar_hair_color: 'hairColor',
   avatar_shirt_color: 'shirtColor',
   avatar_shirt_style: 'shirtStyle',
   avatar_trousers_color: 'trousersColor',

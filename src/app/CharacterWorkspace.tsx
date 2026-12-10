@@ -1,5 +1,6 @@
 import {
-  useCallback, useEffect, useEffectEvent, useRef, useState,
+  useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState,
+  type Ref,
 } from 'react';
 import { useBlocker, useNavigate } from 'react-router';
 import { useCharacterSheet } from '@/features/character';
@@ -18,6 +19,7 @@ import {
   removeCharacter, sameJson, saveCharacter, type CharacterCollection, type CharacterEntry,
 } from '@/shared/sheet/model';
 import type { NotifyStatus } from '@/shared/types/status';
+import type { SheetData } from '@/shared/sheet/types';
 import Modal from '@/shared/ui/common/Modal';
 import SheetProvider from '@/shared/sheet/SheetProvider';
 import { t } from '@/shared/i18n';
@@ -25,7 +27,7 @@ import Toolbar from './Toolbar';
 import JsonDrawer from './JsonDrawer';
 import CharacterSheet from './CharacterSheet';
 import SaveRecovery from './SaveRecovery';
-import CharacterRoster, { characterName } from './CharacterRoster';
+import { characterName, RosterLauncher } from './CharacterRoster';
 import { characterPath } from './characterRoutes';
 import type { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
@@ -34,8 +36,20 @@ import './EmptyRoster.css';
 // eslint-disable-next-line no-alert -- use the native confirmation for destructive operations
 const confirmAction = (message: string) => window.confirm(message);
 
+export interface RosterActions {
+  select: (id: string) => void;
+  create: () => void;
+  import: () => void;
+  duplicate: () => void;
+  remove: () => void;
+}
+
 interface CharacterWorkspaceProps {
   roster: ReturnType<typeof useCharacterCollection>;
+  rosterOpen: boolean;
+  onOpenRoster: () => void;
+  onRosterDraftChange: (draft: SheetData) => void;
+  rosterActionsRef: Ref<RosterActions>;
   notify: NotifyStatus;
   activeId: string | null;
   showCombatSummary: boolean;
@@ -43,7 +57,8 @@ interface CharacterWorkspaceProps {
 }
 
 export default function CharacterWorkspace({
-  roster, notify, activeId, showCombatSummary, choose,
+  roster, rosterOpen, onOpenRoster, onRosterDraftChange, rosterActionsRef,
+  notify, activeId, showCombatSummary, choose,
 }: CharacterWorkspaceProps) {
   const { collection, change } = roster;
   const navigate = useNavigate();
@@ -89,7 +104,7 @@ export default function CharacterWorkspace({
     setShowShortcuts,
     toggleTool,
     requestSearchQuery,
-    enabled: Boolean(activeId) && !busy && !incoming && activeTool !== 'roster',
+    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen,
   });
   const {
     data, getDraft, getBase, update, apply, theme, replace, actionHistory, rollback,
@@ -97,6 +112,10 @@ export default function CharacterWorkspace({
   } = useCharacterSheet({
     entry, generation: collection.generation, save, notify, editing, onMissing,
   });
+
+  useLayoutEffect(() => {
+    if (rosterOpen) onRosterDraftChange(data);
+  }, [data, onRosterDraftChange, rosterOpen]);
 
   const linkedFile = useLinkedFile({
     data,
@@ -149,10 +168,7 @@ export default function CharacterWorkspace({
   };
 
   const select = (id: string) => {
-    if (id === activeId) {
-      setActiveTool(null);
-      return;
-    }
+    if (id === activeId) return;
     run(async () => {
       const next = await change((current) => {
         if (!current.characters[id]) throw new CollectionConflict();
@@ -215,6 +231,14 @@ export default function CharacterWorkspace({
     notify,
   });
 
+  useImperativeHandle(rosterActionsRef, () => ({
+    select,
+    create: () => { add({}); },
+    import: () => { if (!transition.current) openPicker('character'); },
+    duplicate: () => { add(getDraft()); },
+    remove,
+  }));
+
   useEffect(() => {
     if (data.reduce_motion === 'true') {
       document.documentElement.dataset.reduceMotion = 'true';
@@ -270,17 +294,11 @@ export default function CharacterWorkspace({
           <Toolbar
             hasCharacter={Boolean(activeId)}
             roster={(
-              <CharacterRoster
-                characters={Object.values(collection.characters)}
+              <RosterLauncher
                 activeId={entry?.id ?? null}
                 data={data}
-                isOpen={activeTool === 'roster'}
-                onToggle={() => toggleTool('roster')}
-                onSelect={select}
-                onCreate={() => { add({}); }}
-                onImport={() => { setActiveTool(null); openPicker('character'); }}
-                onDuplicate={() => { add(getDraft()); }}
-                onDelete={remove}
+                isOpen={rosterOpen}
+                onOpen={() => { setActiveTool(null); onOpenRoster(); }}
               />
             )}
             onOpenSettings={() => setActiveTool('settings')}
