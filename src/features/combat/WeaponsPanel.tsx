@@ -6,7 +6,7 @@ import TextAreaField from '@/shared/ui/fields/TextAreaField';
 import TextField from '@/shared/ui/fields/TextField';
 import Checkbox from '@/shared/ui/fields/Checkbox';
 import CharacteristicSelect from '@/shared/ui/fields/CharacteristicSelect';
-import { WeaponRollButton, WeaponDamageRollButton } from '@/features/dice';
+import { RollExpressionFields, WeaponRollButton, WeaponDamageRollButton } from '@/features/dice';
 import FoldButton from '@/shared/ui/fields/FoldButton';
 import ListFoldControls from '@/shared/ui/lists/ListFoldControls';
 import ListOrderItem from '@/shared/ui/lists/ListOrderItem';
@@ -226,6 +226,12 @@ function WeaponRow({
             aria-label={t('weaponNotes', { row: index + 1 })}
           />
         </div>
+      )}
+      {!folded && (
+        <RollExpressionFields
+          field={WEAPONS.field(index, 'jets')}
+          name={weapon.name}
+        />
       )}
     </ListItem>
   );

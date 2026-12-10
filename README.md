@@ -8,7 +8,7 @@ en français et en anglais.
 
 ## Fonctionnalités
 
-- Fiche complète : stats, compétences, armes (maîtrise et jets d’attaque/dégâts), sorts, équipement, quêtes et notes.
+- Fiche complète : stats, compétences, armes (maîtrise et jets d’attaque/dégâts), sorts, capacités de classe, équipement, quêtes et notes. Les sorts, capacités et armes acceptent des expressions de dés personnalisées.
 - Portrait pixel-art personnalisable.
 - Calculs automatiques pour bonus et emplacements de sorts, y compris la magie de pacte de l’occultiste.
 - Dés, jets et historique des derniers lancers.
@@ -17,6 +17,10 @@ en français et en anglais.
 - Paramètres de mise en page, thèmes, affichage des zones de texte et réduction des animations.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
+
+### Nouveautés de la 4.2.3
+
+- Jets personnalisés pour les sorts, les capacités et les armes, lançables depuis la fiche ou le résumé de combat.
 
 ### Nouveautés de la 4.2.2
 
@@ -130,7 +134,7 @@ exemple à copier, décrit chaque champ et détaille les valeurs calculées par 
 
 ```json
 {
-  "metadata": { "version": "4.2.2", "formatVersion": "2.0" },
+  "metadata": { "version": "4.2.3", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]

@@ -159,7 +159,7 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
 
-  const rolls = page.getByRole('group', { name: 'Jets de dés' });
+  const rolls = page.locator('#section-sorts').getByRole('group', { name: 'Jets de dés' });
   const first = rolls.getByRole('textbox', { name: 'Expression du jet 1' });
   const second = rolls.getByRole('textbox', { name: 'Expression du jet 2' });
   const addRoll = rolls.getByRole('button', { name: 'Ajouter un jet' });
@@ -167,6 +167,12 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await expect(first).toHaveCount(0);
   await addRoll.click();
   await first.fill('2d6+3');
+  const firstButton = rolls.getByRole('button', { name: 'Lancer Bouclier · 2d6+3' });
+  const [buttonLeft, inputLeft] = await Promise.all([
+    firstButton.evaluate((element) => element.getBoundingClientRect().left),
+    first.evaluate((element) => element.getBoundingClientRect().left),
+  ]);
+  expect(buttonLeft).toBeLessThan(inputLeft);
   await addRoll.click();
   await second.fill('21d6');
   await expect(second).toHaveAttribute('aria-invalid', 'true');
@@ -216,6 +222,40 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await expect(rolls.getByRole('textbox')).toHaveCount(0);
   await addRoll.click();
   await expect(first).toBeVisible();
+});
+
+test('adds custom rolls to class features and weapons and launches them in combat', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+
+  await field(page, 'capacite1').fill('Souffle ardent');
+  await field(page, 'arme1_nom').fill('Arc runique');
+  const featureRolls = page.locator('#section-capacites').getByRole('group', { name: 'Jets de dés' });
+  const weaponRolls = page.locator('#section-armes').getByRole('group', { name: 'Jets de dés' });
+  for (const [rolls, expression] of [[featureRolls, '1d6+2'], [weaponRolls, '1d4+1']]) {
+    await rolls.getByRole('button', { name: 'Ajouter un jet' }).click();
+    const input = rolls.getByRole('textbox', { name: 'Expression du jet 1' });
+    await input.fill(expression);
+    const button = rolls.getByRole('button', { name: new RegExp(expression.replace('+', '\\+')) });
+    const positions = await Promise.all([
+      button.evaluate((element) => element.getBoundingClientRect().left),
+      input.evaluate((element) => element.getBoundingClientRect().left),
+    ]);
+    expect(positions[0]).toBeLessThan(positions[1]);
+  }
+
+  await page.reload();
+  await expect(featureRolls.getByRole('textbox', { name: 'Expression du jet 1' })).toHaveValue('1d6+2');
+  await expect(weaponRolls.getByRole('textbox', { name: 'Expression du jet 1' })).toHaveValue('1d4+1');
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.getByRole('button', { name: 'Résumé' }).click();
+
+  const summary = page.locator('.combat-summary');
+  const status = page.locator('.dice-flash').getByRole('status');
+  await summary.getByRole('button', { name: 'Souffle ardent', exact: true }).click();
+  await expect(status).toHaveText('Souffle ardent · 1d6+2 : 6');
+  await summary.getByRole('button', { name: 'Arc runique', exact: true }).click();
+  await expect(status).toHaveText('Arc runique · 1d4+1 : 4');
 });
 
 test('rolls saving throws and both weapon actions by clicking their labels in combat', async ({ page }) => {
