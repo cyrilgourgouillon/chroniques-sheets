@@ -6,7 +6,7 @@ import { useBlocker, useNavigate } from 'react-router';
 import { useCharacterSheet } from '@/features/character';
 import { CombatSummary } from '@/features/combat';
 import { DiceFlash, DiceProvider, DiceTray } from '@/features/dice';
-import { SheetNav } from '@/features/navigation';
+import { QuickTour, SheetNav } from '@/features/navigation';
 import { AppearancePanel } from '@/features/appearance';
 import { QuickReferencePanel } from '@/features/quick-reference';
 import { SheetSearch } from '@/features/search';
@@ -61,11 +61,14 @@ interface CharacterWorkspaceProps {
   activeId: string | null;
   showCombatSummary: boolean;
   choose: (next: CharacterCollection, replace?: boolean) => void;
+  firstCharacterTourPromptOpen: boolean;
+  onDismissFirstCharacterTourPrompt: () => void;
 }
 
 export default function CharacterWorkspace({
   roster, rosterOpen, onOpenRoster, onRosterDraftChange, rosterActionsRef,
-  notify, activeId, showCombatSummary, choose,
+  notify, activeId, showCombatSummary, choose, firstCharacterTourPromptOpen,
+  onDismissFirstCharacterTourPrompt,
 }: CharacterWorkspaceProps) {
   const { collection, change } = roster;
   const navigate = useNavigate();
@@ -98,12 +101,18 @@ export default function CharacterWorkspace({
   const [toolbarHidden, setToolbarHidden] = useState(false);
   const [activeTool, setActiveTool] = useState(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [quickTourOpen, setQuickTourOpen] = useState(false);
   const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
   const closeDrawer = useRef<(() => boolean) | null>(null);
   const [searchRequest, setSearchRequest] = useState({ id: 0, query: '' });
   const [restRequest, setRestRequest] = useState({ id: 0, rest: null });
   const [sectionRevealRequest, setSectionRevealRequest] = useState({ id: 0, section: null });
   const toggleTool = (tool) => setActiveTool((current) => (current === tool ? null : tool));
+  const openQuickTour = () => {
+    setActiveTool(null);
+    setShowShortcuts(false);
+    setQuickTourOpen(true);
+  };
   const requestSearchQuery = (query) => setSearchRequest((current) => ({ id: current.id + 1, query }));
   const requestRest = (rest) => setRestRequest((current) => ({ id: current.id + 1, rest }));
   const requestSectionReveal = (section) => setSectionRevealRequest((current) => ({ id: current.id + 1, section }));
@@ -124,7 +133,7 @@ export default function CharacterWorkspace({
     setShowShortcuts,
     toggleTool,
     requestSearchQuery,
-    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen,
+    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen && !quickTourOpen,
   });
   const {
     data, getDraft, getBase, update, apply, theme, replace, actionHistory, rollback,
@@ -341,6 +350,7 @@ export default function CharacterWorkspace({
           data-empty-roster={emptyRoster || undefined}
           data-toolbar-hidden={toolbarHidden ? 'true' : undefined}
           data-json-drawer-open={jsonDrawerOpen ? 'true' : undefined}
+          data-quick-tour={quickTourOpen ? 'true' : undefined}
         >
           <Toolbar
             hasCharacter={Boolean(activeId)}
@@ -369,7 +379,7 @@ export default function CharacterWorkspace({
           />
           {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
           {emptyRoster && (
-            <section className="empty-roster" aria-labelledby="empty-roster-title">
+            <section className="empty-roster" id="empty-roster" aria-labelledby="empty-roster-title">
               <span className="empty-roster-mark" aria-hidden="true">✦</span>
               <h2 id="empty-roster-title">{t('emptyCharacters')}</h2>
               <p>{t('emptyRosterHelp')}</p>
@@ -418,13 +428,12 @@ export default function CharacterWorkspace({
               {!showCombatSummary && (
               <AppearancePanel open={activeTool === 'appearance'} onToggle={() => toggleTool('appearance')} />
               )}
-              {!showCombatSummary && (
               <ShortcutsHelp
-                open={showShortcuts}
+                isOpen={showShortcuts}
                 onToggle={() => setShowShortcuts((current) => !current)}
                 onClose={() => setShowShortcuts(false)}
+                onStartTour={openQuickTour}
               />
-              )}
             </div>
             <SettingsModal
               isOpen={activeTool === 'settings'}
@@ -513,6 +522,37 @@ export default function CharacterWorkspace({
             </form>
           </Modal>
           <input ref={inputRef} type="file" accept=".json" hidden onChange={importFile} />
+          <Modal
+            id="first-character-tour-prompt"
+            isOpen={firstCharacterTourPromptOpen}
+            onClose={onDismissFirstCharacterTourPrompt}
+            eyebrow={t('quickGuide')}
+            title={t('quickTourFirstCharacterTitle')}
+            closeLabel={t('closeWindow')}
+            className="app-modal--first-character-tour"
+          >
+            <p>{t('quickTourFirstCharacterPrompt')}</p>
+            <div className="quick-tour-invitation-actions">
+              <button type="button" className="sheet-button" onClick={onDismissFirstCharacterTourPrompt}>
+                {t('quickTourPromptNo')}
+              </button>
+              <button
+                type="button"
+                className="sheet-button quick-tour-invitation-yes"
+                onClick={() => {
+                  onDismissFirstCharacterTourPrompt();
+                  openQuickTour();
+                }}
+              >
+                {t('quickTourPromptYes')}
+              </button>
+            </div>
+          </Modal>
+          <QuickTour
+            isOpen={quickTourOpen}
+            onClose={() => setQuickTourOpen(false)}
+            showCombatSummary={showCombatSummary}
+          />
         </main>
       </DiceProvider>
     </SheetProvider>

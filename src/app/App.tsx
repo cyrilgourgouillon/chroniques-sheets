@@ -30,7 +30,10 @@ export default function App() {
   const [lastCharacterId, setLastCharacterId] = useState<string | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [rosterDraft, setRosterDraft] = useState<SheetData | null>(null);
+  const [firstCharacterTourPromptOpen, setFirstCharacterTourPromptOpen] = useState(false);
   const rosterActions = useRef<RosterActions>(null);
+  const previousCharacterCount = useRef<number | null>(null);
+  const firstCharacterTourPromptHandled = useRef(false);
   // Keep the editor mounted after an external deletion so the draft can be recovered.
   const activeId = characterId
     && (Object.hasOwn(roster.collection.characters, characterId) || characterId === lastCharacterId)
@@ -56,6 +59,24 @@ export default function App() {
   const raw = error instanceof InvalidCollection ? error.raw : null;
   const recoveryMessage = raw === null ? 'collectionOperationFailed' as const : 'collectionRecovery' as const;
   const migrationMessage = error?.cause ? 'migrationFailed' as const : recoveryMessage;
+
+  useEffect(() => {
+    if (roster.loading || error) return;
+
+    const characterCount = Object.keys(roster.collection.characters).length;
+    if (previousCharacterCount.current === null) {
+      previousCharacterCount.current = characterCount;
+      firstCharacterTourPromptHandled.current = characterCount > 0
+        || Object.keys(roster.collection.routeAliases ?? {}).length > 0;
+      return;
+    }
+
+    if (previousCharacterCount.current === 0 && characterCount > 0 && !firstCharacterTourPromptHandled.current) {
+      firstCharacterTourPromptHandled.current = true;
+      setFirstCharacterTourPromptOpen(true);
+    }
+    previousCharacterCount.current = characterCount;
+  }, [error, roster.collection.characters, roster.collection.routeAliases, roster.loading]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -127,6 +148,8 @@ export default function App() {
           onRosterDraftChange={setRosterDraft}
           rosterActionsRef={rosterActions}
           notify={notify}
+          firstCharacterTourPromptOpen={firstCharacterTourPromptOpen}
+          onDismissFirstCharacterTourPrompt={() => setFirstCharacterTourPromptOpen(false)}
         />
       )}
       {/* Keep the native dialog mounted while the editor switches characters. */}

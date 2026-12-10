@@ -13,6 +13,7 @@ en français et en anglais.
 - Calculs automatiques pour bonus et emplacements de sorts, y compris la magie de pacte de l’occultiste.
 - Dés, jets et historique des derniers lancers.
 - Recherche et navigation rapide par sections.
+- Tour rapide guidé des blocs de la fiche et des principaux outils, accessible depuis l’aide des raccourcis clavier et proposé à la création ou à l’import du premier personnage.
 - Paramètres de mise en page, thèmes, affichage des zones de texte et réduction des animations.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.

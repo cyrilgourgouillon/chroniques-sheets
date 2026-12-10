@@ -2,15 +2,25 @@ import Modal from '@/shared/ui/common/Modal';
 import { t } from '@/shared/i18n';
 import { KEYBOARD_SHORTCUTS } from './data/keyboardShortcuts';
 
-export default function ShortcutsHelp({ open, onToggle, onClose }) {
+interface ShortcutsHelpProps {
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onStartTour: () => void;
+}
+
+export default function ShortcutsHelp({
+  isOpen, onToggle, onClose, onStartTour,
+}: ShortcutsHelpProps) {
   return (
     <>
       <div className="shortcuts-widget">
         <button
+          id="shortcuts-launcher"
           type="button"
           className="sheet-tools-launcher shortcuts-launcher"
           data-tooltip={t('shortcutsTooltip')}
-          aria-expanded={open}
+          aria-expanded={isOpen}
           aria-controls="keyboard-shortcuts-dialog"
           aria-label={t('showKeyboardShortcuts')}
           onClick={onToggle}
@@ -20,7 +30,7 @@ export default function ShortcutsHelp({ open, onToggle, onClose }) {
       </div>
       <Modal
         id="keyboard-shortcuts-dialog"
-        isOpen={open}
+        isOpen={isOpen}
         onClose={onClose}
         eyebrow={t('quickGuide')}
         title={t('keyboardShortcuts')}
@@ -36,6 +46,12 @@ export default function ShortcutsHelp({ open, onToggle, onClose }) {
           ))}
         </ul>
         <p className="shortcuts-note">{t('keyboardShortcutsHelp')}</p>
+        <div className="shortcuts-tour-action">
+          <button type="button" className="sheet-button" onClick={onStartTour}>
+            <span aria-hidden="true">🧭</span>
+            {t('quickTourStart')}
+          </button>
+        </div>
       </Modal>
     </>
   );

@@ -12,4 +12,126 @@ export const navigation = {
   featuresNav: { fr: 'Capacités', en: 'Features' },
   proficienciesNav: { fr: 'Maîtrises', en: 'Proficiencies' },
   questsNav: { fr: 'Quêtes', en: 'Quests' },
+  quickTour: { fr: 'Tour rapide', en: 'Quick tour' },
+  quickTourStart: { fr: 'Lancer le tour rapide', en: 'Start quick tour' },
+  quickTourFirstCharacterTitle: { fr: 'Votre premier personnage !', en: 'Your first character!' },
+  quickTourFirstCharacterPrompt: {
+    fr: 'Vous venez de créer ou d’importer votre premier personnage. Voulez-vous découvrir l’application avec un tour rapide ?',
+    en: 'You’ve just created or imported your first character. Would you like a quick tour of the app?',
+  },
+  quickTourPromptYes: { fr: 'Oui, lancer le tour', en: 'Yes, start the tour' },
+  quickTourPromptNo: { fr: 'Non, merci', en: 'No, thanks' },
+  quickTourProgress: { fr: 'Étape {current} sur {total}', en: 'Step {current} of {total}' },
+  quickTourClose: { fr: 'Fermer', en: 'Close' },
+  quickTourPrevious: { fr: 'Précédent', en: 'Previous' },
+  quickTourNext: { fr: 'Suivant', en: 'Next' },
+  quickTourFinish: { fr: 'Terminer', en: 'Finish' },
+  quickTourCharactersTitle: { fr: 'Personnages et fichiers', en: 'Characters and files' },
+  quickTourCharactersDescription: {
+    fr: 'Changez de personnage, créez-en un ou gérez votre collection. Le menu Fichier sert à importer et sauvegarder une fiche ou toute la collection.',
+    en: 'Switch characters, create one, or manage your collection. Use the File menu to import or save a character or the entire collection.',
+  },
+  quickTourIdentityTitle: { fr: 'Identité et portrait', en: 'Identity and portrait' },
+  quickTourIdentityDescription: {
+    fr: 'Le portrait pixel-art et les informations essentielles du personnage sont réunis en tête de fiche.',
+    en: 'The pixel-art portrait and your character’s key identity details appear at the top of the sheet.',
+  },
+  quickTourVitalsTitle: { fr: 'Niveau et vitalité', en: 'Level and vitality' },
+  quickTourVitalsDescription: {
+    fr: 'Retrouvez le niveau, l’expérience, les points de vie et leurs ajustements rapides, les sauvegardes contre la mort et les dés de vie. Les boutons de repos court et long sont ici.',
+    en: 'Find level, experience, hit points and quick adjustments, death saves, and hit dice here. Short- and long-rest buttons are in this panel.',
+  },
+  quickTourAbilitiesTitle: { fr: 'Caractéristiques et compétences', en: 'Abilities and skills' },
+  quickTourAbilitiesDescription: {
+    fr: 'Les modificateurs, sauvegardes, maîtrises et valeurs passives sont calculés à partir des caractéristiques et compétences.',
+    en: 'Modifiers, saving throws, proficiencies, and passive values are calculated from abilities and skills.',
+  },
+  quickTourCombatTitle: { fr: 'Combat', en: 'Combat' },
+  quickTourCombatDescription: {
+    fr: 'Retrouvez la classe d’armure, l’initiative (avec son bouton de jet), la vitesse, la taille, la perception passive et le réglage du bouclier.',
+    en: 'Find armor class, initiative (with its roll button), speed, size, passive perception, and the shield toggle.',
+  },
+  quickTourWeaponsTitle: { fr: 'Armes et attaques', en: 'Weapons and attacks' },
+  quickTourWeaponsDescription: {
+    fr: 'Décrivez vos armes et lancez directement leurs attaques et leurs dégâts depuis la fiche.',
+    en: 'Record weapons and roll their attacks and damage directly from the sheet.',
+  },
+  quickTourFeaturesTitle: { fr: 'Capacités de classe', en: 'Class features' },
+  quickTourFeaturesDescription: {
+    fr: 'Notez les capacités, suivez leurs utilisations et configurez la récupération de leurs charges aux repos.',
+    en: 'Record class features, track their uses, and configure how charges recover on rests.',
+  },
+  quickTourSlotsTitle: { fr: 'Emplacements de sorts', en: 'Spell slots' },
+  quickTourSlotsDescription: {
+    fr: 'Suivez les emplacements disponibles et dépensés, y compris les emplacements de pacte.',
+    en: 'Track available and spent spell slots, including pact slots.',
+  },
+  quickTourSpellsTitle: { fr: 'Sorts', en: 'Spells' },
+  quickTourSpellsDescription: {
+    fr: 'Ajoutez vos sorts et leurs détails, puis définissez des jets personnalisés pour lancer leurs dégâts.',
+    en: 'Add spells and their details, then define custom rolls for their damage.',
+  },
+  quickTourCoinsTitle: { fr: 'Pièces', en: 'Coins' },
+  quickTourCoinsDescription: {
+    fr: 'Gardez le compte de votre monnaie et ajustez rapidement une quantité de pièces.',
+    en: 'Keep track of your currency and quickly adjust a coin amount.',
+  },
+  quickTourEquipmentTitle: { fr: 'Équipement', en: 'Equipment' },
+  quickTourEquipmentDescription: {
+    fr: 'Gérez les objets de l’inventaire et les objets magiques, avec leur quantité et leurs notes.',
+    en: 'Manage inventory and magic items, including quantities and notes.',
+  },
+  quickTourProficienciesTitle: { fr: 'Entraînements et maîtrises', en: 'Training and proficiencies' },
+  quickTourProficienciesDescription: {
+    fr: 'Rassemblez les maîtrises d’armures, d’armes, d’outils et de langues de votre personnage.',
+    en: 'Keep your character’s armor, weapon, tool, and language proficiencies together.',
+  },
+  quickTourQuestsTitle: { fr: 'Journal de quêtes', en: 'Quest log' },
+  quickTourQuestsDescription: {
+    fr: 'Ajoutez des objectifs et faites évoluer leur statut au fil de la campagne.',
+    en: 'Add objectives and update their status as the campaign progresses.',
+  },
+  quickTourNotesTitle: { fr: 'Notes', en: 'Notes' },
+  quickTourNotesDescription: {
+    fr: 'Conservez ici les informations libres et le journal de votre personnage.',
+    en: 'Keep free-form information and your character’s journal here.',
+  },
+  quickTourToolsTitle: { fr: 'Outils rapides', en: 'Quick tools' },
+  quickTourToolsDescription: {
+    fr: 'Le dock donne accès à la recherche, la navigation, la référence rapide, aux dés, à l’apparence et aux raccourcis.',
+    en: 'The dock opens search, navigation, quick reference, dice, appearance, and keyboard shortcuts.',
+  },
+  quickTourSummaryTitle: { fr: 'Résumé de combat', en: 'Combat summary' },
+  quickTourSummaryDescription: {
+    fr: 'Ouvrez une vue condensée des statistiques et actions de combat, pratique à consulter pendant une partie.',
+    en: 'Open a condensed view of combat statistics and actions, handy during a session.',
+  },
+  quickTourHistoryTitle: { fr: 'Historique', en: 'History' },
+  quickTourHistoryDescription: {
+    fr: 'Consultez les modifications récentes de la fiche et revenez sur une modification si nécessaire.',
+    en: 'Review recent sheet changes and roll back an edit when needed.',
+  },
+  quickTourSettingsTitle: { fr: 'Paramètres', en: 'Settings' },
+  quickTourSettingsDescription: {
+    fr: 'Personnalisez le thème, l’affichage et la disposition des blocs. Le bouton Historique reste juste à côté.',
+    en: 'Customize the theme, display, and panel layout. The History button is right beside it.',
+  },
+  quickTourSummaryStatsTitle: { fr: 'Statistiques de combat', en: 'Combat statistics' },
+  quickTourSummaryCharactersDescription: {
+    fr: 'Changez de personnage depuis le bouton en haut de la page. Le résumé conserve les raccourcis vers l’historique et les paramètres.',
+    en: 'Switch characters from the button at the top of the page. The summary keeps shortcuts to history and settings.',
+  },
+  quickTourSummaryStatsDescription: {
+    fr: 'Le résumé rassemble les points de vie, la classe d’armure, l’initiative, la vitesse et la perception.',
+    en: 'The summary brings together hit points, armor class, initiative, speed, and perception.',
+  },
+  quickTourSummaryDetailsTitle: { fr: 'Actions en combat', en: 'Combat actions' },
+  quickTourSummaryDetailsDescription: {
+    fr: 'Les sauvegardes, compétences, attaques et sorts restent accessibles depuis une vue compacte.',
+    en: 'Saving throws, skills, attacks, and spells stay accessible in one compact view.',
+  },
+  quickTourSummaryToolsDescription: {
+    fr: 'Lancez les dés depuis le dock pendant la consultation du résumé de combat.',
+    en: 'Roll dice from the dock while viewing the combat summary.',
+  },
 } as const;

@@ -541,7 +541,3 @@
   transform: translate(-50%, -50%);
   margin: 0;
 }
-
-@media (max-width: 600px) {
-  .sheet-tools .shortcuts-widget { display: none; }
-}

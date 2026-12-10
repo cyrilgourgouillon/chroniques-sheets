@@ -62,6 +62,10 @@ main[data-toolbar-hidden='true'] #toolbar {
   transform: translateY(calc(-100% - 8px));
 }
 
+main[data-quick-tour='true'] #toolbar {
+  transform: none;
+}
+
 @media (max-width: 700px) {
   #toolbar { top: 0; }
 }
