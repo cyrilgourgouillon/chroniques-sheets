@@ -65,7 +65,7 @@ function LinkFileButton({
 }
 
 export default function FileActionsPanel({
-  open, onToggle, onLoad, onSave, onOpenJson, linkedFile, hasCharacter,
+  open, onToggle, onLoad, onSave, onPasteCharacter, onOpenJson, linkedFile, hasCharacter,
 }) {
   const [menu, setMenu] = useState<'load' | 'save' | null>(null);
   const choices = useRef<HTMLDivElement>(null);
@@ -148,6 +148,16 @@ export default function FileActionsPanel({
                 <span aria-hidden="true">▤</span>
                 {t(menu === 'load' ? 'importAllCharacters' : 'exportAllCharacters')}
               </button>
+              {menu === 'load' && (
+                <button
+                  type="button"
+                  className="sheet-button file-transfer-option"
+                  onClick={() => { close(); onPasteCharacter(); }}
+                >
+                  <span aria-hidden="true">{'{}'}</span>
+                  {t('pasteCharacterJson')}
+                </button>
+              )}
             </div>
           </section>
           {hasCharacter && linkedFile.available && (

@@ -46,6 +46,11 @@ export const SHEET_FIXTURE = {
 export const test = base.extend({
   context: async ({ context }, use) => {
     await context.addInitScript((sheet) => {
+      if (new URLSearchParams(location.search).has('emptyCollection')) {
+        localStorage.removeItem('perso_sheet');
+        localStorage.removeItem('perso_characters');
+        return;
+      }
       if (localStorage.getItem('perso_sheet') === null) {
         localStorage.setItem('perso_sheet', JSON.stringify(sheet));
       }
@@ -65,6 +70,11 @@ export { expect };
 export async function openApp(page) {
   await page.goto('./');
   await expect(page.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela');
+}
+
+export async function openEmptyApp(page) {
+  await page.goto('./?emptyCollection=1');
+  await expect(page.locator('#empty-roster')).toBeVisible();
 }
 
 export function field(page, name) {

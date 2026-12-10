@@ -204,6 +204,18 @@
 .keyboard-shortcut-list { display: grid; gap: 5px; margin: 18px 0 0; padding: 0; list-style: none; }
 .keyboard-shortcut-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 42px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: 9px; background: color-mix(in srgb, white 34%, transparent); font: 500 13px var(--ui-font); }
 .shortcuts-note { margin: 12px 0 0; color: var(--ink-light); font: 11px/1.45 var(--ui-font); }
+.shortcuts-tour-action { display: flex; justify-content: flex-end; margin-top: 16px; }
+.quick-tour-invitation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.quick-tour-invitation-actions .quick-tour-invitation-yes {
+  border-color: var(--toolbar-start);
+  color: #fffaf0;
+  background: var(--toolbar-start);
+}
+.quick-tour-invitation-actions .quick-tour-invitation-yes:hover:not(:disabled) {
+  border-color: var(--toolbar-end);
+  color: #fffaf0;
+  background: var(--toolbar-end);
+}
 @media (max-width: 480px) {
   .app-modal--search .app-modal-content, .app-modal--shortcuts .app-modal-content { padding: 17px; }
   .global-search-panel .sheet-search input { min-height: 52px; font-size: 16px; }

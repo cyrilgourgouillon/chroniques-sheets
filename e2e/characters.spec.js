@@ -235,10 +235,43 @@ test('uses all four file menu operations, merges safely and confirms replacement
   await expect(page.getByRole('heading', { name: 'Aucun personnage' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Créer un personnage' })).toBeVisible();
 
+  await page.getByRole('button', { name: 'Coller un JSON' }).click();
+  let pasteDialog = page.getByRole('dialog', { name: 'Ajouter depuis un JSON' });
+  const pastedJson = pasteDialog.getByRole('textbox', { name: 'JSON du personnage' });
+  const jsonValidity = pasteDialog.getByRole('status');
+  await expect(jsonValidity).toContainText('En attente');
+  await pastedJson.fill('{');
+  await expect(jsonValidity).toContainText('Invalide');
+  await pasteDialog.getByRole('button', { name: 'Ajouter le personnage' }).click();
+  await expect(pasteDialog.getByRole('alert')).toContainText('JSON invalide');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(() => navigator.clipboard.writeText('{"nom_personnage":"Ilyra"}'));
+  await pasteDialog.getByRole('button', { name: 'Coller depuis le presse-papiers' }).click();
+  await expect(pastedJson).toHaveValue('{"nom_personnage":"Ilyra"}');
+  await expect(jsonValidity).toContainText('Valide');
+  await pasteDialog.getByRole('button', { name: 'Ajouter le personnage' }).click();
+  await expect(field(page, 'nom_personnage')).toHaveValue('Ilyra');
+
   await upload(page, 'Importer tous les personnages', JSON.stringify(archive));
   page.once('dialog', (confirmation) => confirmation.accept());
   await replace.click();
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
+
+  await rosterButton(page).click();
+  await rosterDialog(page).getByRole('button', { name: 'Coller un JSON' }).click();
+  pasteDialog = page.getByRole('dialog', { name: 'Ajouter depuis un JSON' });
+  await pasteDialog.getByRole('textbox', { name: 'JSON du personnage' }).fill('{"nom_personnage":"Nera"}');
+  await pasteDialog.getByRole('button', { name: 'Ajouter le personnage' }).click();
+  await expect(field(page, 'nom_personnage')).toHaveValue('Nera');
+  await rosterDialog(page).getByRole('button', { name: 'Fermer la fenêtre' }).click();
+
+  const fileDialog = await fileMenu(page);
+  await fileDialog.getByRole('button', { name: 'Charger' }).click();
+  await fileDialog.getByRole('button', { name: 'Coller un JSON' }).click();
+  pasteDialog = page.getByRole('dialog', { name: 'Ajouter depuis un JSON' });
+  await pasteDialog.getByRole('textbox', { name: 'JSON du personnage' }).fill('{"nom_personnage":"Orin"}');
+  await pasteDialog.getByRole('button', { name: 'Ajouter le personnage' }).click();
+  await expect(field(page, 'nom_personnage')).toHaveValue('Orin');
 });
 
 test('recovers edits when reloaded in the same browser turn as input', async ({ page }) => {

@@ -1,12 +1,12 @@
 import {
-  useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState,
+  useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
   type Ref,
 } from 'react';
 import { useBlocker, useNavigate } from 'react-router';
 import { useCharacterSheet } from '@/features/character';
 import { CombatSummary } from '@/features/combat';
 import { DiceFlash, DiceProvider, DiceTray } from '@/features/dice';
-import { SheetNav } from '@/features/navigation';
+import { QuickTour, SheetNav } from '@/features/navigation';
 import { AppearancePanel } from '@/features/appearance';
 import { QuickReferencePanel } from '@/features/quick-reference';
 import { SheetSearch } from '@/features/search';
@@ -15,7 +15,7 @@ import { SettingsModal } from '@/features/settings';
 import { SheetHistoryModal } from '@/features/history';
 import { useLinkedFile, useSheetFile } from '@/features/file-actions';
 import {
-  addCharacter, characterFileScope, CollectionConflict, downloadSheet, mergeCharacters,
+  addCharacter, characterFileScope, CollectionConflict, downloadSheet, mergeCharacters, parseIndividualFile,
   removeCharacter, sameJson, saveCharacter, type CharacterCollection, type CharacterEntry,
 } from '@/shared/sheet/model';
 import type { NotifyStatus } from '@/shared/types/status';
@@ -36,10 +36,17 @@ import './EmptyRoster.css';
 // eslint-disable-next-line no-alert -- use the native confirmation for destructive operations
 const confirmAction = (message: string) => window.confirm(message);
 
+const getPastedJsonStatus = (isValid: boolean | null) => {
+  if (isValid === null) return { validity: 'empty', message: t('pasteCharacterJsonPending') };
+  if (isValid) return { validity: 'valid', message: t('pasteCharacterJsonValid') };
+  return { validity: 'invalid', message: t('pasteCharacterJsonInvalid') };
+};
+
 export interface RosterActions {
   select: (id: string) => void;
   create: () => void;
   import: () => void;
+  paste: () => void;
   duplicate: () => void;
   remove: () => void;
 }
@@ -54,11 +61,14 @@ interface CharacterWorkspaceProps {
   activeId: string | null;
   showCombatSummary: boolean;
   choose: (next: CharacterCollection, replace?: boolean) => void;
+  firstCharacterTourPromptOpen: boolean;
+  onDismissFirstCharacterTourPrompt: () => void;
 }
 
 export default function CharacterWorkspace({
   roster, rosterOpen, onOpenRoster, onRosterDraftChange, rosterActionsRef,
-  notify, activeId, showCombatSummary, choose,
+  notify, activeId, showCombatSummary, choose, firstCharacterTourPromptOpen,
+  onDismissFirstCharacterTourPrompt,
 }: CharacterWorkspaceProps) {
   const { collection, change } = roster;
   const navigate = useNavigate();
@@ -74,16 +84,35 @@ export default function CharacterWorkspace({
     return next.characters[base.id];
   }, [change]);
   const [incoming, setIncoming] = useState<CharacterCollection | null>(null);
+  const [pasteCharacterOpen, setPasteCharacterOpen] = useState(false);
+  const [pastedCharacterJson, setPastedCharacterJson] = useState('');
+  const [pasteCharacterError, setPasteCharacterError] = useState('');
+  const pastedJsonIsValid = useMemo(() => {
+    if (!pastedCharacterJson.trim()) return null;
+    try {
+      parseIndividualFile(pastedCharacterJson);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [pastedCharacterJson]);
+  const pastedJsonStatus = getPastedJsonStatus(pastedJsonIsValid);
   const [busy, setBusy] = useState(false);
   const [toolbarHidden, setToolbarHidden] = useState(false);
   const [activeTool, setActiveTool] = useState(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [quickTourOpen, setQuickTourOpen] = useState(false);
   const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
   const closeDrawer = useRef<(() => boolean) | null>(null);
   const [searchRequest, setSearchRequest] = useState({ id: 0, query: '' });
   const [restRequest, setRestRequest] = useState({ id: 0, rest: null });
   const [sectionRevealRequest, setSectionRevealRequest] = useState({ id: 0, section: null });
   const toggleTool = (tool) => setActiveTool((current) => (current === tool ? null : tool));
+  const openQuickTour = () => {
+    setActiveTool(null);
+    setShowShortcuts(false);
+    setQuickTourOpen(true);
+  };
   const requestSearchQuery = (query) => setSearchRequest((current) => ({ id: current.id + 1, query }));
   const requestRest = (rest) => setRestRequest((current) => ({ id: current.id + 1, rest }));
   const requestSectionReveal = (section) => setSectionRevealRequest((current) => ({ id: current.id + 1, section }));
@@ -104,7 +133,7 @@ export default function CharacterWorkspace({
     setShowShortcuts,
     toggleTool,
     requestSearchQuery,
-    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen,
+    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen && !quickTourOpen,
   });
   const {
     data, getDraft, getBase, update, apply, theme, replace, actionHistory, rollback,
@@ -184,6 +213,36 @@ export default function CharacterWorkspace({
     if (imported) notify(t('fileLoaded'), 'success');
   });
 
+  const openPasteCharacter = () => {
+    setPastedCharacterJson('');
+    setPasteCharacterError('');
+    setPasteCharacterOpen(true);
+  };
+
+  const pasteFromClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        setPasteCharacterError(t('clipboardEmpty'));
+        return;
+      }
+      setPastedCharacterJson(text);
+      setPasteCharacterError('');
+    } catch {
+      setPasteCharacterError(t('clipboardReadFailed'));
+    }
+  };
+
+  const submitPastedCharacter = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    try {
+      const sheet = parseIndividualFile(pastedCharacterJson);
+      if (await add(sheet, true)) setPasteCharacterOpen(false);
+    } catch {
+      setPasteCharacterError(t('invalidPastedCharacterJson'));
+    }
+  };
+
   const remove = () => run(async () => {
     const base = getBase();
     if (!confirmAction(t('deleteCharacterPrompt', { name: characterName(getDraft()) }))) return;
@@ -235,6 +294,7 @@ export default function CharacterWorkspace({
     select,
     create: () => { add({}); },
     import: () => { if (!transition.current) openPicker('character'); },
+    paste: openPasteCharacter,
     duplicate: () => { add(getDraft()); },
     remove,
   }));
@@ -290,6 +350,7 @@ export default function CharacterWorkspace({
           data-empty-roster={emptyRoster || undefined}
           data-toolbar-hidden={toolbarHidden ? 'true' : undefined}
           data-json-drawer-open={jsonDrawerOpen ? 'true' : undefined}
+          data-quick-tour={quickTourOpen ? 'true' : undefined}
         >
           <Toolbar
             hasCharacter={Boolean(activeId)}
@@ -311,13 +372,14 @@ export default function CharacterWorkspace({
               onLoad: openPicker,
               onSave: (kind: string) => (kind === 'character' ? exportFile() : exportAll()),
               hasCharacter: Boolean(entry),
+              onPasteCharacter: openPasteCharacter,
               onOpenJson: () => { setActiveTool(null); setJsonDrawerOpen(true); },
               linkedFile,
             } : null}
           />
           {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
           {emptyRoster && (
-            <section className="empty-roster" aria-labelledby="empty-roster-title">
+            <section className="empty-roster" id="empty-roster" aria-labelledby="empty-roster-title">
               <span className="empty-roster-mark" aria-hidden="true">✦</span>
               <h2 id="empty-roster-title">{t('emptyCharacters')}</h2>
               <p>{t('emptyRosterHelp')}</p>
@@ -329,6 +391,10 @@ export default function CharacterWorkspace({
                 <button type="button" className="sheet-button" onClick={() => openPicker('character')}>
                   <span aria-hidden="true">↑</span>
                   {t('importCharacter')}
+                </button>
+                <button type="button" className="sheet-button empty-roster-paste" onClick={openPasteCharacter}>
+                  <span aria-hidden="true">{'{}'}</span>
+                  {t('pasteCharacterJson')}
                 </button>
               </div>
             </section>
@@ -362,13 +428,12 @@ export default function CharacterWorkspace({
               {!showCombatSummary && (
               <AppearancePanel open={activeTool === 'appearance'} onToggle={() => toggleTool('appearance')} />
               )}
-              {!showCombatSummary && (
               <ShortcutsHelp
-                open={showShortcuts}
+                isOpen={showShortcuts}
                 onToggle={() => setShowShortcuts((current) => !current)}
                 onClose={() => setShowShortcuts(false)}
+                onStartTour={openQuickTour}
               />
-              )}
             </div>
             <SettingsModal
               isOpen={activeTool === 'settings'}
@@ -405,7 +470,89 @@ export default function CharacterWorkspace({
               <button type="button" className="sheet-button" disabled={busy} onClick={() => importCollection(true)}>{t('replaceCharactersLabel')}</button>
             </div>
           </Modal>
+          <Modal
+            isOpen={pasteCharacterOpen}
+            onClose={() => setPasteCharacterOpen(false)}
+            title={t('pasteCharacterJsonTitle')}
+            initialFocus="#paste-character-json"
+            className="app-modal--paste-character"
+          >
+            <form className="paste-character-form" onSubmit={submitPastedCharacter}>
+              <p id="paste-character-help">{t('pasteCharacterJsonHelp')}</p>
+              <div className="paste-character-json-label">
+                <label htmlFor="paste-character-json">{t('pasteCharacterJsonLabel')}</label>
+                <button
+                  type="button"
+                  className="sheet-button"
+                  disabled={busy}
+                  onClick={pasteFromClipboard}
+                >
+                  {t('pasteFromClipboard')}
+                </button>
+              </div>
+              <textarea
+                id="paste-character-json"
+                className="ef paste-character-json"
+                rows={12}
+                value={pastedCharacterJson}
+                onChange={(event) => {
+                  setPastedCharacterJson(event.target.value);
+                  setPasteCharacterError('');
+                }}
+                aria-invalid={Boolean(pasteCharacterError) || undefined}
+                aria-describedby={pasteCharacterError
+                  ? 'paste-character-help paste-character-error'
+                  : 'paste-character-help'}
+                spellCheck={false}
+                required
+              />
+              <p
+                className="paste-character-validity"
+                role="status"
+                data-validity={pastedJsonStatus.validity}
+              >
+                {`${t('pasteCharacterJsonValidity')}: ${pastedJsonStatus.message}`}
+              </p>
+              {pasteCharacterError && <p id="paste-character-error" role="alert">{pasteCharacterError}</p>}
+              <div className="paste-character-form-actions">
+                <button type="submit" className="sheet-button" disabled={busy || !pastedCharacterJson.trim()}>
+                  {t('addPastedCharacter')}
+                </button>
+              </div>
+            </form>
+          </Modal>
           <input ref={inputRef} type="file" accept=".json" hidden onChange={importFile} />
+          <Modal
+            id="first-character-tour-prompt"
+            isOpen={firstCharacterTourPromptOpen}
+            onClose={onDismissFirstCharacterTourPrompt}
+            eyebrow={t('quickGuide')}
+            title={t('quickTourFirstCharacterTitle')}
+            closeLabel={t('closeWindow')}
+            className="app-modal--first-character-tour"
+          >
+            <p>{t('quickTourFirstCharacterPrompt')}</p>
+            <div className="quick-tour-invitation-actions">
+              <button type="button" className="sheet-button" onClick={onDismissFirstCharacterTourPrompt}>
+                {t('quickTourPromptNo')}
+              </button>
+              <button
+                type="button"
+                className="sheet-button quick-tour-invitation-yes"
+                onClick={() => {
+                  onDismissFirstCharacterTourPrompt();
+                  openQuickTour();
+                }}
+              >
+                {t('quickTourPromptYes')}
+              </button>
+            </div>
+          </Modal>
+          <QuickTour
+            isOpen={quickTourOpen}
+            onClose={() => setQuickTourOpen(false)}
+            showCombatSummary={showCombatSummary}
+          />
         </main>
       </DiceProvider>
     </SheetProvider>

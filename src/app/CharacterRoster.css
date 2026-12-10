@@ -93,7 +93,16 @@
   border-top: 1px solid var(--border);
 }
 
-.roster-primary-actions,
+.roster-primary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.roster-primary-actions > button:last-child {
+  grid-column: 1 / -1;
+}
+
 .roster-secondary-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
