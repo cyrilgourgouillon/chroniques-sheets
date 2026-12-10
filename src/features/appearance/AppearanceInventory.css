@@ -11,7 +11,7 @@
   gap: 12px;
 }
 .appearance-panel-content > .markdown-field {
-  min-height: 96px;
+  min-height: 150px;
 }
 .appearance-panel-content > .markdown-field > textarea.ef {
   resize: vertical;
@@ -86,8 +86,8 @@
 .equipment-panel > .add-row { align-self: start; }
 .equipment-notes { margin-top: 16px; }
 .equipment-notes .meta-label { margin-bottom: 6px; }
-.equipment-notes .markdown-field { min-height: 96px; }
-.equipment-notes textarea.ef { min-height: 96px; resize: vertical; }
+.equipment-notes .markdown-field { min-height: 150px; }
+.equipment-notes textarea.ef { min-height: 150px; resize: vertical; }
 
 @media (max-width: 700px) {
   .inventory-row { grid-template-columns: minmax(0, 1fr) 46px auto; gap: 5px; }

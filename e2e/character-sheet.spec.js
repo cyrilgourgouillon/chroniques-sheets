@@ -38,7 +38,7 @@ test('manages death saves, inspiration, level and experience', async ({ page }) 
   await expect(field(page, 'niveau')).toHaveValue('6');
 });
 
-test('edits and restores the four personality fields', async ({ page }) => {
+test('edits, folds and restores the four personality fields', async ({ page }) => {
   await openApp(page);
 
   const fields = [
@@ -48,8 +48,20 @@ test('edits and restores the four personality fields', async ({ page }) => {
     ['Défauts', 'Je refuse de demander de l’aide.'],
   ];
   const personality = page.getByRole('region', { name: 'Personnalité' });
+  const toggle = personality.getByRole('button', { name: 'Personnalité', exact: true });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   for (const [label, value] of fields) {
     await personality.getByRole('textbox', { name: label }).fill(value);
+  }
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(personality.getByRole('textbox')).toHaveCount(0);
+
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  for (const [label, value] of fields) {
+    await expect(personality.getByRole('textbox', { name: label })).toHaveValue(value);
   }
 
   await page.reload();

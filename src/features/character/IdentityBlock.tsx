@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import LabeledField from '@/shared/ui/fields/LabeledField';
 import TextAreaField from '@/shared/ui/fields/TextAreaField';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -29,6 +30,7 @@ const identitySummary = (data) => {
 
 export default function IdentityBlock({ onOpenAppearance }) {
   const { data } = useSheet();
+  const [personalityExpanded, setPersonalityExpanded] = useState(true);
   const characterName = data.nom_personnage?.trim();
   const summary = identitySummary(data);
 
@@ -56,13 +58,27 @@ export default function IdentityBlock({ onOpenAppearance }) {
           <LabeledField key={field.name} name={field.name} label={t(field.labelKey)} />
         ))}
       </div>
-      <section className="identity-personality" aria-labelledby="identity-personality-title">
-        <h2 className="section-title" id="identity-personality-title">{t('personality')}</h2>
-        <div className="identity-fields">
+      <section
+        className={personalityExpanded ? 'identity-personality' : 'identity-personality collapsed'}
+        aria-labelledby="identity-personality-title"
+      >
+        <h2 className="section-heading" id="identity-personality-title">
+          <button
+            type="button"
+            className="section-title"
+            aria-expanded={personalityExpanded}
+            aria-controls="identity-personality-fields"
+            onClick={() => setPersonalityExpanded((expanded) => !expanded)}
+          >
+            {t('personality')}
+            <span className="fold-caret" aria-hidden="true" />
+          </button>
+        </h2>
+        <div className="identity-fields" id="identity-personality-fields" hidden={!personalityExpanded}>
           {PERSONALITY_FIELDS.map(({ labelKey, name }) => (
             <div key={name}>
               <label className="meta-label" htmlFor={`identity-${name}`}>{t(labelKey)}</label>
-              <TextAreaField id={`identity-${name}`} name={name} className="ef short" rows={2} />
+              <TextAreaField id={`identity-${name}`} name={name} rows={5} />
             </div>
           ))}
         </div>

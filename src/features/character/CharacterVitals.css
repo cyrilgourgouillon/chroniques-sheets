@@ -80,6 +80,10 @@
   margin-top: 0;
 }
 
+.identity-personality .identity-fields[hidden] {
+  display: none;
+}
+
 .identity-personality .meta-label {
   display: block;
 }
@@ -146,7 +150,7 @@
 }
 
 textarea.ef {
-  min-height: 105px;
+  min-height: 150px;
   padding: 11px 12px;
   font-family: var(--body-font);
   font-size: 16px;
@@ -162,7 +166,7 @@ select.ef {
 
 .markdown-field {
   position: relative;
-  min-height: 105px;
+  min-height: 150px;
   overflow: hidden;
   resize: vertical;
   border: 1px solid var(--border);
