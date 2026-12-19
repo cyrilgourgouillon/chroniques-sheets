@@ -11,7 +11,7 @@ function seededRandom(seed: number) {
 }
 
 test('mixed dice bounce off the table and change course after midair collisions', () => {
-  const frames = simulateThrow([6, 20, 100, 4, 8, 12, 10], 11, 8, seededRandom(0));
+  const frames = simulateThrow([6, 20, 10, 4, 8, 12, 10], 11, 8, seededRandom(0));
 
   const impacts = frames.slice(2).flatMap((frame, index) => frame.map((die, dieIndex) => {
     const before = frames[index][dieIndex];
@@ -36,16 +36,22 @@ test('mixed dice bounce off the table and change course after midair collisions'
   assert.ok(frames.at(-1)!.every(({ heightAboveTable }) => heightAboveTable < 0.02));
 });
 
-test('a doubled critical roll stays finite and inside a narrow table', () => {
-  const sizes = Array.from({ length: 40 }, (_, index) => [4, 6, 20, 100][index % 4]);
-  const frames = simulateThrow(sizes, 12.25, 22, seededRandom(24));
+test('doubled critical rolls stay finite and inside tables scaled to the number of dice', () => {
+  const mixed = Array.from({ length: 40 }, (_, index) => [4, 6, 20, 10][index % 4]);
+  const percentilePairs = Array.from({ length: 80 }, () => 10);
+  for (const { sizes, width, height } of [
+    { sizes: mixed, width: 12.25, height: 22 },
+    { sizes: percentilePairs, width: 26.7, height: 43.5 },
+  ]) {
+    const frames = simulateThrow(sizes, width, height, seededRandom(24));
 
-  assert.ok(frames.length <= 301);
-  assert.equal(frames.at(-1)!.length, 40);
-  frames.forEach((frame) => frame.forEach(({ position: [x, y, z], rotation }) => {
-    assert.ok(Number.isFinite(z) && z > 0);
-    assert.ok(Math.abs(x) < 12.25 / 2);
-    assert.ok(Math.abs(y) < 22 / 2);
-    assert.ok(Math.abs(Math.hypot(...rotation.toArray()) - 1) < 1e-5);
-  }));
+    assert.ok(frames.length <= 301);
+    assert.equal(frames.at(-1)!.length, sizes.length);
+    frames.forEach((frame) => frame.forEach(({ position: [x, y, z], rotation }) => {
+      assert.ok(Number.isFinite(z) && z > 0);
+      assert.ok(Math.abs(x) < width / 2);
+      assert.ok(Math.abs(y) < height / 2);
+      assert.ok(Math.abs(Math.hypot(...rotation.toArray()) - 1) < 1e-5);
+    }));
+  }
 });

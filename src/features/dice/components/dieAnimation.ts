@@ -3,7 +3,7 @@ import {
   Application, Color, Container, FillGradient, Graphics, Text,
 } from 'pixi.js';
 import {
-  dot, getDieMesh, unit, type Vector,
+  add, cross, dot, getDieMesh, mountDieFace, percentileDigits, scale, subtract, tetrahedronVertexLabels, unit, type Vector,
 } from '../model/dieMesh';
 import { simulateThrow, THROW_STEP_MS, type DiePose } from '../model/throwPhysics';
 import { createConfetti, createRain } from './criticalParticles';
@@ -11,25 +11,52 @@ import { createConfetti, createRain } from './criticalParticles';
 const CAMERA = 4;
 const LIGHT = unit([-0.55, 0.75, 1]);
 const REFLECTION = unit([-0.33, 0.42, 1]);
-const BEVEL_WIDTH = 0.115;
+const BEVEL_WIDTH = 0.045;
 
 function mix(from: Color, to: Color, weight: number) {
   const target = to.toRgbArray();
   return new Color(from.toRgbArray().map((channel, index) => channel + (target[index] - channel) * weight));
 }
 
-function createMaterial(base: Color, light: Color, dark: Color, numeral: Color) {
-  const shadow = mix(dark, base, 0.38);
-  const polish = mix(light, numeral, 0.22);
-  const palette = Array.from({ length: 32 }, (_, index) => {
-    const level = index / 31;
-    return (level < 0.5 ? mix(shadow, base, level * 2) : mix(base, polish, (level - 0.5) * 2)).toNumber();
+function createMaterial(accent: Color, light: Color, dark: Color, numeral: FillGradient | number, reflection = 0xf8efdc) {
+  const shadow = mix(dark, accent, 0.17);
+  const body = mix(dark, accent, 0.52);
+  const tint = mix(shadow, accent, 0.67);
+  const polish = mix(light, new Color(reflection), 0.5);
+  const palette = Array.from({ length: 24 }, (_, index) => {
+    const level = index / 23;
+    return level < 0.65 ? mix(shadow, body, level / 0.65) : mix(body, polish, (level - 0.65) / 0.35);
   });
+  const shadeIndex = (level: number) => Math.round(Math.min(1, Math.max(0, level)) * (palette.length - 1));
+  // Cache the face finishes by light level so animated dice share the same gradients.
+  const finishes: FillGradient[] = [];
+  const faceFill = (level: number) => {
+    const index = shadeIndex(level);
+    const tone = palette[index];
+    finishes[index] ??= new FillGradient({
+      type: 'radial',
+      center: { x: 0.19, y: 0.14 },
+      outerCenter: { x: 0.63, y: 0.49 },
+      outerRadius: 0.78,
+      colorStops: [
+        { offset: 0, color: mix(tone, polish, index / 47).toNumber() },
+        { offset: 0.31, color: mix(tone, light, index / 138).toNumber() },
+        { offset: 0.62, color: mix(tone, dark, 0.36).toNumber() },
+        { offset: 0.84, color: mix(tone, shadow, 0.49).toNumber() },
+        { offset: 1, color: mix(shadow, tint, 0.74).toNumber() },
+      ],
+    });
+    return finishes[index];
+  };
   return {
-    shade: (level: number) => palette[Math.round(Math.min(1, Math.max(0, level)) * 31)],
+    faceFill,
+    shade: (level: number) => palette[shadeIndex(level)].toNumber(),
     outline: dark.toNumber(),
-    glint: mix(light, numeral, 0.72).toNumber(),
-    numeral: numeral.toNumber(),
+    numeral,
+    destroy() {
+      finishes.forEach((fill) => fill.destroy());
+      if (numeral instanceof FillGradient) numeral.destroy();
+    },
   };
 }
 
@@ -39,22 +66,24 @@ function getThemeMaterial(host: HTMLElement) {
   return createMaterial(
     readColor('--red'),
     readColor('--red-light'),
-    readColor('--toolbar-start'),
-    readColor('--parch'),
+    mix(new Color(0x08070b), readColor('--toolbar-start'), 0.32),
+    new FillGradient({
+      type: 'linear',
+      colorStops: [
+        { offset: 0, color: 0xfff1be },
+        { offset: 0.43, color: readColor('--yellow').toNumber() },
+        { offset: 0.72, color: 0xd29a3e },
+        { offset: 1, color: 0xf6cb75 },
+      ],
+    }),
   );
 }
-
-const DROPPED_MATERIAL = createMaterial(
-  new Color(0x5c5c5c),
-  new Color(0x929292),
-  new Color(0x292929),
-  new Color(0xf3f3f3),
-);
 
 interface DieResult {
   sides: number;
   value: number;
   dropped: boolean;
+  tens?: boolean;
 }
 
 interface FlightFrame {
@@ -66,28 +95,28 @@ interface FlightFrame {
   settled: boolean;
 }
 
-function readLandingFace(faces: ReturnType<typeof getDieMesh>['faces'], rotation: Quaternion) {
-  const up = rotation.conjugate().vmult(new Vec3(0, 0, 1)).toArray();
+function readLandingFace(faces: ReturnType<typeof getDieMesh>['faces'], rotation: Quaternion, bottomRead: boolean) {
+  const axis = rotation.conjugate().vmult(new Vec3(0, 0, bottomRead ? -1 : 1)).toArray();
   let index = 0;
   let alignment = -Infinity;
   faces.forEach(({ normal }, faceIndex) => {
-    const facingUp = dot(normal, up);
-    if (facingUp > alignment) {
+    const facingTableAxis = dot(normal, axis);
+    if (facingTableAxis > alignment) {
       index = faceIndex;
-      alignment = facingUp;
+      alignment = facingTableAxis;
     }
   });
-  return { index, alignment };
+  return index;
 }
 
 function createShadow(shadowFill: FillGradient) {
   const view = new Graphics().circle(0, 0, 1).fill(shadowFill);
   function place(radius: number, heightAboveTable: number) {
-    const scale = 1 + heightAboveTable * 0.38;
+    const shadowScale = 1 + heightAboveTable * 0.38;
     const offset = radius * (0.13 + heightAboveTable * 0.2);
     view.position.set(offset, offset);
-    view.scale.set(radius * scale, radius * 0.9 * scale);
-    view.alpha = 1 / scale ** 2;
+    view.scale.set(radius * shadowScale, radius * 0.9 * shadowScale);
+    view.alpha = 1 / shadowScale ** 2;
   }
   return { view, place };
 }
@@ -107,60 +136,60 @@ function createNumeral(label: string, material: ReturnType<typeof createMaterial
   return text;
 }
 
-function createSphere(
-  value: number,
-  shadowFill: FillGradient,
-  sphereFill: FillGradient,
-  material: ReturnType<typeof createMaterial>,
-) {
-  const view = new Container();
-  const shadow = createShadow(shadowFill);
-  const sphere = new Graphics().circle(0, 0, 1).fill(sphereFill);
-  const numeral = createNumeral(String(value), material);
-  const size = numeral.getLocalBounds();
-  const numeralScale = Math.min(1.21 / size.width, 0.94 / size.height);
-  view.addChild(shadow.view, sphere, numeral);
-
-  function draw({
-    radius, heightAboveTable, x, y, settled,
-  }: FlightFrame) {
-    const projectedRadius = radius * 0.95;
-    view.position.set(x, y);
-    shadow.place(radius, heightAboveTable);
-    sphere.scale.set(projectedRadius);
-    numeral.scale.set(projectedRadius * numeralScale);
-    numeral.visible = settled;
-  }
-
-  return { view, body: sphere, draw };
-}
-
 function createDie(
-  { sides, value, dropped }: DieResult,
+  {
+    sides, value, dropped, tens,
+  }: DieResult,
   shadowFill: FillGradient,
   themeMaterial: ReturnType<typeof createMaterial>,
+  droppedMaterial: ReturnType<typeof createMaterial>,
   finalPose?: DiePose,
 ) {
-  const { faces, labels, faceIndex: drawnFace } = getDieMesh(sides, value);
-  const landing = finalPose ? readLandingFace(faces, finalPose.rotation) : { index: drawnFace, alignment: 1 };
-  const landingFace = faces[landing.index];
-  const showCenteredResult = landing.alignment < 0.78;
+  const mesh = getDieMesh(sides, value);
+  const { labels } = mesh;
+  const drawnFace = Math.max(0, mesh.faceIndex);
+  const landingIndex = finalPose ? readLandingFace(mesh.faces, finalPose.rotation, sides === 4) : drawnFace;
+  const landingFace = mesh.faces[landingIndex];
+  const mount = landingIndex === drawnFace
+    ? (point: Vector) => point
+    : mountDieFace(mesh.faces[drawnFace], landingFace, sides === 10);
+  const staticNormal = sides === 4 ? scale(landingFace.normal, -1) : landingFace.normal;
+  const staticRight = cross(landingFace.up, staticNormal);
   const shadow = createShadow(shadowFill);
   const facets = new Graphics();
-  const engravings = [...labels];
-  // Keep the engravings fixed during playback while showing the drawn value on the upper face.
-  [engravings[landing.index], engravings[drawnFace]] = [engravings[drawnFace], engravings[landing.index]];
-  const numbers = engravings.map((label) => createNumeral(
-    sides === 10 && (label === '6' || label === '9') ? `${label}\u0332` : label,
-    themeMaterial,
-  ));
-  // A tetrahedron rests on a point facing the camera. Steeply tilted dice also need a readable result.
-  const result = showCenteredResult ? createNumeral(String(value), themeMaterial) : undefined;
-  const resultBounds = result?.getLocalBounds();
-  const numberSizes = numbers.map((text) => {
-    const { width, height } = text.getLocalBounds();
-    return { width, height };
+  const faces = mesh.faces.map((face, index) => {
+    const digits = sides === 4 ? tetrahedronVertexLabels(mesh.faces, labels, face) : labels.slice(index, index + 1);
+    const marks = digits.map((digit, corner) => {
+      let label = digit;
+      if (tens) label = `${digit}0`;
+      else if (/^[69]$/.test(digit)) label = `${digit}\u0332`;
+      const text = createNumeral(label, themeMaterial);
+      const size = text.getLocalBounds();
+      const vertex = face.vertices[corner];
+      const offset = sides === 4 ? scale(subtract(vertex, face.center), 0.56) : [0, 0, 0] as Vector;
+      const center = add(face.center, offset);
+      const up = sides === 4 ? unit(offset) : face.up;
+      return {
+        text,
+        size,
+        center: mount(center),
+        up: mount(up),
+        right: mount(cross(up, face.normal)),
+        radius: face.radius * (sides === 4 ? 0.63 : 1),
+      };
+    });
+    return {
+      vertices: face.vertices.map(mount),
+      normal: mount(face.normal),
+      center: mount(face.center),
+      bevelNormals: face.bevelNormals.map(mount),
+      marks,
+    };
   });
+  const numbers = faces.flatMap(({ marks }) => marks.map(({ text }) => text));
+  // Custom expressions such as d7 have no standard die in this set.
+  const result = labels.length === 0 ? createNumeral(String(value), themeMaterial) : undefined;
+  const resultBounds = result?.getLocalBounds();
   const view = new Container();
   view.addChild(shadow.view, facets, ...numbers);
   if (result) view.addChild(result);
@@ -170,8 +199,8 @@ function createDie(
   function draw({
     radius, x: viewX, y: viewY, rotation, settled, heightAboveTable,
   }: FlightFrame) {
-    if (settled && dropped && material !== DROPPED_MATERIAL) {
-      material = DROPPED_MATERIAL;
+    if (settled && dropped && material !== droppedMaterial) {
+      material = droppedMaterial;
       const numerals = result ? [...numbers, result] : numbers;
       numerals.forEach((text) => {
         const { style } = text;
@@ -184,7 +213,7 @@ function createDie(
         transformed.set(...point);
         return rotation.vmult(transformed, transformed).toArray();
       }
-      return [dot(point, landingFace.right), dot(point, landingFace.up), dot(point, landingFace.normal)];
+      return [dot(point, staticRight), dot(point, landingFace.up), dot(point, staticNormal)];
     };
     const project = ([px, py, pz]: Vector) => {
       const perspective = radius * (CAMERA / (CAMERA - pz));
@@ -200,52 +229,53 @@ function createDie(
     }
     facets.clear();
     faces.forEach((face, faceIndex) => {
-      const text = numbers[faceIndex];
       const normal = orient(face.normal);
       const center = orient(face.center);
       const visibility = dot(normal, unit([-center[0], -center[1], CAMERA - center[2]]));
-      text.visible = visibility > 0.22 && !(settled && showCenteredResult);
+      face.marks.forEach((mark) => {
+        const { text } = mark;
+        text.visible = visibility > 0.22;
+      });
       if (visibility <= 0) return;
 
       const light = Math.max(0, dot(normal, LIGHT));
-      const isLandingFace = faceIndex === landing.index && !showCenteredResult;
+      const isLandingFace = faceIndex === drawnFace;
       const outline = outlines[faceIndex];
       const [centerX, centerY] = project(center);
-      const inset = outline.map(([x, y]) => [
-        x + (centerX - x) * BEVEL_WIDTH,
-        y + (centerY - y) * BEVEL_WIDTH,
-      ]);
-      const glint = Math.max(0, dot(normal, REFLECTION)) ** 14;
-      facets.poly(outline.flat()).fill(material.outline);
+      const inset = outline.map(([x, y]) => ({
+        x: x + (centerX - x) * BEVEL_WIDTH,
+        y: y + (centerY - y) * BEVEL_WIDTH,
+      }));
+      const glint = Math.max(0, dot(normal, REFLECTION)) ** 8;
+      const facingLight = 0.18 + light * 0.55 + glint * 0.12;
+      facets.poly(outline.flat()).fill(material.shade(facingLight * 0.65));
       outline.forEach((point, edgeIndex) => {
         const next = (edgeIndex + 1) % outline.length;
-        const bevelLight = dot(orient(face.bevelNormals[edgeIndex]), LIGHT);
-        facets.poly([...point, ...outline[next], ...inset[next], ...inset[edgeIndex]])
-          .fill(material.shade(0.35 + bevelLight * 0.66));
+        const bevelLight = Math.max(0, dot(orient(face.bevelNormals[edgeIndex]), LIGHT));
+        facets.poly([...point, ...outline[next], inset[next].x, inset[next].y, inset[edgeIndex].x, inset[edgeIndex].y])
+          .fill(material.shade(0.18 + facingLight * 0.37 + bevelLight * 0.31));
       });
-      facets.poly(inset.flat())
-        .fill(material.shade(0.18 + light * 0.65 + glint * 0.14))
-        .stroke({ color: material.outline, width: 0.75, alpha: 0.55 });
+      facets.roundShape(inset, radius * 0.055, true)
+        .fill(material.faceFill(facingLight + (isLandingFace ? landingEmphasis * 0.04 : 0)));
 
-      if (isLandingFace && landingEmphasis > 0) {
-        facets.poly(inset.flat()).stroke({ color: material.glint, width: 0.9, alpha: landingEmphasis * 0.72 });
-      }
-
-      if (text.visible) {
-        const right = orient(face.right);
-        const up = orient(face.up);
-        text.position.set(centerX, centerY);
+      face.marks.forEach((mark) => {
+        const { text, size } = mark;
+        if (!text.visible) return;
+        const right = orient(mark.right);
+        const up = orient(mark.up);
+        const position = orient(mark.center);
+        const [x, y] = project(position);
+        text.position.set(x, y);
         text.rotation = Math.atan2(-right[1], right[0]);
-        const faceRadius = radius * face.radius;
-        const size = numberSizes[faceIndex];
+        const faceRadius = radius * mark.radius;
         const fontScale = Math.min((faceRadius * 1.5) / size.width, (faceRadius * 1.2) / size.height);
-        const perspective = CAMERA / (CAMERA - center[2]);
+        const perspective = CAMERA / (CAMERA - position[2]);
         text.scale.set(
           fontScale * perspective * Math.hypot(right[0], right[1]),
           fontScale * perspective * Math.hypot(up[0], up[1]),
         );
-        text.alpha = Math.min(1, (visibility - 0.22) * 3) * (isLandingFace ? 1 : 1 - landingEmphasis * 0.68);
-      }
+        text.alpha = Math.min(1, (visibility - 0.22) * 3) * (isLandingFace || sides === 4 ? 1 : 1 - landingEmphasis * 0.68);
+      });
     });
   }
 
@@ -254,11 +284,21 @@ function createDie(
 
 export async function createDieAnimation(
   host: HTMLElement,
-  results: DieResult[],
+  roll: DieResult[],
   critical: 'reussite' | 'echec' | null,
   modifierText: HTMLElement | null,
   reducedMotion: boolean,
 ) {
+  const results = roll.flatMap((die) => {
+    if (die.sides !== 100) return [die];
+    const [tens, ones] = percentileDigits(die.value);
+    return [
+      {
+        ...die, sides: 10, value: tens, tens: true,
+      },
+      { ...die, sides: 10, value: ones },
+    ];
+  });
   const app = new Application();
   await app.init({
     preference: 'canvas',
@@ -278,18 +318,13 @@ export async function createDieAnimation(
     ],
   });
   const material = getThemeMaterial(host);
-  const sphereFill = results.some(({ sides }) => sides === 100) ? new FillGradient({
-    type: 'radial',
-    center: { x: 0.31, y: 0.26 },
-    outerCenter: { x: 0.5, y: 0.5 },
-    outerRadius: 0.5,
-    colorStops: [
-      { offset: 0, color: material.glint },
-      { offset: 0.28, color: material.shade(0.92) },
-      { offset: 0.7, color: material.shade(0.52) },
-      { offset: 1, color: material.shade(0.07) },
-    ],
-  }) : null;
+  const droppedMaterial = createMaterial(
+    new Color(0x5c5c5c),
+    new Color(0x929292),
+    new Color(0x202020),
+    0xf3f3f3,
+    0xffffff,
+  );
   function layout() {
     const { width, height } = app.screen;
     const diceWidth = width - (modifierText ? modifierText.offsetWidth + 8 : 0);
@@ -315,9 +350,7 @@ export async function createDieAnimation(
   const frames = reducedMotion ? [] : simulateThrow(results.map(({ sides }) => sides), tableWidth, tableHeight);
   const lastFrame = frames.at(-1);
   const duration = lastFrame ? (frames.length - 1) * THROW_STEP_MS : 0;
-  const dice = results.map((result, index) => (result.sides === 100
-    ? createSphere(result.value, shadowFill, sphereFill!, material)
-    : createDie(result, shadowFill, material, lastFrame?.[index])));
+  const dice = results.map((result, index) => createDie(result, shadowFill, material, droppedMaterial, lastFrame?.[index]));
   const table = new Container({ sortableChildren: true });
   table.addChild(...dice.map(({ view }) => view));
   app.stage.addChild(table);
@@ -448,8 +481,9 @@ export async function createDieAnimation(
       cancelAnimationFrame(frame);
       observer.disconnect();
       app.destroy({ removeView: true }, { children: true });
+      material.destroy();
+      droppedMaterial.destroy();
       shadowFill.destroy();
-      sphereFill?.destroy();
     },
   };
 }

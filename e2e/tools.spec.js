@@ -144,12 +144,14 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   await expect(flash.getByRole('status')).toContainText(': 26');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
   await expect.poll(() => canvas.evaluate((surface) => {
-    const { width, height, clientWidth } = surface;
+    const { width, clientWidth } = surface;
     const scale = width / clientWidth;
-    const size = Math.round(80 * scale);
-    const pixels = surface.getContext('2d').getImageData(
-      (width - size) / 2, height / 2 - 155 * scale, size, size / 2,
-    ).data;
+    const flashStyle = getComputedStyle(surface.closest('.dice-flash'));
+    const diceTop = parseFloat(flashStyle.getPropertyValue('--dice-group-top'));
+    const top = Math.max(0, Math.floor((diceTop - 100) * scale));
+    const bottom = Math.floor((diceTop - 12) * scale);
+    if (!(bottom > top)) return false;
+    const pixels = surface.getContext('2d').getImageData(0, top, width, bottom - top).data;
     return pixels.some((alpha, index) => index % 4 === 3 && alpha > 0);
   })).toBe(true);
   await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
@@ -283,22 +285,29 @@ test('can turn off click dismissal for dice animations and restore it', async ({
   await expect(tray.locator('.dice-log-count')).toHaveText('2');
 });
 
-test('shades 3D dice with the active sheet theme', async ({ page }) => {
+test('shades 3D dice with dark theme colors and gold numerals', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   const canvas = page.locator('.dice-flash[data-settled="true"] canvas');
   await page.evaluate(() => { Math.random = () => 0.47; });
 
-  const colourBalance = () => canvas.evaluate((surface) => {
+  const materialColors = () => canvas.evaluate((surface) => {
     const pixels = surface.getContext('2d').getImageData(0, 0, surface.width, surface.height).data;
     let red = 0;
     let blue = 0;
+    let gold = 0;
+    let dark = 0;
     for (let index = 0; index < pixels.length; index += 4) {
       if (pixels[index + 3] !== 255) continue;
-      if (pixels[index] - pixels[index + 2] > 30) red += 1;
-      if (pixels[index + 2] - pixels[index] > 30) blue += 1;
+      const r = pixels[index];
+      const g = pixels[index + 1];
+      const b = pixels[index + 2];
+      if (r > 195 && g > 135 && g - b > 30 && r - b > 60) gold += 1;
+      if (Math.max(r, g, b) < 80) dark += 1;
+      if (r < 195 && r - b > 30) red += 1;
+      if (b - r > 30) blue += 1;
     }
-    return blue - red;
+    return { balance: blue - red, gold, dark };
   });
 
   for (const [theme, balance] of [['fighter', -1], ['wizard', 1]]) {
@@ -308,17 +317,20 @@ test('shades 3D dice with the active sheet theme', async ({ page }) => {
     await settings.getByRole('button', { name: 'Terminé' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-theme', theme);
     await runCommand(page, '>t:d20');
-    await expect.poll(async () => (await colourBalance()) * balance).toBeGreaterThan(100);
+    await expect.poll(async () => (await materialColors()).balance * balance).toBeGreaterThan(100);
+    const { gold, dark } = await materialColors();
+    expect(gold).toBeGreaterThan(30);
+    expect(dark).toBeGreaterThan(500);
   }
 });
 
-test('renders one d100 ball alongside a regular d10', async ({ page }) => {
+test('renders a percentile pair alongside a regular d10', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await page.evaluate(() => { Math.random = () => 0.999; });
   await runCommand(page, '>t:d10+d100');
   const flash = page.locator('.dice-flash');
-  await expect(flash.locator('canvas[data-dice-count="2"]')).toBeVisible();
+  await expect(flash.locator('canvas[data-dice-count="3"]')).toBeVisible();
   await expect(flash.locator('.dice-flash-total')).toHaveText('110');
   await expect(flash.getByRole('status')).toHaveText('d10+d100 : 110');
 });

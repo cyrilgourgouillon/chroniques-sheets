@@ -1,5 +1,5 @@
 import {
-  Body, ContactMaterial, ConvexPolyhedron, GSSolver, Material, Plane, Quaternion, Sphere, Vec3, World,
+  Body, ContactMaterial, ConvexPolyhedron, GSSolver, Material, Plane, Quaternion, Vec3, World,
 } from 'cannon-es';
 import { getDieMesh, type Vector } from './dieMesh';
 
@@ -18,8 +18,7 @@ export interface DiePose {
 }
 
 function getShape(sides: number) {
-  const key = [4, 6, 8, 10, 12, 20, 100].includes(sides) ? sides : 20;
-  if (key === 100) return new Sphere(0.95);
+  const key = [4, 6, 8, 10, 12, 20].includes(sides) ? sides : 20;
 
   let hull = hulls.get(key);
   if (!hull) {
@@ -43,9 +42,7 @@ function addWall(world: World, position: Vec3, normal: Vec3) {
 
 function readPose(body: Body, vertices: Vec3[], scratch: Vec3): DiePose {
   const { x, y, z } = body.position;
-  const support = vertices.length
-    ? Math.max(...vertices.map((vertex) => -body.quaternion.vmult(vertex, scratch).z))
-    : 0.95;
+  const support = Math.max(...vertices.map((vertex) => -body.quaternion.vmult(vertex, scratch).z));
   return {
     position: [x, y, z],
     rotation: body.quaternion.clone(),
@@ -86,7 +83,7 @@ export function simulateThrow(
     const x = (((cell % columns) + 0.5) / columns - 0.5) * width + between(-0.12, 0.12);
     const y = ((Math.floor(cell / columns) + 0.5) / rows - 0.5) * height + between(-0.12, 0.12);
     const heading = Math.atan2(-y, -x) + between(-1.35, 1.35);
-    const speed = between(11, 21);
+    const speed = between(21, 31);
     const shape = getShape(size);
     const body = new Body({
       shape,
@@ -94,15 +91,15 @@ export function simulateThrow(
       position: new Vec3(x, y, between(2.1, 4.3)),
       velocity: new Vec3(speed * Math.cos(heading), speed * Math.sin(heading), between(0.5, 4)),
       angularVelocity: new Vec3(between(-13, 13), between(-13, 13), between(-8, 8)),
-      linearDamping: size === 100 ? 0.85 : 0.55,
-      angularDamping: size === 100 ? 0.85 : 0.57,
+      linearDamping: 0.55,
+      angularDamping: 0.57,
       sleepSpeedLimit: 0.45,
       sleepTimeLimit: 0.18,
       material: DIE_SURFACE,
     });
     body.quaternion.setFromEuler(between(0, 2 * Math.PI), between(0, 2 * Math.PI), between(0, 2 * Math.PI));
     world.addBody(body);
-    return { body, vertices: shape instanceof ConvexPolyhedron ? shape.vertices : [] };
+    return { body, vertices: shape.vertices };
   });
 
   const scratch = new Vec3();

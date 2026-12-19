@@ -158,7 +158,7 @@
   text-align: center;
   translate: -50% calc(-100% - 14px);
   width: max-content;
-  color: var(--parch);
+  color: color-mix(in srgb, var(--yellow) 76%, #fff1be);
   font: 650 13px/1.25 var(--ui-font);
   overflow: hidden;
   text-overflow: ellipsis;
