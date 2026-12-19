@@ -4,16 +4,19 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 import Modal from '@/shared/ui/common/Modal';
 import AddRowButton from '@/shared/ui/fields/AddRowButton';
 import RemoveRowButton from '@/shared/ui/fields/RemoveRowButton';
-import { MAX_DICE_PER_ROLL, readDiceExpression, readRollExpressions } from '../model';
+import {
+  MAX_DICE_PER_ROLL, readDiceExpression, readRollExpressions, type RollExpression,
+} from '../model';
 import { useDice } from '../context/DiceContext';
 import DieIcon from './DieIcon';
 
 function RollExpressionButton({
-  name, expression, canRoll, onRoll,
-}: { name: string; expression: string; canRoll: boolean; onRoll?: () => void }) {
+  name, roll, canRoll, onRoll,
+}: { name: string; roll: RollExpression; canRoll: boolean; onRoll?: () => void }) {
   const { rollExpression } = useDice();
-  const formula = expression.trim();
-  const label = [name.trim(), formula].filter(Boolean).join(' · ');
+  const formula = roll.expression.trim();
+  const rollName = roll.name.trim();
+  const label = [name.trim(), rollName, formula].filter(Boolean).join(' · ');
   const buttonLabel = label ? t('rollSpellExpression', { label }) : t('spellRolls');
 
   return (
@@ -29,7 +32,12 @@ function RollExpressionButton({
       }}
     >
       <DieIcon />
-      {onRoll && <span>{formula}</span>}
+      {onRoll && (
+        <span className="spell-roll-caption">
+          {rollName && <strong>{rollName}</strong>}
+          <span>{formula}</span>
+        </span>
+      )}
     </button>
   );
 }
@@ -38,19 +46,25 @@ export function RollExpressionFields({ field, name }: { field: string; name: str
   const { data, update } = useSheet();
   const id = useId();
   const expressions = readRollExpressions(data, field);
-  const save = (next: string[]) => update(field, next);
+  const save = (next: RollExpression[]) => update(field, next.map((roll) => (roll.name ? roll : roll.expression)));
+  const updateRoll = (index: number, changes: Partial<RollExpression>) => {
+    const next = [...expressions];
+    next[index] = { ...next[index], ...changes };
+    save(next);
+  };
 
   return (
     <fieldset className="spell-roll-fields">
       <legend>{t('spellRolls')}</legend>
-      {expressions.map((expression, index) => {
+      {expressions.map((roll, index) => {
+        const { expression } = roll;
         const parsed = readDiceExpression(expression);
         const canRoll = 'expression' in parsed;
         const invalid = Boolean(expression.trim()) && !canRoll;
         const errorId = `${id}-error-${index}`;
         return (
           <div className="spell-roll-field" key={index}>
-            <RollExpressionButton name={name} expression={expression} canRoll={canRoll} />
+            <RollExpressionButton name={name} roll={roll} canRoll={canRoll} />
             <input
               type="text"
               className="ef"
@@ -60,11 +74,15 @@ export function RollExpressionFields({ field, name }: { field: string; name: str
               placeholder="2d6+3"
               spellCheck={false}
               value={expression}
-              onChange={(event) => {
-                const next = [...expressions];
-                next[index] = event.target.value;
-                save(next);
-              }}
+              onChange={(event) => updateRoll(index, { expression: event.target.value })}
+            />
+            <input
+              type="text"
+              className="ef"
+              aria-label={t('spellRollName', { number: index + 1 })}
+              placeholder={t('spellRollNamePlaceholder')}
+              value={roll.name}
+              onChange={(event) => updateRoll(index, { name: event.target.value })}
             />
             <RemoveRowButton
               label={t('deleteSpellRoll', { number: index + 1 })}
@@ -80,48 +98,43 @@ export function RollExpressionFields({ field, name }: { field: string; name: str
           </div>
         );
       })}
-      <AddRowButton label={t('addSpellRoll')} onClick={() => save([...expressions, ''])} />
+      <AddRowButton label={t('addSpellRoll')} onClick={() => save([...expressions, { expression: '', name: '' }])} />
     </fieldset>
   );
 }
 
-export function RollExpressionName({ name, expressions }: { name: string; expressions: string[] }) {
-  const { rollExpression } = useDice();
+export function RollExpressionChoices({
+  name, expressions, onRoll,
+}: { name: string; expressions: RollExpression[]; onRoll: () => void }) {
+  if (!expressions.length) return null;
+  return (
+    <div className="spell-choices" role="group" aria-label={t('spellRolls')}>
+      {expressions.map((roll, index) => (
+        <RollExpressionButton key={index} name={name} roll={roll} canRoll onRoll={onRoll} />
+      ))}
+    </div>
+  );
+}
+
+export function RollExpressionName({ name, expressions }: { name: string; expressions: RollExpression[] }) {
   const [open, setOpen] = useState(false);
-  const valid = expressions.filter((expression) => 'expression' in readDiceExpression(expression));
-  if (!valid.length) return <strong>{name}</strong>;
-  const multiple = valid.length > 1;
-  const launch = () => {
-    if (multiple) setOpen(true);
-    else rollExpression(valid[0], `${name} · ${valid[0].trim()}`);
-  };
+  if (!expressions.length) return <strong>{name}</strong>;
+  const close = () => setOpen(false);
 
   return (
     <>
-      <button type="button" className="roll-text-button" aria-haspopup={multiple ? 'dialog' : undefined} onClick={launch}>
+      <button type="button" className="roll-text-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <strong>{name}</strong>
       </button>
-      {multiple && (
-        <Modal
-          isOpen={open}
-          title={t('chooseSpellRoll', { name })}
-          className="app-modal--spell-choice"
-          initialFocus=".spell-roll-button"
-          onClose={() => setOpen(false)}
-        >
-          <div className="spell-choices">
-            {valid.map((expression, index) => (
-              <RollExpressionButton
-                key={index}
-                name={name}
-                expression={expression}
-                canRoll
-                onRoll={() => setOpen(false)}
-              />
-            ))}
-          </div>
-        </Modal>
-      )}
+      <Modal
+        isOpen={open}
+        title={t('chooseSpellRoll', { name })}
+        className="app-modal--spell-choice"
+        initialFocus=".spell-roll-button"
+        onClose={close}
+      >
+        <RollExpressionChoices name={name} expressions={expressions} onRoll={close} />
+      </Modal>
     </>
   );
 }

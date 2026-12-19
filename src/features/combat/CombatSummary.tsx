@@ -10,12 +10,13 @@ import { listRowCount } from '@/shared/sheet/model';
 import { CLASS_FEATURE_RESTS, classFeatureRecovery } from '@/shared/sheet/model/classFeatureUsage';
 import ClassFeatureCounter from '@/features/campaign/ClassFeatureCounter';
 import {
-  spellSlotField, spellSlotRows, isCantrip, spellRollExpressions,
+  spellSlotField, spellSlotRows, isCantrip,
 } from '@/features/magic/model';
 import { SpellSlotSpend } from '@/features/magic';
 import { AideddSearchButton } from '@/features/search';
 import {
-  readRollExpressions, RollButton, RollExpressionName, WeaponRollButton, WeaponDamageRollButton,
+  readDiceExpression, readRollExpressions, RollButton, RollExpressionChoices, RollExpressionName,
+  WeaponRollButton, WeaponDamageRollButton, type RollExpression,
 } from '@/features/dice';
 import {
   derivedInitiative,
@@ -68,26 +69,32 @@ const flagged = (data, field) => data[field] === 'true';
 // Keep the original indentation, which can be significant in Markdown.
 const markdownText = (value: unknown) => (typeof value === 'string' && value.trim() ? value : text(value));
 
-type CombatDetails = { title: string; description: string; nameField: string };
+type CombatDetails = {
+  title: string; description: string; nameField: string; rolls: RollExpression[];
+};
 
 function SummaryDescription({
-  title, description, nameField, onDetails,
+  title, description, nameField, rolls, onDetails,
 }: CombatDetails & { onDetails: (details: CombatDetails) => void }) {
-  if (!description) return null;
+  if (!description && !rolls.length) return null;
 
   return (
     <div className="summary-description-row">
       <div className="summary-markdown summary-description-preview" inert>
-        <Suspense fallback={null}>
-          <MarkdownPreview value={description} />
-        </Suspense>
+        {description && (
+          <Suspense fallback={null}>
+            <MarkdownPreview value={description} />
+          </Suspense>
+        )}
       </div>
       <button
         type="button"
         className="sheet-button summary-description-button"
         aria-haspopup="dialog"
         aria-label={t('combatDetailsFor', { name: title })}
-        onClick={() => onDetails({ title, description, nameField })}
+        onClick={() => onDetails({
+          title, description, nameField, rolls,
+        })}
       >
         {t('combatDetails')}
       </button>
@@ -133,6 +140,9 @@ function DeathMarks({ name, label, tone }) {
 export default function CombatSummary() {
   const { data } = useSheet();
   const [details, setDetails] = useState<CombatDetails | null>(null);
+  const closeDetails = () => setDetails(null);
+  const combatRolls = (field: string) => readRollExpressions(data, field)
+    .filter(({ expression }) => 'expression' in readDiceExpression(expression));
   const visible = readCombatSummaryLayout(data.combat_summary_layout);
   const language = useLanguage();
   const savesByName = [...ABILITIES].sort((left, right) => (
@@ -148,6 +158,7 @@ export default function CombatSummary() {
         damageBonus: weaponDamageBonus(data, row),
         damage: [weapon.damageDice, weapon.damageType].filter(Boolean).join(' '),
         description: markdownText(data[WEAPONS.field(row, 'notes')]),
+        rolls: combatRolls(WEAPONS.field(row, 'jets')),
         included: included(data, WEAPONS.field(row, 'combat'), WEAPONS.field(row, 'nom')),
       };
     })
@@ -158,7 +169,7 @@ export default function CombatSummary() {
       row,
       title: data[CLASS_FEATURES.field(row)],
       description: markdownText(data[CLASS_FEATURES.field(row, 'description')]),
-      rolls: readRollExpressions(data, CLASS_FEATURES.field(row, 'jets')),
+      rolls: combatRolls(CLASS_FEATURES.field(row, 'jets')),
       innate: flagged(data, CLASS_FEATURES.field(row, 'innee')),
       recovery: CLASS_FEATURE_RESTS.flatMap(({ rest, labelKey }) => {
         const rule = classFeatureRecovery(data, row, rest);
@@ -179,7 +190,7 @@ export default function CombatSummary() {
       time: data[SPELLS.field(row, 'temps')],
       range: data[SPELLS.field(row, 'portee')],
       description: markdownText(data[SPELLS.field(row, 'notes')]),
-      rolls: spellRollExpressions(data, row),
+      rolls: combatRolls(SPELLS.field(row, 'jets')),
       concentration: flagged(data, SPELLS.field(row, 'concentration')),
       ritual: flagged(data, SPELLS.field(row, 'rituel')),
       included: included(data, SPELLS.field(row, 'combat'), SPELLS.field(row, 'nom')),
@@ -328,6 +339,7 @@ export default function CombatSummary() {
                     title={text(feature.title)}
                     description={feature.description}
                     nameField={CLASS_FEATURES.field(feature.row)}
+                    rolls={feature.rolls}
                     onDetails={setDetails}
                   />
                   {!feature.innate && (
@@ -371,6 +383,7 @@ export default function CombatSummary() {
                     title={text(weapon.name)}
                     description={weapon.description}
                     nameField={WEAPONS.field(weapon.row, 'nom')}
+                    rolls={weapon.rolls}
                     onDetails={setDetails}
                   />
                 </li>
@@ -455,6 +468,7 @@ export default function CombatSummary() {
                     title={text(spell.name)}
                     description={spell.description}
                     nameField={SPELLS.field(spell.row, 'nom')}
+                    rolls={spell.rolls}
                     onDetails={setDetails}
                   />
                   <SpellSlotSpend row={spell.row} slots={slots} />
@@ -466,18 +480,23 @@ export default function CombatSummary() {
       </div>
       <Modal
         isOpen={details !== null}
-        onClose={() => setDetails(null)}
+        onClose={closeDetails}
         title={details?.title ?? ''}
         className="app-modal--combat-details"
         headerActions={details && <AideddSearchButton fieldName={details.nameField} />}
         initialFocus=".app-modal-close"
       >
         {details && (
-          <div className="summary-markdown summary-description-full">
-            <Suspense fallback={null}>
-              <MarkdownPreview value={details.description} />
-            </Suspense>
-          </div>
+          <>
+            {details.description && (
+              <div className="summary-markdown summary-description-full">
+                <Suspense fallback={null}>
+                  <MarkdownPreview value={details.description} />
+                </Suspense>
+              </div>
+            )}
+            <RollExpressionChoices name={details.title} expressions={details.rolls} onRoll={closeDetails} />
+          </>
         )}
       </Modal>
     </article>

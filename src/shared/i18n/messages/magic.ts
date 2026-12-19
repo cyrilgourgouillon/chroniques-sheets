@@ -4,6 +4,8 @@ export const magic = {
   deleteSpellRoll: { fr: 'Supprimer le jet {number}', en: 'Remove roll {number}' },
   spellRolls: { fr: 'Jets de dés', en: 'Dice rolls' },
   spellRollExpression: { fr: 'Expression du jet {number}', en: 'Roll {number} expression' },
+  spellRollName: { fr: 'Nom du jet {number}', en: 'Roll {number} name' },
+  spellRollNamePlaceholder: { fr: 'Nom (facultatif)', en: 'Name (optional)' },
   rollSpellExpression: { fr: 'Lancer {label}', en: 'Roll {label}' },
   chooseSpellRoll: { fr: 'Choisir un jet pour {name}', en: 'Choose a roll for {name}' },
   spendSlot: { fr: 'Dépenser un emplacement ({count} dispo.)', en: 'Spend a slot ({count} left)' },

@@ -226,13 +226,15 @@ test('filters spells by name, level and flags', async ({ page }) => {
   await expect(field(page, 'sort2_nom')).toHaveCount(0);
 });
 
-test('saves and rolls spell expressions independently on the sheet and in combat', async ({ page }) => {
+test('saves and rolls spell expressions independently on the sheet and in combat', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
 
   const rolls = page.locator('#section-sorts').getByRole('group', { name: 'Jets de dés' });
   const first = rolls.getByRole('textbox', { name: 'Expression du jet 1' });
   const second = rolls.getByRole('textbox', { name: 'Expression du jet 2' });
+  const secondName = rolls.getByRole('textbox', { name: 'Nom du jet 2' });
   const addRoll = rolls.getByRole('button', { name: 'Ajouter un jet' });
   const removeFirst = rolls.getByRole('button', { name: 'Supprimer le jet 1' });
   await expect(first).toHaveCount(0);
@@ -249,10 +251,15 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await expect(second).toHaveAttribute('aria-invalid', 'true');
   await expect(rolls.getByRole('button', { name: 'Lancer Bouclier · 21d6' })).toBeDisabled();
   await second.fill('1d8');
+  await secondName.fill('Protection renforcée');
+  const [formulaBounds, nameBounds] = await Promise.all([second.boundingBox(), secondName.boundingBox()]);
+  expect(formulaBounds.x + formulaBounds.width).toBeLessThan(nameBounds.x);
+  expect(nameBounds.x + nameBounds.width).toBeLessThanOrEqual(page.viewportSize().width);
 
   await page.reload();
   await expect(first).toHaveValue('2d6+3');
   await expect(second).toHaveValue('1d8');
+  await expect(secondName).toHaveValue('Protection renforcée');
   await page.evaluate(() => { Math.random = () => 0.5; });
   const weaponDieColor = await page.locator('.weapon-total .roll-button .die-icon').first()
     .evaluate((icon) => getComputedStyle(icon).color);
@@ -265,7 +272,7 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await page.getByRole('button', { name: 'Résumé' }).click();
   const spellName = page.getByRole('button', { name: 'Bouclier', exact: true });
   const choice = page.getByRole('dialog', { name: 'Choisir un jet pour Bouclier' });
-  const combatRoll = choice.getByRole('button', { name: 'Lancer Bouclier · 1d8' });
+  const combatRoll = choice.getByRole('button', { name: 'Lancer Bouclier · Protection renforcée · 1d8' });
   await expect(choice).toBeHidden();
   await spellName.click();
   await expect(choice.getByRole('button', { name: 'Lancer Bouclier · 2d6+3' })).toBeFocused();
@@ -273,20 +280,25 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await expect(spellName).toBeFocused();
   await spellName.click();
   await expect(combatRoll.locator('.die-icon')).toHaveCSS('color', weaponDieColor);
+  await expect(combatRoll.getByText('Protection renforcée', { exact: true })).toBeVisible();
+  await expect(combatRoll.getByText('1d8', { exact: true })).toBeVisible();
   await combatRoll.click();
   await expect(choice).toBeHidden();
-  await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · 1d8 : 5');
+  await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · Protection renforcée · 1d8 : 5');
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.getByRole('button', { name: 'Fiche', exact: true }).click();
   await removeFirst.click();
   await expect(first).toHaveValue('1d8');
+  await expect(rolls.getByRole('textbox', { name: 'Nom du jet 1' })).toHaveValue('Protection renforcée');
   await expect(second).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.getByRole('button', { name: 'Résumé' }).click();
   await spellName.click();
+  await expect(combatRoll).toBeVisible();
+  await combatRoll.click();
   await expect(choice).toBeHidden();
-  await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · 1d8 : 5');
+  await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · Protection renforcée · 1d8 : 5');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.getByRole('button', { name: 'Fiche', exact: true }).click();
   await removeFirst.click();
@@ -316,26 +328,38 @@ test('rolls custom weapon dice on the sheet and keeps weapon names static in com
     ]);
     expect(positions[0]).toBeLessThan(positions[1]);
   }
+  await weaponRolls.getByRole('textbox', { name: 'Nom du jet 1' }).fill('Étincelle');
 
   await page.reload();
   await expect(featureRolls.getByRole('textbox', { name: 'Expression du jet 1' })).toHaveValue('1d6+2');
   await expect(weaponRolls.getByRole('textbox', { name: 'Expression du jet 1' })).toHaveValue('1d4+1');
   await page.evaluate(() => { Math.random = () => 0.5; });
   const status = page.locator('.dice-flash').getByRole('status');
-  await weaponRolls.getByRole('button', { name: 'Lancer Arc runique · 1d4+1', exact: true }).click();
-  await expect(status).toHaveText('Arc runique · 1d4+1 : 4');
+  await weaponRolls.getByRole('button', { name: 'Lancer Arc runique · Étincelle · 1d4+1', exact: true }).click();
+  await expect(status).toHaveText('Arc runique · Étincelle · 1d4+1 : 4');
   await page.keyboard.press('Enter');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.getByRole('button', { name: 'Résumé' }).click();
 
   const summary = page.locator('.combat-summary');
   await summary.getByRole('button', { name: 'Souffle ardent', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Choisir un jet pour Souffle ardent' })
+    .getByRole('button', { name: 'Lancer Souffle ardent · 1d6+2' }).click();
   await expect(status).toHaveText('Souffle ardent · 1d6+2 : 6');
   await page.keyboard.press('Enter');
   await expect(summary.getByRole('button', { name: 'Arc runique', exact: true })).toHaveCount(0);
   await summary.getByText('Arc runique', { exact: true }).click();
   await expect(status).toHaveCount(0);
   await expect(summary.locator('.summary-attacks .die-icon')).toHaveCount(0);
+
+  await summary.getByRole('button', { name: /Détails.*Arc runique/ }).click();
+  const weaponDialog = page.getByRole('dialog', { name: 'Arc runique' });
+  const namedRoll = weaponDialog.getByRole('button', { name: 'Lancer Arc runique · Étincelle · 1d4+1' });
+  await expect(namedRoll.getByText('Étincelle', { exact: true })).toBeVisible();
+  await expect(namedRoll.getByText('1d4+1', { exact: true })).toBeVisible();
+  await namedRoll.click();
+  await expect(weaponDialog).toBeHidden();
+  await expect(status).toHaveText('Arc runique · Étincelle · 1d4+1 : 4');
 });
 
 test('rolls saving throws and both weapon actions by clicking their labels in combat', async ({ page }) => {

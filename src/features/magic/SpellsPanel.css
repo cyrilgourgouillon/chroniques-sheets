@@ -57,7 +57,7 @@
 }
 .spell-roll-field {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr) auto;
   align-items: center;
   gap: 4px;
 }
@@ -78,7 +78,9 @@
 .app-modal--spell-choice .app-modal-close { width: 32px; height: 32px; flex-basis: 32px; font-size: 21px; }
 .spell-choices { display: grid; gap: 5px; margin-top: 12px; }
 .spell-choices .sheet-button { min-height: 34px; padding: 5px 8px; font: 700 12px var(--ui-font); }
-.spell-choices .spell-roll-button { justify-content: flex-start; min-height: 34px; }
+.spell-choices .spell-roll-button { justify-content: flex-start; min-height: 44px; padding: 5px 8px; text-align: start; }
+.spell-roll-caption { display: grid; min-width: 0; gap: 2px; }
+.spell-roll-caption strong { font-size: 13px; }
 .spell-slot-spend { margin-top: 5px; }
 .spell-roll-button {
   display: inline-flex;

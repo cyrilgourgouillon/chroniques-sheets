@@ -1,3 +1,4 @@
+import { isStoredRollExpression } from '@/features/dice/model/rollExpressions';
 import { version as APP_VERSION } from '../../../../package.json';
 import { DEFAULT_THEME } from '../defaults';
 import {
@@ -546,7 +547,7 @@ const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 't
 export const coerceFieldValues = (data: Record<string, unknown>) => Object.fromEntries(Object.entries(data).flatMap(([key, value]): [string, unknown][] => {
   if (FORBIDDEN_PATH_SEGMENTS.has(key)) return [];
   if (ROLL_EXPRESSIONS_FIELD_PATTERN.test(key)) {
-    return Array.isArray(value) && value.every((expression) => typeof expression === 'string')
+    return Array.isArray(value) && value.every(isStoredRollExpression)
       ? [[key, value]]
       : [];
   }

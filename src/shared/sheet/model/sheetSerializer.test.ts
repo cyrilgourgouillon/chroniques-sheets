@@ -72,12 +72,13 @@ describe('sheetSerializer', () => {
     Object.entries(preferences).forEach(([field, value]) => assert.equal(restored[field], value));
   });
 
-  test('preserves multiple spell rolls in grouped JSON and rejects non-string entries', () => {
-    const expressions = ['2d6+3', '1d8', ''];
+  test('preserves named and legacy spell rolls in grouped JSON and rejects malformed entries', () => {
+    const expressions = ['2d6+3', { expression: '1d8', name: 'Protection renforcée' }, ''];
     const serialized = serializeSheet({ ...sampleSheet, sort1_jets: expressions });
     assert.deepEqual(JSON.parse(serialized).spells.known[0].jets, expressions);
     assert.deepEqual(parseSheet(serialized, { validateFields: true }).sort1_jets, expressions);
     assert.throws(() => parseSheet('{"sort1_jets":["1d8",8]}', { validateFields: true }), /Invalid character field value/);
+    assert.throws(() => parseSheet('{"sort1_jets":[{"expression":"1d8","name":8}]}', { validateFields: true }), /Invalid character field value/);
   });
 
   test('round-trips custom rolls on class features and weapons', () => {
