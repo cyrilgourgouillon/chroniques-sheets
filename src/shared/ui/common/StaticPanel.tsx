@@ -6,7 +6,7 @@ interface StaticPanelProps {
 
 export default function StaticPanel({ id, title, children }: StaticPanelProps) {
   return (
-    <section className="panel" id={id}>
+    <section className="panel" id={id} tabIndex={-1}>
       <h2 className="section-title">{title}</h2>
       {children}
     </section>
