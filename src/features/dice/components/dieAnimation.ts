@@ -13,11 +13,17 @@ import { createConfetti, createRain } from './criticalParticles';
 const CAMERA = 4;
 const LIGHT = unit([-0.55, 0.75, 1]);
 const REFLECTION = unit([-0.33, 0.42, 1]);
-const BEVEL_WIDTH = 0.062;
+const BEVEL_WIDTH = 0.105;
 
 function mix(from: Color, to: Color, weight: number) {
   const target = to.toRgbArray();
   return new Color(from.toRgbArray().map((channel, index) => channel + (target[index] - channel) * weight));
+}
+
+function saturate(color: Color, factor: number) {
+  const channels = color.toRgbArray();
+  const midpoint = (Math.max(...channels) + Math.min(...channels)) / 2;
+  return new Color(channels.map((channel) => Math.min(1, Math.max(0, midpoint + (channel - midpoint) * factor))));
 }
 
 function createMaterial(
@@ -36,7 +42,7 @@ function createMaterial(
     return level < 0.65 ? mix(shadow, body, level / 0.65) : mix(body, polish, (level - 0.65) / 0.35);
   });
   const shadeIndex = (level: number) => Math.round(Math.min(1, Math.max(0, level)) * (palette.length - 1));
-  const edges = palette.map((tone, index) => mix(tone, edge, 0.38 + (index / 23) * 0.34).toNumber());
+  const edges = palette.map((tone, index) => mix(tone, edge, 0.60 + (index / 23) * 0.23).toNumber());
   // Cache the face finishes by light level so animated dice share the same gradients.
   const finishes: FillGradient[] = [];
   const faceFill = (level: number) => {
@@ -74,8 +80,8 @@ function getThemeMaterial(host: HTMLElement) {
   const style = getComputedStyle(host);
   const readColor = (token: string) => new Color(style.getPropertyValue(token).trim());
   return createMaterial(
-    readColor('--red'),
-    readColor('--red-light'),
+    saturate(readColor('--red'), 1.38),
+    saturate(readColor('--red-light'), 1.22),
     mix(new Color(0x08070b), readColor('--toolbar-start'), 0.32),
     new FillGradient({
       type: 'linear',
@@ -86,7 +92,7 @@ function getThemeMaterial(host: HTMLElement) {
         { offset: 1, color: 0xf6cb75 },
       ],
     }),
-    { edge: readColor('--gold') },
+    { edge: saturate(readColor('--gold'), 1.42) },
   );
 }
 
@@ -353,7 +359,7 @@ export async function createDieAnimation(
   critical: 'reussite' | 'echec' | null,
   modifierText: HTMLElement | null,
   reducedMotion: boolean,
-  launch: ThrowMotion,
+  launch: ThrowMotion & { size: number },
 ) {
   const results = roll.flatMap((die) => {
     if (die.sides !== 100) return [die];
@@ -402,8 +408,7 @@ export async function createDieAnimation(
     const columns = Math.min(results.length, Math.max(1, Math.ceil(Math.sqrt(results.length * aspect))));
     const rows = Math.ceil(results.length / columns);
     const radius = Math.min(
-      54,
-      Math.min(width, height) * 0.1,
+      Math.min(54, Math.min(width, height) * 0.1) * launch.size,
       width / (columns * 2.45),
       (height * 0.44) / (rows * 2.45),
     );

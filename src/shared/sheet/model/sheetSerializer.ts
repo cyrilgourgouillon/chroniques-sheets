@@ -171,6 +171,7 @@ addFieldMap(['settings'], {
   dismiss_dice_on_click: 'dismissDiceOnClick',
   dice_throw_power: 'diceThrowPower',
   dice_spin_power: 'diceSpinPower',
+  dice_size: 'diceSize',
   compact_lists: 'compactLists',
   compact_weapons: 'compactWeapons',
   compact_spells: 'compactSpells',

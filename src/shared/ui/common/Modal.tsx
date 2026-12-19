@@ -11,6 +11,7 @@ interface ModalProps {
   closeLabel?: string;
   headerActions?: React.ReactNode;
   initialFocus?: string;
+  scrollToInitialFocus?: boolean;
   presentation?: 'modal' | 'popup';
   className?: string;
   id?: string;
@@ -27,6 +28,7 @@ export default function Modal({
   closeLabel = t('closeWindow'),
   headerActions,
   initialFocus,
+  scrollToInitialFocus = false,
   presentation = 'modal',
   className = '',
   id,
@@ -42,10 +44,14 @@ export default function Modal({
     if (!dialog) return;
     if (isOpen && !dialog.open) {
       dialog.showModal();
-      if (initialFocus) dialog.querySelector<HTMLElement>(initialFocus)?.focus({ preventScroll: true });
+      if (initialFocus) {
+        const target = dialog.querySelector<HTMLElement>(initialFocus);
+        target?.focus({ preventScroll: true });
+        if (scrollToInitialFocus) target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
     }
     if (!isOpen && dialog.open) dialog.close();
-  }, [isOpen, initialFocus, presentation]);
+  }, [isOpen, initialFocus, presentation, scrollToInitialFocus]);
 
   const content = (
     <div className="app-modal-content">

@@ -286,6 +286,30 @@ test('can turn off click dismissal for dice animations and restore it', async ({
   await expect(tray.locator('.dice-log-count')).toHaveText('2');
 });
 
+test('opens the dice settings from the tray and returns focus to the gear', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 600 });
+  await openApp(page);
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés', exact: true });
+  const gear = tray.getByRole('button', { name: 'Paramètres des dés', exact: true });
+  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  const heading = settings.getByRole('heading', { name: 'Lancer de dés', exact: true });
+  await gear.click();
+  await expect(heading).toBeFocused();
+  await expect(settings.getByRole('slider', { name: 'Puissance du lancer' })).toBeInViewport();
+  const headerBottom = await settings.locator('.app-modal-heading').evaluate((header) => header.getBoundingClientRect().bottom);
+  expect((await heading.boundingBox()).y).toBeGreaterThanOrEqual(headerBottom);
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+  await expect(gear).toBeFocused();
+
+  await gear.click();
+  await settings.getByRole('button', { name: 'Terminé', exact: true }).scrollIntoViewIfNeeded();
+  await settings.getByRole('button', { name: 'Fermer les paramètres', exact: true }).click();
+  await expect(settings).toBeHidden();
+  await expect(gear).toBeFocused();
+});
+
 test('saves the dice sliders and covers the visible viewport when it resizes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
@@ -324,6 +348,62 @@ test('saves the dice sliders and covers the visible viewport when it resizes', a
       canvas.x - bounds.x, canvas.y - bounds.y, canvas.width - bounds.width, canvas.height - bounds.height,
     ].map(Math.abs));
   })).toBeLessThan(1);
+});
+
+test('saves the dice size and scales the dice within the viewport', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 600 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  const size = settings.getByRole('slider', { name: 'Taille des dés' });
+  const openSettings = () => page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
+  const canvas = page.locator('.dice-flash[data-settled="true"] canvas');
+  const rollBounds = async (formula, count) => {
+    await runCommand(page, `>t:${formula}`);
+    await expect(canvas).toHaveAttribute('data-dice-count', String(count));
+    const bounds = await canvas.evaluate((surface) => {
+      const { width, height } = surface;
+      const { data } = surface.getContext('2d').getImageData(0, 0, width, height);
+      let left = width;
+      let right = -1;
+      for (let alpha = 3; alpha < data.length; alpha += 4) {
+        if (data[alpha] !== 255) continue;
+        const x = ((alpha - 3) / 4) % width;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+      return { span: right - left + 1, left, rightMargin: width - right - 1 };
+    });
+    await page.keyboard.press('Enter');
+    await expect(canvas).toHaveCount(0);
+    return bounds;
+  };
+
+  await page.evaluate(() => { Math.random = () => 0.47; });
+  await openSettings();
+  await expect(size).toHaveAttribute('aria-valuetext', '100%');
+  await size.press('Home');
+  await expect(size).toHaveAttribute('aria-valuetext', '50%');
+  await closeSettings();
+  const small = await rollBounds('d20', 1);
+
+  await openSettings();
+  await size.press('End');
+  await closeSettings();
+  await page.reload();
+  await openSettings();
+  await expect(size).toHaveAttribute('aria-valuetext', '200%');
+  await closeSettings();
+  await page.evaluate(() => { Math.random = () => 0.47; });
+  const large = await rollBounds('d20', 1);
+  expect(small.span).toBeGreaterThan(0);
+  expect(large.span / small.span).toBeGreaterThan(3.5);
+
+  const crowded = await rollBounds('20d6', 20);
+  expect(crowded.span).toBeGreaterThan(large.span);
+  expect(crowded.left).toBeGreaterThan(0);
+  expect(crowded.rightMargin).toBeGreaterThan(0);
 });
 
 test('shades 3D dice with dark theme colors and gold numerals', async ({ page }) => {

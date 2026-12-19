@@ -11,11 +11,12 @@ import { CRITICAL_LABELS, DICE_TYPES } from '../model/diceTypes';
 import { criticalOf, MAX_DICE_PER_ROLL, readDiceExpression } from '../model/dice';
 import { useDice } from '../context/DiceContext';
 
-export default function DiceTray({ open, onToggle }) {
+export default function DiceTray({ open, onToggle, onOpenSettings }) {
   const {
     log, rolling, rollDice, rollExpression, reroll, clear,
   } = useDice();
   const lastRoll = rolling ? null : log[0];
+  const settingsLabel = t('diceSettings');
   const [expression, setExpression] = useState('');
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -87,6 +88,21 @@ export default function DiceTray({ open, onToggle }) {
         title={t('diceRoller')}
         closeLabel={t('closeDiceRoller')}
         className="app-modal-popup--dice"
+        headerActions={(
+          <button
+            type="button"
+            className="dice-settings-button"
+            title={settingsLabel}
+            aria-label={settingsLabel}
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              onOpenSettings();
+            }}
+          >
+            <span aria-hidden="true">⚙︎</span>
+          </button>
+        )}
       >
         <div className="dice-panel" ref={panel}>
           <div className="dice-result" data-critique={critical || undefined}>

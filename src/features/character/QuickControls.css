@@ -94,6 +94,13 @@
 }
 #toolbar #btn-settings:hover { background: var(--toolbar-hover); }
 .app-modal--settings { width: min(700px, calc(100vw - 28px)); }
+.app-modal--dice-settings .app-modal-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--parch);
+}
+.app-modal--dice-settings #settings-dice-title { scroll-margin-block-start: 132px; }
 .settings-section-heading,
 .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .settings-section { padding: 22px 0; border-bottom: 1px solid var(--border); }

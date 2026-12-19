@@ -60,6 +60,7 @@ export const settings = {
   dismissDiceOnClick: { fr: 'Fermer l’animation en cliquant', en: 'Dismiss dice animation on click' },
   diceThrowPower: { fr: 'Puissance du lancer', en: 'Throw power' },
   diceSpinPower: { fr: 'Vitesse de rotation', en: 'Spin speed' },
+  diceSize: { fr: 'Taille des dés', en: 'Dice size' },
   dismissDiceOnClickHint: { fr: 'Entrée permet toujours de fermer l’animation.', en: 'You can always press Enter to dismiss the animation.' },
   resetLayout: { fr: 'Réinitialiser la configuration', en: 'Reset layout' },
   restorePanelHint: { fr: 'Choisissez la largeur et la position pour réafficher un bloc.', en: 'Choose a width and position to show a panel again.' },

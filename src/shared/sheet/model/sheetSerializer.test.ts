@@ -59,12 +59,15 @@ const asObject = (data) => JSON.parse(serializeSheet(data));
 
 describe('sheetSerializer', () => {
   test('round-trips the dice animation preferences', () => {
-    const preferences = { dismiss_dice_on_click: 'false', dice_throw_power: '140', dice_spin_power: '65' };
+    const preferences = {
+      dismiss_dice_on_click: 'false', dice_throw_power: '140', dice_spin_power: '65', dice_size: '150',
+    };
     const serialized = serializeSheet(preferences);
     const { settings } = JSON.parse(serialized);
     assert.equal(settings.dismissDiceOnClick, 'false');
     assert.equal(settings.diceThrowPower, '140');
     assert.equal(settings.diceSpinPower, '65');
+    assert.equal(settings.diceSize, '150');
     const restored = parseSheet(serialized, { validateFields: true });
     Object.entries(preferences).forEach(([field, value]) => assert.equal(restored[field], value));
   });

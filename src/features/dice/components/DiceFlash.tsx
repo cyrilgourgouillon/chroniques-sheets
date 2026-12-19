@@ -36,7 +36,7 @@ const VISUALLY_HIDDEN = {
 } as const;
 
 export default function DiceFlash({
-  reduceMotion = false, dismissOnClick = true, power = 1, spin = 1,
+  reduceMotion = false, dismissOnClick = true, power = 1, spin = 1, size = 1,
 }) {
   const { lastRoll, reveal } = useDice();
   const still = reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -51,16 +51,17 @@ export default function DiceFlash({
       reveal={reveal}
       power={power}
       spin={spin}
+      size={size}
     />
   );
 }
 
 function DieThrow({
-  roll, reduceMotion, dismissOnClick, reveal, power, spin,
+  roll, reduceMotion, dismissOnClick, reveal, power, spin, size,
 }) {
   const [landed, setLanded] = useState(false);
   const [visible, setVisible] = useState(true);
-  const [launch] = useState(() => ({ power, spin }));
+  const [launch] = useState(() => ({ power, spin, size }));
   const resultOnly = roll.inTray && reduceMotion;
   const settled = resultOnly || landed;
   const scene = useRef<HTMLDivElement>(null);

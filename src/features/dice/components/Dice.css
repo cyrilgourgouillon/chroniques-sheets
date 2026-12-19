@@ -363,16 +363,23 @@ html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
   font-size: 24px;
 }
 
-.app-modal-popup--dice .app-modal-close {
+.app-modal-popup--dice :is(.app-modal-close, .dice-settings-button) {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   flex-basis: 44px;
-  border-color: transparent;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
   background: transparent;
   color: var(--ink-light);
+  cursor: pointer;
 }
 
-.app-modal-popup--dice .app-modal-close:hover {
+.app-modal-popup--dice .dice-settings-button { font: 20px/1 var(--ui-font); }
+
+.app-modal-popup--dice :is(.app-modal-close, .dice-settings-button):hover {
   background: var(--parch-dark);
   color: var(--ink);
 }
@@ -384,7 +391,7 @@ html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
 }
 
 .dice-panel :is(button, summary, input):focus-visible,
-.app-modal-popup--dice .app-modal-close:focus-visible {
+.app-modal-popup--dice :is(.app-modal-close, .dice-settings-button):focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }

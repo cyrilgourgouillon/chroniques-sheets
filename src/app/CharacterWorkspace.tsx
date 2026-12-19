@@ -6,7 +6,7 @@ import { useBlocker, useNavigate } from 'react-router';
 import { useCharacterSheet } from '@/features/character';
 import { CombatSummary } from '@/features/combat';
 import { DiceFlash, DiceProvider, DiceTray } from '@/features/dice';
-import { readDiceMotion } from '@/features/dice/model/diceMotion';
+import { readDiceMotion, readDiceSize } from '@/features/dice/model/diceMotion';
 import { QuickTour, SheetNav } from '@/features/navigation';
 import { AppearancePanel } from '@/features/appearance';
 import { QuickReferencePanel } from '@/features/quick-reference';
@@ -101,6 +101,7 @@ export default function CharacterWorkspace({
   const [busy, setBusy] = useState(false);
   const [toolbarHidden, setToolbarHidden] = useState(false);
   const [activeTool, setActiveTool] = useState(null);
+  const diceSettingsOpen = activeTool === 'dice-settings';
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [quickTourOpen, setQuickTourOpen] = useState(false);
   const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
@@ -134,7 +135,7 @@ export default function CharacterWorkspace({
     setShowShortcuts,
     toggleTool,
     requestSearchQuery,
-    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen && !quickTourOpen,
+    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen && !quickTourOpen && !diceSettingsOpen,
   });
   const {
     data, getDraft, getBase, update, apply, theme, replace, actionHistory, rollback,
@@ -425,7 +426,11 @@ export default function CharacterWorkspace({
                 onOpenSettings={() => setActiveTool('settings')}
               />
               )}
-              <DiceTray open={activeTool === 'dice'} onToggle={() => toggleTool('dice')} />
+              <DiceTray
+                open={activeTool === 'dice' || diceSettingsOpen}
+                onToggle={() => toggleTool('dice')}
+                onOpenSettings={() => setActiveTool('dice-settings')}
+              />
               {!showCombatSummary && (
               <AppearancePanel open={activeTool === 'appearance'} onToggle={() => toggleTool('appearance')} />
               )}
@@ -437,8 +442,9 @@ export default function CharacterWorkspace({
               />
             </div>
             <SettingsModal
-              isOpen={activeTool === 'settings'}
-              onClose={() => setActiveTool(null)}
+              isOpen={activeTool === 'settings' || diceSettingsOpen}
+              onClose={() => setActiveTool(diceSettingsOpen ? 'dice' : null)}
+              openAtDice={diceSettingsOpen}
               theme={theme}
               onThemeChange={(value) => update('theme', value)}
             />
@@ -451,6 +457,7 @@ export default function CharacterWorkspace({
               dismissOnClick={data.dismiss_dice_on_click !== 'false'}
               power={readDiceMotion(data.dice_throw_power) / 100}
               spin={readDiceMotion(data.dice_spin_power) / 100}
+              size={readDiceSize(data.dice_size) / 100}
             />
             <SaveRecovery
               state={saveState}

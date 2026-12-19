@@ -3,6 +3,7 @@ export const dice = {
   closeDiceRoller: { fr: 'Fermer le lanceur de dés', en: 'Close dice roller' },
   d: { fr: 'd', en: 'd' },
   diceRoller: { fr: 'Lancer de dés', en: 'Dice roller' },
+  diceSettings: { fr: 'Paramètres des dés', en: 'Dice settings' },
   diceLatestRoll: { fr: 'Dernier jet', en: 'Latest roll' },
   diceEmpty: { fr: 'Choisissez un dé pour lancer.', en: 'Choose a die to roll.' },
   diceRolling: { fr: 'Jet en cours…', en: 'Rolling…' },

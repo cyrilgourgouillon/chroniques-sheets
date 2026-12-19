@@ -1,7 +1,8 @@
 import Modal from '@/shared/ui/common/Modal';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import {
-  DICE_MOTION_SLIDER_MAX, diceMotionFromPosition, diceMotionToPosition, readDiceMotion,
+  DICE_MOTION_SLIDER_MAX, DICE_SIZE_MAX, DICE_SIZE_MIN, diceMotionFromPosition, diceMotionToPosition,
+  readDiceMotion, readDiceSize,
 } from '@/features/dice/model/diceMotion';
 import { COMBAT_SUMMARY_BLOCKS, readCombatSummaryLayout } from '@/shared/sheet/combatSummaryLayout';
 import {
@@ -21,14 +22,25 @@ import { THEMES } from './data/themes';
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  openAtDice?: boolean;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
 }
 
 const TILE_GROUPS: TileGroup[] = ['top', 'left', 'right', 'bottom'];
+const MOTION_SLIDER = {
+  min: 0,
+  max: DICE_MOTION_SLIDER_MAX,
+  read: readDiceMotion,
+  toPosition: diceMotionToPosition,
+  fromPosition: diceMotionFromPosition,
+};
 const DICE_SLIDERS = [
-  { field: 'dice_throw_power', label: 'diceThrowPower' },
-  { field: 'dice_spin_power', label: 'diceSpinPower' },
+  { field: 'dice_throw_power', label: 'diceThrowPower', ...MOTION_SLIDER },
+  { field: 'dice_spin_power', label: 'diceSpinPower', ...MOTION_SLIDER },
+  {
+    field: 'dice_size', label: 'diceSize', min: DICE_SIZE_MIN, max: DICE_SIZE_MAX, read: readDiceSize,
+  },
 ] as const;
 const GROUP_LABELS = {
   top: 'aboveColumns',
@@ -57,6 +69,7 @@ function cloneDefaultLayout(): TileLayout {
 export default function SettingsModal({
   isOpen,
   onClose,
+  openAtDice = false,
   theme,
   onThemeChange,
 }: SettingsModalProps) {
@@ -112,7 +125,9 @@ export default function SettingsModal({
       title={t('sheetSettings')}
       eyebrow={t('chronicles')}
       closeLabel={t('closeSettings')}
-      className="app-modal--settings"
+      className={openAtDice ? 'app-modal--settings app-modal--dice-settings' : 'app-modal--settings'}
+      initialFocus={openAtDice ? '#settings-dice-title' : undefined}
+      scrollToInitialFocus={openAtDice}
     >
       <section className="settings-section" aria-labelledby="settings-language-title">
         <h3 id="settings-language-title">{t('language')}</h3>
@@ -172,9 +187,12 @@ export default function SettingsModal({
       </section>
 
       <section className="settings-section" aria-labelledby="settings-dice-title">
-        <h3 id="settings-dice-title">{t('diceRoller')}</h3>
-        {DICE_SLIDERS.map(({ field, label }) => {
-          const value = readDiceMotion(data[field]);
+        <h3 id="settings-dice-title" tabIndex={-1}>{t('diceRoller')}</h3>
+        {DICE_SLIDERS.map((slider) => {
+          const {
+            field, label, min, max, read,
+          } = slider;
+          const value = read(data[field]);
           return (
             <div className="settings-dice-slider" key={field}>
               <label htmlFor={field}>{t(label)}</label>
@@ -182,11 +200,13 @@ export default function SettingsModal({
               <input
                 type="range"
                 id={field}
-                min={0}
-                max={DICE_MOTION_SLIDER_MAX}
-                value={diceMotionToPosition(value)}
+                min={min}
+                max={max}
+                value={'toPosition' in slider ? slider.toPosition(value) : value}
                 aria-valuetext={`${value}%`}
-                onChange={(event) => update(field, String(diceMotionFromPosition(event.target.valueAsNumber)))}
+                onChange={({ currentTarget: { valueAsNumber } }) => {
+                  update(field, String('fromPosition' in slider ? slider.fromPosition(valueAsNumber) : valueAsNumber));
+                }}
               />
             </div>
           );
