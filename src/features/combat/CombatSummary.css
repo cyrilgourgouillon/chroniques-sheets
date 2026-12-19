@@ -362,13 +362,6 @@
 
 .summary-attacks .summary-entry-top { flex-wrap: wrap; row-gap: 4px; }
 
-.summary-weapon-name {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 4px;
-}
-
 .summary-attacks .summary-entry-top strong,
 .summary-features .summary-entry-top strong {
   overflow-wrap: anywhere;

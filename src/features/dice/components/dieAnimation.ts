@@ -1,14 +1,13 @@
+import { Quaternion, Vec3 } from 'cannon-es';
 import {
   Application, Color, Container, FillGradient, Graphics, Text,
 } from 'pixi.js';
 import {
   dot, getDieMesh, unit, type Vector,
 } from '../model/dieMesh';
-import { createThrowPath, positionOnAxis, type ThrowPath } from '../model/throwPath';
+import { simulateThrow, THROW_STEP_MS, type DiePose } from '../model/throwPhysics';
 import { createConfetti, createRain } from './criticalParticles';
 
-const THROW_DURATION_MS = 1500;
-const TAU = 2 * Math.PI;
 const CAMERA = 4;
 const LIGHT = unit([-0.55, 0.75, 1]);
 const REFLECTION = unit([-0.33, 0.42, 1]);
@@ -52,17 +51,6 @@ const DROPPED_MATERIAL = createMaterial(
   new Color(0xf3f3f3),
 );
 
-function rotation(x: number, y: number, z: number) {
-  const [sinX, sinY, sinZ] = [Math.sin(x), Math.sin(y), Math.sin(z)];
-  const [cosX, cosY, cosZ] = [Math.cos(x), Math.cos(y), Math.cos(z)];
-  return ([px, py, pz]: Vector): Vector => {
-    const y1 = py * cosX - pz * sinX;
-    const z1 = py * sinX + pz * cosX;
-    const x2 = px * cosY + z1 * sinY;
-    return [x2 * cosZ - y1 * sinZ, x2 * sinZ + y1 * cosZ, z1 * cosY - px * sinY];
-  };
-}
-
 interface DieResult {
   sides: number;
   value: number;
@@ -70,44 +58,27 @@ interface DieResult {
 }
 
 interface FlightFrame {
-  progress: number;
   radius: number;
-  width: number;
-  height: number;
-  targetX: number;
-  targetY: number;
-  index: number;
-  path: ThrowPath;
+  x: number;
+  y: number;
+  heightAboveTable: number;
+  rotation?: Quaternion;
   settled: boolean;
 }
 
-interface Footprint {
-  left: number;
-  right: number;
-  above: number;
-  below: number;
+function readLandingFace(faces: ReturnType<typeof getDieMesh>['faces'], rotation: Quaternion) {
+  const up = rotation.conjugate().vmult(new Vec3(0, 0, 1)).toArray();
+  let index = 0;
+  let alignment = -Infinity;
+  faces.forEach(({ normal }, faceIndex) => {
+    const facingUp = dot(normal, up);
+    if (facingUp > alignment) {
+      index = faceIndex;
+      alignment = facingUp;
+    }
+  });
+  return { index, alignment };
 }
-
-function bouncePosition(
-  {
-    progress, width, height, targetX, targetY, path,
-  }: FlightFrame,
-  footprint: Footprint,
-): [number, number] {
-  const travel = 1 - (1 - progress) ** 2;
-  const left = footprint.left + 2;
-  const topEdge = footprint.above + 2;
-  const lateralSpan = width - footprint.right - 2 - left;
-  const verticalSpan = height - footprint.below - 2 - topEdge;
-  const destinationX = (targetX - left) / lateralSpan;
-  const destinationY = (targetY - topEdge) / verticalSpan;
-  return [
-    left + lateralSpan * positionOnAxis(path.x, destinationX, travel),
-    topEdge + verticalSpan * positionOnAxis(path.y, destinationY, travel),
-  ];
-}
-
-const lift = (progress: number) => Math.max(0, 1 - progress / 0.54) * Math.sin(progress * 16) ** 2;
 
 function createShadow(shadowFill: FillGradient) {
   const view = new Graphics().circle(0, 0, 1).fill(shadowFill);
@@ -150,16 +121,15 @@ function createSphere(
   const numeralScale = Math.min(1.21 / size.width, 0.94 / size.height);
   view.addChild(shadow.view, sphere, numeral);
 
-  function draw(frame: FlightFrame) {
-    const height = lift(frame.progress);
-    const radius = frame.radius * (0.95 + height * 0.16);
-    view.position.set(...bouncePosition(frame, {
-      left: radius, right: radius, above: radius, below: radius,
-    }));
-    shadow.place(radius, height);
-    sphere.scale.set(radius);
-    numeral.scale.set(radius * numeralScale);
-    numeral.visible = frame.settled;
+  function draw({
+    radius, heightAboveTable, x, y, settled,
+  }: FlightFrame) {
+    const projectedRadius = radius * 0.95;
+    view.position.set(x, y);
+    shadow.place(radius, heightAboveTable);
+    sphere.scale.set(projectedRadius);
+    numeral.scale.set(projectedRadius * numeralScale);
+    numeral.visible = settled;
   }
 
   return { view, body: sphere, draw };
@@ -169,75 +139,76 @@ function createDie(
   { sides, value, dropped }: DieResult,
   shadowFill: FillGradient,
   themeMaterial: ReturnType<typeof createMaterial>,
+  finalPose?: DiePose,
 ) {
-  const { faces, labels, faceIndex: landingIndex } = getDieMesh(sides, value);
-  const landing = faces[landingIndex];
+  const { faces, labels, faceIndex: drawnFace } = getDieMesh(sides, value);
+  const landing = finalPose ? readLandingFace(faces, finalPose.rotation) : { index: drawnFace, alignment: 1 };
+  const landingFace = faces[landing.index];
+  const showCenteredResult = landing.alignment < 0.78;
   const shadow = createShadow(shadowFill);
   const facets = new Graphics();
-  const numbers = labels.map((label) => createNumeral(
+  const engravings = [...labels];
+  // Keep the engravings fixed during playback while showing the drawn value on the upper face.
+  [engravings[landing.index], engravings[drawnFace]] = [engravings[drawnFace], engravings[landing.index]];
+  const numbers = engravings.map((label) => createNumeral(
     sides === 10 && (label === '6' || label === '9') ? `${label}\u0332` : label,
     themeMaterial,
   ));
+  // A tetrahedron rests on a point facing the camera. Steeply tilted dice also need a readable result.
+  const result = showCenteredResult ? createNumeral(String(value), themeMaterial) : undefined;
+  const resultBounds = result?.getLocalBounds();
   const numberSizes = numbers.map((text) => {
     const { width, height } = text.getLocalBounds();
     return { width, height };
   });
   const view = new Container();
   view.addChild(shadow.view, facets, ...numbers);
+  if (result) view.addChild(result);
+  const transformed = new Vec3();
   let material = themeMaterial;
 
-  function draw(frame: FlightFrame) {
-    const {
-      progress, radius, index, path, settled,
-    } = frame;
+  function draw({
+    radius, x: viewX, y: viewY, rotation, settled, heightAboveTable,
+  }: FlightFrame) {
     if (settled && dropped && material !== DROPPED_MATERIAL) {
       material = DROPPED_MATERIAL;
-      numbers.forEach((text) => {
+      const numerals = result ? [...numbers, result] : numbers;
+      numerals.forEach((text) => {
         const { style } = text;
         style.fill = material.numeral;
         style.stroke = { color: material.outline, width: 2.4 };
       });
     }
-    const remaining = (1 - progress) ** 2;
-    const turn = rotation(
-      path.y.direction * TAU * (1.55 + (index % 3) * 0.17) * remaining,
-      path.x.direction * TAU * (1.84 + (index % 4) * 0.14) * remaining,
-      path.x.direction * TAU * 0.8 * remaining,
-    );
-    // The rolled face defines the resting axes. At progress 1 its normal is
-    // straight toward the camera and its number is level with the screen.
-    const orient = (point: Vector): Vector => turn([
-      dot(point, landing.right), dot(point, landing.up), dot(point, landing.normal),
-    ]);
-    // Height changes the apparent size and shadow. Travel stays in the plane of the table.
-    const heightAboveTable = lift(progress);
+    const orient = (point: Vector): Vector => {
+      if (rotation) {
+        transformed.set(...point);
+        return rotation.vmult(transformed, transformed).toArray();
+      }
+      return [dot(point, landingFace.right), dot(point, landingFace.up), dot(point, landingFace.normal)];
+    };
     const project = ([px, py, pz]: Vector) => {
-      const perspective = radius * (1 + heightAboveTable * 0.16) * (CAMERA / (CAMERA - pz));
+      const perspective = radius * (CAMERA / (CAMERA - pz));
       return [px * perspective, -py * perspective];
     };
-    const outlines = faces.map((face) => face.vertices.map((point) => project(orient(point))));
-    const points = outlines.flat();
-    const xs = points.map(([px]) => px);
-    const ys = points.map(([, py]) => py);
-    view.position.set(...bouncePosition(frame, {
-      left: -Math.min(...xs),
-      right: Math.max(...xs),
-      above: -Math.min(...ys),
-      below: Math.max(...ys),
-    }));
+    view.position.set(viewX, viewY);
     shadow.place(radius, heightAboveTable);
-    const landingEmphasis = Math.max(0, (progress - 0.85) / 0.15);
+    const outlines = faces.map((face) => face.vertices.map((point) => project(orient(point))));
+    const landingEmphasis = settled ? 1 : 0;
+    if (result && resultBounds) {
+      result.visible = settled;
+      result.scale.set(Math.min((radius * 0.95) / resultBounds.width, (radius * 0.7) / resultBounds.height));
+    }
     facets.clear();
     faces.forEach((face, faceIndex) => {
       const text = numbers[faceIndex];
       const normal = orient(face.normal);
       const center = orient(face.center);
       const visibility = dot(normal, unit([-center[0], -center[1], CAMERA - center[2]]));
-      text.visible = visibility > 0.22;
+      text.visible = visibility > 0.22 && !(settled && showCenteredResult);
       if (visibility <= 0) return;
 
       const light = Math.max(0, dot(normal, LIGHT));
-      const isLandingFace = faceIndex === landingIndex;
+      const isLandingFace = faceIndex === landing.index && !showCenteredResult;
       const outline = outlines[faceIndex];
       const [centerX, centerY] = project(center);
       const inset = outline.map(([x, y]) => [
@@ -286,6 +257,7 @@ export async function createDieAnimation(
   results: DieResult[],
   critical: 'reussite' | 'echec' | null,
   modifierText: HTMLElement | null,
+  reducedMotion: boolean,
 ) {
   const app = new Application();
   await app.init({
@@ -318,64 +290,86 @@ export async function createDieAnimation(
       { offset: 1, color: material.shade(0.07) },
     ],
   }) : null;
-  const dice = results.map((result) => (result.sides === 100
-    ? createSphere(result.value, shadowFill, sphereFill!, material)
-    : createDie(result, shadowFill, material)));
-  const paths = dice.map(() => createThrowPath());
-  app.stage.addChild(...dice.map(({ view }) => view));
-  app.canvas.dataset.diceCount = String(dice.length);
-  const stagger = Math.min(35, 170 / Math.max(1, dice.length - 1));
-  const duration = THROW_DURATION_MS + (dice.length - 1) * stagger;
-  let elapsedTime = 0;
-  let drawParticles: ((seconds: number) => void) | undefined;
-
   function layout() {
     const { width, height } = app.screen;
     const diceWidth = width - (modifierText ? modifierText.offsetWidth + 8 : 0);
     const aspect = Math.min((diceWidth / height) * 1.35, 2.4);
-    const columns = Math.min(dice.length, Math.max(1, Math.ceil(Math.sqrt(dice.length * aspect))));
-    const rows = Math.ceil(dice.length / columns);
+    const columns = Math.min(results.length, Math.max(1, Math.ceil(Math.sqrt(results.length * aspect))));
+    const rows = Math.ceil(results.length / columns);
+    const tableWidth = Math.max(1, diceWidth - 24);
+    const tableHeight = Math.max(1, height * 0.65);
     const radius = Math.min(
       54,
       Math.min(width, height) * 0.1,
-      (diceWidth - 16) / (columns * 2.45),
+      tableWidth / (columns * 2.45),
       (height * 0.44) / (rows * 2.45),
     );
-    const pitch = radius * 2.45;
-    const centerX = diceWidth / 2;
-    const centerY = height / 2;
     return {
-      width, height, radius, columns, rows, pitch, centerX, centerY,
+      width, height, radius, columns, rows, tableWidth, tableHeight, centerX: diceWidth / 2, centerY: height * 0.48,
     };
   }
 
   let placement = layout();
+  const tableWidth = placement.tableWidth / placement.radius;
+  const tableHeight = placement.tableHeight / placement.radius;
+  const frames = reducedMotion ? [] : simulateThrow(results.map(({ sides }) => sides), tableWidth, tableHeight);
+  const lastFrame = frames.at(-1);
+  const duration = lastFrame ? (frames.length - 1) * THROW_STEP_MS : 0;
+  const dice = results.map((result, index) => (result.sides === 100
+    ? createSphere(result.value, shadowFill, sphereFill!, material)
+    : createDie(result, shadowFill, material, lastFrame?.[index])));
+  const table = new Container({ sortableChildren: true });
+  table.addChild(...dice.map(({ view }) => view));
+  app.stage.addChild(table);
+  app.canvas.dataset.diceCount = String(dice.length);
+  const interpolatedRotation = new Quaternion();
+  let elapsedTime = -1;
+  let drawParticles: ((seconds: number) => void) | undefined;
+
   function drawDice(time: number) {
     const {
-      width, height, radius, columns, rows, pitch, centerX, centerY,
+      radius, columns, rows, centerX, centerY,
     } = placement;
+    const settled = time >= duration;
+    const step = time / THROW_STEP_MS;
+    const frameIndex = Math.floor(step);
+    const current = settled ? lastFrame : frames[frameIndex];
+    const next = frames[frameIndex + 1];
+    const fraction = step - frameIndex;
+    const interpolate = (from: number, to: number) => from + (to - from) * fraction;
+    const worldScale = Math.min(radius, placement.tableWidth / tableWidth, placement.tableHeight / tableHeight);
+
     dice.forEach((die, index) => {
       const { view, draw: drawDie } = die;
-      const delay = index * stagger;
-      view.visible = time >= delay;
-      if (!view.visible) return;
+      const pose = current?.[index];
+      const target = next?.[index] ?? pose;
+      if (pose && target) {
+        const [x, y, z] = pose.position;
+        const [nextX, nextY, nextZ] = target.position;
+        const heightAboveTable = interpolate(pose.heightAboveTable, target.heightAboveTable);
+        pose.rotation.slerp(target.rotation, fraction, interpolatedRotation);
+        view.zIndex = interpolate(z, nextZ);
+        drawDie({
+          radius: worldScale * (1 + Math.min(heightAboveTable * 0.075, 0.26)),
+          x: centerX + worldScale * interpolate(x, nextX),
+          y: centerY - worldScale * interpolate(y, nextY),
+          heightAboveTable,
+          rotation: interpolatedRotation,
+          settled,
+        });
+        return;
+      }
 
+      const pitch = radius * 2.45;
       const row = Math.floor(index / columns);
       const rowSize = Math.min(columns, dice.length - row * columns);
       const column = index % columns;
-      const targetX = centerX + (column - (rowSize - 1) / 2) * pitch;
-      const targetY = centerY + (row - (rows - 1) / 2) * pitch;
-      const progress = Math.min(1, (time - delay) / THROW_DURATION_MS);
       drawDie({
-        progress,
         radius,
-        width,
-        height,
-        targetX,
-        targetY,
-        index,
-        path: paths[index],
-        settled: time >= duration,
+        x: centerX + (column - (rowSize - 1) / 2) * pitch,
+        y: centerY + (row - (rows - 1) / 2) * pitch,
+        heightAboveTable: 0,
+        settled,
       });
     });
   }
@@ -385,12 +379,19 @@ export async function createDieAnimation(
       drawDice(Math.min(time, duration));
       if (time >= duration) {
         const bounds = dice.map(({ body }) => body.getBounds());
+        const left = Math.min(...bounds.map(({ minX }) => minX));
+        const right = Math.max(...bounds.map(({ maxX }) => maxX));
+        const top = Math.min(...bounds.map(({ minY }) => minY));
+        const bottom = Math.max(...bounds.map(({ maxY }) => maxY));
+        const annotationWidth = placement.centerX * 2 - 24;
+        const center = Math.max(12, Math.min((left + right) / 2, placement.width - 12));
+        const availableWidth = 2 * Math.min(center - 8, placement.width - center - 8);
         const annotations = host.parentElement?.style;
-        annotations?.setProperty('--dice-group-center', `${placement.centerX}px`);
-        annotations?.setProperty('--dice-annotation-width', `${placement.centerX * 2 - 24}px`);
-        annotations?.setProperty('--dice-group-top', `${Math.min(...bounds.map(({ minY }) => minY))}px`);
-        annotations?.setProperty('--dice-group-bottom', `${Math.max(...bounds.map(({ maxY }) => maxY))}px`);
-        modifierText?.style.setProperty('left', `${Math.max(...bounds.map(({ maxX }) => maxX)) + 8}px`);
+        annotations?.setProperty('--dice-group-center', `${center}px`);
+        annotations?.setProperty('--dice-annotation-width', `${Math.min(annotationWidth, availableWidth)}px`);
+        annotations?.setProperty('--dice-group-top', `${top}px`);
+        modifierText?.style.setProperty('left', `${right + 8}px`);
+        modifierText?.style.setProperty('top', `${(top + bottom) / 2}px`);
       }
     }
     elapsedTime = time;
@@ -405,7 +406,7 @@ export async function createDieAnimation(
     draw(elapsedTime, true);
   });
   return {
-    play(reducedMotion: boolean, onLand: () => void) {
+    play(onLand: () => void) {
       host.appendChild(app.canvas);
       observer.observe(host);
       if (reducedMotion) {

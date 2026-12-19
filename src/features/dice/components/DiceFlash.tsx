@@ -35,12 +35,7 @@ const VISUALLY_HIDDEN = {
 export default function DiceFlash({ reduceMotion = false, dismissOnClick = true }) {
   const { lastRoll, reveal } = useDice();
   const still = reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const skipScene = lastRoll?.inTray && still;
-  useEffect(() => {
-    if (skipScene) reveal(lastRoll.id);
-  }, [lastRoll, reveal, skipScene]);
-
-  if (!lastRoll || skipScene) return null;
+  if (!lastRoll) return null;
 
   return (
     <DieThrow
@@ -56,8 +51,10 @@ export default function DiceFlash({ reduceMotion = false, dismissOnClick = true 
 function DieThrow({
   roll, reduceMotion, dismissOnClick, reveal,
 }) {
-  const [settled, setSettled] = useState(false);
+  const [landed, setLanded] = useState(false);
   const [visible, setVisible] = useState(true);
+  const resultOnly = roll.inTray && reduceMotion;
+  const settled = resultOnly || landed;
   const scene = useRef<HTMLDivElement>(null);
   const modifierText = useRef<HTMLSpanElement>(null);
   const critical = criticalOf(roll);
@@ -65,17 +62,22 @@ function DieThrow({
   const firstSides = roll.dieSides?.[0] ?? roll.sides;
   const modifier = roll.modifier === 0 ? '' : formatModifier(roll.modifier).replace('-', '−');
   const total = String(roll.total);
-  const showTotal = Boolean(modifier) || roll.kept.length > 1;
 
   useEffect(() => {
+    if (!visible) return undefined;
+    if (resultOnly) {
+      reveal(roll.id);
+      return undefined;
+    }
+
     const host = scene.current;
-    if (!visible || !host) return undefined;
+    if (!host) return undefined;
     let cancelled = false;
     let animation: Awaited<ReturnType<typeof import('./dieAnimation').createDieAnimation>>;
     const land = () => {
       if (cancelled) return;
       reveal(roll.id);
-      setSettled(true);
+      setLanded(true);
     };
 
     // The renderer is loaded on demand. The textual result also works without it.
@@ -87,7 +89,7 @@ function DieThrow({
           value,
           dropped: isDieDropped(roll, index),
         }));
-        return createDieAnimation(host, dice, critical, modifierText.current);
+        return createDieAnimation(host, dice, critical, modifierText.current, reduceMotion);
       })
       .then((loaded) => {
         if (cancelled) {
@@ -96,7 +98,7 @@ function DieThrow({
         }
         if (loaded) {
           animation = loaded;
-          animation.play(reduceMotion, land);
+          animation.play(land);
         }
       })
       .catch(land);
@@ -105,7 +107,7 @@ function DieThrow({
       cancelled = true;
       animation?.destroy();
     };
-  }, [critical, reduceMotion, reveal, roll, visible]);
+  }, [critical, reduceMotion, resultOnly, reveal, roll, visible]);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -121,42 +123,52 @@ function DieThrow({
     };
     const timer = settled ? window.setTimeout(dismiss, RESULT_HOLD_MS) : undefined;
     // A click also reaches the page. Enter only dismisses this throw.
-    if (dismissOnClick) window.addEventListener('click', dismiss, true);
-    window.addEventListener('keydown', onKeyDown, true);
+    if (!resultOnly && dismissOnClick) window.addEventListener('click', dismiss, true);
+    if (!resultOnly) window.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('click', dismiss, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [dismissOnClick, reveal, roll.id, settled, visible]);
+  }, [dismissOnClick, resultOnly, reveal, roll.id, settled, visible]);
 
   if (!visible) return null;
 
   return (
     <>
-      <div className="dice-backdrop" data-settled={settled} data-critique={state} aria-hidden="true" />
-      <div className="dice-flash" data-settled={settled} data-critique={state} data-still={reduceMotion || undefined}>
-        <div className="dice-flight" ref={scene} data-sides={firstSides} aria-hidden="true" />
-        <div className="dice-flash-label" aria-hidden="true">{flightLabel(roll.label)}</div>
-        {modifier && (
-          <span
-            ref={modifierText}
-            className="dice-flight-modifier"
-            style={{ fontSize: `clamp(10px, ${48 / modifier.length}vw, 16px)` }}
-            aria-hidden="true"
-          >
-            {modifier}
-          </span>
+      {!resultOnly && (
+        <div className="dice-backdrop" data-settled={settled} data-critique={state} aria-hidden="true" />
+      )}
+      <div
+        className="dice-flash"
+        data-settled={settled}
+        data-critique={state}
+        data-still={reduceMotion || undefined}
+        data-result-only={resultOnly || undefined}
+      >
+        {!resultOnly && (
+          <>
+            <div className="dice-flight" ref={scene} data-sides={firstSides} aria-hidden="true" />
+            <div className="dice-flash-label" aria-hidden="true">{flightLabel(roll.label)}</div>
+            {modifier && (
+              <span
+                ref={modifierText}
+                className="dice-flight-modifier"
+                style={{ fontSize: `clamp(10px, ${48 / modifier.length}vw, 16px)` }}
+                aria-hidden="true"
+              >
+                {modifier}
+              </span>
+            )}
+          </>
         )}
-        {showTotal && (
-          <div
-            className="dice-flash-total"
-            style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc(var(--dice-annotation-width, 90vw) * ${1.5 / total.length}))` }}
-            aria-hidden="true"
-          >
-            {total}
-          </div>
-        )}
+        <div
+          className="dice-flash-total"
+          style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc((100vw - 40px) * ${1.5 / total.length}))` }}
+          aria-hidden="true"
+        >
+          {total}
+        </div>
         {!roll.inTray && (
           <p role="status" style={VISUALLY_HIDDEN}>
             {settled ? `${t('rollAnnouncement', { label: roll.label, total: roll.total })}${critical ? `, ${t(CRITICAL_LABELS[critical])}` : ''}` : ''}

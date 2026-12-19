@@ -297,7 +297,7 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await expect(first).toBeVisible();
 });
 
-test('adds custom rolls to class features and weapons and launches them in combat', async ({ page }) => {
+test('rolls custom weapon dice on the sheet and keeps weapon names static in combat', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
 
@@ -321,18 +321,21 @@ test('adds custom rolls to class features and weapons and launches them in comba
   await expect(featureRolls.getByRole('textbox', { name: 'Expression du jet 1' })).toHaveValue('1d6+2');
   await expect(weaponRolls.getByRole('textbox', { name: 'Expression du jet 1' })).toHaveValue('1d4+1');
   await page.evaluate(() => { Math.random = () => 0.5; });
+  const status = page.locator('.dice-flash').getByRole('status');
+  await weaponRolls.getByRole('button', { name: 'Lancer Arc runique · 1d4+1', exact: true }).click();
+  await expect(status).toHaveText('Arc runique · 1d4+1 : 4');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.getByRole('button', { name: 'Résumé' }).click();
 
   const summary = page.locator('.combat-summary');
-  const status = page.locator('.dice-flash').getByRole('status');
   await summary.getByRole('button', { name: 'Souffle ardent', exact: true }).click();
   await expect(status).toHaveText('Souffle ardent · 1d6+2 : 6');
   await page.keyboard.press('Enter');
   await expect(summary.getByRole('button', { name: 'Arc runique', exact: true })).toHaveCount(0);
   await summary.getByText('Arc runique', { exact: true }).click();
   await expect(status).toHaveCount(0);
-  await summary.getByRole('button', { name: 'Lancer Arc runique · 1d4+1', exact: true }).click();
-  await expect(status).toHaveText('Arc runique · 1d4+1 : 4');
+  await expect(summary.locator('.summary-attacks .die-icon')).toHaveCount(0);
 });
 
 test('rolls saving throws and both weapon actions by clicking their labels in combat', async ({ page }) => {

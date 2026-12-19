@@ -148,7 +148,6 @@ export default function CombatSummary() {
         damageBonus: weaponDamageBonus(data, row),
         damage: [weapon.damageDice, weapon.damageType].filter(Boolean).join(' '),
         description: markdownText(data[WEAPONS.field(row, 'notes')]),
-        rolls: readRollExpressions(data, WEAPONS.field(row, 'jets')),
         included: included(data, WEAPONS.field(row, 'combat'), WEAPONS.field(row, 'nom')),
       };
     })
@@ -353,9 +352,7 @@ export default function CombatSummary() {
               {weapons.map((weapon) => (
                 <li key={weapon.row}>
                   <div className="summary-entry-top">
-                    <div className="summary-weapon-name">
-                      <RollExpressionName name={text(weapon.name)} expressions={weapon.rolls} separateButton />
-                    </div>
+                    <strong>{text(weapon.name)}</strong>
                     <span className="summary-attack-actions">
                       <WeaponRollButton row={weapon.row} bonus={weapon.attackBonus}>
                         <span>{t('attack')}</span>
