@@ -23,7 +23,7 @@ export default function Panel({
   const classes = [className, collapsed && 'collapsed'].filter(Boolean).join(' ');
 
   return (
-    <Tag className={classes || undefined} id={sectionAnchor(id)}>
+    <Tag className={classes || undefined} id={sectionAnchor(id)} tabIndex={-1}>
       {/*
         A heading wrapping the button: the title is still one click, and the sheet
         gets an outline to navigate by. The children stay direct descendants — the

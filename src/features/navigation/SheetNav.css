@@ -29,6 +29,7 @@
 .sheet-tools .sheet-nav .nav-links > li { min-width: 0; }
 .sheet-tools .sheet-nav .nav-link {
   display: grid;
+  width: 100%;
   min-height: 62px;
   grid-template-columns: 32px minmax(0, 1fr) 12px;
   align-items: center;
@@ -38,7 +39,9 @@
   border-radius: 11px;
   color: var(--ink);
   background: rgba(255, 255, 255, 0.48);
-  text-decoration: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
   transition: border-color 150ms ease, background 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 .sheet-tools .sheet-nav .nav-link:hover,

@@ -474,7 +474,7 @@ test('shows navigation and quick reference and can fold and unfold sections', as
   await openApp(page);
   await page.getByRole('button', { name: 'Sections' }).click();
   const navigation = page.getByRole('dialog', { name: 'Navigation' });
-  await expect(navigation.getByRole('link', { name: /Armes/ })).toBeVisible();
+  await expect(navigation.getByRole('button', { name: /Armes/ })).toBeVisible();
   await navigation.getByRole('button', { name: 'Tout replier' }).click();
   await navigation.getByRole('button', { name: 'Tout déplier' }).click();
   await page.getByRole('button', { name: 'Fermer la navigation' }).click();
@@ -482,6 +482,25 @@ test('shows navigation and quick reference and can fold and unfold sections', as
   await page.getByRole('button', { name: /Carac\. & comp\./ }).click();
   await expect(page.getByRole('dialog', { name: /Caractéristiques & Compétences/ })).toContainText('+3');
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
+});
+
+test('jumps to sections while keeping the current character route', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await expect(page).toHaveURL(/#\/characters\/[^/]+$/);
+  const characterUrl = page.url();
+  const launcher = page.getByRole('button', { name: 'Sections' });
+  const navigation = page.getByRole('dialog', { name: 'Navigation' });
+
+  for (const [label, id] of [['Maîtrises', 'maitrises'], ['Armes', 'armes']]) {
+    await launcher.click();
+    await navigation.getByText(label, { exact: true }).click();
+    await expect(navigation).toHaveCount(0);
+    await expect(page).toHaveURL(characterUrl);
+    const section = page.locator(`#section-${id}`);
+    await expect(section.getByRole('heading').first()).toBeInViewport();
+    await expect(section).toBeFocused();
+  }
 });
 
 test('opens the character appearance editor', async ({ page }) => {

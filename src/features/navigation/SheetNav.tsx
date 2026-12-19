@@ -116,13 +116,16 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
             <ul className="nav-links">
               {sections.map(({ id, labelKey }, index) => (
                 <li key={id}>
-                  <a
+                  <button
+                    type="button"
                     className={`nav-link${activeSection === id ? ' active' : ''}`}
-                    href={`#${sectionAnchor(id)}`}
                     aria-current={activeSection === id ? 'location' : undefined}
                     onClick={() => {
                       setActiveSection(id);
                       onToggle();
+                      const section = document.getElementById(sectionAnchor(id));
+                      section?.focus({ preventScroll: true });
+                      section?.scrollIntoView();
                     }}
                   >
                     <span className="nav-link-icon"><SectionIcon id={id} /></span>
@@ -133,7 +136,7 @@ export default function SheetNav({ open, onToggle, onOpenSettings }) {
                     <svg className="nav-link-arrow" viewBox="0 0 16 16" aria-hidden="true">
                       <path d="M3 8h9M8 4l4 4-4 4" />
                     </svg>
-                  </a>
+                  </button>
                 </li>
               ))}
             </ul>
