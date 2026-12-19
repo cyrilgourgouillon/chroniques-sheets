@@ -6,6 +6,7 @@ import { getDieMesh, type Vector } from './dieMesh';
 export const THROW_STEP_MS = 1000 / 120;
 const MIN_THROW_STEPS = 108;
 const MAX_THROW_STEPS = 300;
+const BOOST_SETTLE_STEPS = 90;
 const UP = new Vec3(0, 0, 1);
 const DIE_SURFACE = new Material('die');
 const TABLE_SURFACE = new Material('table');
@@ -15,6 +16,12 @@ export interface DiePose {
   position: Vector;
   rotation: Quaternion;
   heightAboveTable: number;
+}
+
+export interface ThrowMotion {
+  power?: number;
+  spin?: number;
+  random?: () => number;
 }
 
 function getShape(sides: number) {
@@ -55,7 +62,11 @@ export function simulateThrow(
   sides: number[],
   width: number,
   height: number,
-  random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000,
+  {
+    power = 1,
+    spin = 1,
+    random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000,
+  }: ThrowMotion = {},
 ) {
   const world = new World({ gravity: new Vec3(0, 0, -65), allowSleep: true });
   const solver = new GSSolver();
@@ -83,14 +94,14 @@ export function simulateThrow(
     const x = (((cell % columns) + 0.5) / columns - 0.5) * width + between(-0.12, 0.12);
     const y = ((Math.floor(cell / columns) + 0.5) / rows - 0.5) * height + between(-0.12, 0.12);
     const heading = Math.atan2(-y, -x) + between(-1.35, 1.35);
-    const speed = between(21, 31);
+    const speed = between(21, 31) * power;
     const shape = getShape(size);
     const body = new Body({
       shape,
       mass: 1,
       position: new Vec3(x, y, between(2.1, 4.3)),
-      velocity: new Vec3(speed * Math.cos(heading), speed * Math.sin(heading), between(0.5, 4)),
-      angularVelocity: new Vec3(between(-13, 13), between(-13, 13), between(-8, 8)),
+      velocity: new Vec3(speed * Math.cos(heading), speed * Math.sin(heading), between(0.5, 4) * power),
+      angularVelocity: new Vec3(between(-13, 13) * spin, between(-13, 13) * spin, between(-8, 8) * spin),
       linearDamping: 0.55,
       angularDamping: 0.57,
       sleepSpeedLimit: 0.45,
@@ -105,7 +116,8 @@ export function simulateThrow(
   const scratch = new Vec3();
   const snapshot = () => dice.map(({ body, vertices }) => readPose(body, vertices, scratch));
   const frames = [snapshot()];
-  for (let step = 1; step <= MAX_THROW_STEPS; step += 1) {
+  const extraSteps = Math.ceil(Math.max(0, power - 1, spin - 1) * BOOST_SETTLE_STEPS);
+  for (let step = 1; step <= MAX_THROW_STEPS + extraSteps; step += 1) {
     world.step(THROW_STEP_MS / 1000);
     frames.push(snapshot());
     if (step >= MIN_THROW_STEPS && dice.every(({ body }) => body.sleepState === Body.SLEEPING)) break;

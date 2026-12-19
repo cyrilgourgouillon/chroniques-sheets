@@ -6,6 +6,7 @@ import { useBlocker, useNavigate } from 'react-router';
 import { useCharacterSheet } from '@/features/character';
 import { CombatSummary } from '@/features/combat';
 import { DiceFlash, DiceProvider, DiceTray } from '@/features/dice';
+import { readDiceMotion } from '@/features/dice/model/diceMotion';
 import { QuickTour, SheetNav } from '@/features/navigation';
 import { AppearancePanel } from '@/features/appearance';
 import { QuickReferencePanel } from '@/features/quick-reference';
@@ -448,6 +449,8 @@ export default function CharacterWorkspace({
             <DiceFlash
               reduceMotion={data.reduce_motion === 'true'}
               dismissOnClick={data.dismiss_dice_on_click !== 'false'}
+              power={readDiceMotion(data.dice_throw_power) / 100}
+              spin={readDiceMotion(data.dice_spin_power) / 100}
             />
             <SaveRecovery
               state={saveState}

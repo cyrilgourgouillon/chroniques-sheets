@@ -100,11 +100,17 @@
   text-decoration: line-through;
 }
 
-.dice-backdrop {
+.dice-overlay {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: 120;
+  overflow: hidden;
   pointer-events: none;
+}
+
+.dice-backdrop {
+  position: absolute;
+  inset: 0;
   background-color: rgba(10, 12, 16, .66);
   animation: dice-backdrop-enter 260ms ease-out both;
 }
@@ -115,6 +121,7 @@
 
 .dice-backdrop[data-critique='echec'] {
   background: rgba(0, 0, 0, .38);
+  -webkit-backdrop-filter: grayscale(1) brightness(.35);
   backdrop-filter: grayscale(1) brightness(.35);
 }
 
@@ -125,13 +132,8 @@
 
 .dice-flash,
 .dice-flight {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  pointer-events: none;
-}
-
-.dice-flash {
-  z-index: 120;
 }
 
 :is(.dice-flash, .dice-backdrop)[data-settled='true'] {
@@ -152,7 +154,7 @@
 }
 
 .dice-flash-label {
-  top: var(--dice-group-top, 42%);
+  top: max(36px, var(--dice-group-top, 42%));
   left: var(--dice-group-center, 50%);
   max-width: var(--dice-annotation-width, calc(100vw - 24px));
   text-align: center;
@@ -231,6 +233,10 @@
 
 html[data-reduce-motion='true'] .dice-backdrop,
 html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
+
+@media print {
+  .dice-overlay { display: none; }
+}
 
 /*
  * The "roll this" button that sits next to a computed bonus. A monochrome die

@@ -11,7 +11,7 @@ function seededRandom(seed: number) {
 }
 
 test('mixed dice bounce off the table and change course after midair collisions', () => {
-  const frames = simulateThrow([6, 20, 10, 4, 8, 12, 10], 11, 8, seededRandom(0));
+  const frames = simulateThrow([6, 20, 10, 4, 8, 12, 10], 11, 8, { random: seededRandom(0) });
 
   const impacts = frames.slice(2).flatMap((frame, index) => frame.map((die, dieIndex) => {
     const before = frames[index][dieIndex];
@@ -43,7 +43,7 @@ test('doubled critical rolls stay finite and inside tables scaled to the number 
     { sizes: mixed, width: 12.25, height: 22 },
     { sizes: percentilePairs, width: 26.7, height: 43.5 },
   ]) {
-    const frames = simulateThrow(sizes, width, height, seededRandom(24));
+    const frames = simulateThrow(sizes, width, height, { random: seededRandom(24) });
 
     assert.ok(frames.length <= 301);
     assert.equal(frames.at(-1)!.length, sizes.length);
@@ -54,4 +54,38 @@ test('doubled critical rolls stay finite and inside tables scaled to the number 
       assert.ok(Math.abs(Math.hypot(...rotation.toArray()) - 1) < 1e-5);
     }));
   }
+});
+
+test('throw power and spin change the initial motion independently', () => {
+  const start = (power: number, spin: number) => simulateThrow([20], 18, 24, {
+    power, spin, random: seededRandom(7),
+  });
+  const normal = start(1, 1);
+  const strong = start(3, 1);
+  const fastSpin = start(1, 3);
+  const drop = start(0, 0);
+  const firstStep = (frames: ReturnType<typeof start>) => {
+    const [[{ position: before }], [{ position: after }]] = frames;
+    return Math.hypot(after[0] - before[0], after[1] - before[1]);
+  };
+  assert.ok(firstStep(strong) > firstStep(normal) * 2.9);
+  assert.equal(firstStep(fastSpin), firstStep(normal));
+  assert.equal(firstStep(drop), 0);
+  assert.deepEqual(strong[1][0].rotation.toArray(), normal[1][0].rotation.toArray());
+  assert.notDeepEqual(fastSpin[1][0].rotation.toArray(), normal[1][0].rotation.toArray());
+  const initialRotation = drop[0][0].rotation.toArray();
+  assert.ok(drop[1][0].rotation.toArray().every((component, index) => Math.abs(component - initialRotation[index]) < 1e-10));
+});
+
+test('maximum launch power respects the visible walls on a narrow display', () => {
+  const frames = simulateThrow([6, 10, 12, 20], 10, 24, {
+    power: 3, spin: 3, random: seededRandom(7),
+  });
+  for (const frame of frames) {
+    for (const { position: [x, y, z] } of frame) {
+      assert.ok(Math.abs(x) < 5 && Math.abs(y) < 12);
+      assert.ok(Number.isFinite(z) && z > 0);
+    }
+  }
+  assert.ok(frames.at(-1)!.every(({ heightAboveTable }) => heightAboveTable < 0.02));
 });

@@ -1,24 +1,32 @@
 import { Quaternion, Vec3 } from 'cannon-es';
 import {
-  Application, Color, Container, FillGradient, Graphics, Text,
+  Application, Color, Container, FillGradient, Graphics, Matrix, Rectangle, Text, type Renderer, type Texture,
 } from 'pixi.js';
 import {
   add, cross, dot, getDieMesh, mountDieFace, percentileDigits, scale, subtract, tetrahedronVertexLabels, unit, type Vector,
 } from '../model/dieMesh';
-import { simulateThrow, THROW_STEP_MS, type DiePose } from '../model/throwPhysics';
+import {
+  simulateThrow, THROW_STEP_MS, type DiePose, type ThrowMotion,
+} from '../model/throwPhysics';
 import { createConfetti, createRain } from './criticalParticles';
 
 const CAMERA = 4;
 const LIGHT = unit([-0.55, 0.75, 1]);
 const REFLECTION = unit([-0.33, 0.42, 1]);
-const BEVEL_WIDTH = 0.045;
+const BEVEL_WIDTH = 0.062;
 
 function mix(from: Color, to: Color, weight: number) {
   const target = to.toRgbArray();
   return new Color(from.toRgbArray().map((channel, index) => channel + (target[index] - channel) * weight));
 }
 
-function createMaterial(accent: Color, light: Color, dark: Color, numeral: FillGradient | number, reflection = 0xf8efdc) {
+function createMaterial(
+  accent: Color,
+  light: Color,
+  dark: Color,
+  numeral: FillGradient | number,
+  { reflection = 0xf8efdc, edge = light }: { reflection?: number; edge?: Color } = {},
+) {
   const shadow = mix(dark, accent, 0.17);
   const body = mix(dark, accent, 0.52);
   const tint = mix(shadow, accent, 0.67);
@@ -28,6 +36,7 @@ function createMaterial(accent: Color, light: Color, dark: Color, numeral: FillG
     return level < 0.65 ? mix(shadow, body, level / 0.65) : mix(body, polish, (level - 0.65) / 0.35);
   });
   const shadeIndex = (level: number) => Math.round(Math.min(1, Math.max(0, level)) * (palette.length - 1));
+  const edges = palette.map((tone, index) => mix(tone, edge, 0.38 + (index / 23) * 0.34).toNumber());
   // Cache the face finishes by light level so animated dice share the same gradients.
   const finishes: FillGradient[] = [];
   const faceFill = (level: number) => {
@@ -51,6 +60,7 @@ function createMaterial(accent: Color, light: Color, dark: Color, numeral: FillG
   return {
     faceFill,
     shade: (level: number) => palette[shadeIndex(level)].toNumber(),
+    edgeShade: (level: number) => edges[shadeIndex(level)],
     outline: dark.toNumber(),
     numeral,
     destroy() {
@@ -76,6 +86,7 @@ function getThemeMaterial(host: HTMLElement) {
         { offset: 1, color: 0xf6cb75 },
       ],
     }),
+    { edge: readColor('--gold') },
   );
 }
 
@@ -136,13 +147,85 @@ function createNumeral(label: string, material: ReturnType<typeof createMaterial
   return text;
 }
 
+function createNumeralTextures(renderer: Renderer, material: ReturnType<typeof createMaterial>) {
+  const textures = new Map<string, Texture>();
+  return {
+    get(label: string) {
+      const cached = textures.get(label);
+      if (cached) return cached;
+      const numeral = createNumeral(label, material);
+      const {
+        x, y, width, height,
+      } = numeral.getLocalBounds();
+      const frame = new Rectangle(x, y, width, height).pad(3);
+      const texture = renderer.generateTexture({ target: numeral, resolution: 2, frame });
+      numeral.destroy();
+      textures.set(label, texture);
+      return texture;
+    },
+    destroy() {
+      textures.forEach((texture) => texture.destroy(true));
+    },
+  };
+}
+
+type ScreenPoint = [number, number];
+
+/** Draw the two triangles in each cell of a perspective-projected numeral. */
+function paintNumeral(graphics: Graphics, texture: Texture, points: ScreenPoint[], divisions: number, light: number) {
+  const width = texture.width / divisions;
+  const height = texture.height / divisions;
+  const stride = divisions + 1;
+  // Tint the whole engraving instead of blending overlapping triangles at different opacities.
+  const brightness = Math.round(4 + 8 * light) / 12;
+  const color = Math.round(255 * brightness) * 0x010101;
+  for (let row = 0; row < divisions; row += 1) {
+    for (let column = 0; column < divisions; column += 1) {
+      const index = row * stride + column;
+      const [topLeft, topRight, bottomLeft, bottomRight] = [
+        points[index], points[index + 1], points[index + stride], points[index + stride + 1],
+      ];
+      const paintTriangle = (fromBottomRight: boolean) => {
+        const origin = fromBottomRight ? bottomRight : topLeft;
+        const [horizontal, vertical] = fromBottomRight ? [bottomLeft, topRight] : [topRight, bottomLeft];
+        const direction = fromBottomRight ? -1 : 1;
+        const a = (horizontal[0] - origin[0]) / (direction * width);
+        const b = (horizontal[1] - origin[1]) / (direction * width);
+        const c = (vertical[0] - origin[0]) / (direction * height);
+        const d = (vertical[1] - origin[1]) / (direction * height);
+        const u = (column + Number(fromBottomRight)) * width;
+        const v = (row + Number(fromBottomRight)) * height;
+        const matrix = new Matrix(a, b, c, d, origin[0] - a * u - c * v, origin[1] - b * u - d * v);
+        const area = Math.abs((a * d - b * c) * width * height);
+        const edge = Math.max(Math.hypot(a, b) * width, Math.hypot(c, d) * height);
+        const overlap = Math.min(0.25, (1.25 * edge) / area);
+        const centerX = (origin[0] + horizontal[0] + vertical[0]) / 3;
+        const centerY = (origin[1] + horizontal[1] + vertical[1]) / 3;
+        // Adjacent triangle clips need a small overlap to avoid antialiasing seams in the engraving.
+        const clip = [origin, horizontal, vertical].flatMap(([x, y]) => [
+          x + (x - centerX) * overlap, y + (y - centerY) * overlap,
+        ]);
+        graphics.poly(clip).fill({
+          texture, matrix, textureSpace: 'global', color,
+        });
+      };
+      paintTriangle(false);
+      paintTriangle(true);
+    }
+  }
+}
+
 function createDie(
   {
     sides, value, dropped, tens,
   }: DieResult,
   shadowFill: FillGradient,
-  themeMaterial: ReturnType<typeof createMaterial>,
-  droppedMaterial: ReturnType<typeof createMaterial>,
+  styles: {
+    theme: ReturnType<typeof createMaterial>;
+    dropped: ReturnType<typeof createMaterial>;
+    numerals: ReturnType<typeof createNumeralTextures>;
+    droppedNumerals: ReturnType<typeof createNumeralTextures>;
+  },
   finalPose?: DiePose,
 ) {
   const mesh = getDieMesh(sides, value);
@@ -163,19 +246,22 @@ function createDie(
       let label = digit;
       if (tens) label = `${digit}0`;
       else if (/^[69]$/.test(digit)) label = `${digit}\u0332`;
-      const text = createNumeral(label, themeMaterial);
-      const size = text.getLocalBounds();
+      const { width, height } = styles.numerals.get(label);
       const vertex = face.vertices[corner];
-      const offset = sides === 4 ? scale(subtract(vertex, face.center), 0.56) : [0, 0, 0] as Vector;
+      const offset = sides === 4 ? scale(subtract(vertex, face.center), 0.49) : [0, 0, 0] as Vector;
       const center = add(face.center, offset);
       const up = sides === 4 ? unit(offset) : face.up;
+      const right = cross(up, face.normal);
+      const radius = face.radius * (sides === 4 ? 0.52 : 1);
+      const size = Math.min((radius * 1.5) / width, (radius * 1.2) / height);
+      const offsets = [-0.5, 0, 0.5];
+      const points = offsets.flatMap((y) => offsets.map((x) => (
+        mount(add(add(center, scale(right, x * width * size)), scale(up, -y * height * size)))
+      )));
       return {
-        text,
-        size,
-        center: mount(center),
-        up: mount(up),
-        right: mount(cross(up, face.normal)),
-        radius: face.radius * (sides === 4 ? 0.63 : 1),
+        label,
+        points,
+        corners: [points[0], points[2], points[6], points[8]],
       };
     });
     return {
@@ -186,28 +272,20 @@ function createDie(
       marks,
     };
   });
-  const numbers = faces.flatMap(({ marks }) => marks.map(({ text }) => text));
   // Custom expressions such as d7 have no standard die in this set.
-  const result = labels.length === 0 ? createNumeral(String(value), themeMaterial) : undefined;
+  const result = labels.length === 0 ? createNumeral(String(value), styles.theme) : undefined;
   const resultBounds = result?.getLocalBounds();
   const view = new Container();
-  view.addChild(shadow.view, facets, ...numbers);
+  view.addChild(shadow.view, facets);
   if (result) view.addChild(result);
   const transformed = new Vec3();
-  let material = themeMaterial;
 
   function draw({
     radius, x: viewX, y: viewY, rotation, settled, heightAboveTable,
   }: FlightFrame) {
-    if (settled && dropped && material !== droppedMaterial) {
-      material = droppedMaterial;
-      const numerals = result ? [...numbers, result] : numbers;
-      numerals.forEach((text) => {
-        const { style } = text;
-        style.fill = material.numeral;
-        style.stroke = { color: material.outline, width: 2.4 };
-      });
-    }
+    const useDroppedStyle = settled && dropped;
+    const material = useDroppedStyle ? styles.dropped : styles.theme;
+    const numerals = useDroppedStyle ? styles.droppedNumerals : styles.numerals;
     const orient = (point: Vector): Vector => {
       if (rotation) {
         transformed.set(...point);
@@ -215,7 +293,7 @@ function createDie(
       }
       return [dot(point, staticRight), dot(point, landingFace.up), dot(point, staticNormal)];
     };
-    const project = ([px, py, pz]: Vector) => {
+    const project = ([px, py, pz]: Vector): ScreenPoint => {
       const perspective = radius * (CAMERA / (CAMERA - pz));
       return [px * perspective, -py * perspective];
     };
@@ -232,10 +310,6 @@ function createDie(
       const normal = orient(face.normal);
       const center = orient(face.center);
       const visibility = dot(normal, unit([-center[0], -center[1], CAMERA - center[2]]));
-      face.marks.forEach((mark) => {
-        const { text } = mark;
-        text.visible = visibility > 0.22;
-      });
       if (visibility <= 0) return;
 
       const light = Math.max(0, dot(normal, LIGHT));
@@ -253,29 +327,20 @@ function createDie(
         const next = (edgeIndex + 1) % outline.length;
         const bevelLight = Math.max(0, dot(orient(face.bevelNormals[edgeIndex]), LIGHT));
         facets.poly([...point, ...outline[next], inset[next].x, inset[next].y, inset[edgeIndex].x, inset[edgeIndex].y])
-          .fill(material.shade(0.18 + facingLight * 0.37 + bevelLight * 0.31));
+          .fill(material.edgeShade(0.18 + facingLight * 0.37 + bevelLight * 0.31));
       });
       facets.roundShape(inset, radius * 0.055, true)
         .fill(material.faceFill(facingLight + (isLandingFace ? landingEmphasis * 0.04 : 0)));
 
-      face.marks.forEach((mark) => {
-        const { text, size } = mark;
-        if (!text.visible) return;
-        const right = orient(mark.right);
-        const up = orient(mark.up);
-        const position = orient(mark.center);
-        const [x, y] = project(position);
-        text.position.set(x, y);
-        text.rotation = Math.atan2(-right[1], right[0]);
-        const faceRadius = radius * mark.radius;
-        const fontScale = Math.min((faceRadius * 1.5) / size.width, (faceRadius * 1.2) / size.height);
-        const perspective = CAMERA / (CAMERA - position[2]);
-        text.scale.set(
-          fontScale * perspective * Math.hypot(right[0], right[1]),
-          fontScale * perspective * Math.hypot(up[0], up[1]),
-        );
-        text.alpha = Math.min(1, (visibility - 0.22) * 3) * (isLandingFace || sides === 4 ? 1 : 1 - landingEmphasis * 0.68);
-      });
+      if (visibility > 0.22) {
+        const fade = (visibility - 0.22) * (sides === 4 ? 5 : 3);
+        const lighting = Math.min(1, fade) * (isLandingFace || sides === 4 ? 1 : 1 - landingEmphasis * 0.68);
+        const divisions = radius < 28 ? 1 : 2;
+        face.marks.forEach(({ label, points, corners }) => {
+          const plane = divisions === 1 ? corners : points;
+          paintNumeral(facets, numerals.get(label), plane.map((point) => project(orient(point))), divisions, lighting);
+        });
+      }
     });
   }
 
@@ -288,6 +353,7 @@ export async function createDieAnimation(
   critical: 'reussite' | 'echec' | null,
   modifierText: HTMLElement | null,
   reducedMotion: boolean,
+  launch: ThrowMotion,
 ) {
   const results = roll.flatMap((die) => {
     if (die.sides !== 100) return [die];
@@ -323,34 +389,36 @@ export async function createDieAnimation(
     new Color(0x929292),
     new Color(0x202020),
     0xf3f3f3,
-    0xffffff,
+    { reflection: 0xffffff },
   );
+  const numerals = createNumeralTextures(app.renderer, material);
+  const droppedNumerals = createNumeralTextures(app.renderer, droppedMaterial);
+  const styles = {
+    theme: material, dropped: droppedMaterial, numerals, droppedNumerals,
+  };
   function layout() {
     const { width, height } = app.screen;
-    const diceWidth = width - (modifierText ? modifierText.offsetWidth + 8 : 0);
-    const aspect = Math.min((diceWidth / height) * 1.35, 2.4);
+    const aspect = Math.min((width / height) * 1.35, 2.4);
     const columns = Math.min(results.length, Math.max(1, Math.ceil(Math.sqrt(results.length * aspect))));
     const rows = Math.ceil(results.length / columns);
-    const tableWidth = Math.max(1, diceWidth - 24);
-    const tableHeight = Math.max(1, height * 0.65);
     const radius = Math.min(
       54,
       Math.min(width, height) * 0.1,
-      tableWidth / (columns * 2.45),
+      width / (columns * 2.45),
       (height * 0.44) / (rows * 2.45),
     );
     return {
-      width, height, radius, columns, rows, tableWidth, tableHeight, centerX: diceWidth / 2, centerY: height * 0.48,
+      width, height, radius, columns, rows, centerX: width / 2, centerY: height / 2,
     };
   }
 
   let placement = layout();
-  const tableWidth = placement.tableWidth / placement.radius;
-  const tableHeight = placement.tableHeight / placement.radius;
-  const frames = reducedMotion ? [] : simulateThrow(results.map(({ sides }) => sides), tableWidth, tableHeight);
+  const tableWidth = placement.width / placement.radius;
+  const tableHeight = placement.height / placement.radius;
+  const frames = reducedMotion ? [] : simulateThrow(results.map(({ sides }) => sides), tableWidth, tableHeight, launch);
   const lastFrame = frames.at(-1);
   const duration = lastFrame ? (frames.length - 1) * THROW_STEP_MS : 0;
-  const dice = results.map((result, index) => createDie(result, shadowFill, material, droppedMaterial, lastFrame?.[index]));
+  const dice = results.map((result, index) => createDie(result, shadowFill, styles, lastFrame?.[index]));
   const table = new Container({ sortableChildren: true });
   table.addChild(...dice.map(({ view }) => view));
   app.stage.addChild(table);
@@ -370,7 +438,9 @@ export async function createDieAnimation(
     const next = frames[frameIndex + 1];
     const fraction = step - frameIndex;
     const interpolate = (from: number, to: number) => from + (to - from) * fraction;
-    const worldScale = Math.min(radius, placement.tableWidth / tableWidth, placement.tableHeight / tableHeight);
+    const scaleX = placement.width / tableWidth;
+    const scaleY = placement.height / tableHeight;
+    const worldScale = Math.min(radius, scaleX, scaleY);
 
     dice.forEach((die, index) => {
       const { view, draw: drawDie } = die;
@@ -384,8 +454,8 @@ export async function createDieAnimation(
         view.zIndex = interpolate(z, nextZ);
         drawDie({
           radius: worldScale * (1 + Math.min(heightAboveTable * 0.075, 0.26)),
-          x: centerX + worldScale * interpolate(x, nextX),
-          y: centerY - worldScale * interpolate(y, nextY),
+          x: centerX + scaleX * interpolate(x, nextX),
+          y: centerY - scaleY * interpolate(y, nextY),
           heightAboveTable,
           rotation: interpolatedRotation,
           settled,
@@ -423,8 +493,11 @@ export async function createDieAnimation(
         annotations?.setProperty('--dice-group-center', `${center}px`);
         annotations?.setProperty('--dice-annotation-width', `${Math.min(annotationWidth, availableWidth)}px`);
         annotations?.setProperty('--dice-group-top', `${top}px`);
-        modifierText?.style.setProperty('left', `${right + 8}px`);
-        modifierText?.style.setProperty('top', `${(top + bottom) / 2}px`);
+        if (modifierText) {
+          const rightEdge = placement.width - modifierText.offsetWidth - 8;
+          modifierText.style.setProperty('left', `${Math.min(right + 8, rightEdge)}px`);
+          modifierText.style.setProperty('top', `${(top + bottom) / 2}px`);
+        }
       }
     }
     elapsedTime = time;
@@ -481,6 +554,8 @@ export async function createDieAnimation(
       cancelAnimationFrame(frame);
       observer.disconnect();
       app.destroy({ removeView: true }, { children: true });
+      numerals.destroy();
+      droppedNumerals.destroy();
       material.destroy();
       droppedMaterial.destroy();
       shadowFill.destroy();

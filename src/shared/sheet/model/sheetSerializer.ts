@@ -169,6 +169,8 @@ addFieldMap(['settings'], {
   textarea_mode: 'textAreaMode',
   reduce_motion: 'reduceMotion',
   dismiss_dice_on_click: 'dismissDiceOnClick',
+  dice_throw_power: 'diceThrowPower',
+  dice_spin_power: 'diceSpinPower',
   compact_lists: 'compactLists',
   compact_weapons: 'compactWeapons',
   compact_spells: 'compactSpells',

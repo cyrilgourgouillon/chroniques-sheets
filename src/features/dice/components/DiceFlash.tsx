@@ -1,6 +1,9 @@
 import { t } from '@/shared/i18n';
 import { formatModifier } from '@/shared/utils/formatModifier';
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect, useLayoutEffect, useRef, useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { criticalOf, isDieDropped, parseDiceExpression } from '../model/dice';
 import { useDice } from '../context/DiceContext';
 import { CRITICAL_LABELS } from '../model/diceTypes';
@@ -32,7 +35,9 @@ const VISUALLY_HIDDEN = {
   border: 0,
 } as const;
 
-export default function DiceFlash({ reduceMotion = false, dismissOnClick = true }) {
+export default function DiceFlash({
+  reduceMotion = false, dismissOnClick = true, power = 1, spin = 1,
+}) {
   const { lastRoll, reveal } = useDice();
   const still = reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (!lastRoll) return null;
@@ -44,24 +49,48 @@ export default function DiceFlash({ reduceMotion = false, dismissOnClick = true 
       reduceMotion={still}
       dismissOnClick={dismissOnClick}
       reveal={reveal}
+      power={power}
+      spin={spin}
     />
   );
 }
 
 function DieThrow({
-  roll, reduceMotion, dismissOnClick, reveal,
+  roll, reduceMotion, dismissOnClick, reveal, power, spin,
 }) {
   const [landed, setLanded] = useState(false);
   const [visible, setVisible] = useState(true);
+  const [launch] = useState(() => ({ power, spin }));
   const resultOnly = roll.inTray && reduceMotion;
   const settled = resultOnly || landed;
   const scene = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const modifierText = useRef<HTMLSpanElement>(null);
   const critical = criticalOf(roll);
   const state = (settled && critical) || undefined;
   const firstSides = roll.dieSides?.[0] ?? roll.sides;
   const modifier = roll.modifier === 0 ? '' : formatModifier(roll.modifier).replace('-', '−');
   const total = String(roll.total);
+
+  useLayoutEffect(() => {
+    const element = overlay.current;
+    const viewport = window.visualViewport;
+    if (!visible || !element || !viewport) return undefined;
+    // Safari's toolbars can move the visible viewport without resizing the document.
+    const syncViewport = () => {
+      element.style.left = `${viewport.offsetLeft}px`;
+      element.style.top = `${viewport.offsetTop}px`;
+      element.style.width = `${viewport.width}px`;
+      element.style.height = `${viewport.height}px`;
+    };
+    syncViewport();
+    viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
+    return () => {
+      viewport.removeEventListener('resize', syncViewport);
+      viewport.removeEventListener('scroll', syncViewport);
+    };
+  }, [visible]);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -89,7 +118,7 @@ function DieThrow({
           value,
           dropped: isDieDropped(roll, index),
         }));
-        return createDieAnimation(host, dice, critical, modifierText.current, reduceMotion);
+        return createDieAnimation(host, dice, critical, modifierText.current, reduceMotion, launch);
       })
       .then((loaded) => {
         if (cancelled) {
@@ -107,7 +136,7 @@ function DieThrow({
       cancelled = true;
       animation?.destroy();
     };
-  }, [critical, reduceMotion, resultOnly, reveal, roll, visible]);
+  }, [critical, launch, reduceMotion, resultOnly, reveal, roll, visible]);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -134,8 +163,8 @@ function DieThrow({
 
   if (!visible) return null;
 
-  return (
-    <>
+  return createPortal(
+    <div className="dice-overlay" ref={overlay}>
       {!resultOnly && (
         <div className="dice-backdrop" data-settled={settled} data-critique={state} aria-hidden="true" />
       )}
@@ -175,6 +204,7 @@ function DieThrow({
           </p>
         )}
       </div>
-    </>
+    </div>,
+    document.body,
   );
 }

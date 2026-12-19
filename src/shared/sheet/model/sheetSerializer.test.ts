@@ -58,10 +58,15 @@ const sampleSheet = {
 const asObject = (data) => JSON.parse(serializeSheet(data));
 
 describe('sheetSerializer', () => {
-  test('round-trips the option to dismiss dice animations on click', () => {
-    const serialized = serializeSheet({ dismiss_dice_on_click: 'false' });
-    assert.equal(JSON.parse(serialized).settings.dismissDiceOnClick, 'false');
-    assert.equal(parseSheet(serialized, { validateFields: true }).dismiss_dice_on_click, 'false');
+  test('round-trips the dice animation preferences', () => {
+    const preferences = { dismiss_dice_on_click: 'false', dice_throw_power: '140', dice_spin_power: '65' };
+    const serialized = serializeSheet(preferences);
+    const { settings } = JSON.parse(serialized);
+    assert.equal(settings.dismissDiceOnClick, 'false');
+    assert.equal(settings.diceThrowPower, '140');
+    assert.equal(settings.diceSpinPower, '65');
+    const restored = parseSheet(serialized, { validateFields: true });
+    Object.entries(preferences).forEach(([field, value]) => assert.equal(restored[field], value));
   });
 
   test('preserves multiple spell rolls in grouped JSON and rejects non-string entries', () => {

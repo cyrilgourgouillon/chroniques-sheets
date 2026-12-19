@@ -512,9 +512,7 @@
   }
 
   main[data-view='combat-summary'] #toolbar,
-  main[data-view='combat-summary'] #section-des,
-  main[data-view='combat-summary'] .dice-backdrop,
-  main[data-view='combat-summary'] .dice-flash {
+  main[data-view='combat-summary'] #section-des {
     display: none !important;
   }
 

@@ -144,15 +144,16 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   await expect(flash.getByRole('status')).toContainText(': 26');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
   await expect.poll(() => canvas.evaluate((surface) => {
-    const { width, clientWidth } = surface;
-    const scale = width / clientWidth;
-    const flashStyle = getComputedStyle(surface.closest('.dice-flash'));
-    const diceTop = parseFloat(flashStyle.getPropertyValue('--dice-group-top'));
-    const top = Math.max(0, Math.floor((diceTop - 100) * scale));
-    const bottom = Math.floor((diceTop - 12) * scale);
-    if (!(bottom > top)) return false;
-    const pixels = surface.getContext('2d').getImageData(0, top, width, bottom - top).data;
-    return pixels.some((alpha, index) => index % 4 === 3 && alpha > 0);
+    const pixels = surface.getContext('2d').getImageData(0, 0, surface.width, surface.height).data;
+    const confetti = new Set([0xf87186, 0x4dd6a0, 0xb78aff, 0x61ccfa]);
+    const found = new Set();
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (pixels[index + 3] !== 255) continue;
+      const color = (pixels[index] * 0x10000) + (pixels[index + 1] * 0x100) + pixels[index + 2];
+      if (confetti.has(color)) found.add(color);
+      if (found.size >= 2) return true;
+    }
+    return false;
   })).toBe(true);
   await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
   await page.waitForTimeout(450);
@@ -283,6 +284,46 @@ test('can turn off click dismissal for dice animations and restore it', async ({
   await clickPage();
   await expect(flash).toHaveCount(0);
   await expect(tray.locator('.dice-log-count')).toHaveText('2');
+});
+
+test('saves the dice sliders and covers the visible viewport when it resizes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  const power = settings.getByRole('slider', { name: 'Puissance du lancer' });
+  const spin = settings.getByRole('slider', { name: 'Vitesse de rotation' });
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await expect(power).toHaveAttribute('aria-valuetext', '100%');
+  await expect(spin).toHaveAttribute('aria-valuetext', '100%');
+  await power.fill('50');
+  await expect(power).toHaveAttribute('aria-valuetext', '50%');
+  await power.fill('125');
+  await expect(power).toHaveAttribute('aria-valuetext', '200%');
+  await power.press('End');
+  await expect(power).toHaveAttribute('aria-valuetext', '300%');
+  await spin.press('Home');
+  await settings.getByRole('button', { name: 'Terminé' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await expect(power).toHaveAttribute('aria-valuetext', '300%');
+  await expect(spin).toHaveAttribute('aria-valuetext', '0%');
+  await settings.getByRole('button', { name: 'Terminé' }).click();
+
+  await runCommand(page, '>t:d20');
+  const veil = page.locator('.dice-backdrop');
+  await expect(veil).toBeVisible();
+  const { width, height } = page.viewportSize();
+  await page.setViewportSize({ width, height: height + 85 });
+  await expect.poll(() => veil.evaluate((element) => {
+    const { offsetLeft, offsetTop, width: viewportWidth, height: viewportHeight } = window.visualViewport;
+    const bounds = element.getBoundingClientRect();
+    const canvas = element.parentElement.querySelector('canvas')?.getBoundingClientRect();
+    if (!canvas) return Infinity;
+    return Math.max(...[
+      bounds.x - offsetLeft, bounds.y - offsetTop, bounds.width - viewportWidth, bounds.height - viewportHeight,
+      canvas.x - bounds.x, canvas.y - bounds.y, canvas.width - bounds.width, canvas.height - bounds.height,
+    ].map(Math.abs));
+  })).toBeLessThan(1);
 });
 
 test('shades 3D dice with dark theme colors and gold numerals', async ({ page }) => {

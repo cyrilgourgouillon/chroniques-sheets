@@ -1,5 +1,8 @@
 import Modal from '@/shared/ui/common/Modal';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import {
+  DICE_MOTION_SLIDER_MAX, diceMotionFromPosition, diceMotionToPosition, readDiceMotion,
+} from '@/features/dice/model/diceMotion';
 import { COMBAT_SUMMARY_BLOCKS, readCombatSummaryLayout } from '@/shared/sheet/combatSummaryLayout';
 import {
   DEFAULT_TILE_LAYOUT,
@@ -23,6 +26,10 @@ interface SettingsModalProps {
 }
 
 const TILE_GROUPS: TileGroup[] = ['top', 'left', 'right', 'bottom'];
+const DICE_SLIDERS = [
+  { field: 'dice_throw_power', label: 'diceThrowPower' },
+  { field: 'dice_spin_power', label: 'diceSpinPower' },
+] as const;
 const GROUP_LABELS = {
   top: 'aboveColumns',
   left: 'leftColumn',
@@ -166,6 +173,24 @@ export default function SettingsModal({
 
       <section className="settings-section" aria-labelledby="settings-dice-title">
         <h3 id="settings-dice-title">{t('diceRoller')}</h3>
+        {DICE_SLIDERS.map(({ field, label }) => {
+          const value = readDiceMotion(data[field]);
+          return (
+            <div className="settings-dice-slider" key={field}>
+              <label htmlFor={field}>{t(label)}</label>
+              <output htmlFor={field} aria-hidden="true">{`${value}%`}</output>
+              <input
+                type="range"
+                id={field}
+                min={0}
+                max={DICE_MOTION_SLIDER_MAX}
+                value={diceMotionToPosition(value)}
+                aria-valuetext={`${value}%`}
+                onChange={(event) => update(field, String(diceMotionFromPosition(event.target.valueAsNumber)))}
+              />
+            </div>
+          );
+        })}
         <label className="settings-motion-toggle">
           <input
             type="checkbox"
