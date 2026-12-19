@@ -6,13 +6,20 @@ import DieIcon from './DieIcon';
 import { ROLL_MODES } from '../model/diceTypes';
 import { useDice } from '../context/DiceContext';
 
-/**
- * A mouse click rolls once. Touch and right-click open per-roll mode choices.
- */
-export default function RollButton({ label, bonus, children }: {
-  label: string; bonus: number; children?: React.ReactNode;
-}) {
-  const { roll } = useDice();
+type RollModeButtonProps = {
+  label: string;
+  modes: ReadonlyArray<{ value: string; labelKey: Parameters<typeof t>[0] }>;
+  onRoll: (mode: string) => void;
+  buttonLabel?: string;
+  className?: string;
+  disabled?: boolean;
+  children?: React.ReactNode;
+};
+
+/** A mouse click rolls once. Touch and right-click open per-roll mode choices. */
+export function RollModeButton({
+  label, modes, onRoll, buttonLabel, className, disabled = false, children,
+}: RollModeButtonProps) {
   const [menu, setMenu] = useState(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -55,17 +62,20 @@ export default function RollButton({ label, bonus, children }: {
       <button
         ref={buttonRef}
         type="button"
-        className={children ? 'roll-text-button' : 'roll-button'}
-        title={t('rollModeInstruction', { label })}
-        aria-label={t('rollOrChooseMode', { label })}
-        aria-haspopup="menu"
-        aria-expanded={Boolean(menu)}
-        aria-controls={menuId}
+        className={className ?? (children ? 'roll-text-button' : 'roll-button')}
+        title={disabled ? buttonLabel : t('rollModeInstruction', { label })}
+        aria-label={buttonLabel ?? t('rollOrChooseMode', { label })}
+        aria-haspopup={disabled ? undefined : 'menu'}
+        aria-expanded={disabled ? undefined : Boolean(menu)}
+        aria-controls={menu ? menuId : undefined}
+        disabled={disabled}
         onClick={(event) => {
-          if (window.matchMedia('(pointer: coarse)').matches) {
+          const { nativeEvent } = event;
+          const touchInput = 'pointerType' in nativeEvent && ['touch', 'pen'].includes(String(nativeEvent.pointerType));
+          if (touchInput || window.matchMedia('(pointer: coarse)').matches) {
             openModeMenu(event.currentTarget.getBoundingClientRect());
           } else {
-            roll(label, bonus, 'normal');
+            onRoll('normal');
           }
         }}
         onContextMenu={(event) => {
@@ -111,7 +121,7 @@ export default function RollButton({ label, bonus, children }: {
             }
           }}
         >
-          {ROLL_MODES.map(({ value, labelKey }) => {
+          {modes.map(({ value, labelKey }) => {
             const modeLabel = t(labelKey);
             return (
               <button
@@ -121,8 +131,9 @@ export default function RollButton({ label, bonus, children }: {
                 data-mode={value}
                 role="menuitem"
                 onClick={() => {
-                  roll(label, bonus, value);
+                  onRoll(value);
                   setMenu(null);
+                  buttonRef.current?.focus();
                 }}
               >
                 {modeLabel}
@@ -132,5 +143,16 @@ export default function RollButton({ label, bonus, children }: {
         </div>
       )}
     </>
+  );
+}
+
+export default function RollButton({ label, bonus, children }: {
+  label: string; bonus: number; children?: React.ReactNode;
+}) {
+  const { roll } = useDice();
+  return (
+    <RollModeButton label={label} modes={ROLL_MODES} onRoll={(mode) => roll(label, bonus, mode)}>
+      {children}
+    </RollModeButton>
   );
 }

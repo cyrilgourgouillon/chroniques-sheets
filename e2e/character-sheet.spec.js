@@ -153,7 +153,8 @@ test('shares an individual feature counter with combat and previews partial reco
   await counter.getByRole('button', { name: 'Rendre un usage à Forme sauvage' }).click();
   await expect(counter).toContainText('1 / 3');
 
-  await page.getByRole('button', { name: 'Retour à la fiche' }).click();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Fiche', exact: true }).click();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
   await page.reload();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');

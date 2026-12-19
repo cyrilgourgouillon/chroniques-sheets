@@ -151,6 +151,38 @@
 .class-feature-counter .class-feature-spend:hover:not(:disabled) {
   background: color-mix(in srgb, var(--red) 85%, black);
 }
+
+.class-feature-counter--compact,
+.class-feature-counter--compact .class-feature-counter-actions {
+  gap: 4px;
+}
+.class-feature-counter--compact .class-feature-count {
+  padding: 2px 6px;
+  font-size: 11px;
+}
+.class-feature-counter--compact .sheet-button {
+  min-inline-size: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1;
+}
+.class-feature-counter--compact .class-feature-spend:not(:disabled) {
+  border-color: var(--border);
+  background: var(--parch);
+  color: var(--red);
+}
+.class-feature-counter--compact .class-feature-spend:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--parch-dark);
+}
+@media (pointer: coarse) {
+  .class-feature-counter--compact .sheet-button {
+    min-inline-size: 34px;
+    min-height: 34px;
+  }
+}
 @media print {
   .class-feature-counter-actions {
     display: none;

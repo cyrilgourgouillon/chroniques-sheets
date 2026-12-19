@@ -279,7 +279,7 @@ html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
   }
 }
 
-/* Per-roll choices for a d20 check. */
+/* Per-roll choices for checks and damage. */
 .roll-mode-menu {
   position: fixed;
   z-index: 130;

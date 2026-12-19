@@ -85,7 +85,9 @@ export function RollExpressionFields({ field, name }: { field: string; name: str
   );
 }
 
-export function RollExpressionName({ name, expressions }: { name: string; expressions: string[] }) {
+export function RollExpressionName({
+  name, expressions, separateButton = false,
+}: { name: string; expressions: string[]; separateButton?: boolean }) {
   const { rollExpression } = useDice();
   const [open, setOpen] = useState(false);
   const valid = expressions.filter((expression) => 'expression' in readDiceExpression(expression));
@@ -95,11 +97,20 @@ export function RollExpressionName({ name, expressions }: { name: string; expres
     if (multiple) setOpen(true);
     else rollExpression(valid[0], `${name} · ${valid[0].trim()}`);
   };
+  const buttonLabel = multiple ? t('chooseSpellRoll', { name }) : t('rollSpellExpression', { label: `${name} · ${valid[0].trim()}` });
 
   return (
     <>
-      <button type="button" className="roll-text-button" aria-haspopup={multiple ? 'dialog' : undefined} onClick={launch}>
-        <strong>{name}</strong>
+      {separateButton && <strong>{name}</strong>}
+      <button
+        type="button"
+        className={separateButton ? 'roll-button' : 'roll-text-button'}
+        aria-label={separateButton ? buttonLabel : undefined}
+        title={separateButton ? buttonLabel : undefined}
+        aria-haspopup={multiple ? 'dialog' : undefined}
+        onClick={launch}
+      >
+        {separateButton ? <DieIcon /> : <strong>{name}</strong>}
       </button>
       {multiple && (
         <Modal

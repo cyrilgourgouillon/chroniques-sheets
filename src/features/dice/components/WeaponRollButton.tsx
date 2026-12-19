@@ -1,9 +1,13 @@
 import { weaponDamageRoll, weaponDetails } from '@/features/combat/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { t } from '@/shared/i18n';
-import DieIcon from './DieIcon';
 import { useDice } from '../context/DiceContext';
-import RollButton from './RollButton';
+import RollButton, { RollModeButton } from './RollButton';
+
+const DAMAGE_MODES = [
+  { value: 'normal', labelKey: 'normalRoll' },
+  { value: 'critical', labelKey: 'criticalDamageMode' },
+] as const;
 
 export function WeaponDamageRollButton({ row, children }: { row: number; children?: React.ReactNode }) {
   const { data } = useSheet();
@@ -14,21 +18,23 @@ export function WeaponDamageRollButton({ row, children }: { row: number; childre
     ? t('rollWeaponDamage', { name: weapon.name })
     : t('invalidWeaponDamage', { name: weapon.name });
 
-  const rollWeapon = () => {
-    if (damageRoll) rollExpression(damageRoll.expression, t('weaponDamageRoll', { name: weapon.name }));
+  const rollWeapon = (critical: boolean) => {
+    if (!damageRoll) return;
+    const rollLabel = t(critical ? 'weaponCriticalDamageRoll' : 'weaponDamageRoll', { name: weapon.name });
+    rollExpression(damageRoll.expression, rollLabel, { doubleDice: critical });
   };
 
   return (
-    <button
-      type="button"
+    <RollModeButton
+      label={t('weaponDamageRoll', { name: weapon.name })}
+      buttonLabel={label}
       className={children ? 'roll-text-button' : 'roll-button weapon-roll-button'}
-      title={label}
-      aria-label={label}
+      modes={DAMAGE_MODES}
       disabled={!damageRoll}
-      onClick={rollWeapon}
+      onRoll={(mode) => rollWeapon(mode === 'critical')}
     >
-      {children ?? <DieIcon />}
-    </button>
+      {children}
+    </RollModeButton>
   );
 }
 

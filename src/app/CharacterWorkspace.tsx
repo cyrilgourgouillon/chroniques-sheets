@@ -401,7 +401,7 @@ export default function CharacterWorkspace({
           )}
           {activeId && (
           <>
-            {showCombatSummary ? <CombatSummary key={revision} onBack={toggleCombatSummary} /> : <CharacterSheet key={revision} onOpenAppearance={() => setActiveTool('appearance')} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />}
+            {showCombatSummary ? <CombatSummary key={revision} /> : <CharacterSheet key={revision} onOpenAppearance={() => setActiveTool('appearance')} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />}
             <div className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
               {!showCombatSummary && (
               <SheetSearch

@@ -89,6 +89,19 @@ describe('dice', () => {
     });
   });
 
+  test('doubles every dice group for critical damage without doubling the modifier or raising the input limit', () => {
+    withRandomValues([0, 0.999], () => {
+      const critical = { doubleDice: true };
+      const roll = rollExpression('2d6+d8-3', 'Dégâts critiques', critical)!;
+      assert.deepEqual(roll.dieSides, [6, 6, 6, 6, 8, 8]);
+      assert.equal(roll.modifier, -3);
+      assert.equal(roll.total, 20);
+      assert.equal(rollExpression('20d6', 'Maximum', critical)!.dice.length, 40);
+      assert.equal(rollExpression('21d6', 'Dépassement', critical), null);
+      assert.equal(rollExpression('d4503599627370496', 'Dépassement', critical), null);
+    });
+  });
+
   test('should apply expression modifiers and identify criticals when a d20 is rolled', () => {
     withRandomValues([0, 0.999], () => {
       assert.deepEqual(rollExpression('2d6+3'), {

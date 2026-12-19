@@ -1,16 +1,87 @@
 import {
-  expect, field, openApp, readActiveCharacter, rollNormally, test,
+  expect, field, openApp, readActiveCharacter, rollNormally, SHEET_FIXTURE, test,
 } from './fixtures.js';
 
 test('opens the combat summary and returns to the editable sheet', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'Résumé' }).click();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
-  await expect(page.getByRole('button', { name: 'Retour à la fiche' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retour à la fiche' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Imprimer / PDF' })).toHaveCount(0);
   await expect(page.locator('.combat-summary').getByText('Kaela', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lancer Initiative ou choisir un mode', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Retour à la fiche' }).click();
+  await page.getByRole('button', { name: 'Fiche', exact: true }).click();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
+});
+
+test('shows three Markdown lines and opens full descriptions for class features, spells and weapons', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript((sheet) => localStorage.setItem('perso_sheet', JSON.stringify(sheet)), {
+    ...SHEET_FIXTURE,
+    textarea_mode: 'edit',
+    capacite1_description: '### Activation\n\n**Bonus**\n\nTroisième ligne\n\n- Détail de capacité',
+    sort1_temps: '1 réaction',
+    sort1_notes: '### Effet\n\n**Protection**\n\nTroisième ligne\n\n> Détail du sort',
+    arme1_notes: '### Propriétés\n\n**Polyvalente**\n\nTroisième ligne\n\n- Détail de l’arme',
+  });
+  await openApp(page);
+  await page.getByRole('button', { name: 'Résumé' }).click();
+
+  const counter = page.getByRole('group', { name: 'Usages · Second souffle' });
+  await expect(counter.getByRole('button', { name: 'Utiliser Second souffle' })).toHaveText('−');
+  await expect(counter.getByRole('button', { name: 'Rendre un usage à Second souffle' })).toHaveText('+');
+
+  for (const [card, title, heading, emphasis, lastBlock, lastLine] of [
+    ['.summary-features', 'Second souffle', 'Activation', 'Bonus', 'li', 'Détail de capacité'],
+    ['.summary-spells', 'Bouclier', 'Effet', 'Protection', 'blockquote', 'Détail du sort'],
+    ['.summary-attacks', 'Épée longue', 'Propriétés', 'Polyvalente', 'li', 'Détail de l’arme'],
+  ]) {
+    const preview = page.locator(`${card} .summary-description-preview`);
+    const button = page.getByRole('button', { name: `Détails de ${title}` });
+    await expect(preview.locator('h3')).toHaveText(heading);
+    await expect(preview.locator('strong')).toHaveText(emphasis);
+    const { height, lineHeight, scrollHeight, thirdLineBottom, clipBottom } = await preview.evaluate((element) => ({
+      height: element.getBoundingClientRect().height,
+      lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+      scrollHeight: element.scrollHeight,
+      thirdLineBottom: element.querySelector('p:nth-of-type(2)').getBoundingClientRect().bottom,
+      clipBottom: element.getBoundingClientRect().bottom,
+    }));
+    expect(height).toBeCloseTo(3 * lineHeight, 0);
+    expect(scrollHeight).toBeGreaterThan(height);
+    expect(thirdLineBottom).toBeLessThanOrEqual(clipBottom + 1);
+    expect((await button.boundingBox()).x).toBeGreaterThan((await preview.boundingBox()).x);
+    if (card === '.summary-features') {
+      const detailsBounds = await button.boundingBox();
+      const counterBounds = await counter.boundingBox();
+      expect(counterBounds.y).toBeGreaterThanOrEqual(detailsBounds.y + detailsBounds.height);
+      expect(counterBounds.x + counterBounds.width).toBeCloseTo(detailsBounds.x + detailsBounds.width, 0);
+    }
+
+    await button.click();
+    const dialog = page.getByRole('dialog', { name: title });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: heading })).toBeVisible();
+    await expect(dialog.locator(lastBlock)).toHaveText(lastLine);
+    const help = dialog.getByRole('link', { name: `Rechercher « ${title} » sur AideDD` });
+    const close = dialog.getByRole('button', { name: 'Fermer la fenêtre' });
+    await expect(help).toBeVisible();
+    await expect(help).toHaveAttribute('href', `https://www.aidedd.org/search/?${new URLSearchParams({ q: title })}`);
+    await expect(help).toHaveAttribute('target', '_blank');
+    await expect(close).toBeFocused();
+    const titleBounds = await dialog.getByRole('heading', { name: title, exact: true }).boundingBox();
+    const helpBounds = await help.boundingBox();
+    expect(helpBounds.x - (titleBounds.x + titleBounds.width)).toBeCloseTo(8, 0);
+    const bounds = await dialog.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
+    if (isMobile) await close.click();
+    else await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(button).toBeFocused();
+  }
+  await expect(page.locator('.summary-spells').getByText('1 réaction', { exact: true })).toBeVisible();
+  await expect(page.locator('.summary-attacks').getByText('1d8 tranchant', { exact: true })).toBeVisible();
 });
 
 test('rolls initiative using Dexterity or the manual modifier on the sheet', async ({ page }) => {
@@ -206,7 +277,8 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await expect(choice).toBeHidden();
   await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · 1d8 : 5');
 
-  await page.getByRole('button', { name: 'Retour à la fiche' }).click();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Fiche', exact: true }).click();
   await removeFirst.click();
   await expect(first).toHaveValue('1d8');
   await expect(second).toHaveCount(0);
@@ -215,7 +287,8 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await spellName.click();
   await expect(choice).toBeHidden();
   await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Bouclier · 1d8 : 5');
-  await page.getByRole('button', { name: 'Retour à la fiche' }).click();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Fiche', exact: true }).click();
   await removeFirst.click();
   await expect(rolls.getByRole('textbox')).toHaveCount(0);
   await page.reload();
@@ -254,7 +327,11 @@ test('adds custom rolls to class features and weapons and launches them in comba
   const status = page.locator('.dice-flash').getByRole('status');
   await summary.getByRole('button', { name: 'Souffle ardent', exact: true }).click();
   await expect(status).toHaveText('Souffle ardent · 1d6+2 : 6');
-  await summary.getByRole('button', { name: 'Arc runique', exact: true }).click();
+  await page.keyboard.press('Enter');
+  await expect(summary.getByRole('button', { name: 'Arc runique', exact: true })).toHaveCount(0);
+  await summary.getByText('Arc runique', { exact: true }).click();
+  await expect(status).toHaveCount(0);
+  await summary.getByRole('button', { name: 'Lancer Arc runique · 1d4+1', exact: true }).click();
   await expect(status).toHaveText('Arc runique · 1d4+1 : 4');
 });
 
@@ -270,8 +347,61 @@ test('rolls saving throws and both weapon actions by clicking their labels in co
   await expect(status).toHaveText('Force · sauvegarde : 17');
   await rollNormally(page, summary.getByRole('button', { name: 'Lancer Épée longue · attaque ou choisir un mode' }).getByText('Attaque'));
   await expect(status).toHaveText('Épée longue · attaque : 11');
-  await summary.getByRole('button', { name: 'Lancer les dégâts de Épée longue' }).getByText('Dégâts').click();
+  await rollNormally(page, summary.getByRole('button', { name: 'Lancer les dégâts de Épée longue' }).getByText('Dégâts'));
   await expect(status).toHaveText('Épée longue · dégâts : 5');
+});
+
+test('chooses normal or critical weapon damage from the sheet and the combat summary', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript((sheet) => localStorage.setItem('perso_sheet', JSON.stringify(sheet)), {
+    ...SHEET_FIXTURE,
+    arme1_degats_de: '2d6+d8+2',
+    arme1_bonus_degats: '3',
+  });
+  await openApp(page);
+  await page.evaluate(() => { Math.random = () => 0.5; });
+
+  const name = 'Lancer les dégâts de Épée longue';
+  const status = page.locator('.dice-flash').getByRole('status');
+  const menu = page.getByRole('menu', { name: 'Choisir le mode pour Épée longue · dégâts', exact: true });
+  const normal = menu.getByRole('menuitem', { name: 'Normal', exact: true });
+  const critical = menu.getByRole('menuitem', { name: 'Critique', exact: true });
+
+  for (const section of ['#section-armes', '.combat-summary']) {
+    if (section === '.combat-summary') {
+      if (isMobile) await page.setViewportSize({ width: 820, height: 900 });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.getByRole('button', { name: 'Résumé', exact: true }).click();
+    }
+    const damage = page.locator(section).getByRole('button', { name, exact: true });
+    if (isMobile) {
+      await damage.tap();
+      await expect(menu.getByRole('menuitem')).toHaveText(['Normal', 'Critique']);
+      await expect(status).toHaveCount(0);
+      await normal.tap();
+    } else {
+      await damage.click();
+    }
+    await expect(status).toHaveText('Épée longue · dégâts : 18');
+    await page.keyboard.press('Enter');
+    await expect(status).toHaveCount(0);
+
+    if (isMobile) await damage.tap();
+    else await damage.click({ button: 'right' });
+    await expect(menu.getByRole('menuitem')).toHaveText(['Normal', 'Critique']);
+    await expect(status).toHaveCount(0);
+    if (isMobile) await critical.tap();
+    else await critical.click();
+    await expect(status).toHaveText('Épée longue · dégâts critiques : 31');
+    await page.keyboard.press('Enter');
+    await expect(status).toHaveCount(0);
+    await damage.press('ArrowDown');
+    await expect(normal).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(damage).toBeFocused();
+  }
 });
 
 test('spends an available slot of the chosen level without rolling dice', async ({ page }) => {
