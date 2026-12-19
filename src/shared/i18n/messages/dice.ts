@@ -39,5 +39,7 @@ export const dice = {
   weaponCriticalDamageRoll: { fr: '{name} · dégâts critiques', en: '{name} · critical damage' },
   criticalSuccess: { fr: '✦ Critique ✦', en: '✦ Critical hit ✦' },
   criticalFailure: { fr: '☠ Échec critique', en: '☠ Critical failure' },
+  criticalHitTitle: { fr: 'Coup critique', en: 'Critical hit' },
+  criticalFailureTitle: { fr: 'Échec critique', en: 'Critical failure' },
   rollAnnouncement: { fr: '{label} : {total}', en: '{label}: {total}' },
 } as const;

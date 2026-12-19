@@ -192,12 +192,18 @@ function DieThrow({
             )}
           </>
         )}
-        <div
-          className="dice-flash-total"
-          style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc((100vw - 40px) * ${1.5 / total.length}))` }}
-          aria-hidden="true"
-        >
-          {total}
+        <div className="dice-flash-result" aria-hidden="true">
+          {state && (
+            <div className="dice-critical-title">
+              {t(state === 'reussite' ? 'criticalHitTitle' : 'criticalFailureTitle')}
+            </div>
+          )}
+          <div
+            className="dice-flash-total"
+            style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc((100vw - 40px) * ${1.5 / total.length}))` }}
+          >
+            {total}
+          </div>
         </div>
         {!roll.inTray && (
           <p role="status" style={VISUALLY_HIDDEN}>

@@ -146,9 +146,13 @@
 }
 
 .dice-flash-label,
+.dice-flight-modifier {
+  position: absolute;
+}
+
+.dice-flash-label,
 .dice-flight-modifier,
 .dice-flash-total {
-  position: absolute;
   visibility: hidden;
   text-shadow: 0 2px 7px #090705, 0 1px 2px #090705;
 }
@@ -181,11 +185,20 @@
   --dice-reveal-shift: 4px;
 }
 
-.dice-flash-total {
+.dice-flash-result {
+  position: absolute;
   left: 50%;
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
   translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 24px);
   text-align: center;
+}
+
+.dice-flash-total {
   color: var(--yellow);
   font-family: var(--display-font);
   line-height: 1;
@@ -201,7 +214,43 @@
 }
 
 @media (max-height: 479px) {
-  .dice-flash-total { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .dice-flash-result { bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+
+.dice-critical-title {
+  --critical-light: #fff3bf;
+  --critical-edge: #e2a346;
+  padding: .28em .82em .23em;
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, transparent, var(--critical-edge), transparent) 1;
+  background: linear-gradient(90deg, transparent, #171015f2 18% 82%, transparent);
+  color: var(--critical-light);
+  font: 700 clamp(19px, 5.4vw, 43px)/1.16 var(--display-font);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 3px #120b09, 0 0 16px var(--critical-edge);
+  animation: dice-critical-hit 580ms ease-out both;
+}
+
+.dice-flash[data-critique='echec'] .dice-critical-title {
+  --critical-light: #ffdad9;
+  --critical-edge: #d45264;
+  animation-name: dice-critical-failure;
+}
+
+.dice-flash[data-still] .dice-critical-title { animation: none; }
+
+@keyframes dice-critical-hit {
+  from { opacity: 0; transform: translateY(12px) scale(.84); }
+  52% { opacity: 1; transform: translateY(0) scale(1.04); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes dice-critical-failure {
+  from { opacity: 0; transform: translateY(-10px); }
+  36% { opacity: 1; transform: translateX(-3px); }
+  52% { opacity: 1; transform: translateX(2px); }
+  to { opacity: 1; transform: none; }
 }
 
 .dice-flash[data-settled='true'] :is(.dice-flash-label, .dice-flight-modifier, .dice-flash-total) {

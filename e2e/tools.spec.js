@@ -125,6 +125,7 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   await openApp(page);
   const check = page.getByRole('button', { name: /Force.*Sauvegarde/ });
   const flash = page.locator('.dice-flash');
+  const title = flash.locator('.dice-critical-title');
 
   const setNextRoll = (value) => page.evaluate((next) => {
     const random = Math.random;
@@ -139,8 +140,11 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   const canvas = flash.locator('.dice-flight[data-sides="20"] canvas');
   await expect(canvas).toBeVisible();
   await expect(flash).toHaveAttribute('data-settled', 'false');
+  await expect(title).toHaveCount(0);
   await expect(canvas).not.toHaveAttribute('data-critical-effect');
   await expect(flash).toHaveAttribute('data-critique', 'reussite');
+  await expect(title).toHaveText('Coup critique');
+  await expect(title).toHaveCSS('animation-name', 'dice-critical-hit');
   await expect(flash.getByRole('status')).toContainText(': 26');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
   await expect.poll(() => canvas.evaluate((surface) => {
@@ -163,6 +167,8 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   await setNextRoll(0);
   await rollNormally(page, check);
   await expect(flash).toHaveAttribute('data-critique', 'echec');
+  await expect(title).toHaveText('Échec critique');
+  await expect(title).toHaveCSS('animation-name', 'dice-critical-failure');
   await expect(flash.getByRole('status')).toContainText(': 7');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
   await expect(page.locator('.dice-backdrop[data-critique="echec"]')).toHaveCSS(
@@ -180,6 +186,26 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
     }));
   })).toEqual([true, true, true, true]);
   await page.screenshot({ path: testInfo.outputPath('critical-failure.png') });
+});
+
+test('shows critical titles with reduced motion only for natural d20 results', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 480 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  const flash = page.locator('.dice-flash');
+  const title = flash.locator('.dice-critical-title');
+
+  await page.evaluate(() => { Math.random = () => 0.999; });
+  await runCommand(page, '>t:d20+4');
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await expect(title).toHaveText('Coup critique');
+  await expect(title).toHaveCSS('animation-name', 'none');
+  await expect(flash.locator('.dice-flash-total')).toHaveText('24');
+
+  await page.evaluate(() => { Math.random = () => 0.94; });
+  await runCommand(page, '>t:d20+1');
+  await expect(flash.locator('.dice-flash-total')).toHaveText('20');
+  await expect(title).toHaveCount(0);
 });
 
 test('throws a die from the tray without obscuring its controls', async ({ page }) => {
@@ -464,7 +490,7 @@ test('reveals the roll annotations and keeps every total at the bottom center', 
   const total = flash.locator('.dice-flash-total');
   const expectBottomCenter = async () => {
     await expect(total).toBeVisible();
-    await expect(total).toHaveCSS('bottom', '72px');
+    await expect(flash.locator('.dice-flash-result')).toHaveCSS('bottom', '72px');
     const centerOffset = await total.evaluate((value) => {
       const { left, right } = value.getBoundingClientRect();
       return ((left + right) - window.innerWidth) / 2;
