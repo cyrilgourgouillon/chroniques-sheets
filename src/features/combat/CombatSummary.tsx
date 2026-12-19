@@ -364,7 +364,7 @@ export default function CombatSummary() {
               {weapons.map((weapon) => (
                 <li key={weapon.row}>
                   <div className="summary-entry-top">
-                    <strong>{text(weapon.name)}</strong>
+                    <RollExpressionName name={text(weapon.name)} expressions={weapon.rolls} />
                     <span className="summary-attack-actions">
                       <WeaponRollButton row={weapon.row} bonus={weapon.attackBonus}>
                         <span>{t('attack')}</span>

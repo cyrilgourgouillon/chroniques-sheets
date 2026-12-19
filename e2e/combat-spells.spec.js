@@ -309,7 +309,7 @@ test('saves and rolls spell expressions independently on the sheet and in combat
   await expect(first).toBeVisible();
 });
 
-test('rolls custom weapon dice on the sheet and keeps weapon names static in combat', async ({ page }) => {
+test('rolls custom weapon dice on the sheet and from weapon titles in combat', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
 
@@ -347,18 +347,22 @@ test('rolls custom weapon dice on the sheet and keeps weapon names static in com
     .getByRole('button', { name: 'Lancer Souffle ardent · 1d6+2' }).click();
   await expect(status).toHaveText('Souffle ardent · 1d6+2 : 6');
   await page.keyboard.press('Enter');
-  await expect(summary.getByRole('button', { name: 'Arc runique', exact: true })).toHaveCount(0);
-  await summary.getByText('Arc runique', { exact: true }).click();
-  await expect(status).toHaveCount(0);
   await expect(summary.locator('.summary-attacks .die-icon')).toHaveCount(0);
 
   await summary.getByRole('button', { name: /Détails.*Arc runique/ }).click();
   const weaponDialog = page.getByRole('dialog', { name: 'Arc runique' });
-  const namedRoll = weaponDialog.getByRole('button', { name: 'Lancer Arc runique · Étincelle · 1d4+1' });
+  await expect(weaponDialog.getByRole('button', { name: 'Lancer Arc runique · Étincelle · 1d4+1' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(weaponDialog).toBeHidden();
+
+  await summary.getByRole('button', { name: 'Arc runique', exact: true }).click();
+  await expect(status).toHaveCount(0);
+  const choice = page.getByRole('dialog', { name: 'Choisir un jet pour Arc runique' });
+  const namedRoll = choice.getByRole('button', { name: 'Lancer Arc runique · Étincelle · 1d4+1' });
   await expect(namedRoll.getByText('Étincelle', { exact: true })).toBeVisible();
   await expect(namedRoll.getByText('1d4+1', { exact: true })).toBeVisible();
   await namedRoll.click();
-  await expect(weaponDialog).toBeHidden();
+  await expect(choice).toBeHidden();
   await expect(status).toHaveText('Arc runique · Étincelle · 1d4+1 : 4');
 });
 
@@ -370,6 +374,7 @@ test('rolls saving throws and both weapon actions by clicking their labels in co
 
   const summary = page.locator('.combat-summary');
   const status = page.locator('.dice-flash').getByRole('status');
+  await expect(summary.getByRole('button', { name: 'Épée longue', exact: true })).toHaveCount(0);
   await rollNormally(page, summary.getByText('Force', { exact: true }));
   await expect(status).toHaveText('Force · sauvegarde : 17');
   await rollNormally(page, summary.getByRole('button', { name: 'Lancer Épée longue · attaque ou choisir un mode' }).getByText('Attaque'));
