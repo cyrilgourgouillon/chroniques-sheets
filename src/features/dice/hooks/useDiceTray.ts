@@ -38,7 +38,9 @@ export function useDiceTray() {
   const rollDice = useCallback((sides) => record(() => rollPlainDice(sides), true), [record]);
 
   const rollExpression = useCallback(
-    (input, label, { inTray = false } = {}) => record(() => rollTyped(input, label), inTray),
+    (input, label, { inTray = false, doubleDice = false } = {}) => (
+      record(() => rollTyped(input, label, { doubleDice }), inTray)
+    ),
     [record],
   );
   const reroll = useCallback((previous) => record(previous.generate, true), [record]);

@@ -53,8 +53,8 @@ type DiceGroup = { count: number; sides: number };
 type DiceExpression = { groups: DiceGroup[]; modifier: number };
 type DiceExpressionResult = { expression: DiceExpression } | { error: 'other' | 'invalid' | 'limit' };
 
-/** Read additive dice groups and signed integer modifiers, with one limit for the entire roll. */
-export function readDiceExpression(input: string): DiceExpressionResult {
+/** Read additive dice groups and signed modifiers. The dice limit applies before critical doubling. */
+export function readDiceExpression(input: string, { doubleDice = false } = {}): DiceExpressionResult {
   const value = input.trim();
   if (!DICE_START.test(value)) return { error: 'other' };
 
@@ -68,9 +68,10 @@ export function readDiceExpression(input: string): DiceExpressionResult {
       const count = Number(group[1] || 1);
       const sides = Number(group[2]);
       if (count < 1 || sides < 1 || !Number.isSafeInteger(sides)) return { error: 'invalid' };
-      groups.push({ count, sides });
+      const rolledCount = doubleDice ? count * 2 : count;
+      groups.push({ count: rolledCount, sides });
       diceCount += count;
-      maximum += count * sides;
+      maximum += rolledCount * sides;
     } else {
       const flat = /^([+-])\s*(\d+)$/.exec(term.trim());
       if (!flat || index === 0 || !Number.isSafeInteger(Number(flat[2]))) return { error: 'invalid' };
@@ -89,11 +90,11 @@ export function parseDiceExpression(input: string): DiceExpression | null {
 }
 
 /** Rolls a typed expression such as the damage line of a weapon. */
-export const rollExpression = (input, label = input.trim()) => {
-  const parsed = parseDiceExpression(input);
-  if (!parsed) return null;
+export const rollExpression = (input: string, label = input.trim(), { doubleDice = false } = {}) => {
+  const parsed = readDiceExpression(input, { doubleDice });
+  if ('error' in parsed) return null;
 
-  const { groups, modifier } = parsed;
+  const { groups, modifier } = parsed.expression;
   const dieSides = groups.flatMap(({ count, sides }) => Array<number>(count).fill(sides));
   const dice = dieSides.map(rollDie);
   return {

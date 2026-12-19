@@ -11,6 +11,7 @@ export interface DieFace {
 }
 
 export const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const add = (a: Vector, b: Vector): Vector => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const subtract = (a: Vector, b: Vector): Vector => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const scale = ([x, y, z]: Vector, factor: number): Vector => [x * factor, y * factor, z * factor];
 export const cross = (a: Vector, b: Vector): Vector => [
@@ -91,7 +92,18 @@ const solids = {
 };
 
 const meshes = new Map<number, DieFace[]>();
-let d10Digits: number[];
+
+// Fixed layouts in hull order. The numbered cube is right-handed, and the d8,
+// d10, d12 and d20 follow physical Chessex configurations catalogued by Alea Kybos.
+// On the d4, each number identifies the vertex opposite the corresponding face.
+const faceValues: Readonly<Partial<Record<number, readonly number[]>>> = {
+  4: [1, 2, 3, 4],
+  6: [3, 2, 1, 6, 5, 4],
+  8: [8, 5, 2, 3, 6, 7, 4, 1],
+  10: [2, 9, 6, 5, 8, 4, 0, 1, 7, 3],
+  12: [1, 4, 2, 6, 3, 5, 8, 10, 7, 12, 9, 11],
+  20: [1, 7, 13, 15, 5, 19, 17, 3, 9, 11, 6, 4, 14, 12, 18, 2, 10, 16, 8, 20],
+};
 
 export function getDieMesh(sides: number, value: number) {
   const shape = Object.hasOwn(solids, sides) ? sides : 20;
@@ -106,31 +118,49 @@ export function getDieMesh(sides: number, value: number) {
         Object.assign(face, { up, right: cross(up, face.normal) });
       });
     }
-    if (shape === 10) {
-      d10Digits = Array<number>(faces.length).fill(-1);
-      let digit = 0;
-      faces.forEach((face, index) => {
-        // Align the engraving to the long axis of each kite.
+    if (shape === 8 || shape === 10) {
+      faces.forEach((face) => {
+        // Point the engraving toward the pole of the face's half of the die.
         const tip = face.vertices.reduce((a, b) => (Math.abs(a[2]) > Math.abs(b[2]) ? a : b));
         const up = unit(subtract(tip, face.center));
         Object.assign(face, { up, right: cross(up, face.normal) });
-        if (d10Digits[index] >= 0) return;
-        const opposite = faces.findIndex(({ normal }) => dot(normal, face.normal) < -1 + EPSILON);
-        d10Digits[index] = digit;
-        d10Digits[opposite] = 9 - digit;
-        digit += 1;
       });
     }
     meshes.set(shape, faces);
   }
   const faces = meshes.get(shape)!;
-  if (shape === 10) {
-    return { faces, labels: d10Digits.map(String), faceIndex: d10Digits.indexOf(value % 10) };
-  }
-  const faceIndex = Math.min(faces.length - 1, Math.ceil((value / sides) * faces.length) - 1);
-  const labels = faces.map((_, index) => {
-    if (index === faceIndex) return String(value);
-    return String(Math.ceil(((index + 1) / faces.length) * sides));
-  });
-  return { faces, labels, faceIndex };
+  const values = faceValues[sides] ?? [];
+  const faceIndex = values.indexOf(sides === 10 ? value % 10 : value);
+  return { faces, labels: values.map(String), faceIndex };
+}
+
+/** Rotate one face onto another by a symmetry of the whole solid. */
+export function mountDieFace(from: DieFace, to: DieFace, kite = false) {
+  const frame = (face: DieFace) => {
+    // Kites require matching the long-axis tips. Regular faces can use any corner.
+    const up = kite ? face.up : unit(subtract(face.vertices[0], face.center));
+    return { up, right: cross(up, face.normal), normal: face.normal };
+  };
+  const source = frame(from);
+  const target = frame(to);
+  return (point: Vector): Vector => {
+    const x = dot(point, source.right);
+    const y = dot(point, source.up);
+    const z = dot(point, source.normal);
+    return [
+      x * target.right[0] + y * target.up[0] + z * target.normal[0],
+      x * target.right[1] + y * target.up[1] + z * target.normal[1],
+      x * target.right[2] + y * target.up[2] + z * target.normal[2],
+    ];
+  };
+}
+
+export function percentileDigits(value: number) {
+  const digits = value % 100;
+  return [Math.floor(digits / 10), digits % 10] as const;
+}
+
+/** A top-read d4 repeats each vertex number on the three faces that meet there. */
+export function tetrahedronVertexLabels(faces: DieFace[], labels: string[], face: DieFace) {
+  return face.vertices.map((vertex) => labels[faces.findIndex(({ vertices }) => !vertices.includes(vertex))]);
 }
