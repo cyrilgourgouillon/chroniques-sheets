@@ -103,7 +103,11 @@ function SearchHelp({ expanded, onToggle, entries }: SearchHelpProps) {
                 <li>
                   <span>{t('goToASection')}</span>
                   <SearchExample prefix="g">{t('spells')}</SearchExample>
-                  <SearchExample prefix="g">{t('abilitySearchExample')}</SearchExample>
+                  <code>
+                    <span className="search-token-marker">{'>'}</span>
+                    {' '}
+                    <span className="search-token-argument is-valid">{t('spellsPanelName').toLowerCase()}</span>
+                  </code>
                 </li>
                 <li>
                   <span>{t('openCommandHelp')}</span>

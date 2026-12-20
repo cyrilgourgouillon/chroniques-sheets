@@ -1,10 +1,10 @@
 import {
-  expect, field, openApp, test,
+  clickToolbarAction, expect, field, openApp, test,
 } from './fixtures.js';
 
 test('changes the theme and reduced-motion preference and keeps them after reload', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
 
   await dialog.getByLabel('Apparence de la fiche').selectOption('wizard');
@@ -20,7 +20,7 @@ test('changes the theme and reduced-motion preference and keeps them after reloa
 
 test('hides and restores a section from the layout settings', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   const layoutToggle = dialog.locator('summary').filter({ hasText: 'Disposition des blocs' });
   const hideWeapons = dialog.getByRole('button', { name: 'Masquer Armes' });
@@ -34,19 +34,22 @@ test('hides and restores a section from the layout settings', async ({ page }) =
   await hideWeapons.click();
   await dialog.getByRole('button', { name: 'Terminé' }).click();
   await expect(page.locator('#section-armes')).toHaveCount(0);
+  const sectionShortcut = page.locator('#sheet-section-list button[aria-controls="section-armes"]');
+  await expect(sectionShortcut).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   const restoreWeapons = dialog.getByRole('button', { name: 'Ajouter Armes sur une colonne à gauche' });
   await expect(restoreWeapons).toBeHidden();
   await layoutToggle.click();
   await restoreWeapons.click();
   await page.getByRole('button', { name: 'Terminé' }).click();
   await expect(page.locator('#section-armes')).toBeVisible();
+  await expect(sectionShortcut).toHaveCount(1);
 });
 
 test('reorders, moves and resets tiles in layout settings', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   await dialog.locator('summary').filter({ hasText: 'Disposition des blocs' }).click();
 
@@ -57,6 +60,19 @@ test('reorders, moves and resets tiles in layout settings', async ({ page }) => 
   await dialog.getByLabel('Largeur et emplacement de Armes').selectOption('bottom');
   await expect(dialog.getByRole('heading', { name: 'Sous les colonnes' }).locator('..')).toContainText('Armes');
 
+  await dialog.getByRole('button', { name: 'Tout replier' }).click();
+  await expect(dialog.getByRole('button', { name: 'Tout replier' })).toBeDisabled();
+  await expect(page.locator('#section-armes .section-title')).toHaveAttribute('aria-expanded', 'false');
+  await dialog.getByRole('button', { name: 'Tout déplier' }).click();
+  await expect(page.locator('#section-armes .section-title')).toHaveAttribute('aria-expanded', 'true');
+
+  await dialog.getByRole('button', { name: 'Terminé' }).click();
+  const orderAfterMove = await page.locator('#sheet-section-list button').evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')));
+  expect(orderAfterMove.indexOf('Sorts')).toBeGreaterThan(orderAfterMove.indexOf('Équipement'));
+  expect(orderAfterMove.indexOf('Armes')).toBeGreaterThan(orderAfterMove.indexOf('Maîtrises'));
+
+  await clickToolbarAction(page, 'Paramètres');
+  await dialog.locator('summary').filter({ hasText: 'Disposition des blocs' }).click();
   await dialog.getByRole('button', { name: 'Réinitialiser la configuration' }).click();
   await expect(dialog.getByRole('button', { name: 'Masquer Armes' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Terminé' }).click();
@@ -65,7 +81,7 @@ test('reorders, moves and resets tiles in layout settings', async ({ page }) => 
 
 test('changes textarea mode and compact list display', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
 
   await dialog.getByLabel('Mode d’affichage par défaut').selectOption('visual');

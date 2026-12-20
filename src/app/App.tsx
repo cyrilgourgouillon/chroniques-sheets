@@ -99,7 +99,9 @@ export default function App() {
     if (roster.loading || error || journal) return;
     const switched = previousId.current !== null && previousId.current !== activeId;
     if (!rosterOpen && (switched || wasRosterOpen.current)) {
-      document.getElementById('roster-launcher')?.focus({ preventScroll: true });
+      const launcher = document.getElementById('roster-launcher');
+      const focusTarget = launcher?.getClientRects().length ? launcher : document.getElementById('toolbar-menu-toggle');
+      focusTarget?.focus({ preventScroll: true });
     }
     previousId.current = activeId;
     wasRosterOpen.current = rosterOpen;

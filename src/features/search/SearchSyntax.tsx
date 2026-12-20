@@ -127,9 +127,9 @@ export function HighlightedQuery({ query, hasMatches, entries }: HighlightedQuer
         {rawCommand && (
           <span className={command ? 'search-token-command' : 'search-token-argument is-invalid'}>{rawCommand}</span>
         )}
-        {hasSeparator && (
+        {(hasSeparator || parsed.shorthand) && (
           <>
-            <span className="search-token-separator">:</span>
+            {hasSeparator && <span className="search-token-separator">:</span>}
             {spacing}
             {hasKeyword
               ? <KeywordArgument command={command} argument={argument} entries={entries} />

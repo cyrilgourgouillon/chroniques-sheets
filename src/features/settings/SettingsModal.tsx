@@ -8,6 +8,7 @@ import { COMBAT_SUMMARY_BLOCKS, readCombatSummaryLayout } from '@/shared/sheet/c
 import {
   DEFAULT_TILE_LAYOUT,
   hiddenTiles,
+  orderedTiles,
   TILE_BY_ID,
   type TileGroup,
   type TileId,
@@ -16,8 +17,8 @@ import {
 import { DEFAULT_TEXTAREA_MODE } from '@/shared/sheet/model';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { setLanguage, t, useLanguage } from '@/shared/i18n';
-import type { Theme } from './data/themes';
-import { THEMES } from './data/themes';
+import { foldField, SECTIONS } from '@/shared/sheet/sections';
+import { THEMES, type Theme } from './data/themes';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -77,6 +78,14 @@ export default function SettingsModal({
   const language = useLanguage();
   const layout = useTileLayout();
   const hidden = hiddenTiles(layout);
+  const visible = orderedTiles(layout);
+  const foldFields = SECTIONS.filter(({ id, foldable }) => foldable !== false && visible.includes(id))
+    .map(({ id }) => foldField(id));
+  const foldedCount = foldFields.filter((field) => data[field] === 'true').length;
+  const setSectionsFolded = (folded: boolean) => apply((current) => ({
+    ...current,
+    ...Object.fromEntries(foldFields.map((field) => [field, String(folded)])),
+  }));
   const summaryLayout = readCombatSummaryLayout(data.combat_summary_layout);
 
   const saveLayout = (nextLayout: TileLayout) => update('tile_layout', nextLayout);
@@ -262,6 +271,15 @@ export default function SettingsModal({
             <p className="settings-responsive-note">{t('smallScreenLayoutHelp')}</p>
           </div>
           <button type="button" className="sheet-button settings-reset" onClick={resetConfiguration}>{t('resetLayout')}</button>
+        </div>
+
+        <div className="settings-section-folds" role="group" aria-label={t('sectionOrganization')}>
+          <button type="button" className="sheet-button" disabled={foldedCount === foldFields.length} onClick={() => setSectionsFolded(true)}>
+            {t('collapseAll')}
+          </button>
+          <button type="button" className="sheet-button" disabled={foldedCount === 0} onClick={() => setSectionsFolded(false)}>
+            {t('expandAll')}
+          </button>
         </div>
 
         <div className="settings-layout-zones">

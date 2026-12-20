@@ -1,15 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import appPackage from '../package.json' with { type: 'json' };
 import {
-  expect, field, openApp, readActiveCharacter, test,
+  clickToolbarAction, expect, field, openApp, readActiveCharacter, revealToolbarActions, test,
 } from './fixtures.js';
 import { openJsonEditor } from './helpers/commands.js';
 
-const rosterButton = (page) => page.getByRole('button', { name: /Changer de personnage|Personnages|Switch character/ });
+const rosterButton = (page) => page.locator('#roster-launcher');
+const openRoster = (page) => clickToolbarAction(page, /Changer de personnage|Personnages|Switch character/);
 const rosterDialog = (page) => page.getByRole('dialog', { name: 'Personnages' });
 
 async function choose(page, name) {
-  await rosterButton(page).click();
+  await openRoster(page);
   const roster = rosterDialog(page);
   const dialog = await roster.elementHandle();
   const selected = roster.getByRole('button', { name: new RegExp(name) });
@@ -17,11 +18,12 @@ async function choose(page, name) {
   await expect(selected).toHaveAttribute('aria-current', 'true');
   expect(await dialog.evaluate((element) => element.isConnected && element.open)).toBe(true);
   await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
-  await expect(rosterButton(page)).toBeFocused();
+  const menu = page.locator('#toolbar-menu-toggle');
+  await expect(await menu.isVisible() ? menu : rosterButton(page)).toBeFocused();
 }
 
 async function fileMenu(page) {
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   return page.getByRole('dialog', { name: 'Fichier' });
 }
 
@@ -52,7 +54,7 @@ test('opens character and combat routes directly and restores them through brows
   await expect(page).toHaveURL(miraUrl);
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira modifiée');
 
-  await page.locator('#btn-combat').click();
+  await clickToolbarAction(page, 'Résumé');
   await expect(page).toHaveURL(`${miraUrl}/combat`);
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await page.reload();
@@ -72,7 +74,7 @@ test('opens character and combat routes directly and restores them through brows
   const encodedKaelaId = Buffer.from(kaelaId.replaceAll('-', ''), 'hex').toString('base64url');
   await direct.goto(`${kaelaUrl.replace(/[^/]+$/, encodedKaelaId)}/combat`);
   await expect(direct).toHaveURL(`${kaelaUrl}/combat`);
-  await direct.locator('#btn-combat').click();
+  await clickToolbarAction(direct, 'Fiche');
   await expect(direct).toHaveURL(kaelaUrl);
   await expect(field(direct, 'nom_personnage')).toHaveValue('Kaela');
   await direct.goto(legacyKaelaUrl);
@@ -86,6 +88,7 @@ test('opens character and combat routes directly and restores them through brows
 
 test('switches independent sheets from the header, persists the selection, and confirms deletion', async ({ page }) => {
   await openApp(page);
+  await revealToolbarActions(page);
   await rosterButton(page).focus();
   await page.keyboard.press('Enter');
   const roster = rosterDialog(page);
@@ -97,7 +100,7 @@ test('switches independent sheets from the header, persists the selection, and c
 
   const legacy = await page.evaluate(() => localStorage.getItem('perso_sheet'));
   await field(page, 'nom_personnage').fill('Kaela avant transition');
-  await rosterButton(page).click();
+  await openRoster(page);
   const createDialog = await roster.elementHandle();
   await roster.getByRole('button', { name: 'Créer un personnage' }).click();
   await expect(roster.getByRole('button', { name: /Sans nom.*Personnage actif/ })).toHaveAttribute('aria-current', 'true');
@@ -117,7 +120,7 @@ test('switches independent sheets from the header, persists the selection, and c
   await page.reload();
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
 
-  await rosterButton(page).click();
+  await openRoster(page);
   const duplicateDialog = await roster.elementHandle();
   await roster.getByRole('button', { name: 'Dupliquer le personnage' }).click();
   await expect(roster.getByRole('button', { name: 'Mira', exact: true })).toBeVisible();
@@ -126,7 +129,7 @@ test('switches independent sheets from the header, persists the selection, and c
   await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
   await field(page, 'nom_personnage').fill('Mira bis');
-  await rosterButton(page).click();
+  await openRoster(page);
   const deleteDialog = await roster.elementHandle();
   await expect(roster.getByRole('button', { name: 'Mira', exact: true })).toBeVisible();
   const deletion = roster.getByRole('button', { name: 'Supprimer le personnage' });
@@ -151,16 +154,16 @@ test('switches independent sheets from the header, persists the selection, and c
   }));
   expect(positions.scrollWidth).toBeLessThanOrEqual(positions.viewport);
 
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await page.getByRole('dialog', { name: 'Paramètres de la fiche' }).getByRole('combobox', { name: /^Langue/ }).selectOption('en');
   await page.getByRole('button', { name: 'Done' }).click();
-  await rosterButton(page).click();
+  await openRoster(page);
   await expect(page.getByRole('dialog', { name: 'Characters' }).getByRole('button', { name: 'Create a character' })).toBeVisible();
 });
 
 test('keeps the character selector open when importing a sheet', async ({ page }) => {
   await openApp(page);
-  await rosterButton(page).click();
+  await openRoster(page);
   const roster = rosterDialog(page);
   const dialog = await roster.elementHandle();
   const [chooser] = await Promise.all([
@@ -257,7 +260,7 @@ test('uses all four file menu operations, merges safely and confirms replacement
   await replace.click();
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
 
-  await rosterButton(page).click();
+  await openRoster(page);
   await rosterDialog(page).getByRole('button', { name: 'Coller un JSON' }).click();
   pasteDialog = page.getByRole('dialog', { name: 'Ajouter depuis un JSON' });
   await pasteDialog.getByRole('textbox', { name: 'JSON du personnage' }).fill('{"nom_personnage":"Nera"}');
@@ -359,4 +362,45 @@ test('lets an invalid JSON draft block browser back navigation', async ({ page }
   await accepted;
   await expect(page).toHaveURL(kaelaUrl);
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
+});
+
+test('opens the compact mobile header menu without shifting the sheet', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openApp(page);
+
+  const toolbar = page.locator('#toolbar');
+  const menu = toolbar.getByRole('button', { name: 'Menu', exact: true });
+  const actions = page.locator('#toolbar-actions');
+  const settings = actions.getByRole('button', { name: 'Paramètres', exact: true });
+  const sheet = page.locator('.sheet');
+  const initialY = (await sheet.boundingBox()).y;
+
+  await expect(toolbar.getByRole('heading', { name: 'Chroniques Sheets', exact: true })).toBeVisible();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(settings).toBeHidden();
+  await menu.focus();
+  await menu.press('Enter');
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  const commands = actions.getByRole('button');
+  await expect(commands).toHaveCount(5);
+  const rows = await commands.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
+  expect(new Set(rows).size).toBe(5);
+  expect((await sheet.boundingBox()).y).toBe(initialY);
+  await page.keyboard.press('Tab');
+  await expect(rosterButton(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+  await expect(menu).toBeFocused();
+
+  await menu.click();
+  await page.mouse.click(10, 400);
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+
+  await clickToolbarAction(page, 'Paramètres');
+  const dialog = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  await expect(dialog).toBeVisible();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await dialog.getByRole('button', { name: 'Terminé', exact: true }).click();
+  await expect(menu).toBeFocused();
 });

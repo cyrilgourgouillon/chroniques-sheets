@@ -194,13 +194,20 @@ export type ParsedCommand = {
   /** Whitespace typed between `:` and the argument. */
   spacing: string;
   argument: string;
+  shorthand?: true;
 };
 
-/** The one parser for the `>letter: argument` grammar. `null` when the query is not a command. */
+/** Accepts explicit command prefixes and section names after the command marker. */
 export function parseCommand(query: string): ParsedCommand | null {
   const marker = /^\s*>\s*([\s\S]*)$/u.exec(query);
   if (!marker) return null;
   const [, text] = marker;
+  const value = text.trim().toLowerCase();
+  if (value && !text.includes(':') && !(COMMAND_LETTERS as readonly string[]).includes(value)) {
+    return {
+      text, wellFormed: true, rawCommand: '', command: 'g', hasSeparator: false, spacing: '', argument: text, shorthand: true,
+    };
+  }
   const parts = /^([^:\s]*)(?::(\s*)([\s\S]*))?$/u.exec(text);
   if (!parts) {
     return {
@@ -220,8 +227,8 @@ export function parseCommand(query: string): ParsedCommand | null {
   };
 }
 
-/** A complete `>letter:` prefix: what makes the query a runnable command. */
-export const isActiveCommand = (parsed: ParsedCommand | null) => Boolean(parsed?.command && parsed.hasSeparator);
+/** A complete command prefix or a section name after the marker. */
+export const isActiveCommand = (parsed: ParsedCommand | null) => Boolean(parsed?.command && (parsed.hasSeparator || parsed.shorthand));
 
 /** How many characters of `value` normalize to `normalizedPrefix` (combining marks included). */
 function rawLengthForNormalizedPrefix(value: string, normalizedPrefix: string) {
@@ -503,11 +510,14 @@ export function commandSuggestions(
   }
 
   if (parsed.command === 'g') {
-    return pick(SECTIONS
+    const matches = pick(SECTIONS
       .filter(({ id }) => visibleSections.has(id))
       .map(({ id, label, labelKey }): GotoAction => ({
         type: 'goto', section: id, title: t('goToNamedSection', { section: t(labelKey) }), detail: t('openThisSection'), searchText: `${id} ${label} ${t(labelKey)} ${sectionAliases(id).join(' ')}`,
       })));
+    const exact = resolution.action;
+    if (exact?.type !== 'goto') return matches;
+    return [exact, ...matches.filter((action: GotoAction) => action.section !== exact.section)].slice(0, MAX_SUGGESTIONS);
   }
 
   return pick([...REST_ACTIONS, ...TOOL_ACTIONS]

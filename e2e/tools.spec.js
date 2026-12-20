@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, rollNormally, test,
+  clickSheetTool, clickToolbarAction, expect, field, openApp, rollNormally, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
 
@@ -25,7 +25,7 @@ async function colouredDice(canvas) {
 test('pins a named roll, restores it across reloads and removes it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  const openTray = () => page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const openTray = () => clickSheetTool(page, 'Lancer de dés');
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
   const expression = tray.getByRole('textbox', { name: 'Jet personnalisé' });
   const pin = tray.getByRole('button', { name: 'Épingler ce jet' });
@@ -56,7 +56,7 @@ test('pins a named roll, restores it across reloads and removes it', async ({ pa
 test('rolls a mix of dice with shaped results and rejects invalid expressions', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await clickSheetTool(page, 'Lancer de dés');
   const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
   const expression = diceDialog.getByRole('textbox', { name: 'Jet personnalisé' });
   const roll = diceDialog.getByRole('button', { name: 'Lancer', exact: true });
@@ -95,7 +95,7 @@ test('rerolls the same dice and clears the tray history', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   const launcher = page.getByRole('button', { name: 'Lancer de dés' });
-  await launcher.click();
+  await clickSheetTool(page, 'Lancer de dés');
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
   const result = tray.locator('.dice-last');
   const history = tray.locator('.dice-log');
@@ -194,10 +194,10 @@ for (const [natural, effect, title] of [
 ]) {
   test(`finishes a hand-thrown natural ${natural} and dismisses its ${effect}`, async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+    await clickToolbarAction(page, 'Paramètres');
     await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
     await page.getByRole('button', { name: 'Terminé' }).click();
-    await page.getByRole('button', { name: 'Lancer de dés' }).click();
+    await clickSheetTool(page, 'Lancer de dés');
     const tray = page.getByRole('dialog', { name: 'Lancer de dés', exact: true });
     await page.evaluate((value) => {
       const random = Math.random;
@@ -244,7 +244,7 @@ test('shows critical titles with reduced motion only for natural d20 results', a
 test('throws a die from the tray without obscuring its controls', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => { Math.random = () => 0.5; });
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await clickSheetTool(page, 'Lancer de dés');
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
   await tray.getByRole('button', { name: 'Lancer un d8' }).click();
   const flash = page.locator('.dice-flash');
@@ -258,9 +258,9 @@ test('throws a die from the tray without obscuring its controls', async ({ page 
   await expect(tray.locator('.dice-log-count')).toHaveText('2');
 
   await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
-  await page.getByRole('button', { name: 'Résumé', exact: true }).click();
+  await clickToolbarAction(page, 'Résumé');
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await clickSheetTool(page, 'Lancer de dés');
   await tray.getByRole('button', { name: 'Lancer un d6' }).click();
   await expect(flash.locator('.dice-flight[data-sides="6"] canvas')).toBeVisible();
 });
@@ -268,7 +268,7 @@ test('throws a die from the tray without obscuring its controls', async ({ page 
 test('reveals the tray result on landing or when the throw is dismissed', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => { Math.random = () => 0.5; });
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await clickSheetTool(page, 'Lancer de dés');
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
   const launch = tray.getByRole('button', { name: 'Lancer un d8' });
   const latest = tray.locator('.dice-last');
@@ -308,10 +308,10 @@ test('can turn off click dismissal for dice animations and restore it', async ({
   await openApp(page);
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   const option = settings.getByRole('checkbox', { name: 'Fermer l’animation en cliquant' });
-  const openSettings = () => page.getByRole('button', { name: 'Paramètres' }).click();
+  const openSettings = () => clickToolbarAction(page, 'Paramètres');
   const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
-  const openTray = () => page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const openTray = () => clickSheetTool(page, 'Lancer de dés');
   const launch = tray.getByRole('button', { name: 'Lancer un d8' });
   const clickPage = () => tray.getByRole('heading', { name: 'Dernier jet' }).click();
   const flash = page.locator('.dice-flash');
@@ -348,7 +348,7 @@ test('can turn off click dismissal for dice animations and restore it', async ({
 test('opens the dice settings from the tray and returns focus to the gear', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 600 });
   await openApp(page);
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await clickSheetTool(page, 'Lancer de dés');
   const tray = page.getByRole('dialog', { name: 'Lancer de dés', exact: true });
   const gear = tray.getByRole('button', { name: 'Paramètres des dés', exact: true });
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
@@ -373,7 +373,7 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
   await openApp(page);
   const manual = page.getByRole('checkbox', { name: 'Lancer les dés à la main' });
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
-  const openSettings = () => page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  const openSettings = () => clickToolbarAction(page, 'Paramètres');
   const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
   await openSettings();
   await expect(manual).not.toBeChecked();
@@ -385,7 +385,7 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
   await closeSettings();
 
   await page.evaluate(() => { Math.random = () => 0.5; });
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await clickSheetTool(page, 'Lancer de dés');
   const tray = page.getByRole('dialog', { name: 'Lancer de dés', exact: true });
   await tray.getByRole('textbox', { name: 'Jet personnalisé' }).fill('2d6+d8+3');
   await tray.getByRole('button', { name: 'Lancer', exact: true }).click();
@@ -495,7 +495,7 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
 
 test('keeps the held die still when spin speed is set to zero', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
   const spin = page.getByRole('slider', { name: 'Vitesse de rotation' });
   await spin.press('Home');
@@ -524,7 +524,7 @@ test('keeps the held die still when spin speed is set to zero', async ({ page })
 test('keeps manual percentile dice interactive with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
   await page.getByRole('button', { name: 'Terminé' }).click();
   await page.evaluate(() => { Math.random = () => 0.5; });
@@ -543,7 +543,7 @@ test('saves the dice sliders and covers the visible viewport when it resizes', a
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   const power = settings.getByRole('slider', { name: 'Puissance du lancer' });
   const spin = settings.getByRole('slider', { name: 'Vitesse de rotation' });
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await expect(power).toHaveAttribute('aria-valuetext', '100%');
   await expect(spin).toHaveAttribute('aria-valuetext', '100%');
   await power.fill('50');
@@ -555,7 +555,7 @@ test('saves the dice sliders and covers the visible viewport when it resizes', a
   await spin.press('Home');
   await settings.getByRole('button', { name: 'Terminé' }).click();
   await page.reload();
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await expect(power).toHaveAttribute('aria-valuetext', '300%');
   await expect(spin).toHaveAttribute('aria-valuetext', '0%');
   await settings.getByRole('button', { name: 'Terminé' }).click();
@@ -583,7 +583,7 @@ test('saves the dice size and scales the dice within the viewport', async ({ pag
   await openApp(page);
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   const size = settings.getByRole('slider', { name: 'Taille des dés' });
-  const openSettings = () => page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  const openSettings = () => clickToolbarAction(page, 'Paramètres');
   const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
   const canvas = page.locator('.dice-flash[data-settled="true"] canvas');
   const rollBounds = async (formula, count) => {
@@ -659,7 +659,7 @@ test('shades 3D dice with dark theme colors and gold numerals', async ({ page })
   });
 
   for (const [theme, balance] of [['fighter', -1], ['wizard', 1]]) {
-    await page.getByRole('button', { name: 'Paramètres' }).click();
+    await clickToolbarAction(page, 'Paramètres');
     const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
     await settings.getByLabel('Apparence de la fiche').selectOption(theme);
     await settings.getByRole('button', { name: 'Terminé' }).click();
@@ -734,7 +734,7 @@ test('groups the dice formula and total in a bottom-centered card', async ({ pag
 test('chooses advantage and disadvantage from a check die context menu', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await clickSheetTool(page, 'Lancer de dés');
   const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
   await expect(diceDialog.locator('.dice-modes')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -826,48 +826,133 @@ test('uses keyboard shortcuts and keeps mobile content within the viewport', asy
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
 
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  await clickSheetTool(page, 'Lancer de dés');
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
   await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
   await expect(tray).toHaveCount(0);
 });
 
-test('shows navigation and quick reference and can fold and unfold sections', async ({ page }) => {
+test('opens quick reference from the tools dock', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Sections' }).click();
-  const navigation = page.getByRole('dialog', { name: 'Navigation' });
-  await expect(navigation.getByRole('button', { name: /Armes/ })).toBeVisible();
-  await navigation.getByRole('button', { name: 'Tout replier' }).click();
-  await navigation.getByRole('button', { name: 'Tout déplier' }).click();
-  await page.getByRole('button', { name: 'Fermer la navigation' }).click();
-
-  await page.getByRole('button', { name: /Carac\. & comp\./ }).click();
+  await clickSheetTool(page, /Carac\. & comp\./);
   await expect(page.getByRole('dialog', { name: /Caractéristiques & Compétences/ })).toContainText('+3');
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
 });
 
-test('jumps to sections while keeping the current character route', async ({ page }) => {
+test('jumps to sections and unfolds them while keeping the character route', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await expect(page).toHaveURL(/#\/characters\/[^/]+$/);
   const characterUrl = page.url();
-  const launcher = page.getByRole('button', { name: 'Sections' });
-  const navigation = page.getByRole('dialog', { name: 'Navigation' });
+  const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
+  const identity = navigation.getByRole('button', { name: 'Identité', exact: true });
+  await expect(identity).toHaveAttribute('aria-current', 'location');
+  await page.keyboard.press('n');
+  await expect(identity).toBeFocused();
 
-  for (const [label, id] of [['Maîtrises', 'maitrises'], ['Armes', 'armes']]) {
-    await launcher.click();
-    await navigation.getByText(label, { exact: true }).click();
-    await expect(navigation).toHaveCount(0);
+  const weapons = page.locator('#section-armes');
+  const weaponsTitle = weapons.getByRole('button', { name: 'Armes', exact: true });
+  await weaponsTitle.click();
+  await expect(weaponsTitle).toHaveAttribute('aria-expanded', 'false');
+
+  for (const [label, id] of [['Maîtrises', 'maitrises'], ['Armes', 'armes'], ['Identité', 'header']]) {
+    const shortcut = navigation.getByRole('button', { name: label, exact: true });
+    if (!(await shortcut.isVisible())) {
+      await navigation.getByRole('button', { name: 'Sections', exact: true }).click();
+    }
+    await shortcut.click();
+    await expect(navigation).toBeInViewport();
     await expect(page).toHaveURL(characterUrl);
     const section = page.locator(`#section-${id}`);
-    await expect(section.getByRole('heading').first()).toBeInViewport();
+    await expect(section).toBeInViewport();
     await expect(section).toBeFocused();
+    await expect(navigation.locator(`#sheet-section-list button[aria-controls="section-${id}"]`))
+      .toHaveAttribute('aria-current', 'location');
   }
+  await expect(weaponsTitle).toHaveAttribute('aria-expanded', 'true');
+
+  await page.locator('#section-combat').evaluate((panel) => panel.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(navigation.getByRole('button', { name: 'Combat', exact: true })).toHaveAttribute('data-visible', 'true');
+});
+
+test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openApp(page);
+  const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
+  const identityLabel = navigation.locator('#sheet-section-list').getByText('Identité', { exact: true });
+  const toggle = navigation.getByRole('button', { name: 'Afficher les libellés des sections' });
+  await expect(navigation).toHaveCSS('position', 'sticky');
+  await expect(identityLabel).toBeVisible();
+  await toggle.click();
+  await expect(identityLabel).toBeHidden();
+  await toggle.click();
+
+  await page.setViewportSize({ width: 990, height: 800 });
+  await expect(identityLabel).toBeHidden();
+  await expect(toggle).toBeHidden();
+  await expect(navigation).toHaveCSS('position', 'sticky');
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(navigation).toHaveCSS('position', 'fixed');
+  const identityShortcut = navigation.locator('.sheet-nav-shortcuts').getByText('Identité', { exact: true });
+  await expect(identityShortcut).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'Combat', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('button')).toHaveCount(4);
+  const dimensions = await navigation.evaluate((bar) => ({ content: bar.scrollWidth, width: bar.clientWidth }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.width);
+  const navBounds = await navigation.boundingBox();
+  const mobileToggle = navigation.getByRole('button', { name: 'Afficher les outils' });
+  const tools = page.locator('#sheet-tools');
+  await expect(tools).toBeHidden();
+  expect(navBounds.y + navBounds.height).toBeLessThanOrEqual(630);
+
+  await mobileToggle.focus();
+  await mobileToggle.press('Enter');
+  await expect(tools.getByRole('button', { name: 'Rechercher et commandes rapides' })).toBeFocused();
+  await expect(identityShortcut).toBeHidden();
+  const toolsBounds = await tools.boundingBox();
+  expect(toolsBounds.y).toBe(navBounds.y);
+  expect(toolsBounds.height).toBe(navBounds.height);
+  await tools.getByRole('button', { name: 'Lancer de dés' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  await expect(tray).toBeVisible();
+  await navigation.getByRole('button', { name: 'Revenir aux sections' }).click();
+  await expect(tray).toHaveCount(0);
+  await expect(tools).toBeHidden();
+  await expect(identityShortcut).toBeVisible();
+  const sections = navigation.getByRole('button', { name: 'Sections', exact: true });
+  const sectionList = navigation.locator('#sheet-section-list');
+  await expect(sectionList).toBeHidden();
+  await sections.focus();
+  await sections.press('Enter');
+  await expect(sectionList).toBeVisible();
+  const sectionsBounds = await sectionList.boundingBox();
+  expect(sectionsBounds.y + sectionsBounds.height).toBeLessThan(navBounds.y);
+  await expect(sectionList.getByRole('button', { name: 'Identité', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(sectionList).toBeHidden();
+  await expect(sections).toBeFocused();
+  await sections.click();
+  await page.evaluate(() => {
+    window.addEventListener('scroll', () => {
+      document.documentElement.dataset.firstScrollPosition = String(window.scrollY);
+    }, { once: true });
+  });
+  await sectionList.getByRole('button', { name: 'Quêtes', exact: true }).click();
+  await expect(sectionList).toBeHidden();
+  const quests = page.locator('#section-quetes');
+  await expect(quests).toBeFocused();
+  await expect(quests.getByRole('heading').first()).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => {
+    const { firstScrollPosition } = document.documentElement.dataset;
+    return firstScrollPosition !== undefined && window.scrollY > Number(firstScrollPosition);
+  })).toBe(true);
 });
 
 test('opens the character appearance editor', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: "Ouvrir l'apparence du personnage" }).click();
+  await clickSheetTool(page, 'Apparence');
   const appearance = page.getByRole('dialog', { name: 'Apparence' });
   await expect(appearance).toBeVisible();
   await expect(appearance.getByRole('region', { name: 'Atelier d’avatar' })).toBeVisible();
@@ -879,7 +964,7 @@ test('rolls initiative with the sheet modifier from the quick reference', async 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await field(page, 'initiative').fill('+5');
-  await page.getByRole('button', { name: /Carac\. & comp\./ }).click();
+  await clickSheetTool(page, /Carac\. & comp\./);
   const reference = page.getByRole('dialog', { name: /Caractéristiques & Compétences/ });
   await expect(reference.getByText('+5', { exact: true })).toBeVisible();
 

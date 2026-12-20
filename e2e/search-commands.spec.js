@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  clickSheetTool, clickToolbarAction, expect, field, openApp, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 
@@ -124,6 +124,11 @@ test('navigates to a section with a quick command', async ({ page }) => {
   await runCommand(page, '>g:quêtes');
   await expect(page.locator('#section-quetes')).toBeInViewport();
   await expect(page.getByRole('heading', { name: 'Journal de Quêtes' })).toBeVisible();
+  await expect(page.locator('#section-quetes')).toBeFocused();
+
+  await runCommand(page, '> sorts');
+  await expect(page.locator('#section-sorts')).toBeInViewport();
+  await expect(page.locator('#section-sorts')).toBeFocused();
 });
 
 test('searches the sheet and scopes results to a section', async ({ page }) => {
@@ -149,14 +154,14 @@ test('opens the AideDD search for a named entry', async ({ page }) => {
 
 test('uses English search copy and accepts English commands after switching languages', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   await settings.getByRole('combobox', { name: /^Langue/ }).selectOption('en');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   const searchName = 'Search and quick commands';
-  await page.getByRole('button', { name: searchName }).click();
+  await clickSheetTool(page, searchName);
   const search = page.getByRole('combobox', { name: searchName });
   await search.fill('strength');
   await expect(page.getByRole('option', { name: /Strength.*Saving throw/ })).toBeVisible();

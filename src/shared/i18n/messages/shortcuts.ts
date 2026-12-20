@@ -7,7 +7,7 @@ export const shortcuts = {
   shortcutsTooltip: { fr: 'Raccourcis', en: 'Shortcuts' },
   openSearchShortcut: { fr: 'Ouvrir la recherche', en: 'Open search' },
   openCommandsShortcut: { fr: 'Ouvrir les commandes', en: 'Open commands' },
-  toggleSections: { fr: 'Basculer la navigation des sections', en: 'Toggle section navigation' },
+  focusSections: { fr: 'Accéder à la navigation des sections', en: 'Focus section navigation' },
   toggleAbilities: { fr: 'Basculer caractéristiques et compétences', en: 'Toggle abilities and skills' },
   toggleAppearance: { fr: 'Basculer l’apparence', en: 'Toggle appearance' },
   toggleDice: { fr: 'Basculer les dés', en: 'Toggle dice' },

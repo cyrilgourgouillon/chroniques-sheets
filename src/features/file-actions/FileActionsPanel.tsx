@@ -111,6 +111,7 @@ export default function FileActionsPanel({
         onClick={onToggle}
       >
         <span aria-hidden="true">📁</span>
+        <span className="toolbar-action-label">{t('file')}</span>
       </button>
       <Modal
         id="file-actions-dialog"

@@ -6,39 +6,13 @@
 @media (max-width: 900px) {
   #toolbar { padding-inline: 18px; }
   .sheet { width: min(100% - 32px, 780px); margin-top: 91px; }
-  .sheet-nav { top: 78px; }
-  .nav-link { white-space: nowrap; }
-  .nav-folds .nav-fold { min-height: 34px; padding-inline: 8px; font-size: 11px; }
   .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .skills-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .spell-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 700px) {
-  #toolbar {
-    position: sticky;
-    min-height: 0;
-    margin: 0;
-    padding: 9px 12px;
-    display: grid;
-    gap: 8px;
-  }
-
-  .brand-lockup { gap: 9px; }
-  .brand-mark { width: 32px; height: 32px; flex-basis: 32px; border-radius: 10px; font-size: 17px; }
-  #toolbar h1 { font-size: 14px; }
-  #toolbar h1 span { font-size: 8px; }
-  #save-status { grid-area: status; }
-  #toolbar button { min-height: 38px; padding: 7px 9px; font-size: 10px; white-space: nowrap; }
-
   .sheet { width: calc(100% - 20px); margin: 12px auto 25px; gap: 12px; }
-  .sheet-nav { position: relative; top: auto; padding: 7px; }
-  .sheet-nav { align-items: stretch; }
-  .sheet-nav { flex-direction: column; gap: 6px; }
-  .nav-links { flex: 1; }
-  .nav-link { padding: 8px 9px; }
-  .nav-folds { width: 100%; }
-  .nav-fold { flex: 1; }
 
   .panel { padding: 16px 14px; border-radius: 14px; }
   .section-title,
@@ -67,8 +41,6 @@
 }
 
 @media (max-width: 390px) {
-  #toolbar { grid-template-columns: minmax(0, 1fr) auto auto; padding-inline: 8px; gap: 6px; }
-  #toolbar button { gap: 4px; padding-inline: 7px; font-size: 9px; }
   .sheet { width: calc(100% - 14px); }
   .identity-fields { grid-template-columns: 1fr; }
   .stats-row { grid-template-columns: 1fr; }

@@ -7,7 +7,7 @@ import { useCharacterSheet } from '@/features/character';
 import { CombatSummary } from '@/features/combat';
 import { DiceFlash, DiceProvider, DiceTray } from '@/features/dice';
 import { readDiceMotion, readDiceSize } from '@/features/dice/model/diceMotion';
-import { QuickTour, SheetNav } from '@/features/navigation';
+import { QuickTour } from '@/features/navigation';
 import { AppearancePanel } from '@/features/appearance';
 import { QuickReferencePanel } from '@/features/quick-reference';
 import { SheetSearch } from '@/features/search';
@@ -20,6 +20,8 @@ import {
   removeCharacter, sameJson, saveCharacter, type CharacterCollection, type CharacterEntry,
 } from '@/shared/sheet/model';
 import type { NotifyStatus } from '@/shared/types/status';
+import { foldField, SECTIONS, sectionAnchor } from '@/shared/sheet/sections';
+import type { TileId } from '@/shared/sheet/tileLayout';
 import type { SheetData } from '@/shared/sheet/types';
 import Modal from '@/shared/ui/common/Modal';
 import SheetProvider from '@/shared/sheet/SheetProvider';
@@ -103,11 +105,26 @@ export default function CharacterWorkspace({
   const [activeTool, setActiveTool] = useState(null);
   const diceSettingsOpen = activeTool === 'dice-settings';
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [mobileToolsSelected, setMobileToolsSelected] = useState(false);
+  const mobileToolsOpen = mobileToolsSelected || showShortcuts
+    || ['appearance', 'dice', 'dice-settings', 'quick-reference', 'search'].includes(activeTool);
+  const toggleMobileTools = (keyboardActivation: boolean) => {
+    setMobileToolsSelected(!mobileToolsOpen);
+    if (mobileToolsOpen) {
+      setActiveTool(null);
+      setShowShortcuts(false);
+    } else if (keyboardActivation) {
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLButtonElement>('#sheet-tools button')?.focus({ preventScroll: true });
+      });
+    }
+  };
   const [quickTourOpen, setQuickTourOpen] = useState(false);
   const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
   const closeDrawer = useRef<(() => boolean) | null>(null);
   const [searchRequest, setSearchRequest] = useState({ id: 0, query: '' });
   const [restRequest, setRestRequest] = useState({ id: 0, rest: null });
+  const [navigationRequest, setNavigationRequest] = useState<{ section: TileId | null } | null>(null);
   const [sectionRevealRequest, setSectionRevealRequest] = useState({ id: 0, section: null });
   const toggleTool = (tool) => setActiveTool((current) => (current === tool ? null : tool));
   const openQuickTour = () => {
@@ -118,11 +135,18 @@ export default function CharacterWorkspace({
   const requestSearchQuery = (query) => setSearchRequest((current) => ({ id: current.id + 1, query }));
   const requestRest = (rest) => setRestRequest((current) => ({ id: current.id + 1, rest }));
   const requestSectionReveal = (section) => setSectionRevealRequest((current) => ({ id: current.id + 1, section }));
+  const focusSectionNavigation = () => {
+    setMobileToolsSelected(false);
+    setActiveTool(null);
+    setNavigationRequest({ section: null });
+  };
   const openTool = (tool) => {
-    if (tool === 'shortcuts') {
+    if (tool === 'sections') {
+      focusSectionNavigation();
+    } else if (tool === 'shortcuts') {
       setActiveTool(null);
       setShowShortcuts(true);
-    } else if (['sections', 'file', 'dice', 'quick-reference', 'appearance', 'settings', 'history'].includes(tool)) {
+    } else if (['file', 'dice', 'quick-reference', 'appearance', 'settings', 'history'].includes(tool)) {
       setShowShortcuts(false);
       setActiveTool(tool);
     }
@@ -135,6 +159,7 @@ export default function CharacterWorkspace({
     setShowShortcuts,
     toggleTool,
     requestSearchQuery,
+    focusSectionNavigation,
     enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen && !quickTourOpen && !diceSettingsOpen,
   });
   const {
@@ -143,6 +168,38 @@ export default function CharacterWorkspace({
   } = useCharacterSheet({
     entry, generation: collection.generation, save, notify, editing, onMissing,
   });
+
+  const jumpToSection = (id: string) => {
+    const section = SECTIONS.find((item) => item.id === id);
+    if (!section || !document.getElementById(sectionAnchor(id))) return;
+    const field = foldField(id);
+    if (section.foldable !== false && data[field] === 'true') update(field, 'false');
+    setMobileToolsSelected(false);
+    setActiveTool(null);
+    setNavigationRequest({ section: section.id });
+  };
+
+  useEffect(() => {
+    if (!navigationRequest) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      if (navigationRequest.section) {
+        const panel = document.getElementById(sectionAnchor(navigationRequest.section));
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView({ block: 'start' });
+      } else {
+        const nav = document.getElementById('sheet-navigation');
+        const shortcuts = Array.from(nav?.querySelectorAll<HTMLElement>(
+          '[aria-current="location"], #sheet-mobile-sections-toggle, button[aria-controls^="section-"]',
+        ) ?? []).filter((button) => button.getClientRects().length);
+        const shortcut = shortcuts.find((button) => button.hasAttribute('aria-current'))
+          ?? shortcuts.find((button) => button.id === 'sheet-mobile-sections-toggle')
+          ?? shortcuts[0];
+        shortcut?.focus();
+      }
+      setNavigationRequest(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [navigationRequest]);
 
   useLayoutEffect(() => {
     if (rosterOpen) onRosterDraftChange(data);
@@ -349,6 +406,7 @@ export default function CharacterWorkspace({
           aria-busy={busy || undefined}
           inert={busy}
           data-view={showCombatSummary ? 'combat-summary' : 'sheet'}
+          data-mobile-tools={mobileToolsOpen || undefined}
           data-empty-roster={emptyRoster || undefined}
           data-toolbar-hidden={toolbarHidden ? 'true' : undefined}
           data-json-drawer-open={jsonDrawerOpen ? 'true' : undefined}
@@ -403,8 +461,18 @@ export default function CharacterWorkspace({
           )}
           {activeId && (
           <>
-            {showCombatSummary ? <CombatSummary key={revision} /> : <CharacterSheet key={revision} onOpenAppearance={() => setActiveTool('appearance')} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />}
-            <div className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
+            {showCombatSummary ? <CombatSummary key={revision} /> : (
+              <CharacterSheet
+                key={revision}
+                onOpenAppearance={() => setActiveTool('appearance')}
+                restRequest={restRequest}
+                sectionRevealRequest={sectionRevealRequest}
+                onJumpToSection={jumpToSection}
+                mobileToolsOpen={mobileToolsOpen}
+                onToggleMobileTools={toggleMobileTools}
+              />
+            )}
+            <div id="sheet-tools" className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
               {!showCombatSummary && (
               <SheetSearch
                 open={activeTool === 'search'}
@@ -413,18 +481,12 @@ export default function CharacterWorkspace({
                 onOpenTool={openTool}
                 onOpenRest={requestRest}
                 onRevealSection={requestSectionReveal}
+                onJumpToSection={jumpToSection}
                 searchRequest={searchRequest}
               />
               )}
               {!showCombatSummary && (
               <QuickReferencePanel open={activeTool === 'quick-reference'} onToggle={() => toggleTool('quick-reference')} />
-              )}
-              {!showCombatSummary && (
-              <SheetNav
-                open={activeTool === 'sections'}
-                onToggle={() => toggleTool('sections')}
-                onOpenSettings={() => setActiveTool('settings')}
-              />
               )}
               <DiceTray
                 open={activeTool === 'dice' || diceSettingsOpen}

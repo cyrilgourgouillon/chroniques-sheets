@@ -4,6 +4,7 @@ import {
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { INVENTORY, QUESTS } from '@/shared/sheet/sheetLists';
+import { orderedTiles } from '@/shared/sheet/tileLayout';
 import { foldField, sectionAnchor } from '@/shared/sheet/sections';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { withRowRemoved } from '@/shared/sheet/model';
@@ -100,11 +101,12 @@ type SheetSearchProps = {
   onOpenTool: (tool: string) => void;
   onOpenRest: (rest: string) => void;
   onRevealSection: (section: string) => void;
+  onJumpToSection: (section: string) => void;
   searchRequest: { id: number; query: string };
 };
 
 export default function SheetSearch({
-  open, onToggle, notify, onOpenTool, onOpenRest, onRevealSection, searchRequest,
+  open, onToggle, notify, onOpenTool, onOpenRest, onRevealSection, onJumpToSection, searchRequest,
 }: SheetSearchProps) {
   const { data, apply } = useSheet();
   const layout = useTileLayout();
@@ -124,7 +126,7 @@ export default function SheetSearch({
   // Everything below is only computed while the panel is open: the component stays mounted.
   const visibleSections = useMemo(() => {
     if (!open) return NO_SECTIONS;
-    return new Set<string>([...layout.top, ...layout.left, ...layout.right, ...layout.bottom]);
+    return new Set<string>(orderedTiles(layout));
   }, [open, layout]);
   // These helpers translate through i18n’s current language, so a locale change invalidates their cached output.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,7 +135,7 @@ export default function SheetSearch({
   const isQuickCommand = Boolean(parsed);
   const activeCommand = isActiveCommand(parsed) ? parsed.command : null;
   let commandPrefixes: readonly CommandLetter[] = [];
-  if (parsed?.wellFormed && !parsed.hasSeparator) {
+  if (parsed?.wellFormed && !activeCommand) {
     if (!parsed.rawCommand) commandPrefixes = COMMAND_LETTERS;
     else if (parsed.command) commandPrefixes = [parsed.command];
   }
@@ -211,6 +213,12 @@ export default function SheetSearch({
   };
 
   const openSearchResult = (entry: SearchEntry) => {
+    if (entry.kind === 'section') {
+      onRevealSection(entry.section);
+      onJumpToSection(entry.section);
+      finish(false);
+      return;
+    }
     revealSection(entry.section, entry.section === 'quetes' && entry.row !== undefined
       ? (current) => ({ ...current, [QUESTS.field(entry.row, 'replie')]: 'false' })
       : undefined);
@@ -285,9 +293,10 @@ export default function SheetSearch({
         break;
       }
       case 'goto':
-        revealSection(action.section);
-        setPendingTarget({ selector: `#${sectionAnchor(action.section)}` });
-        break;
+        onRevealSection(action.section);
+        onJumpToSection(action.section);
+        finish(false);
+        return;
       case 'rest':
         onOpenRest(action.rest);
         break;

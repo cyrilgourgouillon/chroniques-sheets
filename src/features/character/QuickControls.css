@@ -109,6 +109,7 @@
 .settings-section h3 { margin: 0 0 10px; }
 .settings-layout-disclosure > summary { cursor: pointer; }
 .settings-layout-disclosure[open] > summary { margin-bottom: 14px; }
+.settings-section-folds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .settings-summary-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 10px 18px; }
 .settings-theme-picker { display: grid; grid-template-columns: 1fr minmax(170px, 240px); align-items: center; gap: 12px; color: var(--ink-light); font: 500 15px var(--ui-font); }
 .settings-theme-picker select { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--ink); background: white; font: 500 16px var(--ui-font); }
@@ -177,9 +178,6 @@
 .settings-footer { padding-top: 18px; color: var(--ink-light); font: 13px/1.45 var(--ui-font); }
 .settings-done { min-height: 44px; padding: 9px 20px; border: 0; border-radius: 9px; color: white; background: var(--red); font: 700 14px var(--ui-font); cursor: pointer; }
 
-@media (max-width: 700px) {
-  #btn-settings { grid-area: settings; }
-}
 @media (max-width: 390px) {
   .settings-theme-picker { grid-template-columns: 1fr; gap: 8px; }
   .settings-section-heading { flex-direction: column; }
@@ -351,10 +349,6 @@
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1199px) {
   .sheet-custom-order > .tile-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 }
-@media (max-width: 700px) {
-  .sheet.sheet-custom-order { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-}
-
 .sheet-custom-order .tile-frame > .header-panel { display: grid; width: auto; margin: 0; }
 
 .sheet-custom-order > .ornament,
@@ -483,17 +477,6 @@
   .app-modal-popup--appearance .appearance-panel-content { scroll-padding-top: 0; }
 }
 
-.app-modal-popup--navigation { width: min(620px, calc(100vw - 24px)); max-height: min(72dvh, calc(100dvh - 100px)); }
-@media (max-width: 600px) {
-  .app-modal-popup--navigation { width: min(620px, calc(100vw - 36px)); }
-}
-.app-modal-popup--navigation .sheet-nav { position: static; top: auto; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; width: auto; min-height: 0; max-height: none; overflow: visible; margin: 0; padding: 16px 0 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
-
-@media (max-width: 700px) {
-  #toolbar .file-actions-widget { grid-area: file; width: 100%; }
-  #toolbar .file-actions-launcher { width: 100%; }
-}
-
 .app-modal--history { width: min(760px, calc(100vw - 28px)); }
 .history-description,
 .history-empty { margin: 18px 0 0; color: var(--ink-light); font: 14px/1.5 var(--ui-font); }
@@ -516,19 +499,6 @@
 .history-rollback:hover { background: color-mix(in srgb, var(--failure) 16%, var(--parch)); }
 .history-rollback.armed { border-color: var(--failure); color: white; background: var(--failure); }
 .history-rollback:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-
-@media (max-width: 700px) {
-  #btn-history { grid-area: history; }
-}
-@media (max-width: 700px) {
-  #toolbar {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: 'brand brand brand status' 'file history settings combat';
-  }
-  #toolbar button { width: 100%; min-width: 0; box-sizing: border-box; }
-  .brand-lockup { grid-area: brand; }
-  #btn-combat { grid-area: combat; }
-}
 
 .sheet-tools {
   padding: 5px;

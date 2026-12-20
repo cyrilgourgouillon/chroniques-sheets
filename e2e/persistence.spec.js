@@ -1,11 +1,11 @@
 import {
-  expect, field, openApp, readActiveCharacter, test,
+  clickToolbarAction, expect, field, openApp, readActiveCharacter, test,
 } from './fixtures.js';
 import { installLinkedFileFake } from './helpers/files.js';
 
 test('imports a JSON sheet, exports it, and reports invalid JSON', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   const fileDialog = page.getByRole('dialog', { name: 'Fichier' });
   const fileInput = page.locator('input[type="file"]');
   await fileInput.setInputFiles({
@@ -16,7 +16,7 @@ test('imports a JSON sheet, exports it, and reports invalid JSON', async ({ page
   await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
   await expect(page.getByRole('status')).toContainText('Fichier chargé');
 
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   const downloadPromise = page.waitForEvent('download');
   await fileDialog.getByRole('button', { name: 'Sauvegarder' }).click();
   await fileDialog.getByRole('button', { name: 'Exporter le personnage', exact: true }).click();
@@ -33,7 +33,7 @@ test('imports a JSON sheet, exports it, and reports invalid JSON', async ({ page
 
 test('imports spent, short-rest and innate class features from an older JSON file', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   await page.locator('input[type="file"]').setInputFiles({
     name: 'fiche-4.1.4.json',
     mimeType: 'application/json',
@@ -145,7 +145,7 @@ test('links a file, then keeps the browser version on conflict', async ({ page }
   });
 
   await openApp(page);
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   const fileDialog = page.getByRole('dialog', { name: 'Fichier' });
   await fileDialog.getByRole('button', { name: 'Lier un fichier' }).click();
   await expect(fileDialog.getByRole('button', { name: 'Délier' })).toBeVisible();
@@ -155,7 +155,7 @@ test('links a file, then keeps the browser version on conflict', async ({ page }
   await field(page, 'nom_personnage').fill('Navigateur local');
   // Diverge the file after the local edit, before the 300 ms sync check.
   await page.evaluate(() => window.__simulateExternalEdit());
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   // The sync effect must detect the divergence instead of overwriting it.
   await expect(fileDialog.getByRole('alert')).toContainText('a été modifié ailleurs');
   await fileDialog.getByRole('button', { name: 'Garder la fiche du navigateur' }).click();
@@ -181,7 +181,7 @@ test('loads the external version when a linked file conflict is resolved from th
   });
 
   await openApp(page);
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   const fileDialog = page.getByRole('dialog', { name: 'Fichier' });
   await fileDialog.getByRole('button', { name: 'Lier un fichier' }).click();
   await expect(fileDialog.getByRole('button', { name: 'Délier' })).toBeVisible();
@@ -191,7 +191,7 @@ test('loads the external version when a linked file conflict is resolved from th
   await field(page, 'nom_personnage').fill('Navigateur local');
   // The write effect compares the file and local edits after its debounce.
   await page.evaluate(() => window.__simulateExternalEdit());
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   await expect(fileDialog.getByRole('alert')).toContainText('a été modifié ailleurs');
 
   await fileDialog.getByRole('button', { name: 'Charger le fichier' }).click();

@@ -18,6 +18,11 @@ en français et en anglais.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
 
+### Nouveautés de la 5.1.0
+
+- Le sommaire permanent suit l’ordre des blocs visibles et fait défiler la fiche jusqu’au bloc sélectionné, qu’il déplie si nécessaire. Il affiche les libellés sur grand écran, se réduit aux icônes sur écran intermédiaire et passe en bas sur mobile. « Sections » ouvre le sommaire complet et « Outils » affiche les commandes dans la même barre.
+- Appuyez sur `N` pour accéder au sommaire au clavier, ou tapez une commande comme `> sorts` dans la palette. Les boutons « Tout replier » et « Tout déplier » se trouvent dans les paramètres de disposition.
+
 ### Nouveautés de la 5.0.0
 
 - Le résumé de combat présente les armes, capacités et sorts sous forme de cartes avec un aperçu des descriptions ; le bouton de détail ouvre la description complète.
@@ -142,7 +147,7 @@ exemple à copier, décrit chaque champ et détaille les valeurs calculées par 
 
 ```json
 {
-  "metadata": { "version": "5.0.0", "formatVersion": "2.0" },
+  "metadata": { "version": "5.1.0", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]

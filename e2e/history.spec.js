@@ -1,11 +1,11 @@
 import {
-  expect, field, openApp, test,
+  clickToolbarAction, expect, field, openApp, test,
 } from './fixtures.js';
 
 test('rolls back the latest field change in the history modal', async ({ page }) => {
   await openApp(page);
   await field(page, 'nom_personnage').fill('Kaela modifiée');
-  await page.getByRole('button', { name: 'Historique' }).click();
+  await clickToolbarAction(page, 'Historique');
   const history = page.getByRole('dialog', { name: 'Historique des actions' });
   await expect(history).toContainText('Kaela modifiée');
 
@@ -17,7 +17,7 @@ test('rolls back the latest field change in the history modal', async ({ page })
 test('keeps weapon damage edits in one history action', async ({ page }) => {
   await openApp(page);
   await field(page, 'arme1_degats_de').fill('2d6');
-  await page.getByRole('button', { name: 'Historique' }).click();
+  await clickToolbarAction(page, 'Historique');
   const history = page.getByRole('dialog', { name: 'Historique des actions' });
 
   await expect(history.locator('.history-entry')).toHaveCount(1);
@@ -31,7 +31,7 @@ test('merges rapid edits and rolls back to the state before the group', async ({
   for (let index = 1; index <= 12; index += 1) {
     await field(page, 'nom_personnage').fill(`Kaela ${index}`);
   }
-  await page.getByRole('button', { name: 'Historique' }).click();
+  await clickToolbarAction(page, 'Historique');
   const history = page.getByRole('dialog', { name: 'Historique des actions' });
 
   await expect(history.locator('.history-entry')).toHaveCount(1);

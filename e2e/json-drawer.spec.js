@@ -1,11 +1,11 @@
 import {
-  expect, field, openApp, readActiveCharacter, test,
+  clickToolbarAction, expect, field, openApp, readActiveCharacter, test,
 } from './fixtures.js';
 import { openJsonEditor } from './helpers/commands.js';
 
 test('offers raw JSON editing only on desktop', async ({ page }, testInfo) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   const fileDialog = page.getByRole('dialog', { name: 'Fichier' });
 
   if (testInfo.project.name === 'chromium-desktop') {
