@@ -27,19 +27,19 @@ const SHEET_STEPS: TourStep[] = [
   { target: '#section-quetes', title: 'quickTourQuestsTitle', description: 'quickTourQuestsDescription' },
   { target: '#section-notes', title: 'quickTourNotesTitle', description: 'quickTourNotesDescription' },
   { target: '#sheet-mobile-tools-toggle, .sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourToolsDescription' },
-  { target: '#btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
-  { target: '#btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
-  { target: '#btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
+  { target: '#toolbar-menu-toggle, #btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
+  { target: '#toolbar-menu-toggle, #btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
+  { target: '#toolbar-menu-toggle, #btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
 ];
 
 const SUMMARY_STEPS: TourStep[] = [
   { target: '#toolbar', title: 'quickTourCharactersTitle', description: 'quickTourSummaryCharactersDescription' },
   { target: '.summary-stat-strip', title: 'quickTourSummaryStatsTitle', description: 'quickTourSummaryStatsDescription' },
   { target: '.summary-columns .summary-column', title: 'quickTourSummaryDetailsTitle', description: 'quickTourSummaryDetailsDescription' },
-  { target: '#btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
+  { target: '#toolbar-menu-toggle, #btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
   { target: '#sheet-mobile-tools-toggle, .sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourSummaryToolsDescription' },
-  { target: '#btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
-  { target: '#btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
+  { target: '#toolbar-menu-toggle, #btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
+  { target: '#toolbar-menu-toggle, #btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
 ];
 
 type SpotlightRect = {

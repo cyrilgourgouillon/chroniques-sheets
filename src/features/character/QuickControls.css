@@ -178,9 +178,6 @@
 .settings-footer { padding-top: 18px; color: var(--ink-light); font: 13px/1.45 var(--ui-font); }
 .settings-done { min-height: 44px; padding: 9px 20px; border: 0; border-radius: 9px; color: white; background: var(--red); font: 700 14px var(--ui-font); cursor: pointer; }
 
-@media (max-width: 700px) {
-  #btn-settings { grid-area: settings; }
-}
 @media (max-width: 390px) {
   .settings-theme-picker { grid-template-columns: 1fr; gap: 8px; }
   .settings-section-heading { flex-direction: column; }
@@ -480,11 +477,6 @@
   .app-modal-popup--appearance .appearance-panel-content { scroll-padding-top: 0; }
 }
 
-@media (max-width: 700px) {
-  #toolbar .file-actions-widget { grid-area: file; width: 100%; }
-  #toolbar .file-actions-launcher { width: 100%; }
-}
-
 .app-modal--history { width: min(760px, calc(100vw - 28px)); }
 .history-description,
 .history-empty { margin: 18px 0 0; color: var(--ink-light); font: 14px/1.5 var(--ui-font); }
@@ -507,19 +499,6 @@
 .history-rollback:hover { background: color-mix(in srgb, var(--failure) 16%, var(--parch)); }
 .history-rollback.armed { border-color: var(--failure); color: white; background: var(--failure); }
 .history-rollback:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-
-@media (max-width: 700px) {
-  #btn-history { grid-area: history; }
-}
-@media (max-width: 700px) {
-  #toolbar {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: 'brand brand brand status' 'file history settings combat';
-  }
-  #toolbar button { width: 100%; min-width: 0; box-sizing: border-box; }
-  .brand-lockup { grid-area: brand; }
-  #btn-combat { grid-area: combat; }
-}
 
 .sheet-tools {
   padding: 5px;

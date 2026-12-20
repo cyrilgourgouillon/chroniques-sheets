@@ -1,4 +1,4 @@
-import { clickSheetTool } from '../fixtures.js';
+import { clickSheetTool, clickToolbarAction } from '../fixtures.js';
 
 /** Run a quick command from the global search modal. */
 export async function runCommand(page, command) {
@@ -10,7 +10,7 @@ export async function runCommand(page, command) {
 
 /** Open the raw JSON drawer from the file menu (desktop only). */
 export async function openJsonEditor(page) {
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   await page.getByRole('dialog', { name: 'Fichier' }).getByRole('button', { name: 'Ouvrir l’éditeur JSON' }).click();
   return page.getByRole('complementary', { name: 'JSON de la fiche' });
 }

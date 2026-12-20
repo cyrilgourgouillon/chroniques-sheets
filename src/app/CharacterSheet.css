@@ -106,7 +106,7 @@ textarea:focus-visible {
   text-transform: none;
 }
 
-#toolbar h1 span {
+#toolbar .brand-name {
   color: var(--yellow);
   font-family: var(--ui-font);
   font-size: 9px;

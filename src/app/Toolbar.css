@@ -32,28 +32,96 @@ main[data-empty-roster] #toolbar {
   margin: 0;
 }
 
+.toolbar-actions { display: contents; }
+
+#toolbar .toolbar-menu-toggle,
+#toolbar .toolbar-action-label { display: none; }
+
 @media (max-width: 700px) {
-  main[data-empty-roster] #toolbar {
-    grid-template: 'brand roster file' / minmax(0, 1fr) auto auto;
+  #toolbar {
+    position: sticky;
+    min-height: 0;
+    margin: 0;
+    padding: 7px 12px;
+    gap: 12px;
   }
 
-  main[data-empty-roster] #toolbar > .roster-launcher {
-    grid-area: roster;
-    max-width: none;
-  }
+  main #toolbar[data-menu-open] { transform: none; }
 
-  main[data-empty-roster] #toolbar > .roster-launcher,
-  main[data-empty-roster] #toolbar .file-actions-launcher {
-    min-width: 44px;
+  .brand-lockup { gap: 10px; }
+  .brand-mark { width: 34px; height: 34px; flex-basis: 34px; border-radius: 10px; font-size: 18px; }
+  #toolbar .brand-name { font-size: 11px; letter-spacing: 0.14em; line-height: 1.3; }
+  #toolbar .brand-view-title { display: none; }
+
+  #toolbar .toolbar-menu-toggle {
+    display: inline-flex;
     min-height: 44px;
+    padding-inline: 11px;
+    white-space: nowrap;
   }
-}
 
-@media (max-width: 520px) {
-  #toolbar .roster-launcher-name {
+  #toolbar .toolbar-menu-toggle span { color: inherit; font: inherit; }
+  #toolbar .toolbar-menu-toggle svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: var(--yellow);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+  }
+
+  .toolbar-actions {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
+    inset: calc(100% + 6px) 12px auto auto;
+    display: none;
+    width: min(274px, calc(100% - 24px));
+    max-height: calc(100dvh - 78px);
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+    border-radius: 12px;
+    background: var(--toolbar-end);
+    box-shadow: 0 12px 28px rgba(5, 10, 8, 0.38);
+  }
+
+  #toolbar[data-menu-open] .toolbar-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  #toolbar .toolbar-actions button {
+    display: flex;
+    justify-content: flex-start;
+    gap: 11px;
+    width: 100%;
+    min-height: 44px;
+    max-width: none;
+    padding: 8px 10px;
+    border-color: transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 13px;
+    text-align: start;
+    transform: none;
+  }
+
+  #toolbar .toolbar-actions button:hover,
+  #toolbar .toolbar-actions button:focus-visible {
+    border-color: color-mix(in srgb, var(--gold) 56%, transparent);
+    background: var(--toolbar-hover);
+  }
+
+  #toolbar .toolbar-actions button > [aria-hidden='true'] { width: 20px; flex: 0 0 auto; text-align: center; }
+  #toolbar .toolbar-action-label {
+    position: static;
+    display: inline;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    color: inherit;
+    font: inherit;
   }
 }

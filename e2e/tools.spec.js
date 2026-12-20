@@ -1,5 +1,5 @@
 import {
-  clickSheetTool, expect, field, openApp, rollNormally, test,
+  clickSheetTool, clickToolbarAction, expect, field, openApp, rollNormally, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
 
@@ -194,7 +194,7 @@ for (const [natural, effect, title] of [
 ]) {
   test(`finishes a hand-thrown natural ${natural} and dismisses its ${effect}`, async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+    await clickToolbarAction(page, 'Paramètres');
     await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
     await page.getByRole('button', { name: 'Terminé' }).click();
     await clickSheetTool(page, 'Lancer de dés');
@@ -258,7 +258,7 @@ test('throws a die from the tray without obscuring its controls', async ({ page 
   await expect(tray.locator('.dice-log-count')).toHaveText('2');
 
   await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
-  await page.getByRole('button', { name: 'Résumé', exact: true }).click();
+  await clickToolbarAction(page, 'Résumé');
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await clickSheetTool(page, 'Lancer de dés');
   await tray.getByRole('button', { name: 'Lancer un d6' }).click();
@@ -308,7 +308,7 @@ test('can turn off click dismissal for dice animations and restore it', async ({
   await openApp(page);
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   const option = settings.getByRole('checkbox', { name: 'Fermer l’animation en cliquant' });
-  const openSettings = () => page.getByRole('button', { name: 'Paramètres' }).click();
+  const openSettings = () => clickToolbarAction(page, 'Paramètres');
   const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
   const openTray = () => clickSheetTool(page, 'Lancer de dés');
@@ -373,7 +373,7 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
   await openApp(page);
   const manual = page.getByRole('checkbox', { name: 'Lancer les dés à la main' });
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
-  const openSettings = () => page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  const openSettings = () => clickToolbarAction(page, 'Paramètres');
   const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
   await openSettings();
   await expect(manual).not.toBeChecked();
@@ -495,7 +495,7 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
 
 test('keeps the held die still when spin speed is set to zero', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
   const spin = page.getByRole('slider', { name: 'Vitesse de rotation' });
   await spin.press('Home');
@@ -524,7 +524,7 @@ test('keeps the held die still when spin speed is set to zero', async ({ page })
 test('keeps manual percentile dice interactive with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
   await page.getByRole('button', { name: 'Terminé' }).click();
   await page.evaluate(() => { Math.random = () => 0.5; });
@@ -543,7 +543,7 @@ test('saves the dice sliders and covers the visible viewport when it resizes', a
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   const power = settings.getByRole('slider', { name: 'Puissance du lancer' });
   const spin = settings.getByRole('slider', { name: 'Vitesse de rotation' });
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await expect(power).toHaveAttribute('aria-valuetext', '100%');
   await expect(spin).toHaveAttribute('aria-valuetext', '100%');
   await power.fill('50');
@@ -555,7 +555,7 @@ test('saves the dice sliders and covers the visible viewport when it resizes', a
   await spin.press('Home');
   await settings.getByRole('button', { name: 'Terminé' }).click();
   await page.reload();
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   await expect(power).toHaveAttribute('aria-valuetext', '300%');
   await expect(spin).toHaveAttribute('aria-valuetext', '0%');
   await settings.getByRole('button', { name: 'Terminé' }).click();
@@ -583,7 +583,7 @@ test('saves the dice size and scales the dice within the viewport', async ({ pag
   await openApp(page);
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   const size = settings.getByRole('slider', { name: 'Taille des dés' });
-  const openSettings = () => page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  const openSettings = () => clickToolbarAction(page, 'Paramètres');
   const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
   const canvas = page.locator('.dice-flash[data-settled="true"] canvas');
   const rollBounds = async (formula, count) => {
@@ -659,7 +659,7 @@ test('shades 3D dice with dark theme colors and gold numerals', async ({ page })
   });
 
   for (const [theme, balance] of [['fighter', -1], ['wizard', 1]]) {
-    await page.getByRole('button', { name: 'Paramètres' }).click();
+    await clickToolbarAction(page, 'Paramètres');
     const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
     await settings.getByLabel('Apparence de la fiche').selectOption(theme);
     await settings.getByRole('button', { name: 'Terminé' }).click();

@@ -1,5 +1,5 @@
 import {
-  clickSheetTool, expect, openApp, openEmptyApp, test,
+  clickSheetTool, clickToolbarAction, expect, openApp, openEmptyApp, test,
 } from './fixtures.js';
 
 function spotlightEncloses(page, selector) {
@@ -91,7 +91,7 @@ test('lets the user decline the first-character tour', async ({ page }) => {
 
 test('offers a quick tour after importing the first character', async ({ page }) => {
   await openEmptyApp(page);
-  await page.getByRole('button', { name: 'Fichier' }).click();
+  await clickToolbarAction(page, 'Fichier');
   const fileDialog = page.getByRole('dialog', { name: 'Fichier' });
   await fileDialog.getByRole('button', { name: 'Charger', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
@@ -110,7 +110,7 @@ test('offers a quick tour after importing the first character', async ({ page })
 test('adapts the tour to the combat summary', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  await page.locator('#btn-combat').click();
+  await clickToolbarAction(page, 'Résumé');
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await page.locator('#shortcuts-launcher').click();
   await page.getByRole('dialog', { name: 'Raccourcis clavier' })

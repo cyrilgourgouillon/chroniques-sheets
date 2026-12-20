@@ -13,6 +13,8 @@ export const app = {
   downloadRawBackup: { fr: 'Télécharger la sauvegarde brute', en: 'Download raw backup' },
   downloadSavedSheet: { fr: 'Télécharger la fiche enregistrée', en: 'Download saved sheet' },
   editableRawJson: { fr: 'JSON brut éditable', en: 'Editable raw JSON' },
+  mainMenu: { fr: 'Menu', en: 'Menu' },
+  toolbarCombatAction: { fr: 'Résumé de combat', en: 'Combat summary' },
   history: { fr: 'Historique', en: 'History' },
   jsonEditor: { fr: 'Éditeur JSON', en: 'JSON editor' },
   recovery: { fr: 'Récupération', en: 'Recovery' },

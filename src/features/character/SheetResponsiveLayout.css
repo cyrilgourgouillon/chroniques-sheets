@@ -12,22 +12,6 @@
 }
 
 @media (max-width: 700px) {
-  #toolbar {
-    position: sticky;
-    min-height: 0;
-    margin: 0;
-    padding: 9px 12px;
-    display: grid;
-    gap: 8px;
-  }
-
-  .brand-lockup { gap: 9px; }
-  .brand-mark { width: 32px; height: 32px; flex-basis: 32px; border-radius: 10px; font-size: 17px; }
-  #toolbar h1 { font-size: 14px; }
-  #toolbar h1 span { font-size: 8px; }
-  #save-status { grid-area: status; }
-  #toolbar button { min-height: 38px; padding: 7px 9px; font-size: 10px; white-space: nowrap; }
-
   .sheet { width: calc(100% - 20px); margin: 12px auto 25px; gap: 12px; }
 
   .panel { padding: 16px 14px; border-radius: 14px; }
@@ -57,8 +41,6 @@
 }
 
 @media (max-width: 390px) {
-  #toolbar { grid-template-columns: minmax(0, 1fr) auto auto; padding-inline: 8px; gap: 6px; }
-  #toolbar button { gap: 4px; padding-inline: 7px; font-size: 9px; }
   .sheet { width: calc(100% - 14px); }
   .identity-fields { grid-template-columns: 1fr; }
   .stats-row { grid-template-columns: 1fr; }

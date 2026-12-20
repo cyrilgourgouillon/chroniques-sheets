@@ -18,7 +18,6 @@
 
 /* application shell */
 @import './src/styles/foundations/base.css';
-@import './src/app/Toolbar.css';
 @import './src/features/character/SheetSurface.css';
 @import './src/features/search/SearchResults.css';
 @import './src/features/character/SheetLayout.css';
@@ -66,3 +65,4 @@
 @import './src/features/character/QuickControls.css';
 @import './src/app/ScrollToolbar.css';
 @import './src/features/navigation/SheetNav.css';
+@import './src/app/Toolbar.css';

@@ -1,5 +1,5 @@
 import {
-  clickSheetTool, expect, field, openApp, test,
+  clickSheetTool, clickToolbarAction, expect, field, openApp, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 
@@ -154,7 +154,7 @@ test('opens the AideDD search for a named entry', async ({ page }) => {
 
 test('uses English search copy and accepts English commands after switching languages', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await clickToolbarAction(page, 'Paramètres');
   const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
   await settings.getByRole('combobox', { name: /^Langue/ }).selectOption('en');
   await page.getByRole('button', { name: 'Done' }).click();

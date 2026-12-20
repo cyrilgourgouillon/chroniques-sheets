@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  clickToolbarAction, expect, field, openApp, test,
 } from './fixtures.js';
 
 test('edits identity and abilities, calculates derived values, and restores after reload', async ({ page }) => {
@@ -144,7 +144,7 @@ test('shares an individual feature counter with combat and previews partial reco
   await expect(counter).toBeVisible();
   await expect(section.getByLabel('Usages max.')).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await page.locator('#btn-combat').click();
+  await clickToolbarAction(page, 'Résumé');
   const spend = counter.getByRole('button', { name: 'Utiliser Forme sauvage' });
   await spend.click();
   await spend.click();
@@ -154,7 +154,7 @@ test('shares an individual feature counter with combat and previews partial reco
   await expect(counter).toContainText('1 / 3');
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await page.getByRole('button', { name: 'Fiche', exact: true }).click();
+  await clickToolbarAction(page, 'Fiche');
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
   await page.reload();
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');

@@ -72,6 +72,16 @@ export async function openApp(page) {
   await expect(page.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela');
 }
 
+export async function revealToolbarActions(page) {
+  const toggle = page.locator('#toolbar-menu-toggle[aria-expanded="false"]');
+  if (await toggle.isVisible()) await toggle.click();
+}
+
+export async function clickToolbarAction(page, name) {
+  await revealToolbarActions(page);
+  await page.locator('#toolbar-actions').getByRole('button', { name, exact: typeof name === 'string' }).click();
+}
+
 export async function clickSheetTool(page, name) {
   const toggle = page.locator('#sheet-mobile-tools-toggle[aria-expanded="false"]');
   if (await toggle.isVisible()) await toggle.click();

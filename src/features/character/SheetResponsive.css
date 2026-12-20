@@ -1,12 +1,6 @@
 /* ── TABLETS ── */
 
 @media (max-width: 700px) {
-  /* sticky instead of fixed: the toolbar can grow to two rows without
-     overlapping the sheet, so no magic top margin is needed below it */
-  #toolbar h1 {
-    grid-area: title;
-    flex: none;
-  }
   .sheet {
     margin-top: 0;
   }
@@ -63,9 +57,6 @@
 
 /* ── PHONES ── */
 @media (max-width: 480px) {
-  #toolbar {
-    margin: -10px -8px 10px;
-  }
   .slot-label {
     flex-wrap: wrap;
   }
