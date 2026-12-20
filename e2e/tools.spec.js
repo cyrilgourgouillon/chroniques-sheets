@@ -880,18 +880,40 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   await page.setViewportSize({ width: 1440, height: 900 });
   await openApp(page);
   const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
+  const rail = page.locator('.sheet-rail');
+  const tools = page.locator('#sheet-tools');
   const identityLabel = navigation.locator('#sheet-section-list').getByText('Identité', { exact: true });
   const toggle = navigation.getByRole('button', { name: 'Afficher les libellés des sections' });
-  await expect(navigation).toHaveCSS('position', 'sticky');
+  await expect(rail).toHaveCSS('position', 'sticky');
   await expect(identityLabel).toBeVisible();
+  const sidebarBounds = await navigation.boundingBox();
+  const dockBounds = await tools.boundingBox();
+  expect(dockBounds.x).toBe(sidebarBounds.x);
+  expect(dockBounds.width).toBe(sidebarBounds.width);
+  expect(dockBounds.y).toBeGreaterThan(sidebarBounds.y + sidebarBounds.height);
+  expect(dockBounds.x + dockBounds.width).toBeLessThan((await page.locator('.sheet').boundingBox()).x);
   await toggle.click();
   await expect(identityLabel).toBeHidden();
   await toggle.click();
 
-  await page.setViewportSize({ width: 990, height: 800 });
+  await page.setViewportSize({ width: 990, height: 430 });
   await expect(identityLabel).toBeHidden();
   await expect(toggle).toBeHidden();
-  await expect(navigation).toHaveCSS('position', 'sticky');
+  await expect(rail).toHaveCSS('position', 'sticky');
+  await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }));
+  const compactBounds = await rail.boundingBox();
+  expect(compactBounds.y).toBeGreaterThanOrEqual(0);
+  expect(compactBounds.y + compactBounds.height).toBeLessThanOrEqual(430);
+  await clickSheetTool(page, /Carac\. & comp\./);
+  const reference = page.getByRole('dialog', { name: /Caractéristiques & Compétences/ });
+  await expect(reference).toBeVisible();
+  const popupBounds = await reference.boundingBox();
+  expect(popupBounds.x).toBeGreaterThan(compactBounds.x + compactBounds.width);
+  expect(popupBounds.y).toBeGreaterThanOrEqual(0);
+  expect(popupBounds.y + popupBounds.height).toBeLessThanOrEqual(430);
+  await page.keyboard.press('Escape');
+  await expect(reference).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
   await page.setViewportSize({ width: 320, height: 640 });
   await expect(navigation).toHaveCSS('position', 'fixed');
@@ -903,7 +925,6 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.width);
   const navBounds = await navigation.boundingBox();
   const mobileToggle = navigation.getByRole('button', { name: 'Afficher les outils' });
-  const tools = page.locator('#sheet-tools');
   await expect(tools).toBeHidden();
   expect(navBounds.y + navBounds.height).toBeLessThanOrEqual(630);
 

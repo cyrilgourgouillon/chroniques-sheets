@@ -2,7 +2,8 @@ import {
   useEffect, useMemo, useRef, useState,
 } from 'react';
 import { SECTIONS, sectionAnchor } from '@/shared/sheet/sections';
-import { orderedTiles, type TileId, type TileLayout } from '@/shared/sheet/tileLayout';
+import { orderedTiles, type TileId } from '@/shared/sheet/tileLayout';
+import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { t, useLanguage } from '@/shared/i18n';
 
 const NAV_ICON_PATHS: Record<TileId, string[]> = {
@@ -31,14 +32,14 @@ function SectionIcon({ id }: { id: TileId }) {
 }
 
 export default function SheetNav({
-  layout, onJump, mobileToolsOpen, onToggleMobileTools,
+  onJump, mobileToolsOpen, onToggleMobileTools,
 }: {
-  layout: TileLayout;
   onJump: (id: TileId) => void;
   mobileToolsOpen: boolean;
   onToggleMobileTools: (keyboardActivation: boolean) => void;
 }) {
   useLanguage();
+  const layout = useTileLayout();
   const sections = useMemo(() => orderedTiles(layout).map(
     (id) => SECTIONS.find((section) => section.id === id),
   ).filter((section) => section !== undefined), [layout]);

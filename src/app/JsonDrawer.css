@@ -7,9 +7,6 @@ body { --json-drawer-width: min(680px, 38vw); }
   main[data-json-drawer-open='true'] #toolbar {
     right: var(--json-drawer-width);
   }
-  main[data-json-drawer-open='true'] .sheet-tools {
-    right: calc(var(--json-drawer-width) + max(16px, env(safe-area-inset-right)));
-  }
   main[data-json-drawer-open='true'] .sheet {
     container: drawer-sheet / inline-size;
   }

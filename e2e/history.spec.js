@@ -17,6 +17,8 @@ test('rolls back the latest field change in the history modal', async ({ page })
 test('keeps weapon damage edits in one history action', async ({ page }) => {
   await openApp(page);
   await field(page, 'arme1_degats_de').fill('2d6');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('main')).not.toHaveAttribute('data-toolbar-hidden', 'true');
   await clickToolbarAction(page, 'Historique');
   const history = page.getByRole('dialog', { name: 'Historique des actions' });
 

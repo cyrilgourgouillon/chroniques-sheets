@@ -7,7 +7,7 @@ import { useCharacterSheet } from '@/features/character';
 import { CombatSummary } from '@/features/combat';
 import { DiceFlash, DiceProvider, DiceTray } from '@/features/dice';
 import { readDiceMotion, readDiceSize } from '@/features/dice/model/diceMotion';
-import { QuickTour } from '@/features/navigation';
+import { QuickTour, SheetNav } from '@/features/navigation';
 import { AppearancePanel } from '@/features/appearance';
 import { QuickReferencePanel } from '@/features/quick-reference';
 import { SheetSearch } from '@/features/search';
@@ -461,47 +461,56 @@ export default function CharacterWorkspace({
           )}
           {activeId && (
           <>
-            {showCombatSummary ? <CombatSummary key={revision} /> : (
-              <CharacterSheet
-                key={revision}
-                onOpenAppearance={() => setActiveTool('appearance')}
-                restRequest={restRequest}
-                sectionRevealRequest={sectionRevealRequest}
-                onJumpToSection={jumpToSection}
-                mobileToolsOpen={mobileToolsOpen}
-                onToggleMobileTools={toggleMobileTools}
-              />
-            )}
-            <div id="sheet-tools" className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
-              {!showCombatSummary && (
-              <SheetSearch
-                open={activeTool === 'search'}
-                onToggle={() => toggleTool('search')}
-                notify={notify}
-                onOpenTool={openTool}
-                onOpenRest={requestRest}
-                onRevealSection={requestSectionReveal}
-                onJumpToSection={jumpToSection}
-                searchRequest={searchRequest}
-              />
+            <div className={showCombatSummary ? undefined : 'sheet-workspace'}>
+              <div className="sheet-rail">
+                {!showCombatSummary && (
+                  <SheetNav
+                    key={revision}
+                    onJump={jumpToSection}
+                    mobileToolsOpen={mobileToolsOpen}
+                    onToggleMobileTools={toggleMobileTools}
+                  />
+                )}
+                <div id="sheet-tools" className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
+                  {!showCombatSummary && (
+                    <SheetSearch
+                      open={activeTool === 'search'}
+                      onToggle={() => toggleTool('search')}
+                      notify={notify}
+                      onOpenTool={openTool}
+                      onOpenRest={requestRest}
+                      onRevealSection={requestSectionReveal}
+                      onJumpToSection={jumpToSection}
+                      searchRequest={searchRequest}
+                    />
+                  )}
+                  {!showCombatSummary && (
+                    <QuickReferencePanel open={activeTool === 'quick-reference'} onToggle={() => toggleTool('quick-reference')} />
+                  )}
+                  <DiceTray
+                    open={activeTool === 'dice' || diceSettingsOpen}
+                    onToggle={() => toggleTool('dice')}
+                    onOpenSettings={() => setActiveTool('dice-settings')}
+                  />
+                  {!showCombatSummary && (
+                    <AppearancePanel open={activeTool === 'appearance'} onToggle={() => toggleTool('appearance')} />
+                  )}
+                  <ShortcutsHelp
+                    isOpen={showShortcuts}
+                    onToggle={() => setShowShortcuts((current) => !current)}
+                    onClose={() => setShowShortcuts(false)}
+                    onStartTour={openQuickTour}
+                  />
+                </div>
+              </div>
+              {showCombatSummary ? <CombatSummary key={revision} /> : (
+                <CharacterSheet
+                  key={revision}
+                  onOpenAppearance={() => setActiveTool('appearance')}
+                  restRequest={restRequest}
+                  sectionRevealRequest={sectionRevealRequest}
+                />
               )}
-              {!showCombatSummary && (
-              <QuickReferencePanel open={activeTool === 'quick-reference'} onToggle={() => toggleTool('quick-reference')} />
-              )}
-              <DiceTray
-                open={activeTool === 'dice' || diceSettingsOpen}
-                onToggle={() => toggleTool('dice')}
-                onOpenSettings={() => setActiveTool('dice-settings')}
-              />
-              {!showCombatSummary && (
-              <AppearancePanel open={activeTool === 'appearance'} onToggle={() => toggleTool('appearance')} />
-              )}
-              <ShortcutsHelp
-                isOpen={showShortcuts}
-                onToggle={() => setShowShortcuts((current) => !current)}
-                onClose={() => setShowShortcuts(false)}
-                onStartTour={openQuickTour}
-              />
             </div>
             <SettingsModal
               isOpen={activeTool === 'settings' || diceSettingsOpen}
