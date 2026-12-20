@@ -124,6 +124,11 @@ test('navigates to a section with a quick command', async ({ page }) => {
   await runCommand(page, '>g:quêtes');
   await expect(page.locator('#section-quetes')).toBeInViewport();
   await expect(page.getByRole('heading', { name: 'Journal de Quêtes' })).toBeVisible();
+  await expect(page.locator('#section-quetes')).toBeFocused();
+
+  await runCommand(page, '> sorts');
+  await expect(page.locator('#section-sorts')).toBeInViewport();
+  await expect(page.locator('#section-sorts')).toBeFocused();
 });
 
 test('searches the sheet and scopes results to a section', async ({ page }) => {

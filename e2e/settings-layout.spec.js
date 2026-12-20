@@ -34,6 +34,8 @@ test('hides and restores a section from the layout settings', async ({ page }) =
   await hideWeapons.click();
   await dialog.getByRole('button', { name: 'Terminé' }).click();
   await expect(page.locator('#section-armes')).toHaveCount(0);
+  const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
+  await expect(navigation.getByRole('button', { name: 'Armes', exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Paramètres' }).click();
   const restoreWeapons = dialog.getByRole('button', { name: 'Ajouter Armes sur une colonne à gauche' });
@@ -42,6 +44,7 @@ test('hides and restores a section from the layout settings', async ({ page }) =
   await restoreWeapons.click();
   await page.getByRole('button', { name: 'Terminé' }).click();
   await expect(page.locator('#section-armes')).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'Armes', exact: true })).toBeVisible();
 });
 
 test('reorders, moves and resets tiles in layout settings', async ({ page }) => {
@@ -57,6 +60,20 @@ test('reorders, moves and resets tiles in layout settings', async ({ page }) => 
   await dialog.getByLabel('Largeur et emplacement de Armes').selectOption('bottom');
   await expect(dialog.getByRole('heading', { name: 'Sous les colonnes' }).locator('..')).toContainText('Armes');
 
+  await dialog.getByRole('button', { name: 'Tout replier' }).click();
+  await expect(dialog.getByRole('button', { name: 'Tout replier' })).toBeDisabled();
+  await expect(page.locator('#section-armes .section-title')).toHaveAttribute('aria-expanded', 'false');
+  await dialog.getByRole('button', { name: 'Tout déplier' }).click();
+  await expect(page.locator('#section-armes .section-title')).toHaveAttribute('aria-expanded', 'true');
+
+  await dialog.getByRole('button', { name: 'Terminé' }).click();
+  const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
+  const orderAfterMove = await navigation.locator('.sheet-nav-link').evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')));
+  expect(orderAfterMove.indexOf('Sorts')).toBeGreaterThan(orderAfterMove.indexOf('Équipement'));
+  expect(orderAfterMove.indexOf('Armes')).toBeGreaterThan(orderAfterMove.indexOf('Maîtrises'));
+
+  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await dialog.locator('summary').filter({ hasText: 'Disposition des blocs' }).click();
   await dialog.getByRole('button', { name: 'Réinitialiser la configuration' }).click();
   await expect(dialog.getByRole('button', { name: 'Masquer Armes' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Terminé' }).click();

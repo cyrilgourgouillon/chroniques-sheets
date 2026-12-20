@@ -17,7 +17,6 @@
 .sheet-tools .quick-reference-launcher {
   border-color: color-mix(in srgb, #367d78 22%, transparent);
 }
-.sheet-tools .sheet-nav-widget,
 .sheet-tools .file-actions-widget,
 .sheet-tools .appearance-widget,
 .sheet-tools .quick-reference-widget,
@@ -34,7 +33,6 @@
     justify-content: flex-start;
     padding-inline: 9px;
   }
-  .sheet-tools .sheet-nav { width: calc(100vw - 24px); }
 }
 /* Keep the tool launchers light: separate icon buttons, with no shared backdrop. */
 .sheet-tools {
@@ -95,7 +93,6 @@
 .sheet-tools .quick-reference-launcher:hover { background: #e4f1ec; }
 /* The launcher's stacking context must sit above the dock's open popup. */
 .sheet-tools [data-tooltip]:is(:hover, :focus-visible) { z-index: 201; }
-.sheet-tools .sheet-nav-launcher::after,
 .sheet-tools .file-actions-launcher::after,
 .sheet-tools .appearance-launcher::after,
 .sheet-tools .quick-reference-launcher::after,
@@ -134,7 +131,6 @@
     border: 0;
     background: transparent;
   }
-  .sheet-tools .sheet-nav-widget,
   .sheet-tools .file-actions-widget,
   .sheet-tools .appearance-widget,
   .sheet-tools .quick-reference-widget,

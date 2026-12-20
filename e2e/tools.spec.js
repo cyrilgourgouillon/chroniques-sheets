@@ -832,37 +832,83 @@ test('uses keyboard shortcuts and keeps mobile content within the viewport', asy
   await expect(tray).toHaveCount(0);
 });
 
-test('shows navigation and quick reference and can fold and unfold sections', async ({ page }) => {
+test('opens quick reference from the tools dock', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Sections' }).click();
-  const navigation = page.getByRole('dialog', { name: 'Navigation' });
-  await expect(navigation.getByRole('button', { name: /Armes/ })).toBeVisible();
-  await navigation.getByRole('button', { name: 'Tout replier' }).click();
-  await navigation.getByRole('button', { name: 'Tout déplier' }).click();
-  await page.getByRole('button', { name: 'Fermer la navigation' }).click();
-
   await page.getByRole('button', { name: /Carac\. & comp\./ }).click();
   await expect(page.getByRole('dialog', { name: /Caractéristiques & Compétences/ })).toContainText('+3');
   await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
 });
 
-test('jumps to sections while keeping the current character route', async ({ page }) => {
+test('jumps to sections and unfolds them while keeping the character route', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await expect(page).toHaveURL(/#\/characters\/[^/]+$/);
   const characterUrl = page.url();
-  const launcher = page.getByRole('button', { name: 'Sections' });
-  const navigation = page.getByRole('dialog', { name: 'Navigation' });
+  const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
+  const identity = navigation.getByRole('button', { name: 'Identité', exact: true });
+  await expect(identity).toHaveAttribute('aria-current', 'location');
+  await page.keyboard.press('n');
+  await expect(identity).toBeFocused();
 
-  for (const [label, id] of [['Maîtrises', 'maitrises'], ['Armes', 'armes']]) {
-    await launcher.click();
-    await navigation.getByText(label, { exact: true }).click();
-    await expect(navigation).toHaveCount(0);
+  const weapons = page.locator('#section-armes');
+  const weaponsTitle = weapons.getByRole('button', { name: 'Armes', exact: true });
+  await weaponsTitle.click();
+  await expect(weaponsTitle).toHaveAttribute('aria-expanded', 'false');
+
+  for (const [label, id] of [['Maîtrises', 'maitrises'], ['Armes', 'armes'], ['Identité', 'header']]) {
+    const shortcut = navigation.getByRole('button', { name: label, exact: true });
+    await shortcut.click();
+    await expect(navigation).toBeInViewport();
     await expect(page).toHaveURL(characterUrl);
     const section = page.locator(`#section-${id}`);
-    await expect(section.getByRole('heading').first()).toBeInViewport();
+    await expect(section).toBeInViewport();
     await expect(section).toBeFocused();
+    await expect(shortcut).toHaveAttribute('aria-current', 'location');
   }
+  await expect(weaponsTitle).toHaveAttribute('aria-expanded', 'true');
+
+  await page.locator('#section-combat').evaluate((panel) => panel.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(navigation.getByRole('button', { name: 'Combat', exact: true })).toHaveAttribute('data-visible', 'true');
+});
+
+test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openApp(page);
+  const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
+  const identityLabel = navigation.getByText('Identité', { exact: true });
+  const toggle = navigation.getByRole('button', { name: 'Afficher les libellés des sections' });
+  await expect(navigation).toHaveCSS('position', 'sticky');
+  await expect(identityLabel).toBeVisible();
+  await toggle.click();
+  await expect(identityLabel).toBeHidden();
+  await toggle.click();
+
+  await page.setViewportSize({ width: 990, height: 800 });
+  await expect(identityLabel).toBeHidden();
+  await expect(toggle).toBeHidden();
+  await expect(navigation).toHaveCSS('position', 'sticky');
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(navigation).toHaveCSS('position', 'fixed');
+  await expect(identityLabel).toBeVisible();
+  const navBounds = await navigation.boundingBox();
+  const toolsBounds = await page.getByRole('group', { name: 'Outils de la fiche' }).boundingBox();
+  expect(navBounds.y + navBounds.height).toBeLessThanOrEqual(640);
+  expect(toolsBounds.y + toolsBounds.height).toBeLessThan(navBounds.y);
+  await page.evaluate(() => {
+    window.addEventListener('scroll', () => {
+      document.documentElement.dataset.firstScrollPosition = String(window.scrollY);
+    }, { once: true });
+  });
+  await navigation.getByRole('button', { name: 'Quêtes', exact: true }).click();
+  const quests = page.locator('#section-quetes');
+  await expect(quests).toBeFocused();
+  await expect(quests.getByRole('heading').first()).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => {
+    const { firstScrollPosition } = document.documentElement.dataset;
+    return firstScrollPosition !== undefined && window.scrollY > Number(firstScrollPosition);
+  })).toBe(true);
 });
 
 test('opens the character appearance editor', async ({ page }) => {

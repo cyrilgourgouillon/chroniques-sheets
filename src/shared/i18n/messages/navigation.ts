@@ -1,14 +1,13 @@
 export const navigation = {
-  closeNavigation: { fr: 'Fermer la navigation', en: 'Close navigation' },
   collapseAll: { fr: 'Tout replier', en: 'Collapse all' },
-  configureColumns: { fr: 'Configurer les colonnes', en: 'Configure columns' },
   expandAll: { fr: 'Tout déplier', en: 'Expand all' },
-  navigation: { fr: 'Navigation', en: 'Navigation' },
-  quickSectionAccess: { fr: 'Accès rapide aux rubriques', en: 'Quick section access' },
   sectionOrganization: { fr: 'Organisation des sections', en: 'Section organization' },
   sections: { fr: 'sections', en: 'sections' },
   sectionsNavigation: { fr: 'Sections', en: 'Sections' },
   sheetNavigation: { fr: 'Navigation dans la fiche', en: 'Sheet navigation' },
+  identityNav: { fr: 'Identité', en: 'Identity' },
+  showSectionLabels: { fr: 'Afficher les libellés des sections', en: 'Show section labels' },
+  hideSectionLabels: { fr: 'Masquer les libellés des sections', en: 'Hide section labels' },
   featuresNav: { fr: 'Capacités', en: 'Features' },
   proficienciesNav: { fr: 'Maîtrises', en: 'Proficiencies' },
   questsNav: { fr: 'Quêtes', en: 'Quests' },
@@ -98,8 +97,8 @@ export const navigation = {
   },
   quickTourToolsTitle: { fr: 'Outils rapides', en: 'Quick tools' },
   quickTourToolsDescription: {
-    fr: 'Le dock donne accès à la recherche, la navigation, la référence rapide, aux dés, à l’apparence et aux raccourcis.',
-    en: 'The dock opens search, navigation, quick reference, dice, appearance, and keyboard shortcuts.',
+    fr: 'Le sommaire donne accès aux blocs de la fiche. Le dock rassemble la recherche, la référence rapide, les dés, l’apparence et les raccourcis.',
+    en: 'Jump between sheet sections using the navigation bar. The dock opens search, quick reference, dice, appearance, and keyboard shortcuts.',
   },
   quickTourSummaryTitle: { fr: 'Résumé de combat', en: 'Combat summary' },
   quickTourSummaryDescription: {

@@ -10,15 +10,6 @@
   .sheet {
     margin-top: 0;
   }
-  .sheet-nav {
-    flex-wrap: nowrap;
-  }
-  .nav-link {
-    white-space: nowrap;
-  }
-  .nav-folds {
-    flex: none;
-  }
   textarea.ef.tall,
   .markdown-field.tall {
     min-height: 200px;

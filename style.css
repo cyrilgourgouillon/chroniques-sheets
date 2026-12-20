@@ -20,7 +20,7 @@
 @import './src/styles/foundations/base.css';
 @import './src/app/Toolbar.css';
 @import './src/features/character/SheetSurface.css';
-@import './src/features/navigation/Nav.css';
+@import './src/features/search/SearchResults.css';
 @import './src/features/character/SheetLayout.css';
 @import './src/shared/ui/common/Buttons.css';
 @import './src/shared/ui/fields/Fields.css';
@@ -57,7 +57,6 @@
 @import './src/features/navigation/NavigationDock.css';
 @import './src/features/appearance/AppearanceInventory.css';
 @import './src/features/magic/SpellsWeapons.css';
-@import './src/features/navigation/SheetNav.css';
 @import './src/features/quick-reference/QuickReferencePanel.css';
 @import './src/app/ToolLaunchers.css';
 @import './src/app/ToolPopups.css';
@@ -66,3 +65,4 @@
 
 @import './src/features/character/QuickControls.css';
 @import './src/app/ScrollToolbar.css';
+@import './src/features/navigation/SheetNav.css';

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { KEYBOARD_SHORTCUTS } from '@/features/shortcuts';
 
 const TOOL_BY_KEY = Object.fromEntries(KEYBOARD_SHORTCUTS
-  .filter(({ command }) => ['sections', 'quick-reference', 'appearance', 'dice'].includes(command))
+  .filter(({ command }) => ['quick-reference', 'appearance', 'dice'].includes(command))
   .map(({ key, command }) => [key.toLowerCase(), command]));
 
 interface AppKeyboardShortcutsOptions {
@@ -14,6 +14,7 @@ interface AppKeyboardShortcutsOptions {
   setShowShortcuts: (visible: boolean) => void;
   toggleTool: (tool: string) => void;
   requestSearchQuery: (query: string) => void;
+  focusSectionNavigation: () => void;
 }
 
 export function useAppKeyboardShortcuts({
@@ -25,6 +26,7 @@ export function useAppKeyboardShortcuts({
   setShowShortcuts,
   toggleTool,
   requestSearchQuery,
+  focusSectionNavigation,
 }: AppKeyboardShortcutsOptions) {
   useEffect(() => {
     if (!enabled) return undefined;
@@ -62,6 +64,9 @@ export function useAppKeyboardShortcuts({
       if (key === '/' && !showCombatSummary) {
         event.preventDefault();
         setActiveTool('search');
+      } else if (key === 'n' && !showCombatSummary) {
+        event.preventDefault();
+        focusSectionNavigation();
       } else if (key === '?') {
         event.preventDefault();
         setShowShortcuts(true);
@@ -76,6 +81,7 @@ export function useAppKeyboardShortcuts({
   }, [
     activeTool,
     enabled,
+    focusSectionNavigation,
     requestSearchQuery,
     setActiveTool,
     setShowShortcuts,

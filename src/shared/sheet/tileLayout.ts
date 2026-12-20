@@ -135,7 +135,11 @@ export function normalizeTileLayout(
   return normalized;
 }
 
+export function orderedTiles(layout: TileLayout) {
+  return [...layout.top, ...layout.left, ...layout.right, ...layout.bottom];
+}
+
 export function hiddenTiles(layout: TileLayout) {
-  const visible = new Set([...layout.top, ...layout.left, ...layout.right, ...layout.bottom]);
+  const visible = new Set(orderedTiles(layout));
   return TILE_CATALOG.filter(({ id }) => !visible.has(id));
 }
