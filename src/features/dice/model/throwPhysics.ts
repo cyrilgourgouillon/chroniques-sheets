@@ -22,6 +22,7 @@ export interface ThrowMotion {
   power?: number;
   spin?: number;
   random?: () => number;
+  gesture?: { x: number; y: number; heading: number; speed: number; origins?: { x: number; y: number }[] };
 }
 
 function getShape(sides: number) {
@@ -65,6 +66,7 @@ export function simulateThrow(
   {
     power = 1,
     spin = 1,
+    gesture,
     random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000,
   }: ThrowMotion = {},
 ) {
@@ -89,12 +91,12 @@ export function simulateThrow(
   const rows = Math.floor(height / 2.25);
   const cells = Array.from({ length: columns * rows }, (_, index) => index);
   const between = (min: number, max: number) => min + (max - min) * random();
-  const dice = sides.map((size) => {
+  const dice = sides.map((size, index) => {
     const [cell] = cells.splice(Math.floor(random() * cells.length), 1);
-    const x = (((cell % columns) + 0.5) / columns - 0.5) * width + between(-0.12, 0.12);
-    const y = ((Math.floor(cell / columns) + 0.5) / rows - 0.5) * height + between(-0.12, 0.12);
-    const heading = Math.atan2(-y, -x) + between(-1.35, 1.35);
-    const speed = between(21, 31) * power;
+    const x = gesture?.origins?.[index]?.x ?? gesture?.x ?? (((cell % columns) + 0.5) / columns - 0.5) * width + between(-0.12, 0.12);
+    const y = gesture?.origins?.[index]?.y ?? gesture?.y ?? ((Math.floor(cell / columns) + 0.5) / rows - 0.5) * height + between(-0.12, 0.12);
+    const heading = (gesture?.heading ?? Math.atan2(-y, -x) + between(-1.35, 1.35)) + (gesture && sides.length > 1 ? between(-0.2, 0.2) : 0);
+    const speed = (gesture?.speed ?? between(21, 31)) * power * (gesture && sides.length > 1 ? between(0.85, 1.15) : 1);
     const shape = getShape(size);
     const body = new Body({
       shape,

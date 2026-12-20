@@ -108,6 +108,77 @@
   pointer-events: none;
 }
 
+.dice-manual-dialog {
+  inset: 0 auto auto 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  color: var(--yellow);
+  pointer-events: auto;
+}
+
+.dice-manual-dialog::backdrop {
+  background: transparent;
+}
+
+.dice-manual-tools {
+  position: absolute;
+  inset: max(12px, env(safe-area-inset-top)) 12px auto;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  font: 600 14px/1.35 var(--ui-font);
+}
+
+.dice-manual-tools p {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #17151a;
+}
+
+.dice-manual-tools button {
+  padding: 5px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: var(--parch);
+  color: var(--red);
+  cursor: pointer;
+}
+
+.dice-manual-die {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: var(--dice-control-size);
+  height: var(--dice-control-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  outline: none;
+  color: #fff1be;
+  text-shadow: 0 1px 3px #17151a, 0 1px 6px #17151a;
+  font: 700 clamp(8px, calc(var(--dice-control-size) * .26), 18px)/1 var(--ui-font);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dice-manual-die[data-grabbed] {
+  z-index: 1;
+  cursor: grabbing;
+}
+
+.dice-manual-die:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
 .dice-backdrop {
   position: absolute;
   inset: 0;

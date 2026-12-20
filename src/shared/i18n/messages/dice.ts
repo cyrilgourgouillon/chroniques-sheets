@@ -22,6 +22,8 @@ export const dice = {
   diceHistoryEmpty: { fr: 'Les jets de cette session apparaîtront ici.', en: 'Rolls from this session will appear here.' },
   roll: { fr: 'Lancer', en: 'Roll' },
   rollDie: { fr: 'Lancer un d{sides}', en: 'Roll a d{sides}' },
+  rollPercentileTens: { fr: 'Lancer les dizaines du d100', en: 'Roll the d100 tens die' },
+  rollPercentileOnes: { fr: 'Lancer les unités du d100', en: 'Roll the d100 ones die' },
   rollHistory: { fr: 'Historique des jets', en: 'Roll history' },
   tool: { fr: 'Outil', en: 'Tool' },
   weaponAttack: { fr: '{name} · attaque', en: '{name} · attack' },

@@ -170,6 +170,7 @@ addFieldMap(['settings'], {
   textarea_mode: 'textAreaMode',
   reduce_motion: 'reduceMotion',
   dismiss_dice_on_click: 'dismissDiceOnClick',
+  manual_dice_throw: 'manualDiceThrow',
   dice_throw_power: 'diceThrowPower',
   dice_spin_power: 'diceSpinPower',
   dice_size: 'diceSize',

@@ -89,3 +89,15 @@ test('maximum launch power respects the visible walls on a narrow display', () =
   }
   assert.ok(frames.at(-1)!.every(({ heightAboveTable }) => heightAboveTable < 0.02));
 });
+
+test('a grouped manual throw starts each die at its own origin with a shared heading', () => {
+  const origins = [{ x: -3, y: -1 }, { x: 0, y: -1 }, { x: 3, y: -1 }];
+  const frames = simulateThrow([6, 10, 20], 20, 20, {
+    random: seededRandom(7),
+    gesture: {
+      x: 0, y: 0, heading: 0, speed: 20, origins,
+    },
+  });
+  assert.deepEqual(frames[0].map(({ position }) => position.slice(0, 2)), origins.map(({ x, y }) => [x, y]));
+  assert.ok(frames[1].every(({ position }, index) => position[0] > frames[0][index].position[0]));
+});

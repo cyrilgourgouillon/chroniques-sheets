@@ -214,6 +214,16 @@ export default function SettingsModal({
         <label className="settings-motion-toggle">
           <input
             type="checkbox"
+            checked={data.manual_dice_throw === 'true'}
+            onChange={(event) => update('manual_dice_throw', event.target.checked ? 'true' : 'false')}
+            aria-describedby="settings-dice-manual-hint"
+          />
+          <span>{t('manualDiceThrow')}</span>
+        </label>
+        <p id="settings-dice-manual-hint" className="settings-motion-description">{t('manualDiceThrowHint')}</p>
+        <label className="settings-motion-toggle">
+          <input
+            type="checkbox"
             checked={data.dismiss_dice_on_click !== 'false'}
             onChange={(event) => update('dismiss_dice_on_click', event.target.checked ? 'true' : 'false')}
             aria-describedby="settings-dice-dismiss-hint"

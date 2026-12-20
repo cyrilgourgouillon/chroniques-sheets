@@ -455,6 +455,7 @@ export default function CharacterWorkspace({
             <DiceFlash
               reduceMotion={data.reduce_motion === 'true'}
               dismissOnClick={data.dismiss_dice_on_click !== 'false'}
+              manual={data.manual_dice_throw === 'true'}
               power={readDiceMotion(data.dice_throw_power) / 100}
               spin={readDiceMotion(data.dice_spin_power) / 100}
               size={readDiceSize(data.dice_size) / 100}

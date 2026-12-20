@@ -1,6 +1,7 @@
 import { Quaternion, Vec3 } from 'cannon-es';
+import { t } from '@/shared/i18n';
 import {
-  Application, Color, Container, FillGradient, Graphics, Matrix, Rectangle, Text, type Renderer, type Texture,
+  Application, Color, Container, FillGradient, Graphics, Matrix, Rectangle, Sprite, Text, Texture, type Renderer,
 } from 'pixi.js';
 import {
   add, cross, dot, getDieMesh, mountDieFace, percentileDigits, scale, subtract, tetrahedronVertexLabels, unit, type Vector,
@@ -9,6 +10,7 @@ import {
   simulateThrow, THROW_STEP_MS, type DiePose, type ThrowMotion,
 } from '../model/throwPhysics';
 import { createConfetti, createRain } from './criticalParticles';
+import { createManualDieControl } from './manualDieControl';
 
 const CAMERA = 4;
 const LIGHT = unit([-0.55, 0.75, 1]);
@@ -101,6 +103,7 @@ interface DieResult {
   value: number;
   dropped: boolean;
   tens?: boolean;
+  percentile?: boolean;
 }
 
 interface FlightFrame {
@@ -110,6 +113,16 @@ interface FlightFrame {
   heightAboveTable: number;
   rotation?: Quaternion;
   settled: boolean;
+  showMarks?: boolean;
+  highlight?: number;
+}
+
+interface Flight {
+  poses: DiePose[][];
+  width: number;
+  height: number;
+  start: number;
+  duration: number;
 }
 
 function readLandingFace(faces: ReturnType<typeof getDieMesh>['faces'], rotation: Quaternion, bottomRead: boolean) {
@@ -246,6 +259,16 @@ function createDie(
   const staticRight = cross(landingFace.up, staticNormal);
   const shadow = createShadow(shadowFill);
   const facets = new Graphics();
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = 512;
+  glowCanvas.height = 512;
+  const glowContext = glowCanvas.getContext('2d');
+  if (!glowContext) throw new Error('Canvas 2D unavailable');
+  const glowTexture = Texture.from(glowCanvas);
+  const glow = new Sprite(glowTexture);
+  glow.anchor.set(0.5);
+  let glowRadius = -1;
+  let glowHighlight = -1;
   const faces = mesh.faces.map((face, index) => {
     const digits = sides === 4 ? tetrahedronVertexLabels(mesh.faces, labels, face) : labels.slice(index, index + 1);
     const marks = digits.map((digit, corner) => {
@@ -282,12 +305,12 @@ function createDie(
   const result = labels.length === 0 ? createNumeral(String(value), styles.theme) : undefined;
   const resultBounds = result?.getLocalBounds();
   const view = new Container();
-  view.addChild(shadow.view, facets);
+  view.addChild(shadow.view, glow, facets);
   if (result) view.addChild(result);
   const transformed = new Vec3();
 
   function draw({
-    radius, x: viewX, y: viewY, rotation, settled, heightAboveTable,
+    radius, x: viewX, y: viewY, rotation, settled, heightAboveTable, showMarks = true, highlight = 0,
   }: FlightFrame) {
     const useDroppedStyle = settled && dropped;
     const material = useDroppedStyle ? styles.dropped : styles.theme;
@@ -312,6 +335,17 @@ function createDie(
       result.scale.set(Math.min((radius * 0.95) / resultBounds.width, (radius * 0.7) / resultBounds.height));
     }
     facets.clear();
+    glow.visible = Boolean(highlight);
+    const glowDirty = highlight > 0 && (radius !== glowRadius || highlight !== glowHighlight);
+    if (glowDirty) {
+      glowContext.clearRect(0, 0, 512, 512);
+      glowContext.globalAlpha = Math.min(1, highlight * 8);
+      glowContext.fillStyle = '#ffd15c';
+      glowContext.shadowColor = '#ffd15c';
+      glowContext.shadowBlur = Math.max(18, radius * 0.55);
+      glowContext.beginPath();
+    }
+
     faces.forEach((face, faceIndex) => {
       const normal = orient(face.normal);
       const center = orient(face.center);
@@ -337,8 +371,13 @@ function createDie(
       });
       facets.roundShape(inset, radius * 0.055, true)
         .fill(material.faceFill(facingLight + (isLandingFace ? landingEmphasis * 0.04 : 0)));
-
-      if (visibility > 0.22) {
+      // Draw behind the opaque facets so only the silhouette glows.
+      if (glowDirty) {
+        glowContext.moveTo(256 + outline[0][0], 256 + outline[0][1]);
+        outline.slice(1).forEach(([px, py]) => glowContext.lineTo(256 + px, 256 + py));
+        glowContext.closePath();
+      }
+      if (showMarks && visibility > 0.22) {
         const fade = (visibility - 0.22) * (sides === 4 ? 5 : 3);
         const lighting = Math.min(1, fade) * (isLandingFace || sides === 4 ? 1 : 1 - landingEmphasis * 0.68);
         const divisions = radius < 28 ? 1 : 2;
@@ -348,9 +387,17 @@ function createDie(
         });
       }
     });
+    if (glowDirty) {
+      glowContext.fill();
+      glowTexture.source.update();
+      glowRadius = radius;
+      glowHighlight = highlight;
+    }
   }
 
-  return { view, body: facets, draw };
+  return {
+    view, body: facets, glow, draw, destroy() { view.destroy({ children: true }); glowTexture.destroy(true); },
+  };
 }
 
 export async function createDieAnimation(
@@ -359,16 +406,18 @@ export async function createDieAnimation(
   critical: 'reussite' | 'echec' | null,
   modifierText: HTMLElement | null,
   reducedMotion: boolean,
-  launch: ThrowMotion & { size: number },
+  launch: ThrowMotion & { size: number; manual: boolean },
 ) {
   const results = roll.flatMap((die) => {
     if (die.sides !== 100) return [die];
     const [tens, ones] = percentileDigits(die.value);
     return [
       {
-        ...die, sides: 10, value: tens, tens: true,
+        ...die, sides: 10, value: tens, tens: true, percentile: true,
       },
-      { ...die, sides: 10, value: ones },
+      {
+        ...die, sides: 10, value: ones, percentile: true,
+      },
     ];
   });
   const app = new Application();
@@ -418,40 +467,87 @@ export async function createDieAnimation(
   }
 
   let placement = layout();
-  const tableWidth = placement.width / placement.radius;
-  const tableHeight = placement.height / placement.radius;
-  const frames = reducedMotion ? [] : simulateThrow(results.map(({ sides }) => sides), tableWidth, tableHeight, launch);
-  const lastFrame = frames.at(-1);
-  const duration = lastFrame ? (frames.length - 1) * THROW_STEP_MS : 0;
-  const dice = results.map((result, index) => createDie(result, shadowFill, styles, lastFrame?.[index]));
+  function simulate(sides: number[], start: number, gesture?: ThrowMotion['gesture']): Flight {
+    const width = placement.width / placement.radius;
+    const height = placement.height / placement.radius;
+    const poses = reducedMotion ? [] : simulateThrow(sides, width, height, { ...launch, gesture });
+    return {
+      width, height, poses, start, duration: Math.max(0, poses.length - 1) * THROW_STEP_MS,
+    };
+  }
+
+  const automatic = launch.manual ? undefined : simulate(results.map(({ sides }) => sides), 0);
+  const dice = results.map((result, index) => {
+    const waiting = launch.manual ? { ...result, value: 1 } : result;
+    return createDie(waiting, shadowFill, styles, automatic?.poses.at(-1)?.[index]);
+  });
+  const flights: (Flight | undefined)[] = results.map(() => undefined);
+  const controls: HTMLButtonElement[] = [];
+  const offsets = results.map(() => ({ x: 0, y: 0 }));
   const table = new Container({ sortableChildren: true });
   table.addChild(...dice.map(({ view }) => view));
   app.stage.addChild(table);
   app.canvas.dataset.diceCount = String(dice.length);
+  app.canvas.setAttribute('aria-hidden', 'true');
   const interpolatedRotation = new Quaternion();
+  let duration = automatic?.duration ?? Infinity;
   let elapsedTime = -1;
   let drawParticles: ((seconds: number) => void) | undefined;
 
-  function drawDice(time: number) {
+  function diePosition(index: number, offset = offsets[index]) {
     const {
       radius, columns, rows, centerX, centerY,
     } = placement;
-    const settled = time >= duration;
-    const step = time / THROW_STEP_MS;
-    const frameIndex = Math.floor(step);
-    const current = settled ? lastFrame : frames[frameIndex];
-    const next = frames[frameIndex + 1];
-    const fraction = step - frameIndex;
-    const interpolate = (from: number, to: number) => from + (to - from) * fraction;
-    const scaleX = placement.width / tableWidth;
-    const scaleY = placement.height / tableHeight;
-    const worldScale = Math.min(radius, scaleX, scaleY);
+    const pitch = radius * 2.45;
+    const row = Math.floor(index / columns);
+    const rowSize = Math.min(columns, dice.length - row * columns);
+    const column = index % columns;
+    return {
+      x: Math.max(radius, Math.min(placement.width - radius, centerX + (column - (rowSize - 1) / 2) * pitch + offset.x)),
+      y: Math.max(radius, Math.min(placement.height - radius, centerY + (row - (rows - 1) / 2) * pitch + offset.y)),
+    };
+  }
 
+  let groupAnchor: number | undefined;
+  let groupOffset = { x: 0, y: 0 };
+  function groupPositions(anchor: number, offset: { x: number; y: number }) {
+    const base = dice.map((_, index) => diePosition(index, { x: 0, y: 0 }));
+    const relative = base.map((point) => ({
+      x: (point.x - base[anchor].x) * (2.1 / 2.45),
+      y: (point.y - base[anchor].y) * (2.1 / 2.45),
+    }));
+    const desired = diePosition(anchor, offset);
+    const { radius, width, height } = placement;
+    const xs = relative.map((point) => point.x);
+    const ys = relative.map((point) => point.y);
+    const x = Math.max(radius - Math.min(...xs), Math.min(width - radius - Math.max(...xs), desired.x));
+    const y = Math.max(radius - Math.min(...ys), Math.min(height - radius - Math.max(...ys), desired.y));
+    return relative.map((point) => ({ x: x + point.x, y: y + point.y }));
+  }
+
+  function drawDice(time: number) {
+    const {
+      radius, centerX, centerY, width, height,
+    } = placement;
     dice.forEach((die, index) => {
       const { view, draw: drawDie } = die;
-      const pose = current?.[index];
-      const target = next?.[index] ?? pose;
+      const flight = automatic ?? flights[index];
+      const flightIndex = index;
+      const elapsed = flight ? Math.max(0, time - flight.start) : 0;
+      const settled = Boolean(flight && elapsed >= flight.duration);
+      const step = elapsed / THROW_STEP_MS;
+      const frameIndex = Math.floor(step);
+      const current = settled ? flight?.poses.at(-1) : flight?.poses[frameIndex];
+      const pose = current?.[flightIndex];
+      const target = (settled ? pose : flight?.poses[frameIndex + 1]?.[flightIndex]) ?? pose;
       if (pose && target) {
+        const fraction = step - frameIndex;
+        const interpolate = (from: number, to: number) => from + (to - from) * fraction;
+        // Keep automatic throws inset from the viewport edge.
+        const inset = automatic ? radius : 0;
+        const scaleX = (width - 2 * inset) / flight.width;
+        const scaleY = (height - 2 * inset) / flight.height;
+        const worldScale = Math.min(radius, scaleX, scaleY);
         const [x, y, z] = pose.position;
         const [nextX, nextY, nextZ] = target.position;
         const heightAboveTable = interpolate(pose.heightAboveTable, target.heightAboveTable);
@@ -468,16 +564,23 @@ export async function createDieAnimation(
         return;
       }
 
-      const pitch = radius * 2.45;
-      const row = Math.floor(index / columns);
-      const rowSize = Math.min(columns, dice.length - row * columns);
-      const column = index % columns;
+      const { x, y } = groupAnchor === undefined ? diePosition(index) : groupPositions(groupAnchor, groupOffset)[index];
+      const control = controls[index];
+      let highlight = 0;
+      if (!flight && control) {
+        control.style.left = `${x}px`;
+        control.style.top = `${y}px`;
+        control.style.setProperty('--dice-control-size', `${radius * 2.2}px`);
+        highlight = control.matches(':hover') || document.activeElement === control || control.hasAttribute('data-grabbed') ? 0.26 : 0.12;
+      }
       drawDie({
         radius,
-        x: centerX + (column - (rowSize - 1) / 2) * pitch,
-        y: centerY + (row - (rows - 1) / 2) * pitch,
+        x,
+        y,
         heightAboveTable: 0,
         settled,
+        showMarks: Boolean(flight),
+        highlight,
       });
     });
   }
@@ -511,6 +614,7 @@ export async function createDieAnimation(
   }
 
   let frame = 0;
+  let pulseFrame = 0;
   const observer = new ResizeObserver(() => {
     app.renderer.resize(host.clientWidth, host.clientHeight);
     placement = layout();
@@ -520,20 +624,20 @@ export async function createDieAnimation(
     play(onLand: () => void) {
       host.appendChild(app.canvas);
       observer.observe(host);
-      if (reducedMotion) {
+      if (reducedMotion && !launch.manual) {
         draw(duration);
         onLand();
         return;
       }
 
-      if (critical === 'reussite') {
+      if (!reducedMotion && critical === 'reussite') {
         const confetti = createConfetti();
         const keptDie = dice[results.findIndex(({ dropped }) => !dropped)];
         app.stage.addChildAt(confetti.view, 0);
         drawParticles = (time) => {
           confetti.draw(time, keptDie.view.position, placement.radius);
         };
-      } else if (critical === 'echec') {
+      } else if (!reducedMotion && critical === 'echec') {
         const rain = createRain();
         app.stage.addChildAt(rain.view, 0);
         drawParticles = (time) => rain.draw(time, placement.width, placement.height);
@@ -541,8 +645,8 @@ export async function createDieAnimation(
 
       const start = performance.now();
       let landedAt: number | undefined;
-      draw(0);
       const step = (now: number) => {
+        frame = 0;
         const lands = landedAt === undefined && now - start >= duration;
         if (lands) landedAt = now;
         const time = landedAt === undefined ? now - start : duration + (now - landedAt);
@@ -551,13 +655,90 @@ export async function createDieAnimation(
           if (drawParticles) app.canvas.dataset.criticalEffect = critical === 'reussite' ? 'confetti' : 'rain';
           onLand();
         }
-        if (time < duration || drawParticles) frame = requestAnimationFrame(step);
+        const active = automatic || flights.some((flight) => flight && time < flight.start + flight.duration);
+        if ((active && time < duration) || (drawParticles && landedAt !== undefined)) {
+          frame = requestAnimationFrame(step);
+        }
       };
-      frame = requestAnimationFrame(step);
+      if (launch.manual) {
+        results.forEach((result, index) => {
+          const { sides, percentile, tens } = result;
+          const label = percentile ? t(tens ? 'rollPercentileTens' : 'rollPercentileOnes') : t('rollDie', { sides });
+
+          const control = createManualDieControl(label, tens ? 'd%' : `d${sides}`, (offset) => {
+            groupOffset = offset;
+            draw(elapsedTime, true);
+          }, (offset) => {
+            if (flights.some(Boolean)) return;
+            const positions = groupPositions(index, offset);
+            const { x, y } = positions[index];
+            const { centerX, centerY, radius } = placement;
+            const distance = Math.hypot(offset.x, offset.y);
+            const flight = simulate(results.map((item) => item.sides), performance.now() - start, {
+              x: (x - centerX) / radius,
+              y: (centerY - y) / radius,
+              origins: positions.map((point) => ({ x: (point.x - centerX) / radius, y: (centerY - point.y) / radius })),
+              heading: distance ? Math.atan2(-offset.y, offset.x) : Math.atan2(y - centerY, centerX - x),
+              speed: distance ? Math.min(42, 12 + (distance / radius) * 8) : 25,
+            });
+            flights.fill(flight);
+            results.forEach((item, dieIndex) => {
+              dice[dieIndex].destroy();
+              const die = createDie(item, shadowFill, styles, flight.poses.at(-1)?.[dieIndex]);
+              dice[dieIndex] = die;
+              table.addChild(die.view);
+            });
+            const focused = controls.some((item) => document.activeElement === item);
+            controls.forEach((item) => item.remove());
+            groupAnchor = undefined;
+            duration = flight.start + flight.duration;
+            if (focused) host.closest('dialog')?.querySelector<HTMLButtonElement>('.dice-manual-tools button')?.focus();
+            if (!frame) frame = requestAnimationFrame(step);
+          });
+          control.addEventListener('pointerdown', () => {
+            if (flights.some(Boolean)) return;
+            groupAnchor = index;
+            groupOffset = { x: 0, y: 0 };
+            draw(elapsedTime, true);
+          });
+          const ungroup = () => {
+            if (flights.some(Boolean)) return;
+            groupAnchor = undefined;
+            groupOffset = { x: 0, y: 0 };
+            draw(elapsedTime, true);
+          };
+          ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => control.addEventListener(type, ungroup));
+          controls.push(control);
+          host.appendChild(control);
+          ['pointerenter', 'pointerleave', 'focus', 'blur'].forEach((type) => control.addEventListener(type, () => draw(elapsedTime, true)));
+        });
+        controls[0]?.focus({ preventScroll: true });
+      }
+      draw(0);
+      if (launch.manual && !reducedMotion) {
+        const pulseStart = performance.now();
+        const pulse = (now: number) => {
+          dice.forEach((die, index) => {
+            if (!flights[index]) {
+              const { glow } = die;
+              glow.alpha = 0.72 + 0.28 * Math.cos((now - pulseStart) / 500);
+            }
+          });
+          app.render();
+          if (!flights.every(Boolean)) {
+            pulseFrame = requestAnimationFrame(pulse);
+          }
+        };
+        pulseFrame = requestAnimationFrame(pulse);
+      }
+      if (automatic) frame = requestAnimationFrame(step);
     },
     destroy() {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(pulseFrame);
       observer.disconnect();
+      controls.forEach((control) => control.remove());
+      dice.forEach((die) => die.destroy());
       app.destroy({ removeView: true }, { children: true });
       numerals.destroy();
       droppedNumerals.destroy();

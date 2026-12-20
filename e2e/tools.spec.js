@@ -336,6 +336,107 @@ test('opens the dice settings from the tray and returns focus to the gear', asyn
   await expect(gear).toBeFocused();
 });
 
+test('throws grouped dice in one gesture and saves the setting', async ({ page, isMobile }) => {
+  await openApp(page);
+  const manual = page.getByRole('checkbox', { name: 'Lancer les dés à la main' });
+  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  const openSettings = () => page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
+  await openSettings();
+  await expect(manual).not.toBeChecked();
+  await manual.check();
+  await closeSettings();
+  await page.reload();
+  await openSettings();
+  await expect(manual).toBeChecked();
+  await closeSettings();
+
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.getByRole('button', { name: 'Lancer de dés' }).click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés', exact: true });
+  await tray.getByRole('textbox', { name: 'Jet personnalisé' }).fill('2d6+d8+3');
+  await tray.getByRole('button', { name: 'Lancer', exact: true }).click();
+  const table = page.getByRole('dialog', { name: 'Lancer les dés à la main' });
+  const waiting = table.locator('.dice-manual-die');
+  const total = table.locator('.dice-flash-total');
+  await expect(waiting).toHaveCount(3);
+  await expect(waiting.first()).toHaveCSS('border-top-width', '0px');
+  await expect(waiting.first()).toHaveCSS('box-shadow', 'none');
+  if (!isMobile) {
+    await expect(waiting.first()).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(waiting.nth(1)).toBeFocused();
+    await expect(waiting.nth(1)).toHaveCSS("outline-style", "none");
+  }
+  await expect(total).toBeHidden();
+  const die = table.getByRole('button', { name: 'Lancer un d8', exact: true });
+  const box = await die.boundingBox();
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const companionBefore = await waiting.first().boundingBox();
+  const expectCompanionMoved = async () => {
+    const current = await waiting.first().boundingBox();
+    expect(Math.hypot(current.x - companionBefore.x, current.y - companionBefore.y)).toBeGreaterThan(10);
+  };
+  if (isMobile) {
+    const touch = await page.context().newCDPSession(page);
+    const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [point]);
+    await send('touchMove', [{ x: point.x - 65, y: point.y + 55 }]);
+    await expect(die).toHaveAttribute('data-grabbed', 'true');
+    await expectCompanionMoved();
+    await send('touchEnd', []);
+    await touch.detach();
+  } else {
+    await die.click();
+    await expect(waiting).toHaveCount(3);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    await page.mouse.move(point.x - 65, point.y + 55, { steps: 5 });
+    await expect(die).toHaveAttribute('data-grabbed', 'true');
+    await expectCompanionMoved();
+    await page.mouse.up();
+  }
+  await expect(waiting).toHaveCount(0);
+  await expect(table.locator('.dice-flash')).toHaveAttribute('data-settled', 'false');
+  await expect(total).toBeHidden();
+  await expect(total).toBeVisible();
+  await expect(total).toHaveText('16');
+  await page.keyboard.press('Enter');
+  await expect(table).toHaveCount(0);
+  await expect(tray.locator('.dice-log-count')).toHaveText('1');
+
+  await tray.getByRole('button', { name: 'Relancer' }).click();
+  await expect(waiting).toHaveCount(3);
+  await waiting.first().press('Space');
+  await expect(waiting).toHaveCount(0);
+  await expect(total).toBeVisible();
+  await expect(total).toHaveText('16');
+  await page.keyboard.press('Enter');
+  await expect(table).toHaveCount(0);
+  await tray.getByRole('button', { name: 'Relancer' }).click();
+  await expect(waiting).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(table).toHaveCount(0);
+  await expect(tray.locator('.dice-log-count')).toHaveText('2');
+  await expect(page.locator('.dice-flash')).toHaveCount(0);
+});
+
+test('keeps manual percentile dice interactive with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
+  await page.getByRole('button', { name: 'Terminé' }).click();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await runCommand(page, '>t:d100');
+  const table = page.getByRole('dialog', { name: 'Lancer les dés à la main' });
+  const ones = table.getByRole('button', { name: 'Lancer les unités du d100' });
+  await table.getByRole('button', { name: 'Lancer les dizaines du d100' }).press('Enter');
+  await expect(ones).toHaveCount(0);
+  await expect(table.locator('.dice-flash-total')).toBeVisible();
+  await expect(table.locator('.dice-flash-total')).toHaveText('51');
+});
+
 test('saves the dice sliders and covers the visible viewport when it resizes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
