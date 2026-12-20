@@ -1,6 +1,6 @@
 # Créer un personnage en JSON pour Chroniques Sheets
 
-Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe et l’exporte Chroniques Sheets 4.2.3. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
+Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe et l’exporte Chroniques Sheets 5.0.0. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
 
 ## Créer et importer le fichier
 
@@ -102,7 +102,7 @@ Le bloc `metadata` est facultatif à l’import individuel. L’application le r
 | `classe` | Copie de `character.identity.class`, ou `""`. |
 | `niveau` | Copie de `life.level`, ou `""`. |
 | `theme` | Copie de `settings.theme`, ou `"fighter"`. |
-| `version` | Version de l’application, ici `"4.2.3"`. |
+| `version` | Version de l’application, ici `"5.0.0"`. |
 | `formatVersion` | Version du format individuel, `"2.0"`. |
 | `generatedAt` | Date et heure UTC au format ISO 8601. Ajoutées au téléchargement. |
 
@@ -459,6 +459,8 @@ Les six clés de caractéristique sont `force`, `dexterite`, `constitution`, `in
 | `combat` | Case d’inclusion dans le résumé de combat. Par défaut, une arme nommée est incluse. |
 | `replie` | Case d’affichage. `"true"` replie la ligne. |
 
+Les tableaux `jets` des armes, capacités de classe et sorts acceptent des chaînes (ancien format) ou des objets contenant deux chaînes, `expression` et `name`. Exemple : `["1d6", {"expression": "2d6+3", "name": "Feu"}]`. Un nom vide est accepté ; les anciennes expressions restent compatibles.
+
 **Bonus d’attaque** = `bonus` + modificateur de la caractéristique sélectionnée + bonus de maîtrise si `maitrise` est cochée. Le jet d’attaque ajoute le résultat au d20. **Jet de dégâts** = résultat de `degats_de` (constante éventuelle incluse) + `bonus_degats` + modificateur de la caractéristique sélectionnée. Indiquez chaque bonus fixe une seule fois.
 
 ## Capacités de classe
@@ -594,7 +596,10 @@ Vous pouvez omettre le bloc `settings` entier. Il contient des préférences pro
 | `textAreaMode` | `edit` (défaut) pour écrire, `visual` pour l’aperçu. |
 | `reduceMotion` | `"true"` pour réduire les animations de dés. Défaut `"false"`. |
 | `dismissDiceOnClick` | `"true"` par défaut. `"false"` désactive la fermeture de l’animation de dés au clic. |
-| `manualDiceThrow` | `"false"` par défaut. `"true"` attend que chaque dé soit lancé manuellement avant de révéler le résultat. |
+| `manualDiceThrow` | `"false"` par défaut. `"true"` active le lancer manuel ; les dés d’un jet multiple sont regroupés et lancés ensemble. |
+| `diceThrowPower` | Puissance du lancer en pourcentage, de `"0"` à `"300"` ; `"100"` par défaut. |
+| `diceSpinPower` | Rotation des dés en pourcentage, de `"0"` à `"300"` ; `"100"` par défaut. |
+| `diceSize` | Taille des dés en pourcentage, de `"50"` à `"200"` ; `"100"` par défaut. |
 | `compactWeapons` | `"true"` pour l’affichage compact des armes. Désactivé par défaut. |
 | `compactSpells` | `"true"` pour l’affichage compact des sorts. Désactivé par défaut. |
 | `compactLists` | Ancien réglage, recopié vers `compactWeapons` et `compactSpells` si ces clés sont absentes, puis retiré du format exporté. |
