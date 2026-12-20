@@ -519,9 +519,7 @@ export default function CharacterWorkspace({
                           onClick={(event) => toggleMobileTools(event.detail === 0)}
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            {mobileToolsOpen
-                              ? <path d="M6 6l12 12M18 6 6 18" />
-                              : <path d="M4 12h.01M12 12h.01M20 12h.01" strokeWidth="3" />}
+                            <path d="M4 12h.01M12 12h.01M20 12h.01" strokeWidth="3" />
                           </svg>
                           <span>{t('sheetToolsLabel')}</span>
                         </button>

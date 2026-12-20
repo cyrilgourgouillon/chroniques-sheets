@@ -49,7 +49,6 @@ export default function SheetNav({
   const navRef = useRef<HTMLElement>(null);
   const sectionToggleRef = useRef<HTMLButtonElement>(null);
   const sectionListRef = useRef<HTMLUListElement>(null);
-  const shortcuts = sections.filter(({ id }) => id === 'header' || id === 'combat');
 
   useEffect(() => {
     if (mobileToolsOpen) setMobileSectionsOpen(false);
@@ -172,7 +171,6 @@ export default function SheetNav({
           <path d={compact ? 'm13 9 3 3-3 3' : 'm16 9-3 3 3 3'} />
         </svg>
       </button>
-      <ul className="sheet-nav-shortcuts">{shortcuts.map(renderSection)}</ul>
       <button
         ref={sectionToggleRef}
         type="button"
@@ -194,9 +192,7 @@ export default function SheetNav({
         }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          {mobileSectionsOpen
-            ? <path d="M6 6l12 12M18 6 6 18" />
-            : <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />}
+          <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
         </svg>
         <span>{t('sectionsNavigation')}</span>
       </button>

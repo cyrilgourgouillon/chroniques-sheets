@@ -845,10 +845,16 @@ test('jumps to sections and unfolds them while keeping the character route', asy
   await expect(page).toHaveURL(/#\/characters\/[^/]+$/);
   const characterUrl = page.url();
   const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
+  const sections = navigation.getByRole('button', { name: 'Sections', exact: true });
   const identity = navigation.getByRole('button', { name: 'Identité', exact: true });
-  await expect(identity).toHaveAttribute('aria-current', 'location');
   await page.keyboard.press('n');
+  if (await sections.isVisible()) {
+    await expect(sections).toBeFocused();
+    await sections.press('Enter');
+  }
+  await expect(identity).toHaveAttribute('aria-current', 'location');
   await expect(identity).toBeFocused();
+  if (await sections.isVisible()) await page.keyboard.press('Escape');
 
   const weapons = page.locator('#section-armes');
   const weaponsTitle = weapons.getByRole('button', { name: 'Armes', exact: true });
@@ -858,7 +864,7 @@ test('jumps to sections and unfolds them while keeping the character route', asy
   for (const [label, id] of [['Maîtrises', 'maitrises'], ['Armes', 'armes'], ['Identité', 'header']]) {
     const shortcut = navigation.getByRole('button', { name: label, exact: true });
     if (!(await shortcut.isVisible())) {
-      await navigation.getByRole('button', { name: 'Sections', exact: true }).click();
+      await sections.click();
     }
     await shortcut.click();
     await expect(navigation).toBeInViewport();
@@ -872,7 +878,7 @@ test('jumps to sections and unfolds them while keeping the character route', asy
   await expect(weaponsTitle).toHaveAttribute('aria-expanded', 'true');
 
   await page.locator('#section-combat').evaluate((panel) => panel.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await expect(navigation.getByRole('button', { name: 'Combat', exact: true })).toHaveAttribute('data-visible', 'true');
+  await expect(navigation.locator('#sheet-section-list button[aria-controls="section-combat"]')).toHaveAttribute('data-visible', 'true');
 });
 
 test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page }) => {
@@ -940,22 +946,31 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   await expect(reference).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
-  await page.setViewportSize({ width: 320, height: 640 });
-  await expect(rail).toHaveCSS('position', 'fixed');
   const sections = navigation.getByRole('button', { name: 'Sections', exact: true });
   const mobileToggle = tools.getByRole('button', { name: 'Afficher les outils' });
   const options = page.locator('#sheet-tool-options');
-  await expect(sections).toBeVisible();
-  await expect(diceButton).toBeVisible();
-  await expect(search).toBeVisible();
-  await expect(shortcut).toBeVisible();
+  for (const width of [393, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect(rail).toHaveCSS('position', 'fixed');
+    await expect(rail.getByRole('button')).toHaveCount(5);
+    const bar = await rail.boundingBox();
+    let previousRight = bar.x;
+    for (const button of [sections, diceButton, mobileToggle, search, shortcut]) {
+      await expect(button).toBeVisible();
+      const bounds = await button.boundingBox();
+      expect(bounds.x).toBeGreaterThanOrEqual(previousRight - 0.1);
+      expect(bounds.width).toBeCloseTo((bar.width - 10) / 5, 0);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      expect(bounds.y).toBe(bar.y + (bar.height - bounds.height) / 2);
+      previousRight = bounds.x + bounds.width;
+    }
+    expect(previousRight).toBeLessThanOrEqual(width);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(630);
+    await expect(searchLabel).toHaveCSS('position', 'static');
+    await expect(shortcut.getByText('Raccourcis', { exact: true })).toHaveCSS('position', 'static');
+  }
   await expect(options).toBeHidden();
   const navBounds = await navigation.boundingBox();
-  const toolsBounds = await tools.boundingBox();
-  expect(toolsBounds.x).toBeGreaterThan(navBounds.x + navBounds.width);
-  expect(toolsBounds.y).toBe(navBounds.y);
-  expect(toolsBounds.x + toolsBounds.width).toBeLessThanOrEqual(320);
-  expect(toolsBounds.y + toolsBounds.height).toBeLessThanOrEqual(630);
 
   await diceButton.click();
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
@@ -967,6 +982,8 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   await mobileToggle.focus();
   await mobileToggle.press('Enter');
   await expect(options.getByRole('button', { name: /Carac\. & comp\./ })).toBeFocused();
+  await expect(options.getByText(/Carac\. & comp\./)).toHaveCSS('position', 'static');
+  await expect(options.getByText('Apparence', { exact: true })).toHaveCSS('position', 'static');
   await expect(sections).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(options).toBeHidden();
@@ -980,6 +997,7 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   const sectionsBounds = await sectionList.boundingBox();
   expect(sectionsBounds.y + sectionsBounds.height).toBeLessThan(navBounds.y);
   await expect(sectionList.getByRole('button', { name: 'Identité', exact: true })).toBeFocused();
+  await expect(sectionList.getByRole('button', { name: 'Combat', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(sectionList).toBeHidden();
   await expect(sections).toBeFocused();
@@ -998,6 +1016,13 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
     const { firstScrollPosition } = document.documentElement.dataset;
     return firstScrollPosition !== undefined && window.scrollY > Number(firstScrollPosition);
   })).toBe(true);
+
+  await page.setViewportSize({ width: 667, height: 375 });
+  await mobileToggle.click();
+  await options.getByRole('button', { name: 'Apparence', exact: true }).click();
+  const appearance = page.getByRole('dialog', { name: 'Apparence', exact: true });
+  await appearance.getByRole('button', { name: 'Fermer l’apparence' }).click();
+  await expect(appearance).toHaveCount(0);
 });
 
 test('opens the character appearance editor', async ({ page }) => {
