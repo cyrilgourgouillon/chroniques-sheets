@@ -14,6 +14,20 @@ test('opens the combat summary and returns to the editable sheet', async ({ page
   await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
 });
 
+test('places attacks directly below skills in the combat summary', async ({ page }) => {
+  await openApp(page);
+  await clickToolbarAction(page, 'Résumé');
+
+  const skills = page.locator('.summary-skill-card');
+  const attacks = page.locator('.summary-skill-card + .summary-attacks');
+  await expect(attacks.getByRole('heading', { name: 'Attaques' })).toBeVisible();
+
+  const skillsBounds = await skills.boundingBox();
+  const attacksBounds = await attacks.boundingBox();
+  expect(attacksBounds.x).toBe(skillsBounds.x);
+  expect(attacksBounds.y).toBeGreaterThanOrEqual(skillsBounds.y + skillsBounds.height);
+});
+
 test('shows three Markdown lines and opens full descriptions for class features, spells and weapons', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 740 });
   await page.addInitScript((sheet) => localStorage.setItem('perso_sheet', JSON.stringify(sheet)), {

@@ -304,6 +304,45 @@ export default function CombatSummary() {
               ))}
             </div>
           </SummarySection>
+
+          <SummarySection
+            title={t('attacks')}
+            className="summary-attacks"
+            visible={visible.attacks}
+            emptyMessage={t('emptyCombatWeapons')}
+            hasContent={weapons.length > 0}
+          >
+            <ul className="summary-entry-list">
+              {weapons.map((weapon) => (
+                <li key={weapon.row}>
+                  <div className="summary-entry-top">
+                    <RollExpressionName name={text(weapon.name)} expressions={weapon.rolls} />
+                    <span className="summary-attack-actions">
+                      <WeaponRollButton row={weapon.row} bonus={weapon.attackBonus}>
+                        <span>{t('attack')}</span>
+                        <b>{formatModifier(weapon.attackBonus)}</b>
+                      </WeaponRollButton>
+                      <WeaponDamageRollButton row={weapon.row}>
+                        <span>{t('damage')}</span>
+                        <b>{formatModifier(weapon.damageBonus)}</b>
+                      </WeaponDamageRollButton>
+                    </span>
+                  </div>
+                  <div className="summary-entry-detail">
+                    {text(weapon.damage) || t('damageNotEntered')}
+                  </div>
+                  <SummaryDescription
+                    title={text(weapon.name)}
+                    description={weapon.description}
+                    nameField={WEAPONS.field(weapon.row, 'nom')}
+                    rolls={weapon.rolls}
+                    onDetails={setDetails}
+                  />
+                </li>
+              ))}
+            </ul>
+          </SummarySection>
+
           {visible.coins && (
             <SummarySection title={t('coins')} className="summary-coin-card">
               <dl className="summary-coin-balances">
@@ -348,44 +387,6 @@ export default function CombatSummary() {
                       <ClassFeatureCounter row={feature.row} title={text(feature.title)} compact />
                     </div>
                   )}
-                </li>
-              ))}
-            </ul>
-          </SummarySection>
-
-          <SummarySection
-            title={t('attacks')}
-            className="summary-attacks"
-            visible={visible.attacks}
-            emptyMessage={t('emptyCombatWeapons')}
-            hasContent={weapons.length > 0}
-          >
-            <ul className="summary-entry-list">
-              {weapons.map((weapon) => (
-                <li key={weapon.row}>
-                  <div className="summary-entry-top">
-                    <RollExpressionName name={text(weapon.name)} expressions={weapon.rolls} />
-                    <span className="summary-attack-actions">
-                      <WeaponRollButton row={weapon.row} bonus={weapon.attackBonus}>
-                        <span>{t('attack')}</span>
-                        <b>{formatModifier(weapon.attackBonus)}</b>
-                      </WeaponRollButton>
-                      <WeaponDamageRollButton row={weapon.row}>
-                        <span>{t('damage')}</span>
-                        <b>{formatModifier(weapon.damageBonus)}</b>
-                      </WeaponDamageRollButton>
-                    </span>
-                  </div>
-                  <div className="summary-entry-detail">
-                    {text(weapon.damage) || t('damageNotEntered')}
-                  </div>
-                  <SummaryDescription
-                    title={text(weapon.name)}
-                    description={weapon.description}
-                    nameField={WEAPONS.field(weapon.row, 'nom')}
-                    rolls={weapon.rolls}
-                    onDetails={setDetails}
-                  />
                 </li>
               ))}
             </ul>
