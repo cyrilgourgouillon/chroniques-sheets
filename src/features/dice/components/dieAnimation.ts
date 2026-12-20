@@ -269,6 +269,7 @@ function createDie(
   glow.anchor.set(0.5);
   let glowRadius = -1;
   let glowHighlight = -1;
+  let glowRotated = false;
   const faces = mesh.faces.map((face, index) => {
     const digits = sides === 4 ? tetrahedronVertexLabels(mesh.faces, labels, face) : labels.slice(index, index + 1);
     const marks = digits.map((digit, corner) => {
@@ -336,7 +337,7 @@ function createDie(
     }
     facets.clear();
     glow.visible = Boolean(highlight);
-    const glowDirty = highlight > 0 && (radius !== glowRadius || highlight !== glowHighlight);
+    const glowDirty = highlight > 0 && (rotation || glowRotated || radius !== glowRadius || highlight !== glowHighlight);
     if (glowDirty) {
       glowContext.clearRect(0, 0, 512, 512);
       glowContext.globalAlpha = Math.min(1, highlight * 8);
@@ -392,11 +393,16 @@ function createDie(
       glowTexture.source.update();
       glowRadius = radius;
       glowHighlight = highlight;
+      glowRotated = Boolean(rotation);
     }
   }
 
   return {
-    view, body: facets, glow, draw, destroy() { view.destroy({ children: true }); glowTexture.destroy(true); },
+    view,
+    glow,
+    draw,
+    hasFaceLabels: labels.length > 0,
+    destroy() { view.destroy({ children: true }); glowTexture.destroy(true); },
   };
 }
 
@@ -404,7 +410,6 @@ export async function createDieAnimation(
   host: HTMLElement,
   roll: DieResult[],
   critical: 'reussite' | 'echec' | null,
-  modifierText: HTMLElement | null,
   reducedMotion: boolean,
   launch: ThrowMotion & { size: number; manual: boolean },
 ) {
@@ -490,6 +495,9 @@ export async function createDieAnimation(
   app.canvas.dataset.diceCount = String(dice.length);
   app.canvas.setAttribute('aria-hidden', 'true');
   const interpolatedRotation = new Quaternion();
+  const grabbedRotation = new Quaternion();
+  const spin = launch.spin ?? 1;
+  const animateGrab = !reducedMotion && spin > 0;
   let duration = automatic?.duration ?? Infinity;
   let elapsedTime = -1;
   let drawParticles: ((seconds: number) => void) | undefined;
@@ -509,6 +517,7 @@ export async function createDieAnimation(
   }
 
   let groupAnchor: number | undefined;
+  let grabStartedAt = 0;
   let groupOffset = { x: 0, y: 0 };
   function groupPositions(anchor: number, offset: { x: number; y: number }) {
     const base = dice.map((_, index) => diePosition(index, { x: 0, y: 0 }));
@@ -529,6 +538,11 @@ export async function createDieAnimation(
     const {
       radius, centerX, centerY, width, height,
     } = placement;
+    const grouped = groupAnchor === undefined ? undefined : groupPositions(groupAnchor, groupOffset);
+    const spinTime = ((performance.now() - grabStartedAt) / 1000) * spin;
+    const previewRotation = grouped && animateGrab
+      ? grabbedRotation.setFromEuler(spinTime * 3, spinTime * 4.4, spinTime * 0.9)
+      : undefined;
     dice.forEach((die, index) => {
       const { view, draw: drawDie } = die;
       const flight = automatic ?? flights[index];
@@ -564,22 +578,24 @@ export async function createDieAnimation(
         return;
       }
 
-      const { x, y } = groupAnchor === undefined ? diePosition(index) : groupPositions(groupAnchor, groupOffset)[index];
+      const { x, y } = grouped?.[index] ?? diePosition(index);
       const control = controls[index];
+      const grabbed = groupAnchor === index;
       let highlight = 0;
       if (!flight && control) {
         control.style.left = `${x}px`;
         control.style.top = `${y}px`;
         control.style.setProperty('--dice-control-size', `${radius * 2.2}px`);
-        highlight = control.matches(':hover') || document.activeElement === control || control.hasAttribute('data-grabbed') ? 0.26 : 0.12;
+        highlight = control.matches(':hover') || document.activeElement === control || grabbed ? 0.26 : 0.12;
       }
       drawDie({
         radius,
         x,
         y,
         heightAboveTable: 0,
+        rotation: previewRotation,
         settled,
-        showMarks: Boolean(flight),
+        showMarks: Boolean(flight || grouped),
         highlight,
       });
     });
@@ -588,25 +604,6 @@ export async function createDieAnimation(
   function draw(time: number, resized = false) {
     if (elapsedTime < duration || resized) {
       drawDice(Math.min(time, duration));
-      if (time >= duration) {
-        const bounds = dice.map(({ body }) => body.getBounds());
-        const left = Math.min(...bounds.map(({ minX }) => minX));
-        const right = Math.max(...bounds.map(({ maxX }) => maxX));
-        const top = Math.min(...bounds.map(({ minY }) => minY));
-        const bottom = Math.max(...bounds.map(({ maxY }) => maxY));
-        const annotationWidth = placement.centerX * 2 - 24;
-        const center = Math.max(12, Math.min((left + right) / 2, placement.width - 12));
-        const availableWidth = 2 * Math.min(center - 8, placement.width - center - 8);
-        const annotations = host.parentElement?.style;
-        annotations?.setProperty('--dice-group-center', `${center}px`);
-        annotations?.setProperty('--dice-annotation-width', `${Math.min(annotationWidth, availableWidth)}px`);
-        annotations?.setProperty('--dice-group-top', `${top}px`);
-        if (modifierText) {
-          const rightEdge = placement.width - modifierText.offsetWidth - 8;
-          modifierText.style.setProperty('left', `${Math.min(right + 8, rightEdge)}px`);
-          modifierText.style.setProperty('top', `${(top + bottom) / 2}px`);
-        }
-      }
     }
     elapsedTime = time;
     if (drawParticles && time >= duration) drawParticles((time - duration) / 1000);
@@ -621,7 +618,7 @@ export async function createDieAnimation(
     draw(elapsedTime, true);
   });
   return {
-    play(onLand: () => void) {
+    play(onLand: () => void, onGrab: () => void) {
       host.appendChild(app.canvas);
       observer.observe(host);
       if (reducedMotion && !launch.manual) {
@@ -632,10 +629,10 @@ export async function createDieAnimation(
 
       if (!reducedMotion && critical === 'reussite') {
         const confetti = createConfetti();
-        const keptDie = dice[results.findIndex(({ dropped }) => !dropped)];
+        const keptIndex = results.findIndex(({ dropped }) => !dropped);
         app.stage.addChildAt(confetti.view, 0);
         drawParticles = (time) => {
-          confetti.draw(time, keptDie.view.position, placement.radius);
+          confetti.draw(time, dice[keptIndex].view.position, placement.radius);
         };
       } else if (!reducedMotion && critical === 'echec') {
         const rain = createRain();
@@ -648,13 +645,13 @@ export async function createDieAnimation(
       const step = (now: number) => {
         frame = 0;
         const lands = landedAt === undefined && now - start >= duration;
-        if (lands) landedAt = now;
-        const time = landedAt === undefined ? now - start : duration + (now - landedAt);
-        draw(time);
         if (lands) {
-          if (drawParticles) app.canvas.dataset.criticalEffect = critical === 'reussite' ? 'confetti' : 'rain';
+          landedAt = now;
           onLand();
         }
+        const time = landedAt === undefined ? now - start : duration + (now - landedAt);
+        draw(time);
+        if (lands && drawParticles) app.canvas.dataset.criticalEffect = critical === 'reussite' ? 'confetti' : 'rain';
         const active = automatic || flights.some((flight) => flight && time < flight.start + flight.duration);
         if ((active && time < duration) || (drawParticles && landedAt !== undefined)) {
           frame = requestAnimationFrame(step);
@@ -665,49 +662,52 @@ export async function createDieAnimation(
           const { sides, percentile, tens } = result;
           const label = percentile ? t(tens ? 'rollPercentileTens' : 'rollPercentileOnes') : t('rollDie', { sides });
 
-          const control = createManualDieControl(label, tens ? 'd%' : `d${sides}`, (offset) => {
-            groupOffset = offset;
-            draw(elapsedTime, true);
-          }, (offset) => {
-            if (flights.some(Boolean)) return;
-            const positions = groupPositions(index, offset);
-            const { x, y } = positions[index];
-            const { centerX, centerY, radius } = placement;
-            const distance = Math.hypot(offset.x, offset.y);
-            const flight = simulate(results.map((item) => item.sides), performance.now() - start, {
-              x: (x - centerX) / radius,
-              y: (centerY - y) / radius,
-              origins: positions.map((point) => ({ x: (point.x - centerX) / radius, y: (centerY - point.y) / radius })),
-              heading: distance ? Math.atan2(-offset.y, offset.x) : Math.atan2(y - centerY, centerX - x),
-              speed: distance ? Math.min(42, 12 + (distance / radius) * 8) : 25,
-            });
-            flights.fill(flight);
-            results.forEach((item, dieIndex) => {
-              dice[dieIndex].destroy();
-              const die = createDie(item, shadowFill, styles, flight.poses.at(-1)?.[dieIndex]);
-              dice[dieIndex] = die;
-              table.addChild(die.view);
-            });
-            const focused = controls.some((item) => document.activeElement === item);
-            controls.forEach((item) => item.remove());
-            groupAnchor = undefined;
-            duration = flight.start + flight.duration;
-            if (focused) host.closest('dialog')?.querySelector<HTMLButtonElement>('.dice-manual-tools button')?.focus();
-            if (!frame) frame = requestAnimationFrame(step);
+          const control = createManualDieControl(label, tens ? 'd%' : `d${sides}`, {
+            start: () => {
+              groupAnchor = index;
+              grabStartedAt = performance.now();
+              groupOffset = { x: 0, y: 0 };
+              onGrab();
+              draw(elapsedTime, true);
+            },
+            move: (offset) => {
+              groupOffset = offset;
+              draw(elapsedTime, true);
+            },
+            reset: () => {
+              groupAnchor = undefined;
+              draw(elapsedTime, true);
+            },
+            throwDie: (offset, direction) => {
+              if (flights.some(Boolean)) return;
+              onGrab();
+              const positions = groupPositions(index, offset);
+              const { x, y } = positions[index];
+              const { centerX, centerY, radius } = placement;
+              const distance = Math.hypot(direction.x, direction.y);
+              const flight = simulate(results.map((item) => item.sides), performance.now() - start, {
+                x: (x - centerX) / radius,
+                y: (centerY - y) / radius,
+                origins: positions.map((point) => ({ x: (point.x - centerX) / radius, y: (centerY - point.y) / radius })),
+                heading: distance ? Math.atan2(-direction.y, direction.x) : Math.atan2(y - centerY, centerX - x),
+                speed: distance ? Math.min(42, 12 + (distance / radius) * 8) : 25,
+              });
+              flights.fill(flight);
+              results.forEach((item, dieIndex) => {
+                dice[dieIndex].destroy();
+                const die = createDie(item, shadowFill, styles, flight.poses.at(-1)?.[dieIndex]);
+                dice[dieIndex] = die;
+                table.addChild(die.view);
+              });
+              const focused = controls.some((item) => document.activeElement === item);
+              controls.forEach((item) => item.remove());
+              groupAnchor = undefined;
+              duration = flight.start + flight.duration;
+              if (focused) host.focus({ preventScroll: true });
+              if (!frame) frame = requestAnimationFrame(step);
+            },
           });
-          control.addEventListener('pointerdown', () => {
-            if (flights.some(Boolean)) return;
-            groupAnchor = index;
-            groupOffset = { x: 0, y: 0 };
-            draw(elapsedTime, true);
-          });
-          const ungroup = () => {
-            if (flights.some(Boolean)) return;
-            groupAnchor = undefined;
-            groupOffset = { x: 0, y: 0 };
-            draw(elapsedTime, true);
-          };
-          ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => control.addEventListener(type, ungroup));
+          if (dice[index].hasFaceLabels) control.classList.add('dice-manual-die--numbered');
           controls.push(control);
           host.appendChild(control);
           ['pointerenter', 'pointerleave', 'focus', 'blur'].forEach((type) => control.addEventListener(type, () => draw(elapsedTime, true)));
@@ -718,6 +718,7 @@ export async function createDieAnimation(
       if (launch.manual && !reducedMotion) {
         const pulseStart = performance.now();
         const pulse = (now: number) => {
+          if (groupAnchor !== undefined && animateGrab) drawDice(elapsedTime);
           dice.forEach((die, index) => {
             if (!flights[index]) {
               const { glow } = die;

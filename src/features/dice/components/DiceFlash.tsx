@@ -10,16 +10,18 @@ import { CRITICAL_LABELS } from '../model/diceTypes';
 
 const RESULT_HOLD_MS = 3200;
 
-function flightLabel(label: string) {
+function resultLabel(label: string, modifier: number) {
   const separator = ' · ';
+  const adjustment = modifier === 0 ? '' : formatModifier(modifier).replace('-', '−');
   const lastSeparator = label.lastIndexOf(separator);
   const formulaStart = lastSeparator < 0 ? 0 : lastSeparator + separator.length;
   const expression = parseDiceExpression(label.slice(formulaStart));
-  if (!expression) return label;
+  if (!expression) return adjustment ? label + separator + adjustment : label;
   const diceTerms = expression.groups
     .map(({ count, sides }) => `${count === 1 ? '' : count}d${sides}`)
     .join(' + ');
-  return label.slice(0, formulaStart) + diceTerms;
+  const modifierTerm = adjustment ? ` ${adjustment[0]} ${adjustment.slice(1)}` : '';
+  return label.slice(0, formulaStart) + diceTerms + modifierTerm;
 }
 
 /** Read by screen readers, invisible on screen. */
@@ -63,6 +65,7 @@ function DieThrow({
 }) {
   const [landed, setLanded] = useState(false);
   const [visible, setVisible] = useState(true);
+  const [grabbed, setGrabbed] = useState(false);
   const [launch] = useState(() => ({
     power, spin, size, manual,
   }));
@@ -71,11 +74,9 @@ function DieThrow({
   const scene = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const modifierText = useRef<HTMLSpanElement>(null);
   const critical = criticalOf(roll);
   const state = (settled && critical) || undefined;
   const firstSides = roll.dieSides?.[0] ?? roll.sides;
-  const modifier = roll.modifier === 0 ? '' : formatModifier(roll.modifier).replace('-', '−');
   const total = String(roll.total);
 
   useLayoutEffect(() => {
@@ -144,7 +145,7 @@ function DieThrow({
           value,
           dropped: isDieDropped(roll, index),
         }));
-        return createDieAnimation(host, dice, critical, modifierText.current, reduceMotion, launch);
+        return createDieAnimation(host, dice, critical, reduceMotion, launch);
       })
       .then((loaded) => {
         if (cancelled) {
@@ -153,7 +154,7 @@ function DieThrow({
         }
         if (loaded) {
           animation = loaded;
-          animation.play(land);
+          animation.play(land, () => setGrabbed(true));
         }
       })
       .catch(land);
@@ -200,23 +201,14 @@ function DieThrow({
         data-settled={settled}
         data-critique={state}
         data-still={reduceMotion || undefined}
-        data-result-only={resultOnly || undefined}
       >
         {!resultOnly && (
-          <>
-            <div className="dice-flight" ref={scene} data-sides={firstSides} />
-            <div className="dice-flash-label" aria-hidden="true">{flightLabel(roll.label)}</div>
-            {modifier && (
-              <span
-                ref={modifierText}
-                className="dice-flight-modifier"
-                style={{ fontSize: `clamp(10px, ${48 / modifier.length}vw, 16px)` }}
-                aria-hidden="true"
-              >
-                {modifier}
-              </span>
-            )}
-          </>
+          <div
+            className="dice-flight"
+            ref={scene}
+            data-sides={firstSides}
+            tabIndex={launch.manual ? -1 : undefined}
+          />
         )}
         <div className="dice-flash-result" aria-hidden="true">
           {state && (
@@ -224,9 +216,10 @@ function DieThrow({
               {t(state === 'reussite' ? 'criticalHitTitle' : 'criticalFailureTitle')}
             </div>
           )}
+          <div className="dice-flash-label">{resultLabel(roll.label, roll.modifier)}</div>
           <div
             className="dice-flash-total"
-            style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc((100vw - 40px) * ${1.5 / total.length}))` }}
+            style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc((100vw - 72px) * ${1.5 / total.length}))` }}
           >
             {total}
           </div>
@@ -237,7 +230,7 @@ function DieThrow({
           </p>
         )}
       </div>
-      {launch.manual && !settled && (
+      {launch.manual && !grabbed && !settled && (
         <div className="dice-manual-tools">
           <p>{t('manualDiceThrowHint')}</p>
           <button type="button" onClick={() => cancel(roll.id)}>{t('cancel')}</button>

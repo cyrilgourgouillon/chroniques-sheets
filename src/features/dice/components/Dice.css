@@ -177,6 +177,11 @@
   cursor: grabbing;
 }
 
+.dice-flight:has(.dice-manual-die[data-grabbed]) .dice-manual-die--numbered {
+  color: transparent;
+  text-shadow: none;
+}
+
 .dice-manual-die:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 .dice-backdrop {
@@ -216,57 +221,33 @@
   100% { opacity: 0; }
 }
 
-.dice-flash-label,
-.dice-flight-modifier {
-  position: absolute;
-}
-
-.dice-flash-label,
-.dice-flight-modifier,
-.dice-flash-total {
-  visibility: hidden;
-  text-shadow: 0 2px 7px #090705, 0 1px 2px #090705;
-}
-
-.dice-flash-label {
-  top: max(36px, var(--dice-group-top, 42%));
-  left: var(--dice-group-center, 50%);
-  max-width: var(--dice-annotation-width, calc(100vw - 24px));
-  text-align: center;
-  translate: -50% calc(-100% - 14px);
-  width: max-content;
-  color: color-mix(in srgb, var(--yellow) 76%, #fff1be);
-  font: 650 13px/1.25 var(--ui-font);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dice-flight-modifier {
-  top: 50%;
-  left: 65%;
-  translate: 0 -50%;
-  color: var(--yellow);
-  font-family: var(--ui-font);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  white-space: nowrap;
-  --dice-reveal-delay: 150ms;
-  --dice-reveal-shift: 4px;
-}
-
 .dice-flash-result {
   position: absolute;
   left: 50%;
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
   translate: -50%;
+  visibility: hidden;
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 4px;
   width: max-content;
-  max-width: calc(100% - 24px);
+  min-width: min(156px, calc(100% - 24px));
+  max-width: min(480px, calc(100% - 24px));
+  padding: 10px clamp(14px, 4vw, 24px) 12px;
+  border: 1px solid color-mix(in srgb, var(--yellow) 62%, var(--toolbar-start));
+  border-radius: 12px;
+  background: linear-gradient(165deg, var(--toolbar-end), var(--toolbar-start) 76%);
+  box-shadow: 0 8px 28px #0009;
   text-align: center;
+}
+
+.dice-flash-label {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #fff1d2;
+  font: 650 clamp(13px, 2.8vw, 15px)/1.35 var(--ui-font);
+  font-variant-numeric: tabular-nums;
 }
 
 .dice-flash-total {
@@ -274,14 +255,7 @@
   font-family: var(--display-font);
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
-  --dice-reveal-delay: 300ms;
-  --dice-reveal-scale: .94;
-}
-
-.dice-flash[data-result-only] .dice-flash-total {
-  padding: 4px 12px 8px;
-  border-radius: 12px;
-  background: #17151a;
+  text-shadow: 0 2px 5px #090705;
 }
 
 @media (max-height: 479px) {
@@ -289,24 +263,23 @@
 }
 
 .dice-critical-title {
-  --critical-light: #fff3bf;
   --critical-edge: #e2a346;
-  padding: .28em .82em .23em;
-  border-block: 1px solid;
-  border-image: linear-gradient(90deg, transparent, var(--critical-edge), transparent) 1;
-  background: linear-gradient(90deg, transparent, #171015f2 18% 82%, transparent);
-  color: var(--critical-light);
-  font: 700 clamp(19px, 5.4vw, 43px)/1.16 var(--display-font);
-  letter-spacing: .09em;
+  color: #fff3bf;
+  font: 700 clamp(16px, 3.8vw, 27px)/1.16 var(--display-font);
+  letter-spacing: .06em;
   text-transform: uppercase;
   text-shadow: 0 2px 3px #120b09, 0 0 16px var(--critical-edge);
   animation: dice-critical-hit 580ms ease-out both;
 }
 
 .dice-flash[data-critique='echec'] .dice-critical-title {
-  --critical-light: #ffdad9;
   --critical-edge: #d45264;
+  color: #ffdad9;
   animation-name: dice-critical-failure;
+}
+
+.dice-flash[data-critique='echec'] .dice-flash-result {
+  border-color: #c16a71;
 }
 
 .dice-flash[data-still] .dice-critical-title { animation: none; }
@@ -324,26 +297,18 @@
   to { opacity: 1; transform: none; }
 }
 
-.dice-flash[data-settled='true'] :is(.dice-flash-label, .dice-flight-modifier, .dice-flash-total) {
+.dice-flash[data-settled='true'] .dice-flash-result {
   visibility: visible;
-  animation: dice-text-reveal 185ms ease-out var(--dice-reveal-delay, 0ms) both;
+  animation: dice-result-reveal 210ms ease-out both;
 }
 
-.dice-flash[data-still] :is(.dice-flash-label, .dice-flight-modifier, .dice-flash-total) {
+.dice-flash[data-still] .dice-flash-result {
   animation: none !important;
 }
 
-@keyframes dice-text-reveal {
-  from {
-    visibility: hidden;
-    opacity: 0;
-    transform: translateY(var(--dice-reveal-shift, 0px)) scale(var(--dice-reveal-scale, 1));
-  }
-  to {
-    visibility: visible;
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+@keyframes dice-result-reveal {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

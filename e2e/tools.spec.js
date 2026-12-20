@@ -188,6 +188,39 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   await page.screenshot({ path: testInfo.outputPath('critical-failure.png') });
 });
 
+for (const [natural, effect, title] of [
+  [20, 'confetti', 'Coup critique'],
+  [1, 'rain', 'Échec critique'],
+]) {
+  test(`finishes a hand-thrown natural ${natural} and dismisses its ${effect}`, async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
+    await page.getByRole('button', { name: 'Terminé' }).click();
+    await page.getByRole('button', { name: 'Lancer de dés' }).click();
+    const tray = page.getByRole('dialog', { name: 'Lancer de dés', exact: true });
+    await page.evaluate((value) => {
+      const random = Math.random;
+      Math.random = () => {
+        Math.random = random;
+        return (value - 0.5) / 20;
+      };
+    }, natural);
+    await tray.getByRole('button', { name: 'Lancer un d20', exact: true }).click();
+
+    const table = page.getByRole('dialog', { name: 'Lancer les dés à la main' });
+    const canvas = table.locator('canvas');
+    const die = table.getByRole('button', { name: 'Lancer un d20', exact: true });
+    await expect(canvas).not.toHaveAttribute('data-critical-effect');
+    await die.press('Enter');
+    await expect(canvas).toHaveAttribute('data-critical-effect', effect);
+    await expect(table.getByText(title, { exact: true })).toBeVisible();
+    await expect(table.locator('.dice-flash-total')).toHaveText(String(natural));
+    await expect(table).toHaveCount(0);
+    await expect(tray.locator('.dice-log-count')).toHaveText('1');
+  });
+}
+
 test('shows critical titles with reduced motion only for natural d20 results', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 480 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -359,7 +392,11 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
   const table = page.getByRole('dialog', { name: 'Lancer les dés à la main' });
   const waiting = table.locator('.dice-manual-die');
   const total = table.locator('.dice-flash-total');
+  const instructions = table.getByText('Saisissez un dé', { exact: false });
+  const cancel = table.getByRole('button', { name: 'Annuler', exact: true });
   await expect(waiting).toHaveCount(3);
+  await expect(instructions).toBeVisible();
+  await expect(cancel).toBeVisible();
   await expect(waiting.first()).toHaveCSS('border-top-width', '0px');
   await expect(waiting.first()).toHaveCSS('box-shadow', 'none');
   if (!isMobile) {
@@ -372,6 +409,29 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
   const die = table.getByRole('button', { name: 'Lancer un d8', exact: true });
   const box = await die.boundingBox();
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const expectHeldDiceToRotate = async () => {
+    const controls = await waiting.all();
+    const centers = await Promise.all(controls.map(async (control) => {
+      await expect(control).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+      const bounds = await control.boundingBox();
+      return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    }));
+    const facePixels = () => table.locator('canvas').evaluate((canvas, points) => {
+      const rect = canvas.getBoundingClientRect();
+      const scale = canvas.width / rect.width;
+      const context = canvas.getContext('2d');
+      return points.map((center) => {
+        const x = Math.round((center.x - rect.left) * scale);
+        const y = Math.round((center.y - rect.top) * scale);
+        return [...context.getImageData(x - 8, y - 8, 16, 16).data].join(',');
+      });
+    }, centers);
+    const firstFaces = await facePixels();
+    await expect.poll(async () => {
+      const nextFaces = await facePixels();
+      return nextFaces.filter((pixels, index) => pixels !== firstFaces[index]).length;
+    }).toBe(centers.length);
+  };
   const companionBefore = await waiting.first().boundingBox();
   const expectCompanionMoved = async () => {
     const current = await waiting.first().boundingBox();
@@ -381,6 +441,9 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
     const touch = await page.context().newCDPSession(page);
     const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
     await send('touchStart', [point]);
+    await expect(instructions).toBeHidden();
+    await expect(cancel).toBeHidden();
+    await expectHeldDiceToRotate();
     await send('touchMove', [{ x: point.x - 65, y: point.y + 55 }]);
     await expect(die).toHaveAttribute('data-grabbed', 'true');
     await expectCompanionMoved();
@@ -389,11 +452,16 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
   } else {
     await die.click();
     await expect(waiting).toHaveCount(3);
+    await expect(instructions).toBeHidden();
+    await expect(cancel).toBeHidden();
     await page.mouse.move(point.x, point.y);
     await page.mouse.down();
+    await expectHeldDiceToRotate();
+    await page.mouse.move(point.x + 30, point.y - 25, { steps: 3 });
     await page.mouse.move(point.x - 65, point.y + 55, { steps: 5 });
     await expect(die).toHaveAttribute('data-grabbed', 'true');
     await expectCompanionMoved();
+    await page.mouse.move(point.x - 61, point.y + 53, { steps: 2 });
     await page.mouse.up();
   }
   await expect(waiting).toHaveCount(0);
@@ -415,10 +483,42 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
   await expect(table).toHaveCount(0);
   await tray.getByRole('button', { name: 'Relancer' }).click();
   await expect(waiting).toHaveCount(3);
+  await expect(cancel).toBeVisible();
+  if (isMobile) await waiting.first().tap();
+  else await waiting.first().click();
+  await expect(cancel).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(table).toHaveCount(0);
   await expect(tray.locator('.dice-log-count')).toHaveText('2');
   await expect(page.locator('.dice-flash')).toHaveCount(0);
+});
+
+test('keeps the held die still when spin speed is set to zero', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Paramètres', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
+  const spin = page.getByRole('slider', { name: 'Vitesse de rotation' });
+  await spin.press('Home');
+  await expect(spin).toHaveAttribute('aria-valuetext', '0%');
+  await page.getByRole('button', { name: 'Terminé' }).click();
+  await runCommand(page, '>t:d6');
+
+  const table = page.getByRole('dialog', { name: 'Lancer les dés à la main' });
+  const die = table.getByRole('button', { name: 'Lancer un d6', exact: true });
+  await die.hover();
+  await page.mouse.down();
+  await expect(die).toHaveAttribute('data-grabbed', 'true');
+  const stableFace = await table.locator('canvas').evaluate(async (canvas) => {
+    const context = canvas.getContext('2d');
+    const x = Math.floor(canvas.width / 2) - 8;
+    const y = Math.floor(canvas.height / 2) - 8;
+    const facePixels = () => [...context.getImageData(x, y, 16, 16).data].join(',');
+    const first = facePixels();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return facePixels() === first;
+  });
+  expect(stableFace).toBe(true);
+  await page.mouse.up();
 });
 
 test('keeps manual percentile dice interactive with reduced motion', async ({ page }) => {
@@ -583,64 +683,52 @@ test('renders a percentile pair alongside a regular d10', async ({ page }) => {
   await expect(flash.getByRole('status')).toHaveText('d10+d100 : 110');
 });
 
-test('reveals the roll annotations and keeps every total at the bottom center', async ({ page }) => {
+test('groups the dice formula and total in a bottom-centered card', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 600 });
   await openApp(page);
   const flash = page.locator('.dice-flash');
-  const label = flash.locator('.dice-flash-label');
-  const modifier = flash.locator('.dice-flight-modifier');
-  const total = flash.locator('.dice-flash-total');
-  const expectBottomCenter = async () => {
-    await expect(total).toBeVisible();
-    await expect(flash.locator('.dice-flash-result')).toHaveCSS('bottom', '72px');
-    const centerOffset = await total.evaluate((value) => {
-      const { left, right } = value.getBoundingClientRect();
-      return ((left + right) - window.innerWidth) / 2;
+  const card = flash.locator('.dice-flash-result');
+  const label = card.locator('.dice-flash-label');
+  const total = card.locator('.dice-flash-total');
+  const expectResultCard = async (formula) => {
+    await expect(card).toBeVisible();
+    await expect(card).toHaveCSS('bottom', '72px');
+    await expect(card).toHaveCSS('border-top-width', '1px');
+    await expect(label).toHaveText(formula);
+    const bounds = await card.evaluate((element) => {
+      const formulaText = element.querySelector('.dice-flash-label');
+      const resultText = element.querySelector('.dice-flash-total');
+      const { left, right } = element.getBoundingClientRect();
+      return {
+        center: ((left + right) - window.innerWidth) / 2,
+        inset: Math.min(left, window.innerWidth - right),
+        formulaAboveTotal: formulaText.getBoundingClientRect().bottom <= resultText.getBoundingClientRect().top,
+        formulaFits: formulaText.scrollWidth <= formulaText.clientWidth,
+        formulaSize: parseFloat(getComputedStyle(formulaText).fontSize),
+        totalSize: parseFloat(getComputedStyle(resultText).fontSize),
+      };
     });
-    expect(Math.abs(centerOffset)).toBeLessThan(1);
+    expect(Math.abs(bounds.center)).toBeLessThan(1);
+    expect(bounds.inset).toBeGreaterThanOrEqual(11);
+    expect(bounds.formulaAboveTotal).toBe(true);
+    expect(bounds.formulaFits).toBe(true);
+    expect(bounds.totalSize).toBeGreaterThan(bounds.formulaSize * 2);
   };
 
   await runCommand(page, '>t:2d6+5');
   await expect(flash).toHaveAttribute('data-settled', 'false');
-  await expect(label).toBeHidden();
-  await expect(modifier).toBeHidden();
-  await expect(total).toBeHidden();
-  await expect(label).toBeVisible();
-  await expect(label).toHaveText('2d6');
-  await expect(modifier).toBeVisible();
-  await expect(modifier).toHaveText('+5');
-  await expect(modifier).toHaveCSS('animation-delay', '0.15s');
-  await expect(modifier).toHaveCSS('color', 'rgb(236, 200, 117)');
-  await expect(modifier).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expectBottomCenter();
-  await expect(total).toHaveCSS('animation-delay', '0.3s');
-  await expect(flash.locator('.roll-detail')).toHaveCount(0);
-  const totalSize = await total.evaluate((value) => parseFloat(getComputedStyle(value).fontSize));
-  const modifierSize = await modifier.evaluate((badge) => parseFloat(getComputedStyle(badge).fontSize));
-  expect(totalSize).toBeGreaterThan(modifierSize * 2);
-  const diceRight = await flash.locator('canvas').evaluate((canvas) => {
-    const { width, height } = canvas;
-    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
-    let right = 0;
-    for (let pixel = 0; pixel < width * height; pixel += 1) {
-      if (data[pixel * 4 + 3] === 255) right = Math.max(right, pixel % width);
-    }
-    const rect = canvas.getBoundingClientRect();
-    return rect.left + ((right + 1) / width) * rect.width;
-  });
-  expect((await modifier.boundingBox()).x).toBeGreaterThan(diceRight);
+  await expect(card).toBeHidden();
+  await expectResultCard('2d6 + 5');
+  await page.keyboard.press('Enter');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await runCommand(page, '>t:d6-1');
-  await expect(modifier).toBeVisible();
-  await expect(modifier).toHaveText('−1');
+  await expectResultCard('d6 − 1');
   await runCommand(page, '>t:d6');
-  await expect(flash).toHaveAttribute('data-settled', 'true');
-  await expect(modifier).toHaveCount(0);
+  await expectResultCard('d6');
   await expect(total).toHaveText(/^[1-6]$/);
-  await expectBottomCenter();
-  await runCommand(page, '>t:2d6');
-  await expectBottomCenter();
-  await expect(modifier).toHaveCount(0);
+  await runCommand(page, '>t:d4+d6+d8+d10+d12+d20+d100');
+  await expectResultCard('d4 + d6 + d8 + d10 + d12 + d20 + d100');
 });
 
 test('chooses advantage and disadvantage from a check die context menu', async ({ page }, testInfo) => {
