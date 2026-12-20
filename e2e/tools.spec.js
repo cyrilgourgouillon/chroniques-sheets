@@ -857,13 +857,17 @@ test('jumps to sections and unfolds them while keeping the character route', asy
 
   for (const [label, id] of [['Maîtrises', 'maitrises'], ['Armes', 'armes'], ['Identité', 'header']]) {
     const shortcut = navigation.getByRole('button', { name: label, exact: true });
+    if (!(await shortcut.isVisible())) {
+      await navigation.getByRole('button', { name: 'Sections', exact: true }).click();
+    }
     await shortcut.click();
     await expect(navigation).toBeInViewport();
     await expect(page).toHaveURL(characterUrl);
     const section = page.locator(`#section-${id}`);
     await expect(section).toBeInViewport();
     await expect(section).toBeFocused();
-    await expect(shortcut).toHaveAttribute('aria-current', 'location');
+    await expect(navigation.locator(`#sheet-section-list button[aria-controls="section-${id}"]`))
+      .toHaveAttribute('aria-current', 'location');
   }
   await expect(weaponsTitle).toHaveAttribute('aria-expanded', 'true');
 
@@ -876,7 +880,7 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   await page.setViewportSize({ width: 1440, height: 900 });
   await openApp(page);
   const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
-  const identityLabel = navigation.getByText('Identité', { exact: true });
+  const identityLabel = navigation.locator('#sheet-section-list').getByText('Identité', { exact: true });
   const toggle = navigation.getByRole('button', { name: 'Afficher les libellés des sections' });
   await expect(navigation).toHaveCSS('position', 'sticky');
   await expect(identityLabel).toBeVisible();
@@ -891,33 +895,52 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
 
   await page.setViewportSize({ width: 320, height: 640 });
   await expect(navigation).toHaveCSS('position', 'fixed');
-  await expect(identityLabel).toBeVisible();
+  const identityShortcut = navigation.locator('.sheet-nav-shortcuts').getByText('Identité', { exact: true });
+  await expect(identityShortcut).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'Combat', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('button')).toHaveCount(4);
+  const dimensions = await navigation.evaluate((bar) => ({ content: bar.scrollWidth, width: bar.clientWidth }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.width);
   const navBounds = await navigation.boundingBox();
   const mobileToggle = navigation.getByRole('button', { name: 'Afficher les outils' });
   const tools = page.locator('#sheet-tools');
   await expect(tools).toBeHidden();
-  expect(navBounds.y + navBounds.height).toBeLessThanOrEqual(640);
+  expect(navBounds.y + navBounds.height).toBeLessThanOrEqual(630);
 
   await mobileToggle.focus();
   await mobileToggle.press('Enter');
   await expect(tools.getByRole('button', { name: 'Rechercher et commandes rapides' })).toBeFocused();
-  await expect(identityLabel).toBeHidden();
+  await expect(identityShortcut).toBeHidden();
   const toolsBounds = await tools.boundingBox();
   expect(toolsBounds.y).toBe(navBounds.y);
   expect(toolsBounds.height).toBe(navBounds.height);
   await tools.getByRole('button', { name: 'Lancer de dés' }).click();
   const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
   await expect(tray).toBeVisible();
-  await navigation.getByRole('button', { name: 'Afficher les sections' }).click();
+  await navigation.getByRole('button', { name: 'Revenir aux sections' }).click();
   await expect(tray).toHaveCount(0);
   await expect(tools).toBeHidden();
-  await expect(identityLabel).toBeVisible();
+  await expect(identityShortcut).toBeVisible();
+  const sections = navigation.getByRole('button', { name: 'Sections', exact: true });
+  const sectionList = navigation.locator('#sheet-section-list');
+  await expect(sectionList).toBeHidden();
+  await sections.focus();
+  await sections.press('Enter');
+  await expect(sectionList).toBeVisible();
+  const sectionsBounds = await sectionList.boundingBox();
+  expect(sectionsBounds.y + sectionsBounds.height).toBeLessThan(navBounds.y);
+  await expect(sectionList.getByRole('button', { name: 'Identité', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(sectionList).toBeHidden();
+  await expect(sections).toBeFocused();
+  await sections.click();
   await page.evaluate(() => {
     window.addEventListener('scroll', () => {
       document.documentElement.dataset.firstScrollPosition = String(window.scrollY);
     }, { once: true });
   });
-  await navigation.getByRole('button', { name: 'Quêtes', exact: true }).click();
+  await sectionList.getByRole('button', { name: 'Quêtes', exact: true }).click();
+  await expect(sectionList).toBeHidden();
   const quests = page.locator('#section-quetes');
   await expect(quests).toBeFocused();
   await expect(quests.getByRole('heading').first()).toBeInViewport();

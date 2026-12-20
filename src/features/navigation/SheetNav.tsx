@@ -44,7 +44,35 @@ export default function SheetNav({
   ).filter((section) => section !== undefined), [layout]);
   const [compact, setCompact] = useState(false);
   const [visible, setVisible] = useState<string[]>([]);
+  const [mobileSectionsOpen, setMobileSectionsOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  const sectionToggleRef = useRef<HTMLButtonElement>(null);
+  const sectionListRef = useRef<HTMLUListElement>(null);
+  const shortcuts = sections.filter(({ id }) => id === 'header' || id === 'combat');
+
+  useEffect(() => {
+    if (mobileToolsOpen) setMobileSectionsOpen(false);
+  }, [mobileToolsOpen]);
+
+  useEffect(() => {
+    if (!mobileSectionsOpen) return undefined;
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !navRef.current?.contains(event.target)) setMobileSectionsOpen(false);
+    };
+    const dismissWithEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !sectionToggleRef.current?.getClientRects().length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMobileSectionsOpen(false);
+      sectionToggleRef.current.focus({ preventScroll: true });
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('keydown', dismissWithEscape);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('keydown', dismissWithEscape);
+    };
+  }, [mobileSectionsOpen]);
 
   useEffect(() => {
     const panels = sections.flatMap(({ id }) => {
@@ -91,6 +119,31 @@ export default function SheetNav({
     };
   }, [sections]);
 
+  const renderSection = ({ id, labelKey }: (typeof sections)[number]) => {
+    const anchor = sectionAnchor(id);
+    const label = t(labelKey);
+    return (
+      <li key={id}>
+        <button
+          type="button"
+          className="sheet-nav-link"
+          aria-controls={anchor}
+          aria-label={label}
+          title={label}
+          data-visible={visible.includes(anchor) || undefined}
+          aria-current={visible[0] === anchor ? 'location' : undefined}
+          onClick={() => {
+            setMobileSectionsOpen(false);
+            onJump(id);
+          }}
+        >
+          <SectionIcon id={id} />
+          <span className="sheet-nav-label">{label}</span>
+        </button>
+      </li>
+    );
+  };
+
   return (
     <nav
       ref={navRef}
@@ -98,6 +151,10 @@ export default function SheetNav({
       className="sheet-nav"
       aria-label={t('sheetNavigation')}
       data-compact={compact}
+      data-sections-open={mobileSectionsOpen || undefined}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMobileSectionsOpen(false);
+      }}
     >
       <button
         type="button"
@@ -113,28 +170,34 @@ export default function SheetNav({
           <path d={compact ? 'm13 9 3 3-3 3' : 'm16 9-3 3 3 3'} />
         </svg>
       </button>
-      <ul className="sheet-nav-links">
-        {sections.map(({ id, labelKey }) => {
-          const anchor = sectionAnchor(id);
-          const label = t(labelKey);
-          return (
-            <li key={id}>
-              <button
-                type="button"
-                className="sheet-nav-link"
-                aria-controls={anchor}
-                aria-label={label}
-                title={label}
-                data-visible={visible.includes(anchor) || undefined}
-                aria-current={visible[0] === anchor ? 'location' : undefined}
-                onClick={() => onJump(id)}
-              >
-                <SectionIcon id={id} />
-                <span className="sheet-nav-label">{label}</span>
-              </button>
-            </li>
-          );
-        })}
+      <ul className="sheet-nav-shortcuts">{shortcuts.map(renderSection)}</ul>
+      <button
+        ref={sectionToggleRef}
+        type="button"
+        id="sheet-mobile-sections-toggle"
+        className="sheet-nav-link sheet-mobile-sections-toggle"
+        aria-expanded={mobileSectionsOpen}
+        aria-controls="sheet-section-list"
+        onClick={(event) => {
+          setMobileSectionsOpen(!mobileSectionsOpen);
+          if (mobileSectionsOpen || event.detail !== 0) return;
+          window.requestAnimationFrame(() => {
+            const list = sectionListRef.current;
+            const link = list?.querySelector<HTMLButtonElement>('[aria-current="location"]')
+              ?? list?.querySelector<HTMLButtonElement>('button');
+            link?.focus();
+          });
+        }}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          {mobileSectionsOpen
+            ? <path d="M6 6l12 12M18 6 6 18" />
+            : <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />}
+        </svg>
+        <span>{t('sectionsNavigation')}</span>
+      </button>
+      <ul ref={sectionListRef} id="sheet-section-list" className="sheet-nav-links">
+        {sections.map(renderSection)}
       </ul>
       <button
         type="button"
@@ -142,7 +205,7 @@ export default function SheetNav({
         className="sheet-nav-link sheet-mobile-tools-toggle"
         aria-expanded={mobileToolsOpen}
         aria-controls="sheet-tools"
-        aria-label={t(mobileToolsOpen ? 'showSheetSections' : 'showSheetTools')}
+        aria-label={t(mobileToolsOpen ? 'backToSections' : 'showSheetTools')}
         onClick={(event) => onToggleMobileTools(event.detail === 0)}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

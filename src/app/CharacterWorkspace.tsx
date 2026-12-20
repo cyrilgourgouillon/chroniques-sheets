@@ -188,8 +188,12 @@ export default function CharacterWorkspace({
         panel?.scrollIntoView({ block: 'start' });
       } else {
         const nav = document.getElementById('sheet-navigation');
-        const shortcut = nav?.querySelector<HTMLElement>('[aria-current="location"]')
-          ?? nav?.querySelector<HTMLElement>('.sheet-nav-link');
+        const shortcuts = Array.from(nav?.querySelectorAll<HTMLElement>(
+          '[aria-current="location"], #sheet-mobile-sections-toggle, button[aria-controls^="section-"]',
+        ) ?? []).filter((button) => button.getClientRects().length);
+        const shortcut = shortcuts.find((button) => button.hasAttribute('aria-current'))
+          ?? shortcuts.find((button) => button.id === 'sheet-mobile-sections-toggle')
+          ?? shortcuts[0];
         shortcut?.focus();
       }
       setNavigationRequest(null);

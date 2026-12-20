@@ -34,8 +34,8 @@ test('hides and restores a section from the layout settings', async ({ page }) =
   await hideWeapons.click();
   await dialog.getByRole('button', { name: 'Terminé' }).click();
   await expect(page.locator('#section-armes')).toHaveCount(0);
-  const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
-  await expect(navigation.getByRole('button', { name: 'Armes', exact: true })).toHaveCount(0);
+  const sectionShortcut = page.locator('#sheet-section-list button[aria-controls="section-armes"]');
+  await expect(sectionShortcut).toHaveCount(0);
 
   await clickToolbarAction(page, 'Paramètres');
   const restoreWeapons = dialog.getByRole('button', { name: 'Ajouter Armes sur une colonne à gauche' });
@@ -44,7 +44,7 @@ test('hides and restores a section from the layout settings', async ({ page }) =
   await restoreWeapons.click();
   await page.getByRole('button', { name: 'Terminé' }).click();
   await expect(page.locator('#section-armes')).toBeVisible();
-  await expect(navigation.getByRole('button', { name: 'Armes', exact: true })).toBeVisible();
+  await expect(sectionShortcut).toHaveCount(1);
 });
 
 test('reorders, moves and resets tiles in layout settings', async ({ page }) => {
@@ -67,8 +67,7 @@ test('reorders, moves and resets tiles in layout settings', async ({ page }) => 
   await expect(page.locator('#section-armes .section-title')).toHaveAttribute('aria-expanded', 'true');
 
   await dialog.getByRole('button', { name: 'Terminé' }).click();
-  const navigation = page.getByRole('navigation', { name: 'Navigation dans la fiche' });
-  const orderAfterMove = await navigation.locator('.sheet-nav-link').evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')));
+  const orderAfterMove = await page.locator('#sheet-section-list button').evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')));
   expect(orderAfterMove.indexOf('Sorts')).toBeGreaterThan(orderAfterMove.indexOf('Équipement'));
   expect(orderAfterMove.indexOf('Armes')).toBeGreaterThan(orderAfterMove.indexOf('Maîtrises'));
 

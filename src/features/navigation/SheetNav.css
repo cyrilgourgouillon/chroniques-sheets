@@ -67,6 +67,8 @@
   outline-offset: 0;
 }
 
+.sheet-nav-shortcuts,
+.sheet-mobile-sections-toggle,
 .sheet-mobile-tools-toggle { display: none; }
 
 #section-header { scroll-margin-block-start: 88px; }
@@ -111,11 +113,11 @@
 
 @media screen and (width <= 700px) {
   main[data-view='sheet']:has(.sheet-nav) {
-    --sheet-nav-bottom: max(6px, env(safe-area-inset-bottom));
-    --sheet-nav-height: 55px;
+    --sheet-nav-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+    --sheet-nav-height: 60px;
     --sheet-nav-right: max(7px, env(safe-area-inset-right));
     --sheet-nav-left: max(7px, env(safe-area-inset-left));
-    --sheet-switch-width: 52px;
+    --sheet-switch-width: 58px;
   }
 
   .sheet-nav {
@@ -124,46 +126,76 @@
     inset: auto var(--sheet-nav-right) var(--sheet-nav-bottom) var(--sheet-nav-left);
     height: var(--sheet-nav-height);
     flex-direction: row;
-    padding: 0 4px;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
   }
 
   .sheet-nav-toggle { display: none; }
 
   .sheet-nav-links {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 2px;
-    padding: 0 12px 0 2px;
-    overflow-y: hidden;
-    overscroll-behavior-inline: contain;
-    mask-image: linear-gradient(to right, black calc(100% - 10px), transparent);
+    position: absolute;
+    inset: auto -1px calc(100% + 8px);
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    max-height: min(55dvh, calc(100dvh - var(--sheet-nav-height) - var(--sheet-nav-bottom) - 80px));
+    padding: 7px;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    border: 1px solid color-mix(in srgb, var(--gold) 48%, var(--border));
+    border-radius: 13px;
+    background: linear-gradient(145deg, var(--parch), var(--parch-mid));
+    box-shadow: 0 8px 26px rgba(9, 15, 12, 0.22);
   }
 
-  .sheet-nav-links > li { flex: 1 0 auto; }
+  .sheet-nav[data-sections-open] .sheet-nav-links { display: grid; }
 
-  .sheet-nav-link {
-    flex-direction: column;
-    gap: 2px;
-    min-width: 46px;
+  .sheet-nav-links .sheet-nav-link {
+    height: 100%;
     min-height: 44px;
-    padding: 4px 7px;
-    font-size: 10px;
+    overflow-wrap: anywhere;
   }
 
+  .sheet-nav-shortcuts {
+    display: grid;
+    flex: 2 1 0;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 3px;
+    min-width: 0;
+    list-style: none;
+  }
+
+  .sheet-nav-shortcuts .sheet-nav-link,
+  .sheet-mobile-sections-toggle,
   .sheet-mobile-tools-toggle {
     display: flex;
-    flex: 0 0 var(--sheet-switch-width);
-    align-self: center;
-    border: 0;
-    border-inline-start: 1px solid var(--border);
-    border-radius: 0 7px 7px 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    padding: 3px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .sheet-mobile-sections-toggle,
+  .sheet-mobile-tools-toggle {
+    flex: 1 1 0;
     color: var(--red);
     background: color-mix(in srgb, var(--red) 7%, var(--parch));
   }
 
+  .sheet-mobile-sections-toggle[aria-expanded='true'] {
+    border-color: var(--border);
+    background: color-mix(in srgb, var(--red) 15%, var(--parch));
+  }
+
   main[data-view='sheet']:not([data-mobile-tools]) .sheet-tools { display: none; }
-  main[data-mobile-tools] .sheet-nav-links { visibility: hidden; }
+  main[data-mobile-tools] .sheet-nav :is(.sheet-nav-shortcuts, .sheet-mobile-sections-toggle) { visibility: hidden; }
+  main[data-mobile-tools] .sheet-nav-links { display: none; }
+  main[data-mobile-tools] .sheet-mobile-tools-toggle { flex: 0 0 var(--sheet-switch-width); }
 
   main[data-view='sheet'] .sheet-tools {
     inset: auto calc(var(--sheet-nav-right) + var(--sheet-switch-width) + 7px) var(--sheet-nav-bottom) calc(var(--sheet-nav-left) + 5px);
@@ -198,9 +230,9 @@
     bottom: calc(var(--sheet-nav-bottom) + var(--sheet-nav-height) + 8px);
   }
 
-  .sheet-workspace > .sheet { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .sheet-workspace > .sheet { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
 
-  html:has(.sheet-nav) { scroll-padding-block-end: calc(68px + env(safe-area-inset-bottom)); }
+  html:has(.sheet-nav) { scroll-padding-block-end: calc(78px + env(safe-area-inset-bottom, 0px)); }
 
   .sheet-workspace .panel[id], #section-header { scroll-margin-block-start: 72px; }
 }
