@@ -890,7 +890,7 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   const dockBounds = await tools.boundingBox();
   expect(dockBounds.x).toBe(sidebarBounds.x);
   expect(dockBounds.width).toBe(sidebarBounds.width);
-  expect(dockBounds.y).toBe(sidebarBounds.y + sidebarBounds.height);
+  expect(dockBounds.y).toBeGreaterThan(sidebarBounds.y + sidebarBounds.height);
   const sectionRow = await navigation.locator('#sheet-section-list button').first().boundingBox();
   const toolRows = await tools.getByRole('button').evaluateAll((buttons) => buttons.map((button) => {
     const { x, y, width, height } = button.getBoundingClientRect();
@@ -904,7 +904,16 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   });
   expect(toolRows.map(({ y }) => y)).toEqual([...toolRows].sort((a, b) => a.y - b.y).map(({ y }) => y));
   expect(new Set(toolRows.map(({ y }) => y)).size).toBe(5);
-  const searchLabel = tools.getByRole('button', { name: 'Rechercher et commandes rapides' }).locator('span');
+  const diceButton = tools.getByRole('button', { name: 'Lancer de dés' });
+  const search = tools.getByRole('button', { name: 'Rechercher et commandes rapides' });
+  const shortcut = tools.getByRole('button', { name: 'Afficher les raccourcis clavier' });
+  const searchBounds = await search.boundingBox();
+  const shortcutBounds = await shortcut.boundingBox();
+  expect(searchBounds.y).toBeGreaterThan(toolRows[2].y + toolRows[2].height);
+  expect(shortcutBounds.y).toBeGreaterThan(searchBounds.y + searchBounds.height);
+  expect((await rail.boundingBox()).y + (await rail.boundingBox()).height - shortcutBounds.y - shortcutBounds.height).toBeLessThan(10);
+  expect(await diceButton.evaluate((button) => getComputedStyle(button).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  const searchLabel = search.locator('span');
   await expect(searchLabel).toHaveCSS('position', 'static');
   expect(dockBounds.x + dockBounds.width).toBeLessThan((await page.locator('.sheet').boundingBox()).x);
   await toggle.click();
@@ -932,33 +941,37 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
   await page.setViewportSize({ width: 320, height: 640 });
-  await expect(navigation).toHaveCSS('position', 'fixed');
-  const identityShortcut = navigation.locator('.sheet-nav-shortcuts').getByText('Identité', { exact: true });
-  await expect(identityShortcut).toBeVisible();
-  await expect(navigation.getByRole('button', { name: 'Combat', exact: true })).toBeVisible();
-  await expect(navigation.getByRole('button')).toHaveCount(4);
-  const dimensions = await navigation.evaluate((bar) => ({ content: bar.scrollWidth, width: bar.clientWidth }));
-  expect(dimensions.content).toBeLessThanOrEqual(dimensions.width);
+  await expect(rail).toHaveCSS('position', 'fixed');
+  const sections = navigation.getByRole('button', { name: 'Sections', exact: true });
+  const mobileToggle = tools.getByRole('button', { name: 'Afficher les outils' });
+  const options = page.locator('#sheet-tool-options');
+  await expect(sections).toBeVisible();
+  await expect(diceButton).toBeVisible();
+  await expect(search).toBeVisible();
+  await expect(shortcut).toBeVisible();
+  await expect(options).toBeHidden();
   const navBounds = await navigation.boundingBox();
-  const mobileToggle = navigation.getByRole('button', { name: 'Afficher les outils' });
-  await expect(tools).toBeHidden();
-  expect(navBounds.y + navBounds.height).toBeLessThanOrEqual(630);
+  const toolsBounds = await tools.boundingBox();
+  expect(toolsBounds.x).toBeGreaterThan(navBounds.x + navBounds.width);
+  expect(toolsBounds.y).toBe(navBounds.y);
+  expect(toolsBounds.x + toolsBounds.width).toBeLessThanOrEqual(320);
+  expect(toolsBounds.y + toolsBounds.height).toBeLessThanOrEqual(630);
+
+  await diceButton.click();
+  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
+  await expect(tray).toBeVisible();
+  await expect(options).toBeHidden();
+  await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
+  await expect(tray).toHaveCount(0);
 
   await mobileToggle.focus();
   await mobileToggle.press('Enter');
-  await expect(tools.getByRole('button', { name: 'Rechercher et commandes rapides' })).toBeFocused();
-  await expect(identityShortcut).toBeHidden();
-  const toolsBounds = await tools.boundingBox();
-  expect(toolsBounds.y).toBe(navBounds.y);
-  expect(toolsBounds.height).toBe(navBounds.height);
-  await tools.getByRole('button', { name: 'Lancer de dés' }).click();
-  const tray = page.getByRole('dialog', { name: 'Lancer de dés' });
-  await expect(tray).toBeVisible();
-  await navigation.getByRole('button', { name: 'Revenir aux sections' }).click();
-  await expect(tray).toHaveCount(0);
-  await expect(tools).toBeHidden();
-  await expect(identityShortcut).toBeVisible();
-  const sections = navigation.getByRole('button', { name: 'Sections', exact: true });
+  await expect(options.getByRole('button', { name: /Carac\. & comp\./ })).toBeFocused();
+  await expect(sections).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(options).toBeHidden();
+  await expect(mobileToggle).toBeFocused();
+
   const sectionList = navigation.locator('#sheet-section-list');
   await expect(sectionList).toBeHidden();
   await sections.focus();

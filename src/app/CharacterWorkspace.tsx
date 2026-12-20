@@ -106,19 +106,41 @@ export default function CharacterWorkspace({
   const diceSettingsOpen = activeTool === 'dice-settings';
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [mobileToolsSelected, setMobileToolsSelected] = useState(false);
-  const mobileToolsOpen = mobileToolsSelected || showShortcuts
-    || ['appearance', 'dice', 'dice-settings', 'quick-reference', 'search'].includes(activeTool);
+  const mobileToolsOpen = mobileToolsSelected || ['appearance', 'quick-reference'].includes(activeTool);
+  const closeMobileTools = () => {
+    setMobileToolsSelected(false);
+    if (mobileToolsOpen) setActiveTool(null);
+  };
   const toggleMobileTools = (keyboardActivation: boolean) => {
+    setActiveTool(null);
     setMobileToolsSelected(!mobileToolsOpen);
-    if (mobileToolsOpen) {
-      setActiveTool(null);
-      setShowShortcuts(false);
-    } else if (keyboardActivation) {
+    if (!mobileToolsOpen && keyboardActivation) {
       window.requestAnimationFrame(() => {
-        document.querySelector<HTMLButtonElement>('#sheet-tools button')?.focus({ preventScroll: true });
+        document.querySelector<HTMLButtonElement>('#sheet-tool-options button')?.focus({ preventScroll: true });
       });
     }
   };
+  useEffect(() => {
+    if (!mobileToolsSelected || activeTool || showShortcuts) return undefined;
+    const closeWithEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const toggle = document.getElementById('sheet-mobile-tools-toggle');
+      if (!toggle?.getClientRects().length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMobileToolsSelected(false);
+      toggle.focus({ preventScroll: true });
+    };
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest('#sheet-tools')) setMobileToolsSelected(false);
+    };
+    document.addEventListener('keydown', closeWithEscape);
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    return () => {
+      document.removeEventListener('keydown', closeWithEscape);
+      document.removeEventListener('pointerdown', closeOnOutsidePress);
+    };
+  }, [mobileToolsSelected, activeTool, showShortcuts]);
   const [quickTourOpen, setQuickTourOpen] = useState(false);
   const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
   const closeDrawer = useRef<(() => boolean) | null>(null);
@@ -126,7 +148,10 @@ export default function CharacterWorkspace({
   const [restRequest, setRestRequest] = useState({ id: 0, rest: null });
   const [navigationRequest, setNavigationRequest] = useState<{ section: TileId | null } | null>(null);
   const [sectionRevealRequest, setSectionRevealRequest] = useState({ id: 0, section: null });
-  const toggleTool = (tool) => setActiveTool((current) => (current === tool ? null : tool));
+  const toggleTool = (tool) => {
+    if (tool === 'dice') setMobileToolsSelected(false);
+    setActiveTool((current) => (current === tool ? null : tool));
+  };
   const openQuickTour = () => {
     setActiveTool(null);
     setShowShortcuts(false);
@@ -147,6 +172,7 @@ export default function CharacterWorkspace({
       setActiveTool(null);
       setShowShortcuts(true);
     } else if (['file', 'dice', 'quick-reference', 'appearance', 'settings', 'history'].includes(tool)) {
+      if (tool === 'dice') setMobileToolsSelected(false);
       setShowShortcuts(false);
       setActiveTool(tool);
     }
@@ -467,40 +493,73 @@ export default function CharacterWorkspace({
                   <SheetNav
                     key={revision}
                     onJump={jumpToSection}
-                    mobileToolsOpen={mobileToolsOpen}
-                    onToggleMobileTools={toggleMobileTools}
+                    mobileToolsOpen={mobileToolsOpen || activeTool === 'dice'}
+                    onShowMobileSections={() => {
+                      closeMobileTools();
+                      if (activeTool === 'dice') setActiveTool(null);
+                    }}
                   />
                 )}
                 <div id="sheet-tools" className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
-                  {!showCombatSummary && (
-                    <SheetSearch
-                      open={activeTool === 'search'}
-                      onToggle={() => toggleTool('search')}
-                      notify={notify}
-                      onOpenTool={openTool}
-                      onOpenRest={requestRest}
-                      onRevealSection={requestSectionReveal}
-                      onJumpToSection={jumpToSection}
-                      searchRequest={searchRequest}
+                  <div className="sheet-tool-actions">
+                    <DiceTray
+                      open={activeTool === 'dice' || diceSettingsOpen}
+                      onToggle={() => toggleTool('dice')}
+                      onOpenSettings={() => setActiveTool('dice-settings')}
                     />
-                  )}
+                    {!showCombatSummary && (
+                      <>
+                        <button
+                          type="button"
+                          id="sheet-mobile-tools-toggle"
+                          className="sheet-nav-link sheet-mobile-tools-toggle"
+                          aria-expanded={mobileToolsOpen}
+                          aria-controls="sheet-tool-options"
+                          aria-label={t(mobileToolsOpen ? 'hideSheetTools' : 'showSheetTools')}
+                          onClick={(event) => toggleMobileTools(event.detail === 0)}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            {mobileToolsOpen
+                              ? <path d="M6 6l12 12M18 6 6 18" />
+                              : <path d="M4 12h.01M12 12h.01M20 12h.01" strokeWidth="3" />}
+                          </svg>
+                          <span>{t('sheetToolsLabel')}</span>
+                        </button>
+                        <div id="sheet-tool-options" className="sheet-tool-options">
+                          <QuickReferencePanel open={activeTool === 'quick-reference'} onToggle={() => toggleTool('quick-reference')} />
+                          <AppearancePanel open={activeTool === 'appearance'} onToggle={() => toggleTool('appearance')} />
+                        </div>
+                      </>
+                    )}
+                  </div>
                   {!showCombatSummary && (
-                    <QuickReferencePanel open={activeTool === 'quick-reference'} onToggle={() => toggleTool('quick-reference')} />
+                    <div className="sheet-tool-search">
+                      <SheetSearch
+                        open={activeTool === 'search'}
+                        onToggle={() => {
+                          setMobileToolsSelected(false);
+                          toggleTool('search');
+                        }}
+                        notify={notify}
+                        onOpenTool={openTool}
+                        onOpenRest={requestRest}
+                        onRevealSection={requestSectionReveal}
+                        onJumpToSection={jumpToSection}
+                        searchRequest={searchRequest}
+                      />
+                    </div>
                   )}
-                  <DiceTray
-                    open={activeTool === 'dice' || diceSettingsOpen}
-                    onToggle={() => toggleTool('dice')}
-                    onOpenSettings={() => setActiveTool('dice-settings')}
-                  />
-                  {!showCombatSummary && (
-                    <AppearancePanel open={activeTool === 'appearance'} onToggle={() => toggleTool('appearance')} />
-                  )}
-                  <ShortcutsHelp
-                    isOpen={showShortcuts}
-                    onToggle={() => setShowShortcuts((current) => !current)}
-                    onClose={() => setShowShortcuts(false)}
-                    onStartTour={openQuickTour}
-                  />
+                  <div className="sheet-tool-shortcuts">
+                    <ShortcutsHelp
+                      isOpen={showShortcuts}
+                      onToggle={() => {
+                        closeMobileTools();
+                        setShowShortcuts((current) => !current);
+                      }}
+                      onClose={() => setShowShortcuts(false)}
+                      onStartTour={openQuickTour}
+                    />
+                  </div>
                 </div>
               </div>
               {showCombatSummary ? <CombatSummary key={revision} /> : (

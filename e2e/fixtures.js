@@ -83,9 +83,10 @@ export async function clickToolbarAction(page, name) {
 }
 
 export async function clickSheetTool(page, name) {
+  const tool = page.locator('#sheet-tools').getByRole('button', { name });
   const toggle = page.locator('#sheet-mobile-tools-toggle[aria-expanded="false"]');
-  if (await toggle.isVisible()) await toggle.click();
-  await page.locator('#sheet-tools').getByRole('button', { name }).click();
+  if (!(await tool.isVisible()) && await toggle.isVisible()) await toggle.click();
+  await tool.click();
 }
 
 export async function openEmptyApp(page) {

@@ -6,7 +6,7 @@ export const navigation = {
   sectionsNavigation: { fr: 'Sections', en: 'Sections' },
   sheetToolsLabel: { fr: 'Outils', en: 'Tools' },
   showSheetTools: { fr: 'Afficher les outils', en: 'Show tools' },
-  backToSections: { fr: 'Revenir aux sections', en: 'Back to sections' },
+  hideSheetTools: { fr: 'Masquer les outils', en: 'Hide tools' },
   sheetNavigation: { fr: 'Navigation dans la fiche', en: 'Sheet navigation' },
   identityNav: { fr: 'Identité', en: 'Identity' },
   showSectionLabels: { fr: 'Afficher les libellés des sections', en: 'Show section labels' },

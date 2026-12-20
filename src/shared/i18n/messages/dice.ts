@@ -2,6 +2,7 @@ export const dice = {
   clearHistory: { fr: 'Effacer l’historique', en: 'Clear history' },
   closeDiceRoller: { fr: 'Fermer le lanceur de dés', en: 'Close dice roller' },
   d: { fr: 'd', en: 'd' },
+  diceLauncherShort: { fr: 'Dés', en: 'Dice' },
   diceRoller: { fr: 'Lancer de dés', en: 'Dice roller' },
   diceSettings: { fr: 'Paramètres des dés', en: 'Dice settings' },
   diceLatestRoll: { fr: 'Dernier jet', en: 'Latest roll' },

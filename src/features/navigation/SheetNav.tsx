@@ -32,11 +32,11 @@ function SectionIcon({ id }: { id: TileId }) {
 }
 
 export default function SheetNav({
-  onJump, mobileToolsOpen, onToggleMobileTools,
+  onJump, mobileToolsOpen, onShowMobileSections,
 }: {
   onJump: (id: TileId) => void;
   mobileToolsOpen: boolean;
-  onToggleMobileTools: (keyboardActivation: boolean) => void;
+  onShowMobileSections: () => void;
 }) {
   useLanguage();
   const layout = useTileLayout();
@@ -82,12 +82,13 @@ export default function SheetNav({
     });
     const toolbar = document.getElementById('toolbar');
     const nav = navRef.current;
+    const rail = nav?.parentElement;
     let frame = 0;
     const measure = () => {
       frame = 0;
       const top = Math.max(0, toolbar?.getBoundingClientRect().bottom ?? 0);
-      const bottom = nav && getComputedStyle(nav).position === 'fixed'
-        ? nav.getBoundingClientRect().top
+      const bottom = rail && getComputedStyle(rail).position === 'fixed'
+        ? rail.getBoundingClientRect().top
         : window.innerHeight;
       const intersecting = panels.filter((panel) => {
         const rect = panel.getBoundingClientRect();
@@ -181,7 +182,9 @@ export default function SheetNav({
         aria-controls="sheet-section-list"
         onClick={(event) => {
           setMobileSectionsOpen(!mobileSectionsOpen);
-          if (mobileSectionsOpen || event.detail !== 0) return;
+          if (mobileSectionsOpen) return;
+          onShowMobileSections();
+          if (event.detail !== 0) return;
           window.requestAnimationFrame(() => {
             const list = sectionListRef.current;
             const link = list?.querySelector<HTMLButtonElement>('[aria-current="location"]')
@@ -200,22 +203,6 @@ export default function SheetNav({
       <ul ref={sectionListRef} id="sheet-section-list" className="sheet-nav-links">
         {sections.map(renderSection)}
       </ul>
-      <button
-        type="button"
-        id="sheet-mobile-tools-toggle"
-        className="sheet-nav-link sheet-mobile-tools-toggle"
-        aria-expanded={mobileToolsOpen}
-        aria-controls="sheet-tools"
-        aria-label={t(mobileToolsOpen ? 'backToSections' : 'showSheetTools')}
-        onClick={(event) => onToggleMobileTools(event.detail === 0)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          {mobileToolsOpen
-            ? <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
-            : <path d="M4 12h.01M12 12h.01M20 12h.01" strokeWidth="3" />}
-        </svg>
-        <span>{t(mobileToolsOpen ? 'sectionsNavigation' : 'sheetToolsLabel')}</span>
-      </button>
     </nav>
   );
 }

@@ -26,7 +26,7 @@ const SHEET_STEPS: TourStep[] = [
   { target: '#section-maitrises', title: 'quickTourProficienciesTitle', description: 'quickTourProficienciesDescription' },
   { target: '#section-quetes', title: 'quickTourQuestsTitle', description: 'quickTourQuestsDescription' },
   { target: '#section-notes', title: 'quickTourNotesTitle', description: 'quickTourNotesDescription' },
-  { target: '#sheet-mobile-tools-toggle, .sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourToolsDescription' },
+  { target: '.sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourToolsDescription' },
   { target: '#toolbar-menu-toggle, #btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
   { target: '#toolbar-menu-toggle, #btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
   { target: '#toolbar-menu-toggle, #btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
@@ -37,7 +37,7 @@ const SUMMARY_STEPS: TourStep[] = [
   { target: '.summary-stat-strip', title: 'quickTourSummaryStatsTitle', description: 'quickTourSummaryStatsDescription' },
   { target: '.summary-columns .summary-column', title: 'quickTourSummaryDetailsTitle', description: 'quickTourSummaryDetailsDescription' },
   { target: '#toolbar-menu-toggle, #btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
-  { target: '#sheet-mobile-tools-toggle, .sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourSummaryToolsDescription' },
+  { target: '.sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourSummaryToolsDescription' },
   { target: '#toolbar-menu-toggle, #btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
   { target: '#toolbar-menu-toggle, #btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
 ];

@@ -79,6 +79,7 @@ export default function DiceTray({ open, onToggle, onOpenSettings }) {
       >
         <DieIcon />
         <span>{t('diceRoller')}</span>
+        <span className="dice-launcher-short-label" aria-hidden="true">{t('diceLauncherShort')}</span>
       </button>
       <Modal
         id="dice-panel-dialog"
