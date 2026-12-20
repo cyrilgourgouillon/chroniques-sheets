@@ -12,7 +12,7 @@ const LOG_LENGTH = 10;
  * so they are neither saved nor exported, and a reload starts a fresh table.
  */
 export function useDiceTray() {
-  const [{ log, pendingId }, setHistory] = useState({ log: [], pendingId: null });
+  const [{ log, pendingId, displayId }, setHistory] = useState({ log: [], pendingId: null, displayId: null });
   const sequence = useRef(0);
 
   const record = useCallback((generate, inTray = false) => {
@@ -24,8 +24,9 @@ export function useDiceTray() {
       ...roll, inTray, generate, id,
     };
     setHistory((current) => ({
-      log: [entry, ...current.log].slice(0, LOG_LENGTH),
+      log: [entry, ...current.log].slice(0, LOG_LENGTH + 1),
       pendingId: id,
+      displayId: id,
     }));
     return roll;
   }, []);
@@ -46,23 +47,30 @@ export function useDiceTray() {
   const reroll = useCallback((previous) => record(previous.generate, true), [record]);
 
   const reveal = useCallback((id) => {
-    setHistory((current) => (current.pendingId === id ? { ...current, pendingId: null } : current));
+    setHistory((current) => (current.pendingId === id
+      ? { ...current, log: current.log.slice(0, LOG_LENGTH), pendingId: null } : current));
   }, []);
 
-  const clear = useCallback(() => setHistory({ log: [], pendingId: null }), []);
+  const cancel = useCallback((id) => {
+    setHistory((current) => (current.pendingId === id
+      ? { log: current.log.slice(1), pendingId: null, displayId: null } : current));
+  }, []);
+
+  const clear = useCallback(() => setHistory({ log: [], pendingId: null, displayId: null }), []);
 
   return useMemo(
     () => ({
       log: pendingId === null ? log : log.slice(1),
-      lastRoll: log[0] || null,
+      lastRoll: displayId === log[0]?.id ? log[0] : null,
       rolling: pendingId !== null,
       reveal,
+      cancel,
       roll,
       rollDice,
       rollExpression,
       reroll,
       clear,
     }),
-    [log, pendingId, reveal, roll, rollDice, rollExpression, reroll, clear],
+    [log, pendingId, displayId, reveal, cancel, roll, rollDice, rollExpression, reroll, clear],
   );
 }

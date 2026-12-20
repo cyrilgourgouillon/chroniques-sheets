@@ -58,6 +58,11 @@ export const settings = {
   reduceMotion: { fr: 'Réduire les animations', en: 'Reduce motion' },
   reduceMotionHint: { fr: 'Raccourcit les animations et désactive le défilement fluide.', en: 'Shortens animations and disables smooth scrolling.' },
   dismissDiceOnClick: { fr: 'Fermer l’animation en cliquant', en: 'Dismiss dice animation on click' },
+  manualDiceThrow: { fr: 'Lancer les dés à la main', en: 'Throw dice by hand' },
+  manualDiceThrowHint: {
+    fr: 'Saisissez un dé avec la souris ou le doigt, faites-le glisser puis relâchez-le pour lancer tous les dés ensemble.',
+    en: 'Grab a die with your mouse or finger, drag it, then release to throw all dice together.',
+  },
   diceThrowPower: { fr: 'Puissance du lancer', en: 'Throw power' },
   diceSpinPower: { fr: 'Vitesse de rotation', en: 'Spin speed' },
   diceSize: { fr: 'Taille des dés', en: 'Dice size' },

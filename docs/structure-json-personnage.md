@@ -594,6 +594,7 @@ Vous pouvez omettre le bloc `settings` entier. Il contient des préférences pro
 | `textAreaMode` | `edit` (défaut) pour écrire, `visual` pour l’aperçu. |
 | `reduceMotion` | `"true"` pour réduire les animations de dés. Défaut `"false"`. |
 | `dismissDiceOnClick` | `"true"` par défaut. `"false"` désactive la fermeture de l’animation de dés au clic. |
+| `manualDiceThrow` | `"false"` par défaut. `"true"` attend que chaque dé soit lancé manuellement avant de révéler le résultat. |
 | `compactWeapons` | `"true"` pour l’affichage compact des armes. Désactivé par défaut. |
 | `compactSpells` | `"true"` pour l’affichage compact des sorts. Désactivé par défaut. |
 | `compactLists` | Ancien réglage, recopié vers `compactWeapons` et `compactSpells` si ces clés sont absentes, puis retiré du format exporté. |
