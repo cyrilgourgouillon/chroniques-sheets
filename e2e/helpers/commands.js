@@ -1,6 +1,8 @@
+import { clickSheetTool } from '../fixtures.js';
+
 /** Run a quick command from the global search modal. */
 export async function runCommand(page, command) {
-  await page.getByRole('button', { name: 'Rechercher et commandes rapides' }).click();
+  await clickSheetTool(page, 'Rechercher et commandes rapides');
   const search = page.getByRole('combobox', { name: 'Rechercher et commandes rapides' });
   await search.fill(command);
   await search.press('Enter');
@@ -15,7 +17,7 @@ export async function openJsonEditor(page) {
 
 /** Open search and type a query without executing it. */
 export async function searchQuery(page, query) {
-  await page.getByRole('button', { name: 'Rechercher et commandes rapides' }).click();
+  await clickSheetTool(page, 'Rechercher et commandes rapides');
   const search = page.getByRole('combobox', { name: 'Rechercher et commandes rapides' });
   await search.fill(query);
   return search;

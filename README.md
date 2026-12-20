@@ -20,7 +20,7 @@ en français et en anglais.
 
 ### Nouveautés de la 5.1.0
 
-- Le sommaire permanent suit l’ordre des blocs visibles et fait défiler la fiche jusqu’au bloc sélectionné, qu’il déplie si nécessaire. Il affiche les libellés sur grand écran, se réduit aux icônes sur écran intermédiaire et passe en bas sur mobile.
+- Le sommaire permanent suit l’ordre des blocs visibles et fait défiler la fiche jusqu’au bloc sélectionné, qu’il déplie si nécessaire. Il affiche les libellés sur grand écran, se réduit aux icônes sur écran intermédiaire et passe en bas sur mobile. Le bouton « Outils » affiche les commandes dans cette même barre.
 - Appuyez sur `N` pour accéder au sommaire au clavier, ou tapez une commande comme `> sorts` dans la palette. Les boutons « Tout replier » et « Tout déplier » se trouvent dans les paramètres de disposition.
 
 ### Nouveautés de la 5.0.0

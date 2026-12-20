@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  clickSheetTool, expect, field, openApp, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 
@@ -161,7 +161,7 @@ test('uses English search copy and accepts English commands after switching lang
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   const searchName = 'Search and quick commands';
-  await page.getByRole('button', { name: searchName }).click();
+  await clickSheetTool(page, searchName);
   const search = page.getByRole('combobox', { name: searchName });
   await search.fill('strength');
   await expect(page.getByRole('option', { name: /Strength.*Saving throw/ })).toBeVisible();

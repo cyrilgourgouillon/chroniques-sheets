@@ -26,7 +26,7 @@ const SHEET_STEPS: TourStep[] = [
   { target: '#section-maitrises', title: 'quickTourProficienciesTitle', description: 'quickTourProficienciesDescription' },
   { target: '#section-quetes', title: 'quickTourQuestsTitle', description: 'quickTourQuestsDescription' },
   { target: '#section-notes', title: 'quickTourNotesTitle', description: 'quickTourNotesDescription' },
-  { target: '.sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourToolsDescription' },
+  { target: '#sheet-mobile-tools-toggle, .sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourToolsDescription' },
   { target: '#btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
   { target: '#btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
   { target: '#btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
@@ -37,7 +37,7 @@ const SUMMARY_STEPS: TourStep[] = [
   { target: '.summary-stat-strip', title: 'quickTourSummaryStatsTitle', description: 'quickTourSummaryStatsDescription' },
   { target: '.summary-columns .summary-column', title: 'quickTourSummaryDetailsTitle', description: 'quickTourSummaryDetailsDescription' },
   { target: '#btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
-  { target: '.sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourSummaryToolsDescription' },
+  { target: '#sheet-mobile-tools-toggle, .sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourSummaryToolsDescription' },
   { target: '#btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
   { target: '#btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
 ];
@@ -155,7 +155,9 @@ export default function QuickTour({
       return undefined;
     }
 
-    const target = document.querySelector(currentStep.target);
+    const findTarget = () => Array.from(document.querySelectorAll(currentStep.target))
+      .find((element) => element.getClientRects().length > 0);
+    const target = findTarget();
     if (!target) {
       setSpotlightRect(null);
       return undefined;
@@ -172,7 +174,10 @@ export default function QuickTour({
     let frame = window.requestAnimationFrame(() => updateSpotlight(target));
     const handleViewportChange = () => {
       window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => updateSpotlight(target));
+      frame = window.requestAnimationFrame(() => {
+        const visibleTarget = findTarget();
+        if (visibleTarget) updateSpotlight(visibleTarget);
+      });
     };
     window.addEventListener('scroll', handleViewportChange, { passive: true });
     window.addEventListener('resize', handleViewportChange);
@@ -190,8 +195,9 @@ export default function QuickTour({
       window.requestAnimationFrame(() => dialogRef.current?.querySelector('button')?.focus());
     } else if (!isOpen && wasOpen.current) {
       wasOpen.current = false;
-      const returnFocusTarget = document.getElementById('quick-tour-launcher')
-        ?? document.getElementById('shortcuts-launcher');
+      const returnFocusTarget = [
+        'quick-tour-launcher', 'shortcuts-launcher', 'sheet-mobile-tools-toggle',
+      ].map((id) => document.getElementById(id)).find((element) => element?.getClientRects().length);
       returnFocusTarget?.focus({ preventScroll: true });
     }
   }, [currentStep, isOpen, spotlightRect]);

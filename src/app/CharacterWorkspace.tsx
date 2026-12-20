@@ -105,6 +105,20 @@ export default function CharacterWorkspace({
   const [activeTool, setActiveTool] = useState(null);
   const diceSettingsOpen = activeTool === 'dice-settings';
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [mobileToolsSelected, setMobileToolsSelected] = useState(false);
+  const mobileToolsOpen = mobileToolsSelected || showShortcuts
+    || ['appearance', 'dice', 'dice-settings', 'quick-reference', 'search'].includes(activeTool);
+  const toggleMobileTools = (keyboardActivation: boolean) => {
+    setMobileToolsSelected(!mobileToolsOpen);
+    if (mobileToolsOpen) {
+      setActiveTool(null);
+      setShowShortcuts(false);
+    } else if (keyboardActivation) {
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLButtonElement>('#sheet-tools button')?.focus({ preventScroll: true });
+      });
+    }
+  };
   const [quickTourOpen, setQuickTourOpen] = useState(false);
   const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
   const closeDrawer = useRef<(() => boolean) | null>(null);
@@ -122,6 +136,7 @@ export default function CharacterWorkspace({
   const requestRest = (rest) => setRestRequest((current) => ({ id: current.id + 1, rest }));
   const requestSectionReveal = (section) => setSectionRevealRequest((current) => ({ id: current.id + 1, section }));
   const focusSectionNavigation = () => {
+    setMobileToolsSelected(false);
     setActiveTool(null);
     setNavigationRequest({ section: null });
   };
@@ -159,6 +174,7 @@ export default function CharacterWorkspace({
     if (!section || !document.getElementById(sectionAnchor(id))) return;
     const field = foldField(id);
     if (section.foldable !== false && data[field] === 'true') update(field, 'false');
+    setMobileToolsSelected(false);
     setActiveTool(null);
     setNavigationRequest({ section: section.id });
   };
@@ -386,6 +402,7 @@ export default function CharacterWorkspace({
           aria-busy={busy || undefined}
           inert={busy}
           data-view={showCombatSummary ? 'combat-summary' : 'sheet'}
+          data-mobile-tools={mobileToolsOpen || undefined}
           data-empty-roster={emptyRoster || undefined}
           data-toolbar-hidden={toolbarHidden ? 'true' : undefined}
           data-json-drawer-open={jsonDrawerOpen ? 'true' : undefined}
@@ -447,9 +464,11 @@ export default function CharacterWorkspace({
                 restRequest={restRequest}
                 sectionRevealRequest={sectionRevealRequest}
                 onJumpToSection={jumpToSection}
+                mobileToolsOpen={mobileToolsOpen}
+                onToggleMobileTools={toggleMobileTools}
               />
             )}
-            <div className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
+            <div id="sheet-tools" className="sheet-tools" role="group" aria-label={t('characterSheetTools')}>
               {!showCombatSummary && (
               <SheetSearch
                 open={activeTool === 'search'}

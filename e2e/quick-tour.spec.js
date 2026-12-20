@@ -1,5 +1,5 @@
 import {
-  expect, openApp, openEmptyApp, test,
+  clickSheetTool, expect, openApp, openEmptyApp, test,
 } from './fixtures.js';
 
 function spotlightEncloses(page, selector) {
@@ -20,7 +20,7 @@ test('guides through the sheet and restores focus when closed', async ({ page })
   await openApp(page);
   const launcher = page.locator('#shortcuts-launcher');
 
-  await launcher.click();
+  await clickSheetTool(page, 'Afficher les raccourcis clavier');
   const shortcuts = page.getByRole('dialog', { name: 'Raccourcis clavier' });
   await shortcuts.getByRole('button', { name: 'Lancer le tour rapide' }).click();
   await expect(shortcuts).not.toBeVisible();
@@ -111,6 +111,7 @@ test('adapts the tour to the combat summary', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await page.locator('#btn-combat').click();
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await page.locator('#shortcuts-launcher').click();
   await page.getByRole('dialog', { name: 'Raccourcis clavier' })
     .getByRole('button', { name: 'Lancer le tour rapide' }).click();

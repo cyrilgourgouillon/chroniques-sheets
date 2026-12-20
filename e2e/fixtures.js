@@ -72,6 +72,12 @@ export async function openApp(page) {
   await expect(page.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela');
 }
 
+export async function clickSheetTool(page, name) {
+  const toggle = page.locator('#sheet-mobile-tools-toggle[aria-expanded="false"]');
+  if (await toggle.isVisible()) await toggle.click();
+  await page.locator('#sheet-tools').getByRole('button', { name }).click();
+}
+
 export async function openEmptyApp(page) {
   await page.goto('./?emptyCollection=1');
   await expect(page.locator('#empty-roster')).toBeVisible();

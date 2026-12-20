@@ -30,9 +30,13 @@ function SectionIcon({ id }: { id: TileId }) {
   );
 }
 
-export default function SheetNav({ layout, onJump }: {
+export default function SheetNav({
+  layout, onJump, mobileToolsOpen, onToggleMobileTools,
+}: {
   layout: TileLayout;
   onJump: (id: TileId) => void;
+  mobileToolsOpen: boolean;
+  onToggleMobileTools: (keyboardActivation: boolean) => void;
 }) {
   useLanguage();
   const sections = useMemo(() => orderedTiles(layout).map(
@@ -132,6 +136,22 @@ export default function SheetNav({ layout, onJump }: {
           );
         })}
       </ul>
+      <button
+        type="button"
+        id="sheet-mobile-tools-toggle"
+        className="sheet-nav-link sheet-mobile-tools-toggle"
+        aria-expanded={mobileToolsOpen}
+        aria-controls="sheet-tools"
+        aria-label={t(mobileToolsOpen ? 'showSheetSections' : 'showSheetTools')}
+        onClick={(event) => onToggleMobileTools(event.detail === 0)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          {mobileToolsOpen
+            ? <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+            : <path d="M4 12h.01M12 12h.01M20 12h.01" strokeWidth="3" />}
+        </svg>
+        <span>{t(mobileToolsOpen ? 'sectionsNavigation' : 'sheetToolsLabel')}</span>
+      </button>
     </nav>
   );
 }

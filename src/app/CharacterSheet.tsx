@@ -35,12 +35,14 @@ type TileProps = {
 };
 
 export default function CharacterSheet({
-  onOpenAppearance, restRequest, sectionRevealRequest, onJumpToSection,
+  onOpenAppearance, restRequest, sectionRevealRequest, onJumpToSection, mobileToolsOpen, onToggleMobileTools,
 }: {
   onOpenAppearance: () => void;
   restRequest: unknown;
   sectionRevealRequest: unknown;
   onJumpToSection: (id: TileId) => void;
+  mobileToolsOpen: boolean;
+  onToggleMobileTools: (keyboardActivation: boolean) => void;
 }) {
   const layout = useTileLayout();
 
@@ -55,7 +57,12 @@ export default function CharacterSheet({
 
   return (
     <div className="sheet-workspace">
-      <SheetNav layout={layout} onJump={onJumpToSection} />
+      <SheetNav
+        layout={layout}
+        onJump={onJumpToSection}
+        mobileToolsOpen={mobileToolsOpen}
+        onToggleMobileTools={onToggleMobileTools}
+      />
       <div className="sheet sheet-custom-order">
         {layout.top.map((id) => (
           <div
