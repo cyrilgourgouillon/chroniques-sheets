@@ -90,38 +90,95 @@
   }
 
   .sheet-workspace .sheet-rail {
-    --rail-tool-size: 42px;
+    --sheet-rail-row-height: 34px;
     position: sticky;
     top: 86px;
     z-index: 91;
     display: flex;
     flex-direction: column;
-    gap: 9px;
     width: 52px;
     max-height: calc(100dvh - 103px);
+    padding: 5px;
+    border: 1px solid color-mix(in srgb, var(--gold) 48%, var(--border));
+    border-radius: 13px;
+    background: linear-gradient(145deg, var(--parch), var(--parch-mid));
+    box-shadow: 0 8px 26px rgba(9, 15, 12, 0.22);
   }
 
-  .sheet-nav { min-height: 0; }
+  .sheet-nav {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
 
   .sheet-workspace .sheet-tools {
     position: static;
     flex: 0 0 auto;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-flow: column nowrap;
+    align-items: stretch;
     width: 100%;
     max-width: none;
-    gap: 5px;
-    padding: 4px;
-    border: 1px solid color-mix(in srgb, var(--gold) 48%, var(--border));
-    border-radius: 13px;
-    background: linear-gradient(145deg, var(--parch), var(--parch-mid));
+    gap: 2px;
+    padding: 0 3px 3px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .sheet-workspace .sheet-tools > * { align-self: stretch; }
+
+  .sheet-workspace .sheet-rail :is(.sheet-nav-links .sheet-nav-link, .sheet-tools-launcher, .dice-launcher) {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    min-height: var(--sheet-rail-row-height);
+    padding: 5px 0;
+    border-radius: 7px;
+    font: 700 12px/1.15 var(--ui-font);
+    text-align: start;
+    white-space: normal;
   }
 
   .sheet-workspace .sheet-tools :is(.sheet-tools-launcher, .dice-launcher) {
-    width: var(--rail-tool-size);
-    height: var(--rail-tool-size);
-    min-width: var(--rail-tool-size);
-    min-height: var(--rail-tool-size);
+    border-color: transparent;
+    color: var(--ink-light);
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .sheet-workspace .sheet-tools :is(.sheet-tools-launcher, .dice-launcher):hover {
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 9%, var(--parch));
+  }
+
+  .sheet-workspace .sheet-tools :is(.sheet-tools-launcher, .dice-launcher)[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--red) 40%, var(--border));
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 15%, var(--parch));
+  }
+
+  .sheet-workspace .sheet-tools :is(.sheet-tools-launcher, .dice-launcher):focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 0;
+  }
+
+  .sheet-workspace .sheet-tools :is(.sheet-tools-launcher, .dice-launcher) > :is(svg, [aria-hidden='true']) {
+    position: static;
+    flex: 0 0 19px;
+    width: 19px;
+    height: 19px;
+    margin: 0;
+    text-align: center;
+    transform: none;
   }
 
   .sheet-workspace .sheet-tools .app-modal-popup {
@@ -134,21 +191,32 @@
     transform: translateY(50%);
   }
 
-  .sheet-nav-link { justify-content: center; padding-inline: 0; }
   .sheet-nav-label, .sheet-nav-toggle { display: none; }
 }
 
 @media screen and (width > 700px) and (height <= 420px) {
-  .sheet-workspace .sheet-rail { --rail-tool-size: 32px; }
+  .sheet-workspace .sheet-rail { --sheet-rail-row-height: 30px; }
 }
 
 @media screen and (min-width: 1400px) {
   main:not([data-json-drawer-open]) .sheet-rail:has(.sheet-nav:not([data-compact='true'])) { width: 162px; }
   main:not([data-json-drawer-open]) .sheet-nav-toggle { display: flex; justify-content: space-between; }
   main:not([data-json-drawer-open]) .sheet-nav:not([data-compact='true']) .sheet-nav-label { display: inline; }
-  main:not([data-json-drawer-open]) .sheet-nav:not([data-compact='true']) .sheet-nav-link {
+
+  main:not([data-json-drawer-open]) .sheet-rail:has(.sheet-nav:not([data-compact='true']))
+    :is(.sheet-nav-links .sheet-nav-link, .sheet-tools-launcher, .dice-launcher) {
     justify-content: flex-start;
     padding-inline: 7px;
+  }
+
+  main:not([data-json-drawer-open]) .sheet-rail:has(.sheet-nav:not([data-compact='true']))
+    :is(.sheet-tools-launcher, .dice-launcher) > span:not([aria-hidden='true']) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
   }
   main:not([data-json-drawer-open]) .sheet-nav[data-compact='true'] .sheet-nav-toggle { justify-content: center; }
 }

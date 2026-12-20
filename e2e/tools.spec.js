@@ -890,10 +890,26 @@ test('uses a full sidebar, an icon rail and a mobile bottom bar', async ({ page 
   const dockBounds = await tools.boundingBox();
   expect(dockBounds.x).toBe(sidebarBounds.x);
   expect(dockBounds.width).toBe(sidebarBounds.width);
-  expect(dockBounds.y).toBeGreaterThan(sidebarBounds.y + sidebarBounds.height);
+  expect(dockBounds.y).toBe(sidebarBounds.y + sidebarBounds.height);
+  const sectionRow = await navigation.locator('#sheet-section-list button').first().boundingBox();
+  const toolRows = await tools.getByRole('button').evaluateAll((buttons) => buttons.map((button) => {
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return { x, y, width, height };
+  }));
+  expect(toolRows).toHaveLength(5);
+  toolRows.forEach(({ x, width, height }) => {
+    expect(x).toBe(sectionRow.x);
+    expect(width).toBe(sectionRow.width);
+    expect(height).toBe(sectionRow.height);
+  });
+  expect(toolRows.map(({ y }) => y)).toEqual([...toolRows].sort((a, b) => a.y - b.y).map(({ y }) => y));
+  expect(new Set(toolRows.map(({ y }) => y)).size).toBe(5);
+  const searchLabel = tools.getByRole('button', { name: 'Rechercher et commandes rapides' }).locator('span');
+  await expect(searchLabel).toHaveCSS('position', 'static');
   expect(dockBounds.x + dockBounds.width).toBeLessThan((await page.locator('.sheet').boundingBox()).x);
   await toggle.click();
   await expect(identityLabel).toBeHidden();
+  await expect(searchLabel).toHaveCSS('position', 'absolute');
   await toggle.click();
 
   await page.setViewportSize({ width: 990, height: 430 });

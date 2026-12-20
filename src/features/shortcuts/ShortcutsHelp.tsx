@@ -26,6 +26,7 @@ export default function ShortcutsHelp({
           onClick={onToggle}
         >
           <span aria-hidden="true">?</span>
+          <span>{t('shortcutsTooltip')}</span>
         </button>
       </div>
       <Modal
