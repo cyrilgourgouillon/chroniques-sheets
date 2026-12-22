@@ -40,8 +40,7 @@ export const inspectPatches = (page, points) => inspectDice(page, ({ width, data
  * Keeps a result on screen until Enter dismisses it. A busy machine can take longer to
  * photograph the dice than the few seconds they normally stay.
  */
-export const keepResults = (page) => page.evaluate(() => {
+export const keepResults = (page, holdTime = 3200) => page.evaluate((delayToSkip) => {
   const { setTimeout: schedule } = window;
-  const resultHold = 3200;
-  window.setTimeout = (callback, delay, ...rest) => (delay === resultHold ? 0 : schedule(callback, delay, ...rest));
-});
+  window.setTimeout = (callback, delay, ...rest) => (delay === delayToSkip ? 0 : schedule(callback, delay, ...rest));
+}, holdTime);

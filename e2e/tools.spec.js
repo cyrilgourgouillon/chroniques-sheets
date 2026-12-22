@@ -120,7 +120,9 @@ test('rerolls the same dice and clears the tray history', async ({ page }) => {
 });
 
 test('shows confetti for a natural 20 and full-screen rain for a natural 1 from the sheet', async ({ page }, testInfo) => {
+  test.slow();
   await openApp(page);
+  await keepResults(page, 4200);
   const check = page.getByRole('button', { name: /Force.*Sauvegarde/ });
   const flash = page.locator('.dice-flash');
   const title = flash.locator('.dice-critical-title');
@@ -140,11 +142,12 @@ test('shows confetti for a natural 20 and full-screen rain for a natural 1 from 
   await expect(flash).toHaveAttribute('data-settled', 'false');
   await expect(title).toHaveCount(0);
   await expect(canvas).not.toHaveAttribute('data-critical-effect');
-  await expect(flash).toHaveAttribute('data-critique', 'reussite');
+  await expect(flash).toHaveAttribute('data-critique', 'reussite', { timeout: 30_000 });
   await expect(title).toHaveText('Coup critique');
   await expect(title).toHaveCSS('animation-name', 'dice-critical-hit');
   await expect(flash.getByRole('status')).toContainText(': 26');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
+  await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
   await expect.poll(() => inspectDice(page, ({ data }) => {
     const confetti = [[0xf8, 0x71, 0x86], [0x4d, 0xd6, 0xa0], [0xb7, 0x8a, 0xff], [0x61, 0xcc, 0xfa]];
     const found = new Set();
@@ -155,14 +158,13 @@ test('shows confetti for a natural 20 and full-screen rain for a natural 1 from 
     }
     return found.size;
   })).toBeGreaterThan(1);
-  await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
-  await page.waitForTimeout(450);
   await page.screenshot({ path: testInfo.outputPath('critical-success.png') });
+  await page.keyboard.press('Enter');
   await expect(flash).toHaveCount(0);
 
   await setNextRoll(0);
   await rollNormally(page, check);
-  await expect(flash).toHaveAttribute('data-critique', 'echec');
+  await expect(flash).toHaveAttribute('data-critique', 'echec', { timeout: 30_000 });
   await expect(title).toHaveText('Échec critique');
   await expect(title).toHaveCSS('animation-name', 'dice-critical-failure');
   await expect(flash.getByRole('status')).toContainText(': 7');

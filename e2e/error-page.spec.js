@@ -4,24 +4,26 @@ import {
 } from './fixtures.js';
 
 const ORIN = '22222222-2222-4222-8222-222222222222';
+const ORIN_ALIAS = '1vcis082';
 
 /** Adds a second character, then breaks the drawing of the first one only. */
 async function breakTheSheet(page, message = 'Cannot read properties of undefined') {
   await openApp(page);
-  await page.evaluate((id) => {
+  await page.evaluate(([id, alias]) => {
     const saved = JSON.parse(localStorage.getItem('perso_characters'));
     const [first] = Object.values(saved.characters);
     saved.characters[id] = { ...first, id, data: { nom_personnage: 'Orin', classe: 'Magicien', niveau: '7' } };
+    saved.routeAliases = { ...saved.routeAliases, [alias]: id };
     localStorage.setItem('perso_characters', JSON.stringify(saved));
-  }, ORIN);
-  await page.addInitScript(([text, id]) => {
+  }, [ORIN, ORIN_ALIAS]);
+  await page.addInitScript(([text, alias]) => {
     const { matchMedia } = window;
     // Read by a component while it renders: it stands for any bug in there.
     window.matchMedia = (query) => {
-      if (window.location.hash.includes(id)) return matchMedia.call(window, query);
+      if (window.location.hash === `#/characters/${alias}`) return matchMedia.call(window, query);
       throw new TypeError(text);
     };
-  }, [message, ORIN]);
+  }, [message, ORIN_ALIAS]);
   await page.reload();
   await expect(page.locator('.app-error')).toBeVisible();
 }
