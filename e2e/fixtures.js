@@ -73,8 +73,10 @@ export async function openApp(page) {
 }
 
 export async function revealToolbarActions(page) {
-  const toggle = page.locator('#toolbar-menu-toggle[aria-expanded="false"]');
-  if (await toggle.isVisible()) await toggle.click();
+  const toggle = page.locator('#toolbar-menu-toggle');
+  // Right after a reload neither is there yet, and an absent toggle would look like an open menu.
+  await expect(toggle.or(page.locator('#toolbar-actions')).filter({ visible: true }).first()).toBeVisible();
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }
 
 export async function clickToolbarAction(page, name) {
@@ -98,9 +100,14 @@ export function field(page, name) {
   return page.locator(`[data-field="${name}"]`);
 }
 
+/** A tap on the sheet opens the choice of a mode. On the combat summary, the mode of a d20 is chosen beforehand. */
 export async function rollNormally(page, target) {
+  const rollsAtOnce = await target.evaluate((element) => {
+    const button = element.closest('button');
+    return Boolean(button.closest('.combat-summary')) && !button.matches('.roll-chip--damage');
+  });
   await target.click();
-  if (await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)) {
+  if (!rollsAtOnce && await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)) {
     const menu = page.getByRole('menu', { name: /Choisir le mode pour/ });
     await expect(menu).toBeVisible();
     await menu.getByRole('menuitem', { name: 'Normal', exact: true }).click();

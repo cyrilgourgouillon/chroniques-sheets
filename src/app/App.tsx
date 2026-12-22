@@ -9,24 +9,24 @@ import {
 import type { SheetData } from '@/shared/sheet/types';
 import Modal from '@/shared/ui/common/Modal';
 import { t, useLanguage } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import CharacterRoster from './CharacterRoster';
 import CharacterWorkspace, { type RosterActions } from './CharacterWorkspace';
 import { characterIdFromRoute, characterPath } from './characterRoutes';
 import { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useStatusMessage } from './hooks/useStatusMessage';
-
-// eslint-disable-next-line no-alert -- use the native confirmation for destructive operations
-const confirmAction = (message: string) => window.confirm(message);
+import { confirmAction } from './lib/confirmAction';
 
 export default function App() {
   const language = useLanguage();
+  const { reduceMotion } = usePreferences();
   const roster = useCharacterCollection();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const route = useMatches().at(-1);
   const { routeAliases } = roster.collection;
-  const characterId = characterIdFromRoute(route.params.characterId, routeAliases);
-  const showCombatSummary = route.id === 'combat' || route.id === 'legacy-combat';
+  const characterId = characterIdFromRoute(route?.params.characterId, routeAliases);
+  const showCombatSummary = route?.id === 'combat' || route?.id === 'legacy-combat';
   const [lastCharacterId, setLastCharacterId] = useState<string | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [rosterDraft, setRosterDraft] = useState<SheetData | null>(null);
@@ -79,12 +79,18 @@ export default function App() {
   }, [error, roster.collection.characters, roster.collection.routeAliases, roster.loading]);
 
   useEffect(() => {
+    if (reduceMotion) document.documentElement.dataset.reduceMotion = 'true';
+    else delete document.documentElement.dataset.reduceMotion;
+  }, [reduceMotion]);
+
+  useEffect(() => {
     document.documentElement.lang = language;
     document.title = t('appTitle');
   }, [language]);
 
   useEffect(() => {
     const element = statusRef.current;
+    if (!element) return;
     if (element.matches(':popover-open')) element.hidePopover();
     if (status.message) element.showPopover();
   }, [status.message]);
@@ -108,7 +114,7 @@ export default function App() {
   }, [roster.loading, activeId, error, journal, rosterOpen]);
 
   const recover = async () => {
-    if (!confirmAction(t('resetCollectionPrompt'))) return;
+    if (raw === null || !confirmAction(t('resetCollectionPrompt'))) return;
     try {
       const next = await recoverCollection(raw);
       roster.accept(next);

@@ -98,7 +98,9 @@ test('copies JSON and autosaves valid edits but leaves invalid drafts unapplied'
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const initialJson = await editor.inputValue();
   await drawer.getByRole('button', { name: 'Copier tout' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(initialJson);
+  // The Windows clipboard turns line feeds into CRLF.
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.replaceAll('\r\n', '\n')).toBe(initialJson);
 
   await editor.fill('{invalid');
   await expect(drawer.getByRole('status')).toContainText('JSON invalide');

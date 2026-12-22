@@ -11,7 +11,7 @@ export type NotifyStatus = (message: string, tone?: StatusTone) => void;
 /** Transient toolbar message: empty until something is notified, cleared again after a short delay. */
 export function useStatusMessage(resetDelayMs = RESET_DELAY_MS) {
   const [status, setStatus] = useState<Status>({ message: '', tone: 'info' });
-  const timer = useRef(undefined);
+  const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 

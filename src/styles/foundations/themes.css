@@ -1,10 +1,12 @@
 /*
  * Character class palettes: the whole sheet, dice and controls inherit these.
+ * --red is the accent of the theme, whatever its hue. It carries small text on its own
+ * 9 to 15 % tints, and white text over it: keep both at 4.5:1 or more.
  * useCharacterSheet sets data-theme on <body>, which is what these rules target;
  * App also mirrors it on <main data-theme>, which no stylesheet reads.
  */
 body[data-theme='fighter'] {
-  --red: #a94f37; --red-light: #d17a58; --gold: #a77a32; --yellow: #ecc875;
+  --red: #a0472f; --red-light: #d17a58; --gold: #a77a32; --yellow: #ecc875;
   --gold-text: #755524; --toolbar-start: #241c17; --toolbar-end: #463024;
   --page-a: #4d3323; --page-b: #171e1b;
 }
@@ -14,27 +16,27 @@ body[data-theme='rogue'] {
   --page-a: #342b48; --page-b: #17151e;
 }
 body[data-theme='wizard'] {
-  --red: #416f9f; --red-light: #6898c7; --gold: #b28e48; --yellow: #f2d77b;
+  --red: #386492; --red-light: #6898c7; --gold: #b28e48; --yellow: #f2d77b;
   --gold-text: #756035; --toolbar-start: #152333; --toolbar-end: #294b6b;
   --page-a: #244966; --page-b: #101a27;
 }
 body[data-theme='druid'] {
-  --red: #55794d; --red-light: #7ca66d; --gold: #a58542; --yellow: #e5cc77;
+  --red: #446a3c; --red-light: #7ca66d; --gold: #a58542; --yellow: #e5cc77;
   --gold-text: #665934; --toolbar-start: #19251b; --toolbar-end: #36513a;
   --page-a: #344c35; --page-b: #141d17;
 }
 body[data-theme='paladin'] {
-  --red: #9b7930; --red-light: #c3a34e; --gold: #b08a32; --yellow: #f0d479;
+  --red: #7c5e1c; --red-light: #c3a34e; --gold: #b08a32; --yellow: #f0d479;
   --gold-text: #765d26; --parch: #fffdf7; --parch-dark: #f2eddd; --parch-mid: #faf7ee;
   --toolbar-start: #2e2819; --toolbar-end: #62502a; --page-a: #55492c; --page-b: #1d1b15;
 }
 body[data-theme='necromancer'] {
-  --red: #477f83; --red-light: #6eadae; --gold: #aa9a59; --yellow: #d9d27f;
+  --red: #34666a; --red-light: #6eadae; --gold: #aa9a59; --yellow: #d9d27f;
   --gold-text: #6d643d; --toolbar-start: #182223; --toolbar-end: #2b4949;
   --page-a: #294345; --page-b: #12191a;
 }
 body[data-theme='barbarian'] {
-  --red: #b64d31; --red-light: #df7547; --gold: #aa7934; --yellow: #f2c465;
+  --red: #a44127; --red-light: #df7547; --gold: #aa7934; --yellow: #f2c465;
   --gold-text: #73512b; --toolbar-start: #281c17; --toolbar-end: #63341f;
   --page-a: #61351f; --page-b: #1d1714;
 }
@@ -49,7 +51,7 @@ body[data-theme='bard'] {
   --page-a: #54303b; --page-b: #1e171b;
 }
 body[data-theme='monk'] {
-  --red: #a5584f; --red-light: #ca7b69; --gold: #99845b; --yellow: #e4cd8c;
+  --red: #974940; --red-light: #ca7b69; --gold: #99845b; --yellow: #e4cd8c;
   --gold-text: #665b44; --toolbar-start: #202321; --toolbar-end: #414541;
   --page-a: #414541; --page-b: #171a19;
 }
@@ -59,7 +61,7 @@ body[data-theme='warlock'] {
   --page-a: #49314f; --page-b: #19151d;
 }
 body[data-theme='ranger'] {
-  --red: #637c43; --red-light: #8da45b; --gold: #a28a4d; --yellow: #dfd085;
+  --red: #4f6732; --red-light: #8da45b; --gold: #a28a4d; --yellow: #dfd085;
   --gold-text: #655a37; --toolbar-start: #1c241b; --toolbar-end: #3e5033;
   --page-a: #3c4d32; --page-b: #151b16;
 }

@@ -1,3 +1,4 @@
+import { fieldText } from '@/shared/sheet/fieldText';
 import Checkbox from '@/shared/ui/fields/Checkbox';
 import Panel from '@/shared/ui/common/SheetPanel';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -28,7 +29,7 @@ export default function SpellSlotsPanel() {
         {spellSlotRows(data).map(({
           spellLevel, total, defaultTotal, spent,
         }) => (
-          <div className="slot-row" key={spellLevel}>
+          <div className="slot-row" data-empty={total === 0 || undefined} key={spellLevel}>
             <div className="slot-label">
               <label htmlFor={spellSlotOverrideField(spellLevel)}>
                 {t('levelNumber', { level: spellLevel })}
@@ -51,7 +52,7 @@ export default function SpellSlotsPanel() {
                 step="1"
                 inputMode="numeric"
                 placeholder={String(defaultTotal)}
-                value={data[spellSlotOverrideField(spellLevel)] ?? ''}
+                value={fieldText(data[spellSlotOverrideField(spellLevel)])}
                 onChange={(event) => update(spellSlotOverrideField(spellLevel), event.target.value)}
                 aria-label={t('spellSlotCount', { level: spellLevel })}
               />

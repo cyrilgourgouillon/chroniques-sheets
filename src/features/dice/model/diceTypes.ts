@@ -1,3 +1,6 @@
+import type { TranslationKey } from '@/shared/i18n';
+import type { Critical, RollMode } from './dice';
+
 /** The dice of the tray, in the order they sit on a table. `shape` drives the CSS silhouette. */
 export const DICE_TYPES = [
   { sides: 4, shape: 'd4' },
@@ -9,13 +12,13 @@ export const DICE_TYPES = [
   { sides: 100, shape: 'd100' },
 ];
 
-export const ROLL_MODES = [
-  { value: 'normal', labelKey: 'normalRoll' as const, short: '=' },
-  { value: 'avantage', labelKey: 'advantage' as const, short: '▲' },
-  { value: 'desavantage', labelKey: 'disadvantage' as const, short: '▼' },
+export const ROLL_MODES: readonly { value: RollMode; labelKey: TranslationKey }[] = [
+  { value: 'normal', labelKey: 'normalRoll' },
+  { value: 'avantage', labelKey: 'advantage' },
+  { value: 'desavantage', labelKey: 'disadvantage' },
 ];
 
-export const CRITICAL_LABELS = {
+export const CRITICAL_LABELS: Record<Critical, TranslationKey> = {
   reussite: 'criticalSuccess',
   echec: 'criticalFailure',
-} as const;
+};

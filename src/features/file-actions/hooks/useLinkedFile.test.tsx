@@ -113,6 +113,23 @@ describe('useLinkedFile', () => {
     assert.match(fake.writes.at(-1) ?? '', /Navigateur/);
   });
 
+  test('links without asking when only the comfort settings of an older sheet were touched', async () => {
+    const loaded: Record<string, unknown>[] = [];
+    const { result } = renderHook(() => useLinkedFile({
+      data: {
+        theme: 'wizard', dice_throw_power: '140', dice_spin_power: '65', dice_size: '150',
+      },
+      onLoad: (sheet) => loaded.push(sheet),
+      notify,
+      api: toApi(fakeApi().api),
+    }));
+    const confirm = mock.method(window, 'confirm', () => true);
+    await act(async () => { await result.current.link(); });
+    assert.equal(confirm.mock.callCount(), 0);
+    confirm.mock.restore();
+    assert.equal(loaded.at(-1)?.nom_personnage, 'Fichier');
+  });
+
   test('reports a conflict and keeps local data when both sides changed', async () => {
     const fake = fakeApi();
     fake.store.set('handle', fake.handle);
@@ -174,10 +191,10 @@ describe('useLinkedFile', () => {
   });
 
   test('refuses to link the same physical file to another character', async () => {
-    const picked = { ...handle, isSameEntry: async (other) => other === handle };
+    const picked = { ...handle, isSameEntry: async (other: unknown) => other === handle };
     const fake = fakeApi({
       pickSheetFile: async () => picked,
-      readStoredHandle: async (scope) => (scope === 'other' ? handle : undefined),
+      readStoredHandle: async (scope?: string) => (scope === 'other' ? handle : undefined),
     });
     const notices: string[] = [];
     const { result } = renderHook(() => useLinkedFile({

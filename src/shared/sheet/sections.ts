@@ -1,5 +1,6 @@
 import type { TranslationKey } from '@/shared/i18n';
 import type { TileId } from './tileLayout';
+import type { SheetData } from './types';
 
 type SheetSection = {
   id: TileId;
@@ -36,8 +37,17 @@ export const SECTIONS: readonly SheetSection[] = [
   { id: 'notes', label: 'Notes', labelKey: 'notes' },
 ];
 
+/** The short name of a block, as in the navigation. */
+export const sectionLabelKey = (id: TileId) => SECTIONS.find((section) => section.id === id)!.labelKey;
+
 /** The sheet field holding one section's fold state. */
 export const foldField = (id: string) => `section_${id}_replie`;
+
+/** Folds or unfolds every block that can be. */
+export const withSectionsFolded = (data: SheetData, visible: readonly TileId[], folded: boolean): SheetData => ({
+  ...data,
+  ...Object.fromEntries(SECTIONS.filter(({ id, foldable }) => foldable !== false && visible.includes(id)).map(({ id }) => [foldField(id), String(folded)])),
+});
 
 /** The anchor a jump link points at. */
 export const sectionAnchor = (id: string) => `section-${id}`;

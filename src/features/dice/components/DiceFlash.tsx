@@ -1,28 +1,22 @@
 import { t } from '@/shared/i18n';
-import { formatModifier } from '@/shared/utils/formatModifier';
+import { usePreferences } from '@/shared/preferences';
 import {
-  useEffect, useLayoutEffect, useRef, useState,
+  useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { criticalOf, isDieDropped, parseDiceExpression } from '../model/dice';
 import { useDice } from '../context/DiceContext';
-import { CRITICAL_LABELS } from '../model/diceTypes';
+import type { LoggedRoll } from '../hooks/useDiceTray';
+import { useThrowAnimation } from '../hooks/useThrowAnimation';
+import { useVisibleViewport } from '../hooks/useVisibleViewport';
+import { announceRoll } from '../model/rollText';
+import type { CardSide } from '../scene/diceThrow';
+import ThrowResultCard from './ThrowResultCard';
 
 const RESULT_HOLD_MS = 3200;
-
-function resultLabel(label: string, modifier: number) {
-  const separator = ' · ';
-  const adjustment = modifier === 0 ? '' : formatModifier(modifier).replace('-', '−');
-  const lastSeparator = label.lastIndexOf(separator);
-  const formulaStart = lastSeparator < 0 ? 0 : lastSeparator + separator.length;
-  const expression = parseDiceExpression(label.slice(formulaStart));
-  if (!expression) return adjustment ? label + separator + adjustment : label;
-  const diceTerms = expression.groups
-    .map(({ count, sides }) => `${count === 1 ? '' : count}d${sides}`)
-    .join(' + ');
-  const modifierTerm = adjustment ? ` ${adjustment[0]} ${adjustment.slice(1)}` : '';
-  return label.slice(0, formulaStart) + diceTerms + modifierTerm;
-}
+/** A natural 20 or 1 takes the time to play its scene. */
+const CRITICAL_HOLD_MS = 4200;
+/** Leaves time to read the attack and roll its damage. */
+const FOLLOW_UP_HOLD_MS = 6000;
 
 /** Read by screen readers, invisible on screen. */
 const VISUALLY_HIDDEN = {
@@ -37,53 +31,88 @@ const VISUALLY_HIDDEN = {
   border: 0,
 } as const;
 
-export default function DiceFlash({
-  reduceMotion = false, dismissOnClick = true, manual = false, power = 1, spin = 1, size = 1,
-}) {
-  const { lastRoll, reveal, cancel } = useDice();
-  const still = reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+interface ThrowSettings {
+  dismissOnClick: boolean;
+  /** The player throws the dice by hand. */
+  manual: boolean;
+  power: number;
+  spin: number;
+  size: number;
+}
+
+const isFollowUp = ({ target }: Event) => target instanceof Element && target.closest('.dice-follow-up') !== null;
+
+export default function DiceFlash() {
+  const { lastRoll } = useDice();
+  const preferences = usePreferences();
+  const still = preferences.reduceMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   if (!lastRoll) return null;
 
   return (
-    <DieThrow
+    <DiceThrow
       key={lastRoll.id}
       roll={lastRoll}
       reduceMotion={still}
-      dismissOnClick={dismissOnClick}
-      manual={manual}
-      reveal={reveal}
-      cancel={cancel}
-      power={power}
-      spin={spin}
-      size={size}
+      settings={{
+        dismissOnClick: preferences.dismissDiceOnClick,
+        manual: preferences.manualDiceThrow,
+        power: preferences.diceThrowPower / 100,
+        spin: preferences.diceSpinPower / 100,
+        size: preferences.diceSize / 100,
+      }}
     />
   );
 }
 
-function DieThrow({
-  roll, reduceMotion, dismissOnClick, manual, reveal, cancel, power, spin, size,
-}) {
+function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceMotion: boolean; settings: ThrowSettings }) {
+  const { reveal, cancel, roll: rollAgain } = useDice();
   const [landed, setLanded] = useState(false);
+  const [cardSide, setCardSide] = useState<CardSide>('bottom');
   const [visible, setVisible] = useState(true);
   const [grabbed, setGrabbed] = useState(false);
-  const [launch] = useState(() => ({
-    power, spin, size, manual,
-  }));
-  const resultOnly = roll.inTray && reduceMotion && !launch.manual;
+  // Settings changed during a throw apply to the next one.
+  const [{
+    manual, power, spin, size,
+  }] = useState(settings);
+  const { dismissOnClick } = settings;
+  const resultOnly = roll.inTray && reduceMotion && !manual;
   const settled = resultOnly || landed;
+  let holdTime = roll.critical && !reduceMotion ? CRITICAL_HOLD_MS : RESULT_HOLD_MS;
+  if (roll.followUp) holdTime = FOLLOW_UP_HOLD_MS;
   const scene = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const critical = criticalOf(roll);
-  const state = (settled && critical) || undefined;
-  const firstSides = roll.dieSides?.[0] ?? roll.sides;
-  const total = String(roll.total);
+  const critical = settled ? roll.critical ?? undefined : undefined;
+
+  const land = useCallback((side: CardSide) => {
+    reveal(roll.id);
+    setCardSide(side);
+    setLanded(true);
+  }, [reveal, roll.id]);
+  const grab = useCallback(() => setGrabbed(true), []);
+  const dismiss = useCallback(() => {
+    reveal(roll.id);
+    setVisible(false);
+  }, [reveal, roll.id]);
+  /** Escape gives up a throw by hand, then closes its result. */
+  const leaveManualThrow = useCallback(() => {
+    if (settled) setVisible(false);
+    else cancel(roll.id);
+  }, [settled, cancel, roll.id]);
+
+  useVisibleViewport(manual ? dialog : overlay, visible);
+  useThrowAnimation(scene, roll, {
+    active: visible && !resultOnly, reducedMotion: reduceMotion, manual, power, spin, size, onLand: land, onGrab: grab,
+  });
 
   useLayoutEffect(() => {
     const manualDialog = dialog.current;
     manualDialog?.showModal();
+    // In the top layer, the dice also fall over an open dialog, such as a rest.
+    if (visible) overlay.current?.showPopover?.();
     return () => manualDialog?.close();
   }, [visible]);
+
   // Handle Escape before the underlying tray when the manual dialog has focus.
   useLayoutEffect(() => {
     const manualDialog = dialog.current;
@@ -92,145 +121,73 @@ function DieThrow({
       if (event.key !== 'Escape' || event.isComposing || !manualDialog.matches(':modal') || !manualDialog.contains(document.activeElement)) return;
       event.preventDefault();
       event.stopPropagation();
-      if (settled) setVisible(false);
-      else cancel(roll.id);
+      leaveManualThrow();
     };
     window.addEventListener('keydown', onEscape, true);
     return () => window.removeEventListener('keydown', onEscape, true);
-  }, [visible, settled, cancel, roll.id]);
+  }, [visible, leaveManualThrow]);
 
-  useLayoutEffect(() => {
-    const element = dialog.current ?? overlay.current;
-    const viewport = window.visualViewport;
-    if (!visible || !element || !viewport) return undefined;
-    // Safari's toolbars can move the visible viewport without resizing the document.
-    const syncViewport = () => {
-      element.style.left = `${viewport.offsetLeft}px`;
-      element.style.top = `${viewport.offsetTop}px`;
-      element.style.width = `${viewport.width}px`;
-      element.style.height = `${viewport.height}px`;
-    };
-    syncViewport();
-    viewport.addEventListener('resize', syncViewport);
-    viewport.addEventListener('scroll', syncViewport);
-    return () => {
-      viewport.removeEventListener('resize', syncViewport);
-      viewport.removeEventListener('scroll', syncViewport);
-    };
-  }, [visible]);
+  useEffect(() => {
+    if (visible && resultOnly) reveal(roll.id);
+  }, [visible, resultOnly, reveal, roll.id]);
 
   useEffect(() => {
     if (!visible) return undefined;
-    if (resultOnly) {
-      reveal(roll.id);
-      return undefined;
-    }
-
-    const host = scene.current;
-    if (!host) return undefined;
-    let cancelled = false;
-    let animation: Awaited<ReturnType<typeof import('./dieAnimation').createDieAnimation>>;
-    const land = () => {
-      if (cancelled) return;
-      reveal(roll.id);
-      setLanded(true);
-    };
-
-    // The renderer is loaded on demand. The textual result also works without it.
-    import('./dieAnimation')
-      .then(({ createDieAnimation }) => {
-        if (cancelled) return null;
-        const dice = roll.dice.map((value, index) => ({
-          sides: roll.dieSides?.[index] ?? roll.sides,
-          value,
-          dropped: isDieDropped(roll, index),
-        }));
-        return createDieAnimation(host, dice, critical, reduceMotion, launch);
-      })
-      .then((loaded) => {
-        if (cancelled) {
-          loaded?.destroy();
-          return;
-        }
-        if (loaded) {
-          animation = loaded;
-          animation.play(land, () => setGrabbed(true));
-        }
-      })
-      .catch(land);
-
-    return () => {
-      cancelled = true;
-      animation?.destroy();
-    };
-  }, [critical, launch, reduceMotion, resultOnly, reveal, roll, visible]);
-
-  useEffect(() => {
-    if (!visible) return undefined;
-    const dismiss = () => {
-      reveal(roll.id);
-      setVisible(false);
+    const onClick = (event: MouseEvent) => {
+      if (!isFollowUp(event)) dismiss();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' || event.isComposing) return;
+      // Enter still types a new line in a note and activates the damage button.
+      if (event.key !== 'Enter' || event.isComposing || event.target instanceof HTMLTextAreaElement || isFollowUp(event)) return;
       event.preventDefault();
       event.stopPropagation();
       dismiss();
     };
-    const timer = settled ? window.setTimeout(dismiss, RESULT_HOLD_MS) : undefined;
+    const timer = settled ? window.setTimeout(dismiss, holdTime) : undefined;
     // A click also reaches the page. Enter only dismisses this throw.
-    const dismissible = !resultOnly && (!launch.manual || settled);
-    if (dismissible && dismissOnClick) window.addEventListener('click', dismiss, true);
+    const dismissible = !resultOnly && (!manual || settled);
+    if (dismissible && dismissOnClick) window.addEventListener('click', onClick, true);
     if (dismissible) window.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener('click', dismiss, true);
+      window.removeEventListener('click', onClick, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [dismissOnClick, launch.manual, resultOnly, reveal, roll.id, settled, visible]);
+  }, [dismiss, dismissOnClick, holdTime, manual, resultOnly, settled, visible]);
 
   if (!visible) return null;
 
   const content = (
     <>
       {!resultOnly && (
-        <div className="dice-backdrop" data-settled={settled} data-critique={state} aria-hidden="true" />
+        <div className="dice-backdrop" data-settled={settled} data-critique={critical} aria-hidden="true" />
       )}
       <div
         className="dice-flash"
         data-settled={settled}
-        data-critique={state}
+        data-critique={critical}
         data-still={reduceMotion || undefined}
       >
         {!resultOnly && (
           <div
             className="dice-flight"
             ref={scene}
-            data-sides={firstSides}
-            tabIndex={launch.manual ? -1 : undefined}
+            data-sides={roll.dice[0]?.sides}
+            tabIndex={manual ? -1 : undefined}
           />
         )}
-        <div className="dice-flash-result" aria-hidden="true">
-          {state && (
-            <div className="dice-critical-title">
-              {t(state === 'reussite' ? 'criticalHitTitle' : 'criticalFailureTitle')}
-            </div>
-          )}
-          <div className="dice-flash-label">{resultLabel(roll.label, roll.modifier)}</div>
-          <div
-            className="dice-flash-total"
-            style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc((100vw - 72px) * ${1.5 / total.length}))` }}
-          >
-            {total}
-          </div>
-        </div>
-        {(!roll.inTray || launch.manual) && (
-          <p role="status" style={VISUALLY_HIDDEN}>
-            {settled ? `${t('rollAnnouncement', { label: roll.label, total: roll.total })}${critical ? `, ${t(CRITICAL_LABELS[critical])}` : ''}` : ''}
-          </p>
+        {settled && (
+          <ThrowResultCard
+            roll={roll}
+            side={cardSide}
+            onFollowUp={() => { if (roll.followUp) rollAgain(roll.followUp, { inTray: roll.inTray }); }}
+          />
+        )}
+        {(!roll.inTray || manual) && (
+          <p role="status" style={VISUALLY_HIDDEN}>{settled ? announceRoll(roll) : ''}</p>
         )}
       </div>
-      {launch.manual && !grabbed && !settled && (
+      {manual && !grabbed && !settled && (
         <div className="dice-manual-tools">
           <p>{t('manualDiceThrowHint')}</p>
           <button type="button" onClick={() => cancel(roll.id)}>{t('cancel')}</button>
@@ -238,22 +195,23 @@ function DieThrow({
       )}
     </>
   );
+  const style = { '--dice-result-hold': `${holdTime}ms` } as CSSProperties;
 
   return createPortal(
-    launch.manual ? (
+    manual ? (
       <dialog
         className="dice-overlay dice-manual-dialog"
         ref={dialog}
+        style={style}
         aria-label={t('manualDiceThrow')}
         onCancel={(event) => {
           event.preventDefault();
-          if (settled) setVisible(false);
-          else cancel(roll.id);
+          leaveManualThrow();
         }}
       >
         {content}
       </dialog>
-    ) : <div className="dice-overlay" ref={overlay}>{content}</div>,
+    ) : <div className="dice-overlay" ref={overlay} style={style} popover="manual">{content}</div>,
     document.body,
   );
 }

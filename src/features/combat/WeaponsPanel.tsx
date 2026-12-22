@@ -1,3 +1,4 @@
+import type { ListRowProps } from '@/shared/hooks/useListPanel';
 import AddRowButton from '@/shared/ui/fields/AddRowButton';
 import Panel from '@/shared/ui/common/SheetPanel';
 import { AideddSearchButton } from '@/features/search';
@@ -6,10 +7,11 @@ import TextAreaField from '@/shared/ui/fields/TextAreaField';
 import TextField from '@/shared/ui/fields/TextField';
 import Checkbox from '@/shared/ui/fields/Checkbox';
 import CharacteristicSelect from '@/shared/ui/fields/CharacteristicSelect';
-import { RollExpressionFields, WeaponRollButton, WeaponDamageRollButton } from '@/features/dice';
+import { DieIcon, RollExpressionFields } from '@/features/dice';
 import FoldButton from '@/shared/ui/fields/FoldButton';
 import ListFoldControls from '@/shared/ui/lists/ListFoldControls';
-import ListOrderItem from '@/shared/ui/lists/ListOrderItem';
+import SortableList from '@/shared/ui/lists/SortableList';
+import { range } from '@/shared/utils/range';
 import { WEAPONS } from '@/shared/sheet/sheetLists';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
 import { useListPanel } from '@/shared/hooks/useListPanel';
@@ -23,56 +25,43 @@ import {
 import { formatModifier } from '@/features/character/model';
 import { t } from '@/shared/i18n';
 import CombatIncludeToggle from './CombatIncludeToggle';
+import { WeaponAttackAndDamageButton, WeaponDamageRollButton, WeaponRollButton } from './WeaponRollButtons';
 
 export default function WeaponsPanel() {
   const { data } = useSheet();
   const panel = useListPanel(WEAPONS);
   const {
-    rowCount, isRowEmpty, addRow, isOrdering, displayRows, controls, rowProps,
+    rowCount, addRow, controls, rowProps,
   } = panel;
 
   return (
     <Panel id="armes" title={t('weapons')}>
       <p className="combat-include-help">{t('includeWeaponHint')}</p>
       <ListFoldControls {...controls} />
-      <ul className={`capacite-list weapon-list${data.compact_weapons === 'true' ? ' compact-list' : ''}`}>
-        {displayRows().map((index, position) => (
-          <WeaponRow
-            key={index}
-            {...rowProps(index, position)}
-          />
-        ))}
-      </ul>
-      {!isOrdering && <AddRowButton label={t('addWeapon')} onClick={addRow} />}
+      <SortableList
+        list={WEAPONS}
+        rows={range(rowCount)}
+        titleOf={(row) => weaponDetails(data, row).name}
+        className={`capacite-list weapon-list${data.compact_weapons === 'true' ? ' compact-list' : ''}`}
+      >
+        {(index) => <WeaponRow key={index} {...rowProps(index)} />}
+      </SortableList>
+      <AddRowButton label={t('addWeapon')} onClick={addRow} />
     </Panel>
   );
 }
 
 function WeaponRow({
   index,
-  position,
-  rowCount,
-  isOrdering,
-  moveRow,
   removable,
   isRowEmpty,
   removeRow,
-}) {
+}: ListRowProps) {
   const { data, apply } = useSheet();
   const [folded, setFolded] = useSheetFlag(WEAPONS.field(index, 'replie'));
   const weapon = weaponDetails(data, index);
   const { damageDice, damageType } = weaponDamageFields(data, index);
   const damageRoll = weaponDamageRoll(data, index);
-  if (isOrdering) {
-    return (
-      <ListOrderItem
-        title={weapon.name}
-        position={position}
-        rowCount={rowCount}
-        onMove={moveRow}
-      />
-    );
-  }
 
   const updateDamage = (field: 'degats_de' | 'type_degats', value: string) => {
     apply((current) => {
@@ -89,6 +78,7 @@ function WeaponRow({
   };
   return (
     <ListItem
+      row={index}
       className={
         folded ? 'folded' : undefined
       }
@@ -198,20 +188,23 @@ function WeaponRow({
             </div>
           </div>
           <div className="weapon-total-fields">
-            <div className="weapon-total weapon-attack-total">
-              <div className="weapon-total-heading">
-                <span>{t('attackTotal')}</span>
-                <WeaponRollButton row={index} bonus={weaponAttackBonus(data, index)} />
-              </div>
+            <WeaponRollButton row={index} className="weapon-total weapon-attack-total">
+              <span className="weapon-total-heading">
+                {t('attackTotal')}
+                <DieIcon />
+              </span>
               <strong>{`1d20${formatModifier(weaponAttackBonus(data, index))}`}</strong>
-            </div>
-            <div className="weapon-total weapon-damage-total">
-              <div className="weapon-total-heading">
-                <span>{t('damageTotal')}</span>
-                <WeaponDamageRollButton row={index} />
-              </div>
+            </WeaponRollButton>
+            <WeaponDamageRollButton row={index} className="weapon-total weapon-damage-total">
+              <span className="weapon-total-heading">
+                {t('damageTotal')}
+                <DieIcon />
+              </span>
               <strong>{damageRoll ? damageRoll.expression : '—'}</strong>
-            </div>
+            </WeaponDamageRollButton>
+            <WeaponAttackAndDamageButton row={index} className="sheet-button weapon-attack-and-damage">
+              {t('attackAndDamage')}
+            </WeaponAttackAndDamageButton>
           </div>
         </div>
       )}

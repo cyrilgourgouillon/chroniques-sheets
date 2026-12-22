@@ -1,0 +1,403 @@
+{
+  "character": {
+    "identity": {
+      "characterName": "Isolde Brumefer",
+      "class": "Barde",
+      "subclass": "Collège du Savoir",
+      "species": "Tieffeline",
+      "background": "Charlatane",
+      "alignment": "Chaotique bon"
+    },
+    "background": {
+      "personality": "Je réponds aux questions gênantes par une chanson.\nJe retiens tous les noms, sauf ceux des nobles.",
+      "ideal": "**Liberté.** Personne ne devrait mourir sans que son histoire ait été racontée.",
+      "bond": "Le luth de ma mère, volé puis rejoué dans une auberge qui n’existe plus.",
+      "flaw": "Je parie toujours une fois de trop."
+    },
+    "appearance": {
+      "description": "Grande, la peau cuivrée, deux cornes courtes cerclées d’or.\nUn manteau prune rapiécé de velours et une cicatrice en forme de clé de sol sur la main gauche.",
+      "avatar": {
+        "race": "tiefling",
+        "gender": "female",
+        "hairColor": "burgundy",
+        "shirtStyle": "coat",
+        "shirtColor": "plum",
+        "trousersStyle": "riding",
+        "trousersColor": "charcoal",
+        "hatStyle": "circlet",
+        "hatColor": "gold",
+        "weapon": "sword_one"
+      }
+    }
+  },
+  "life": {
+    "level": "7",
+    "experience": "24650",
+    "inspiration": "true",
+    "hitPoints": { "maximum": "52", "current": "38", "temporary": "6" },
+    "hitDice": { "maximum": "7d8", "remaining": "5d8", "die": "8" }
+  },
+  "characteristics": {
+    "abilities": {
+      "force": "8",
+      "dexterite": "14",
+      "constitution": "14",
+      "intelligence": "11",
+      "sagesse": "12",
+      "charisme": "18"
+    },
+    "savingThrows": { "dexterite": "true", "charisme": "true" },
+    "skills": {
+      "persuasion": { "proficient": "true", "multiplier": "2" },
+      "tromperie": { "proficient": "true", "multiplier": "2" },
+      "representation": { "proficient": "true" },
+      "perception": { "proficient": "true" },
+      "escamotage": { "proficient": "true" },
+      "arcanes": { "proficient": "true" },
+      "histoire": { "proficient": "true" },
+      "intuition": { "proficient": "true" }
+    }
+  },
+  "combat": {
+    "armorClass": "14",
+    "shield": "false",
+    "initiative": "3",
+    "speed": "9 m",
+    "size": "M"
+  },
+  "weapons": [
+    {
+      "nom": "Rapière",
+      "caracteristique": "dexterite",
+      "maitrise": "true",
+      "degats_de": "1d8",
+      "type_degats": "perforant",
+      "notes": "Finesse. La garde est gravée d’une portée de **sept notes**."
+    },
+    {
+      "nom": "Dague d’argent +1",
+      "caracteristique": "dexterite",
+      "maitrise": "true",
+      "bonus": "1",
+      "bonus_degats": "1",
+      "degats_de": "1d4",
+      "type_degats": "perforant",
+      "jets": [{ "name": "Poison (JS Con. DD 13)", "expression": "2d6" }],
+      "notes": "Finesse, légère, lancer (6 m / 18 m).\n\n- Magique et argentée\n- Trois doses de poison dans le pommeau"
+    },
+    {
+      "nom": "Arbalète de poing",
+      "caracteristique": "dexterite",
+      "maitrise": "true",
+      "degats_de": "1d6",
+      "type_degats": "perforant",
+      "notes": "Légère, munitions (9 m / 36 m), rechargement."
+    },
+    {
+      "nom": "Coup de luth",
+      "caracteristique": "force",
+      "maitrise": "false",
+      "degats_de": "1d4",
+      "type_degats": "contondant",
+      "notes": "Arme improvisée, en dernier recours. Absente du résumé de combat.",
+      "combat": "false",
+      "replie": "true"
+    }
+  ],
+  "classFeatures": [
+    {
+      "titre": "Inspiration bardique",
+      "description": "Action bonus. Une créature à 18 m qui vous entend gagne un d8 à ajouter à un test, une attaque ou une sauvegarde dans les 10 minutes.",
+      "usages_max": "4",
+      "usages_depenses": "1",
+      "recup_court": "all",
+      "recup_long": "all",
+      "jets": [{ "name": "Dé d’inspiration", "expression": "1d8" }]
+    },
+    {
+      "titre": "Mots cinglants",
+      "description": "Réaction. Dépensez une inspiration bardique pour retrancher son dé à une attaque, un test ou des dégâts d’une créature à 18 m.",
+      "innee": "true",
+      "jets": ["1d8"]
+    },
+    {
+      "titre": "Chant de repos",
+      "description": "Pendant un repos court, les alliés qui dépensent un dé de vie récupèrent 1d6 PV de plus.",
+      "innee": "true",
+      "jets": [{ "name": "PV en plus", "expression": "1d6" }]
+    },
+    {
+      "titre": "Contre-charme",
+      "description": "Action. Jusqu’à la fin de votre prochain tour, vos alliés à 9 m ont l’avantage aux sauvegardes contre la peur et le charme.",
+      "innee": "true"
+    },
+    {
+      "titre": "Touche-à-tout",
+      "description": "Ajoutez la moitié du bonus de maîtrise (+1) aux tests non maîtrisés. L’initiative de la fiche en tient déjà compte.",
+      "innee": "true",
+      "combat": "false"
+    },
+    {
+      "titre": "Représailles infernales",
+      "description": "Héritage infernal. Le sort au niveau 2, une fois par repos long. JS Dextérité DD 15.",
+      "usages_max": "1",
+      "usages_depenses": "0",
+      "recup_court": "none",
+      "recup_long": "all",
+      "jets": [{ "name": "Feu", "expression": "3d10" }]
+    },
+    {
+      "titre": "Ténèbres",
+      "description": "Héritage infernal. Une fois par repos long, sphère de 4,5 m de rayon, concentration.",
+      "usages_max": "1",
+      "usages_depenses": "1",
+      "recup_court": "none",
+      "recup_long": "all"
+    },
+    {
+      "titre": "Résistance infernale",
+      "description": "Résistance aux dégâts de feu. Vision dans le noir à 18 m.",
+      "innee": "true"
+    },
+    {
+      "titre": "Faveur de la Muse",
+      "description": "Don du MJ. Relancez un d20 après avoir vu son résultat. Une seule faveur revient à chaque repos court.",
+      "usages_max": "3",
+      "usages_depenses": "2",
+      "recup_court": "partial",
+      "recup_court_quantite": "1",
+      "recup_long": "all",
+      "jets": [{ "name": "Relance", "expression": "1d20" }]
+    }
+  ],
+  "spells": {
+    "casting": { "ability": "charisme" },
+    "known": [
+      {
+        "nom": "Moquerie cruelle",
+        "niveau": "0",
+        "cantrip": "true",
+        "temps": "1 action",
+        "portee": "18 m",
+        "jets": [{ "name": "Psychique", "expression": "2d4" }],
+        "notes": "JS Sagesse. En cas d’échec, dégâts et désavantage à la prochaine attaque de la cible."
+      },
+      {
+        "nom": "Illusion mineure",
+        "niveau": "0",
+        "cantrip": "true",
+        "temps": "1 action",
+        "portee": "9 m",
+        "materiel": "true",
+        "notes": "Un son ou une image immobile pendant 1 minute."
+      },
+      {
+        "nom": "Main de mage",
+        "niveau": "0",
+        "cantrip": "true",
+        "temps": "1 action",
+        "portee": "9 m",
+        "notes": "Manipule un objet de moins de 5 kg."
+      },
+      {
+        "nom": "Thaumaturgie",
+        "niveau": "0",
+        "cantrip": "true",
+        "temps": "1 action",
+        "portee": "9 m",
+        "notes": "Héritage infernal. Voix tonnante, flammes qui vacillent, portes qui claquent.",
+        "combat": "false"
+      },
+      {
+        "nom": "Mot de guérison",
+        "niveau": "1",
+        "temps": "Action bonus",
+        "portee": "18 m",
+        "jets": [{ "name": "Soins", "expression": "1d4+{{cha}}" }],
+        "notes": "Une créature visible récupère des PV. **+1d4** par niveau d’emplacement au-dessus du premier."
+      },
+      {
+        "nom": "Murmures dissonants",
+        "niveau": "1",
+        "temps": "1 action",
+        "portee": "18 m",
+        "jets": [{ "name": "Psychique", "expression": "3d6" }],
+        "notes": "JS Sagesse, moitié si réussi. En cas d’échec, la cible fuit aussitôt avec sa réaction."
+      },
+      {
+        "nom": "Lueurs féeriques",
+        "niveau": "1",
+        "temps": "1 action",
+        "portee": "18 m",
+        "concentration": "true",
+        "notes": "JS Dextérité dans un cube de 6 m. Les attaques contre les cibles éclairées ont l’avantage."
+      },
+      {
+        "nom": "Détection de la magie",
+        "niveau": "1",
+        "temps": "1 action",
+        "portee": "Personnelle",
+        "concentration": "true",
+        "rituel": "true",
+        "notes": "Perçoit la magie à 9 m et son école.",
+        "replie": "true"
+      },
+      {
+        "nom": "Invisibilité",
+        "niveau": "2",
+        "temps": "1 action",
+        "portee": "Contact",
+        "concentration": "true",
+        "materiel": "true",
+        "notes": "Prend fin si la cible attaque ou lance un sort."
+      },
+      {
+        "nom": "Suggestion",
+        "niveau": "2",
+        "temps": "1 action",
+        "portee": "9 m",
+        "concentration": "true",
+        "materiel": "true",
+        "notes": "JS Sagesse. Une ligne de conduite raisonnable, jusqu’à 8 heures."
+      },
+      {
+        "nom": "Fracassement",
+        "niveau": "2",
+        "temps": "1 action",
+        "portee": "18 m",
+        "materiel": "true",
+        "jets": [{ "name": "Tonnerre", "expression": "3d8" }],
+        "notes": "JS Constitution dans une sphère de 3 m de rayon, moitié si réussi."
+      },
+      {
+        "nom": "Motif hypnotique",
+        "niveau": "3",
+        "temps": "1 action",
+        "portee": "36 m",
+        "concentration": "true",
+        "materiel": "true",
+        "notes": "### Effet\n\nCube de 9 m, JS Sagesse.\n\n- Charmé, incapable d’agir, vitesse 0\n- Prend fin si la cible subit des dégâts ou si un allié la secoue"
+      },
+      {
+        "nom": "Dissipation de la magie",
+        "niveau": "3",
+        "temps": "1 action",
+        "portee": "36 m",
+        "jets": [{ "name": "Test de Charisme", "expression": "1d20+{{cha}}" }],
+        "notes": "Met fin aux sorts de niveau 3 et moins. Au-delà, test contre DD 10 + niveau du sort."
+      },
+      {
+        "nom": "Boule de feu",
+        "niveau": "3",
+        "temps": "1 action",
+        "portee": "45 m",
+        "materiel": "true",
+        "jets": [
+          { "name": "Feu", "expression": "8d6" },
+          { "name": "Au niveau 4", "expression": "9d6" }
+        ],
+        "notes": "Secrets magiques. JS Dextérité dans une sphère de 6 m de rayon, moitié si réussi."
+      },
+      {
+        "nom": "Contresort",
+        "niveau": "3",
+        "temps": "1 réaction",
+        "portee": "18 m",
+        "jets": [{ "name": "Test de Charisme", "expression": "1d20+{{cha}}" }],
+        "notes": "Secrets magiques. Interrompt un sort de niveau 3 et moins. Au-delà, test contre DD 10 + niveau du sort."
+      },
+      {
+        "nom": "Invisibilité suprême",
+        "niveau": "4",
+        "temps": "1 action",
+        "portee": "Contact",
+        "concentration": "true",
+        "notes": "1 minute, sans prendre fin quand la cible attaque ou lance un sort."
+      }
+    ]
+  },
+  "spellSlots": {
+    "pactMagic": "false",
+    "levels": [
+      { "level": 1, "slots": [{ "number": 1, "used": "true" }, { "number": 2, "used": "true" }] },
+      { "level": 3, "slots": [{ "number": 1, "used": "true" }] }
+    ]
+  },
+  "proficiencies": {
+    "armor": { "light": "true", "medium": "false", "heavy": "false", "shields": "false" },
+    "weapons": "Armes courantes, arbalètes de poing, épées courtes, épées longues, rapières",
+    "tools": "Luth, flûte, viole, matériel de déguisement, matériel de contrefaçon",
+    "languages": "Commun, infernal"
+  },
+  "equipment": {
+    "currency": { "copper": "34", "silver": "18", "electrum": "0", "gold": "212", "platinum": "3" },
+    "inventory": [
+      { "nom": "Potion de soins", "quantite": "3", "jets": [{ "name": "Soins", "expression": "2d4+2" }] },
+      { "nom": "Feu grégeois", "quantite": "2", "jets": [{ "name": "Feu, chaque tour", "expression": "1d4" }] },
+      { "nom": "Torche", "quantite": "4", "combat": "true" },
+      { "nom": "Carreaux d’arbalète", "quantite": "20" },
+      { "nom": "Armure de cuir clouté", "quantite": "1" },
+      { "nom": "Corde de soie (15 m)", "quantite": "1" },
+      { "nom": "Dés pipés", "quantite": "2" },
+      { "nom": "Rations", "quantite": "5" },
+      { "nom": "Fiole d’eau bénite", "quantite": "0" }
+    ],
+    "magicItems": ["Luth de la Muse (harmonisé) : focaliseur, +1 aux DD de charme", "Sac sans fond"],
+    "notes": "Sac à dos, tente et lanterne chez l’aubergiste du **Chat qui boite**.\n\nCostume de comtesse dans le double fond du coffre."
+  },
+  "quests": [
+    {
+      "titre": "Le luth de Maraline",
+      "statut": "en_cours",
+      "pnj": "Maître Orval, luthier",
+      "lieu": "Quartier des Cordiers, Valombre",
+      "recompense": "La vérité sur sa mère, et 150 po",
+      "description": "Retrouver qui a vendu le luth de Maraline Brumefer trois jours **avant** l’incendie de l’auberge.",
+      "notes": "- Le registre d’Orval a une page arrachée\n- Un sceau de corbeau sur le reçu"
+    },
+    {
+      "titre": "Une chanson pour le baron",
+      "statut": "proposee",
+      "pnj": "Dame Hesper",
+      "lieu": "Château de Rochecendre",
+      "recompense": "80 po et une invitation permanente",
+      "description": "Occuper la salle de bal pendant une heure, sans demander pourquoi."
+    },
+    {
+      "titre": "Les rats de la distillerie",
+      "statut": "terminee",
+      "pnj": "Brok Trois-Tonneaux",
+      "lieu": "Valombre",
+      "recompense": "40 po et un tonnelet",
+      "description": "Il n’y avait pas de rats. Il y avait un alchimiste.",
+      "replie": "true"
+    },
+    {
+      "titre": "Escorter la caravane de sel",
+      "statut": "echouee",
+      "pnj": "Le vieux Tavin",
+      "lieu": "Col du Pendu",
+      "description": "Embuscade au col. Tavin a survécu, pas le sel.",
+      "replie": "true"
+    },
+    {
+      "titre": "Le duel du Pont-aux-Chats",
+      "statut": "abandonnee",
+      "pnj": "Sire Aldric de Vaux",
+      "description": "Il a présenté ses excuses. Presque.",
+      "replie": "true"
+    }
+  ],
+  "notes": {
+    "notes": "## Session 14\n\nLa piste du sceau mène à la **Compagnie du Corbeau**.\n\n1. Interroger le crieur public\n2. Récupérer le costume de comtesse\n3. Ne *pas* parier avec Brok\n\n> « Une histoire sans témoin n’est qu’un mensonge. » — Maraline"
+  },
+  "favoriteRolls": [
+    { "name": "Partie de dés avec Brok", "expression": "2d6" },
+    { "name": "Test de groupe avec Conseil", "expression": "1d20+1d4+{{cha}}" },
+    { "name": "Caractéristique", "expression": "4d6kh3" }
+  ],
+  "settings": {
+    "theme": "bard",
+    "combatSummaryLayout": { "coins": true }
+  }
+}

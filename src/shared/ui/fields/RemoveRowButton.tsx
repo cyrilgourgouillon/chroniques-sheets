@@ -10,7 +10,7 @@ import { t } from '@/shared/i18n';
  */
 export default function RemoveRowButton({
   label, onClick, confirm: requiresConfirmation = false,
-}) {
+}: { label: string; onClick: () => void; confirm?: boolean }) {
   const { armed, trigger, disarm } = useArmedAction(onClick, { enabled: requiresConfirmation });
   const title = armed ? t('confirmAction', { action: label.toLowerCase() }) : label;
 

@@ -1,7 +1,7 @@
 import { t } from '@/shared/i18n';
 import DieIcon from './DieIcon';
 
-export default function DieButton({ sides, shape, onClick }) {
+export default function DieButton({ sides, shape, onClick }: { sides: number; shape: string; onClick: () => void }) {
   return (
     <button
       type="button"

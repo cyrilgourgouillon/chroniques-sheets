@@ -16,7 +16,7 @@ export default function AbilitiesPanel() {
       <div className="abilities-layout">
         <aside className="ability-controls">
           <div className="inspiration-control">
-            <div className="control-label">{t('inspirationWithIcon')}</div>
+            <div className="control-label">{t('inspiration')}</div>
             <label
               aria-label={t('inspiration')}
               className={`inspiration-box ${isFlagged(data, 'inspiration') ? 'active' : ''}`}

@@ -1,6 +1,8 @@
+import type { SheetData } from '@/shared/sheet/types';
 import {
   useCallback, useEffect, useLayoutEffect, useRef, useState,
 } from 'react';
+import { isFormerSheetField } from '@/shared/preferences/formerSheetFields';
 import { parseSheet, sameJson, serializeSheet } from '@/shared/sheet/model';
 import {
   canLinkFile,
@@ -30,19 +32,19 @@ const POLL_INTERVAL_MS = 2000;
 const LOG_PREFIX = '[fichier lié]';
 
 const log = {
-  info: (...args) => console.info(LOG_PREFIX, ...args),
-  warn: (...args) => console.warn(LOG_PREFIX, ...args),
-  error: (...args) => console.error(LOG_PREFIX, ...args),
+  info: (...args: unknown[]) => console.info(LOG_PREFIX, ...args),
+  warn: (...args: unknown[]) => console.warn(LOG_PREFIX, ...args),
+  error: (...args: unknown[]) => console.error(LOG_PREFIX, ...args),
 };
 
-const formatTime = (timestamp) => new Date(timestamp).toLocaleTimeString();
+const formatTime = (timestamp: number) => new Date(timestamp).toLocaleTimeString();
 
 // eslint-disable-next-line no-alert -- the native dialog is enough for this rare, blocking choice
 const askBrowser = (message: string) => window.confirm(message);
 
 /** The sheet holds something worth keeping — an empty or untouched one never conflicts. */
-const hasContent = (sheet) => Object.entries(sheet).some(([key, value]) => (
-  !['theme', 'textarea_mode', 'reduce_motion', 'dismiss_dice_on_click', 'manual_dice_throw'].includes(key)
+const hasContent = (sheet: SheetData) => Object.entries(sheet).some(([key, value]) => (
+  !['theme', 'textarea_mode'].includes(key) && !isFormerSheetField(key)
     && value !== '' && value !== 'false'
 ));
 
@@ -52,6 +54,9 @@ const fileApi = {
 
 export type LinkedFileApi = typeof fileApi;
 
+type LinkStatus = 'none' | 'linked' | 'reconnect';
+type FileContents = Awaited<ReturnType<typeof readFile>>;
+
 interface UseLinkedFileOptions {
   data: Record<string, unknown>;
   savedData?: Record<string, unknown>;
@@ -59,7 +64,7 @@ interface UseLinkedFileOptions {
   notify: NotifyStatus;
   characterId?: string | null;
   legacyOwner?: boolean;
-  otherScopes?: () => string[];
+  otherScopes?: () => (string | undefined)[];
   /** Injectable for tests; defaults to the File System Access API helpers. */
   api?: Partial<LinkedFileApi>;
 }
@@ -72,18 +77,18 @@ export function useLinkedFile({
     pickSheetFile: pickFile, readFile: read, readStoredHandle: readStored, storeHandle: store, writeFile: write,
   } = { ...fileApi, ...api };
   const canLink = supported && characterId !== null;
-  const scope = legacyOwner ? undefined : characterId;
+  const scope = legacyOwner ? undefined : characterId ?? undefined;
   const ownerVersion = useRef(0);
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
   const scopesRef = useRef(otherScopes);
   scopesRef.current = otherScopes;
-  const [handle, setHandle] = useState(null);
-  const [status, setStatus] = useState('none');
+  const [handle, setHandle] = useState<FileSystemFileHandle | null>(null);
+  const [status, setStatus] = useState<LinkStatus>('none');
   const [conflict, setConflict] = useState<LinkedFileConflict | null>(null);
   const conflictRef = useRef<LinkedFileConflict | null>(null);
-  const baselineText = useRef(null);
-  const loadedSheet = useRef(null);
+  const baselineText = useRef<string | null>(null);
+  const loadedSheet = useRef<Record<string, unknown> | null>(null);
   const busy = useRef(false);
   const connectionVersion = useRef(0);
   const currentData = useRef(data);
@@ -108,7 +113,7 @@ export function useLinkedFile({
     setConflict(next);
   }, []);
 
-  const load = useCallback(async (target, fileContents, isCurrent: IsCurrent = always) => {
+  const load = useCallback(async (target: FileSystemFileHandle, fileContents: FileContents | null, isCurrent: IsCurrent = always) => {
     const { text, modifiedAt } = fileContents || await read(target);
     const sheet = parseSheet(text);
     if (!isCurrent() || onLoadRef.current(sheet) === false) return false;
@@ -126,7 +131,7 @@ export function useLinkedFile({
    * Reads the file on connection. When it disagrees with the sheet in the browser the
    * player chooses which one wins, instead of silently losing the browser edits.
    */
-  const connect = useCallback(async (target, remembered = false) => {
+  const connect = useCallback(async (target: FileSystemFileHandle, remembered = false) => {
     connectionVersion.current += 1;
     const version = connectionVersion.current;
     const isCurrent = () => version === connectionVersion.current;
@@ -164,7 +169,7 @@ export function useLinkedFile({
    * Reads the file without ever replacing dirty browser data. A real divergence
    * becomes an explicit conflict until the user picks a side.
    */
-  const refresh = useCallback(async (target, message, isCurrent: IsCurrent = always) => {
+  const refresh = useCallback(async (target: FileSystemFileHandle, message: string, isCurrent: IsCurrent = always) => {
     if (conflictRef.current) return 'conflict';
     const fileContents = await read(target);
     if (!isCurrent()) return 'unchanged';
@@ -292,7 +297,7 @@ export function useLinkedFile({
   useEffect(() => {
     if (status !== 'linked' || savedData === loadedSheet.current || conflict) return undefined;
     const version = connectionVersion.current;
-    let timer;
+    let timer: number | undefined;
     const writeWhenIdle = () => {
       if (version !== connectionVersion.current) return;
       if (busy.current) timer = window.setTimeout(writeWhenIdle, 100);
@@ -303,7 +308,7 @@ export function useLinkedFile({
   }, [savedData, status, conflict, sync]);
 
   useEffect(() => {
-    if (status !== 'linked') return undefined;
+    if (status !== 'linked' || !handle) return undefined;
     const checkFile = async () => {
       if (busy.current || document.visibilityState !== 'visible') return;
       const version = connectionVersion.current;
@@ -328,11 +333,11 @@ export function useLinkedFile({
   const link = useCallback(async () => {
     const owner = ownerVersion.current;
     const isCurrent = () => owner === ownerVersion.current;
-    let picked;
+    let picked: FileSystemFileHandle;
     try {
       picked = await pickFile();
     } catch (error) {
-      if (error?.name === 'AbortError') {
+      if (error instanceof Object && 'name' in error && error.name === 'AbortError') {
         log.info('sélection de fichier annulée');
         return;
       }
@@ -351,7 +356,7 @@ export function useLinkedFile({
       const claim = async () => {
         if (!isCurrent()) return false;
         if (scopesRef.current && typeof picked.isSameEntry === 'function') {
-          const handles = await Promise.all(scopesRef.current().map(readStored));
+          const handles = await Promise.all(scopesRef.current().map((other) => readStored(other)));
           const matches = await Promise.all(handles.map((other) => other && picked.isSameEntry(other)));
           if (!isCurrent()) return false;
           if (matches.some(Boolean)) {

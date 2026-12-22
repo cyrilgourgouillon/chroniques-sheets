@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
+import type { SheetData } from '../types';
 import { version as appVersion } from '../../../../package.json';
 import { coerceFieldValues, parseSheet, serializeSheet } from './sheetSerializer';
 import { readStoredSheet, writeStoredSheet } from './sheetStorage';
@@ -11,7 +12,6 @@ const sampleSheet = {
   niveau: '5',
   theme: 'fighter',
   textarea_mode: 'visual',
-  reduce_motion: 'true',
   compact_weapons: 'true',
   compact_spells: 'false',
   combat_summary_layout: { attacks: false, coins: true },
@@ -55,22 +55,33 @@ const sampleSheet = {
   quetes_lignes: '1',
 };
 
-const asObject = (data) => JSON.parse(serializeSheet(data));
+const asObject = (data: SheetData) => JSON.parse(serializeSheet(data));
 
 describe('sheetSerializer', () => {
-  test('round-trips the dice animation preferences', () => {
-    const preferences = {
-      dismiss_dice_on_click: 'false', manual_dice_throw: 'true', dice_throw_power: '140', dice_spin_power: '65', dice_size: '150',
+  test('leaves the preferences of the browser out of files, old ones included', () => {
+    const former = {
+      reduce_motion: 'true', dismiss_dice_on_click: 'false', manual_dice_throw: 'true', dice_throw_power: '140', dice_size: '150',
     };
-    const serialized = serializeSheet(preferences);
-    const { settings } = JSON.parse(serialized);
-    assert.equal(settings.dismissDiceOnClick, 'false');
-    assert.equal(settings.manualDiceThrow, 'true');
-    assert.equal(settings.diceThrowPower, '140');
-    assert.equal(settings.diceSpinPower, '65');
-    assert.equal(settings.diceSize, '150');
-    const restored = parseSheet(serialized, { validateFields: true });
-    Object.entries(preferences).forEach(([field, value]) => assert.equal(restored[field], value));
+    assert.deepEqual(asObject({ nom_personnage: 'Kresk', ...former }), asObject({ nom_personnage: 'Kresk' }));
+    const restored = parseSheet(JSON.stringify({
+      character: { identity: { characterName: 'Kresk' } },
+      settings: {
+        theme: 'wizard', reduceMotion: 'true', diceThrowPower: '140', custom: 'kept',
+      },
+    }), { validateFields: true });
+    // Read once, to seed the preferences of the browser.
+    assert.equal(restored.reduce_motion, 'true');
+    assert.equal(restored.dice_throw_power, '140');
+    assert.deepEqual(asObject(restored).settings, { theme: 'wizard', textAreaMode: 'edit', custom: 'kept' });
+  });
+
+  test('round-trips the favorite rolls and the hit die of a character', () => {
+    const data = { ...sampleSheet, jets_favoris: [{ name: 'Potion', expression: '2d4+2' }], des_vie_type: '10' };
+    const serialized = asObject(data);
+    assert.deepEqual(serialized.favoriteRolls, [{ name: 'Potion', expression: '2d4+2' }]);
+    assert.equal(serialized.life.hitDice.die, '10');
+    assert.deepEqual(parseSheet(JSON.stringify(serialized), { validateFields: true }), data);
+    assert.deepEqual(asObject({ ...sampleSheet, jets_favoris: [] }).favoriteRolls, []);
   });
 
   test('preserves named and legacy spell rolls in grouped JSON and rejects malformed entries', () => {
@@ -239,8 +250,8 @@ describe('sheetSerializer', () => {
       assert.equal(classFeatureUsage(data, 1), null);
       assert.equal(classFeatureRecovery(data, 0, 'court').mode, 'all');
       assert.equal(classFeatureRecovery(data, 0, 'long').mode, 'all');
-      assert.equal(classFeatureUsage(recoverClassFeatureUses(data, 'long'), 0).remaining, 1);
-      assert.equal(classFeatureUsage(parseSheet(serializeSheet(data)), 0).remaining, 0);
+      assert.equal(classFeatureUsage(recoverClassFeatureUses(data, 'long'), 0)!.remaining, 1);
+      assert.equal(classFeatureUsage(parseSheet(serializeSheet(data)), 0)!.remaining, 0);
     }
   });
 
@@ -287,8 +298,8 @@ describe('sheetSerializer', () => {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: {
-        getItem: (key) => storage.get(key) ?? null,
-        setItem: (key, value) => storage.set(key, value),
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => storage.set(key, value),
       },
     });
 
@@ -297,12 +308,12 @@ describe('sheetSerializer', () => {
       storage.set('perso_sheet', serializeSheet(sampleSheet));
       assert.deepEqual(readStoredSheet(), sampleSheet);
       assert.equal(writeStoredSheet(sampleSheet), true);
-      const saved = JSON.parse(storage.get('perso_sheet'));
+      const saved = JSON.parse(storage.get('perso_sheet')!);
       assert.equal(saved.metadata.version, appVersion);
       assert.ok(Array.isArray(saved.weapons));
     } finally {
       if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
-      else delete globalThis.localStorage;
+      else Reflect.deleteProperty(globalThis, 'localStorage');
     }
   });
 

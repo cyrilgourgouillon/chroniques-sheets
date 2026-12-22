@@ -1,6 +1,8 @@
+import type { RestRequest } from '@/shared/sheet/requests';
 import LabeledField from '@/shared/ui/fields/LabeledField';
 import TextField from '@/shared/ui/fields/TextField';
 import { MAX_CHARACTER_LEVEL, MIN_CHARACTER_LEVEL } from '@/shared/sheet/character';
+import HitPointGauge from '@/shared/sheet/HitPointGauge';
 import HpQuickAdjustments from '@/shared/sheet/HpQuickAdjustments';
 import { t } from '@/shared/i18n';
 import RestControls from './RestControls';
@@ -14,10 +16,10 @@ const HIT_POINT_FIELDS = [
 
 const HIT_DICE_FIELDS = [
   { labelKey: 'maxHitDice', name: 'des_vie_max' },
-  { labelKey: 'hitDiceWithIcon', name: 'des_vie' },
+  { labelKey: 'hitDice', name: 'des_vie' },
 ] as const;
 
-export default function VitalsBlock({ restRequest }) {
+export default function VitalsBlock({ restRequest }: { restRequest: RestRequest }) {
   return (
     <div>
       <div className="vitals-top-grid">
@@ -41,6 +43,7 @@ export default function VitalsBlock({ restRequest }) {
         ))}
       </div>
 
+      <HitPointGauge />
       <HpQuickAdjustments />
 
       <DeathSaves />

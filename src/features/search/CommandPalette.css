@@ -1,0 +1,174 @@
+/* One field, one list. The palette stays put while its results change. */
+.app-modal.app-modal--palette {
+  top: min(10dvh, 90px);
+  width: min(720px, calc(100vw - 24px));
+  max-height: min(78dvh, 720px);
+  transform: translateX(-50%);
+}
+
+.app-modal--palette .app-modal-content {
+  display: flex;
+  max-height: inherit;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The question is asked by the field itself; its title is for screen readers. */
+.app-modal--palette .app-modal-heading { position: absolute; z-index: 1; inset: 0 12px auto auto; height: 62px; padding: 0; border: 0; }
+.app-modal--palette .app-modal-heading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.palette { display: flex; min-height: 0; flex-direction: column; font-family: var(--ui-font); }
+
+.palette-field {
+  display: flex;
+  height: 62px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 118px 0 18px;
+  border-bottom: 1px solid var(--border);
+}
+.palette-field .line-icon { width: 22px; height: 22px; color: var(--red); }
+.palette-field input {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 19px var(--ui-font);
+}
+.palette-field input::placeholder { color: var(--ink-light); opacity: .8; }
+.palette-field input::-webkit-search-cancel-button { display: none; }
+
+.palette-body { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.palette-results { padding: 6px 8px; }
+.palette-body h3 { margin: 0; padding: 8px 10px 4px; color: var(--gold-text); font: 700 12px var(--ui-font); }
+
+.palette-row { border-radius: 10px; }
+.palette-row[aria-selected='true'] { background: color-mix(in srgb, var(--red) 9%, var(--parch)); }
+
+.palette-main {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.palette-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold-text);
+}
+.palette-icon .line-icon { width: 17px; height: 17px; }
+
+.palette-text { display: grid; min-width: 0; flex: 1; }
+.palette-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-text strong { font: 650 14.5px/1.3 var(--ui-font); }
+.palette-text small { color: var(--ink-light); font: 12px/1.35 var(--ui-font); }
+
+.palette-action, .palette-other {
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--ink-light);
+  font: 600 12.5px/1.3 var(--ui-font);
+  white-space: nowrap;
+}
+.palette-action b, .palette-other b { color: var(--red); font-variant-numeric: tabular-nums; }
+.palette-other { min-height: 28px; border-color: var(--border); background: var(--parch); color: var(--ink); cursor: pointer; }
+.palette-other:hover { border-color: var(--red); }
+
+/* What Enter does. */
+.palette-main[data-chosen] .palette-action, .palette-other[data-chosen] { border-color: var(--red); background: var(--red); color: #fff; }
+.palette-main[data-chosen] .palette-action b, .palette-other[data-chosen] b { color: #fff; }
+.palette :is(.palette-main, .palette-other)[aria-disabled='true'] { cursor: not-allowed; }
+.palette-main[aria-disabled='true'] .palette-action, .palette-other[aria-disabled='true'] { border-color: var(--border); background: none; color: var(--ink-light); text-decoration: line-through; }
+
+.palette-others { display: none; flex-wrap: wrap; gap: 5px; padding: 0 8px 8px 48px; }
+.palette-row[aria-selected='true'] .palette-others { display: flex; }
+
+.palette-message:empty { display: none; }
+.palette-message { margin: 0; padding: 22px 18px; color: var(--ink-light); font: 14px/1.5 var(--ui-font); text-align: center; }
+
+.palette-examples { padding: 0 8px 10px; border-top: 1px solid var(--border); }
+.palette-examples ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; margin: 0; padding: 0; list-style: none; }
+:is(.palette-examples, .shortcuts-examples) button {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-light);
+  font: 12.5px/1.3 var(--ui-font);
+  text-align: start;
+  cursor: pointer;
+}
+:is(.palette-examples, .shortcuts-examples) button:hover { background: color-mix(in srgb, var(--red) 8%, transparent); color: var(--ink); }
+:is(.palette-examples, .shortcuts-examples, .palette-footer) button:focus-visible { outline: 2px solid var(--red); outline-offset: -1px; }
+:is(.palette-examples, .shortcuts-examples) code {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+  color: var(--ink);
+  font: 600 13px/1.4 var(--ui-font);
+}
+
+.palette-footer {
+  display: flex;
+  min-height: 40px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 10px 4px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--parch-mid);
+  color: var(--ink-light);
+  font: 12px var(--ui-font);
+}
+.palette-hints, .palette-hints > span { display: flex; align-items: center; gap: 4px; }
+.palette-hints { flex-wrap: wrap; gap: 2px 14px; }
+.palette-footer > button { min-height: 32px; padding: 4px 8px; border: 0; border-radius: 7px; background: none; color: var(--red); font: 650 12px var(--ui-font); cursor: pointer; white-space: nowrap; }
+.palette-footer > button:hover { background: color-mix(in srgb, var(--red) 9%, transparent); }
+
+@media (hover: none) and (pointer: coarse) {
+  .palette-hints { display: none; }
+  .palette-footer { justify-content: flex-end; }
+  .palette-field { padding-right: 62px; }
+  .palette-main { min-height: 52px; }
+  /* Without arrows, every action is in reach at once. */
+  .palette-others { display: flex; padding-left: 48px; }
+  .palette-other { min-height: 38px; }
+  :is(.palette-examples, .shortcuts-examples) button { min-height: 42px; }
+}
+
+@media (max-width: 700px) {
+  .app-modal.app-modal--palette { top: 8px; max-height: calc(100dvh - 16px); }
+  .palette-field, .app-modal--palette .app-modal-heading { height: 58px; }
+  .palette-field { gap: 9px; padding-left: 14px; }
+  .palette-field input { font-size: 17px; }
+  .palette-examples ul { grid-template-columns: minmax(0, 1fr); }
+  .palette-main .shortcut-keys { display: none; }
+}

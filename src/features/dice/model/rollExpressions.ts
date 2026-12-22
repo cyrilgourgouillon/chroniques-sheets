@@ -1,3 +1,7 @@
+import type { SheetData } from '../../../shared/sheet/types';
+import { withSheetValues } from './sheetReferences';
+import { parseDiceExpression } from './dice';
+
 export type RollExpression = {
   expression: string;
   'name': string;
@@ -18,3 +22,8 @@ export const readRollExpressions = (data: Record<string, unknown>, field: string
     typeof roll === 'string' ? { expression: roll, name: '' } : roll
   ));
 };
+
+/** The rolls ready to be thrown, references replaced by what they are worth. Those that cannot be read are left out. */
+export const readyRollExpressions = (data: SheetData, field: string): RollExpression[] => readRollExpressions(data, field)
+  .map((roll) => ({ ...roll, expression: withSheetValues(roll.expression, data) }))
+  .filter(({ expression }) => parseDiceExpression(expression) !== null);

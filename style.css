@@ -19,7 +19,6 @@
 /* application shell */
 @import './src/styles/foundations/base.css';
 @import './src/features/character/SheetSurface.css';
-@import './src/features/search/SearchResults.css';
 @import './src/features/character/SheetLayout.css';
 @import './src/shared/ui/common/Buttons.css';
 @import './src/shared/ui/fields/Fields.css';
@@ -66,3 +65,12 @@
 @import './src/app/ScrollToolbar.css';
 @import './src/features/navigation/SheetNav.css';
 @import './src/app/Toolbar.css';
+
+/* commands */
+@import './src/shared/ui/common/ShortcutKeys.css';
+@import './src/features/search/CommandPalette.css';
+@import './src/features/shortcuts/ShortcutsHelp.css';
+@import './src/features/settings/layout/LayoutModal.css';
+
+/* lists */
+@import './src/shared/ui/lists/SortableList.css';

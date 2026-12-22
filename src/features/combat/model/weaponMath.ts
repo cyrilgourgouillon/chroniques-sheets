@@ -1,16 +1,12 @@
+import { fieldText } from '@/shared/sheet/fieldText';
 import { ABILITIES } from '@/shared/sheet/abilities';
 import { WEAPONS } from '../../../shared/sheet/sheetLists';
 import { abilityModifier, isFlagged, proficiencyBonus } from '../../character/model/characterMath';
-import { parseDiceExpression } from '../../dice/model/index';
+import { parseDiceExpression, withSheetValues, writeDiceExpression } from '../../dice/model/index';
 
-const fieldText = (value: unknown) => {
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
-  return '';
-};
 const text = (value: unknown) => fieldText(value).trim();
 
-const LEGACY_DAMAGE_EXPRESSION = /\b\d*\s*d\s*\d+\b(?:\s*(?:\+\s*(?:\d*\s*d\s*\d+|\d+)|-\s*\d+)\b)*/i;
+const LEGACY_DAMAGE_EXPRESSION = /\b\d*\s*d\s*\d+\b(?:\s*(?:(?:\+\s*(?:\d*\s*d\s*\d+|\d+)|-\s*\d+)\b|[+-]\s*\{\{[^{}]+\}\}))*/i;
 
 export function parseLegacyWeaponDamage(value: unknown) {
   const legacy = text(value);
@@ -77,13 +73,11 @@ export function weaponDamageBonus(data: Record<string, unknown>, row: number) {
 
 export function weaponDamageRoll(data: Record<string, unknown>, row: number) {
   const { damageDice } = weaponDetails(data, row);
-  const parsed = parseDiceExpression(damageDice);
+  const parsed = parseDiceExpression(withSheetValues(damageDice, data));
   if (!parsed) return null;
 
   const modifier = parsed.modifier + weaponDamageBonus(data, row);
-  const dice = parsed.groups.map(({ count, sides }) => `${count}d${sides}`).join('+');
-  const expression = `${dice}${modifier === 0 ? '' : `${modifier > 0 ? '+' : ''}${modifier}`}`;
-  return { expression, modifier };
+  return { expression: writeDiceExpression({ ...parsed, modifier }), modifier };
 }
 
 export function legacyWeaponDamage(dice: unknown, type: unknown) {

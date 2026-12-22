@@ -7,7 +7,7 @@ export const quickReference = {
   savingThrowFor: { fr: '{ability} · sauvegarde', en: '{ability} · saving throw' },
   scoresSkills: { fr: 'Carac. & comp.', en: 'Scores & skills' },
   value: { fr: 'Valeur', en: 'Value' },
-  referenceTooltip: { fr: 'Caract. et comp.', en: 'Abilities and skills' },
+  referenceTooltip: { fr: 'Caractéristiques et compétences', en: 'Abilities and skills' },
   strengthShort: { fr: 'FOR', en: 'STR' },
   wisdomShort: { fr: 'SAG', en: 'WIS' },
   dexterityShort: { fr: 'DEX', en: 'DEX' },

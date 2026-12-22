@@ -1,3 +1,5 @@
+import type { ListRowProps } from '@/shared/hooks/useListPanel';
+import { fieldText } from '@/shared/sheet/fieldText';
 import AddRowButton from '@/shared/ui/fields/AddRowButton';
 import Panel from '@/shared/ui/common/SheetPanel';
 import { AideddSearchButton } from '@/features/search';
@@ -8,7 +10,8 @@ import { CombatIncludeToggle } from '@/features/combat';
 import TextAreaField from '@/shared/ui/fields/TextAreaField';
 import FoldButton from '@/shared/ui/fields/FoldButton';
 import ListFoldControls from '@/shared/ui/lists/ListFoldControls';
-import ListOrderItem from '@/shared/ui/lists/ListOrderItem';
+import SortableList from '@/shared/ui/lists/SortableList';
+import { range } from '@/shared/utils/range';
 import { CLASS_FEATURES } from '@/shared/sheet/sheetLists';
 import { useListPanel } from '@/shared/hooks/useListPanel';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
@@ -20,22 +23,17 @@ import ClassFeatureCounter from './ClassFeatureCounter';
 export default function ClassFeaturesPanel() {
   const { data } = useSheet();
   const {
-    addRow, isOrdering, displayRows, controls, rowProps,
+    rowCount, addRow, controls, rowProps,
   } = useListPanel(CLASS_FEATURES);
+  const titleOf = (row: number) => fieldText(data[CLASS_FEATURES.field(row)]);
 
   return (
     <Panel id="capacites" title={t('classFeatures')}>
       <ListFoldControls {...controls} />
-      <ul className="capacite-list">
-        {displayRows().map((index, position) => (
-          <ClassFeatureRow
-            key={index}
-            title={data[CLASS_FEATURES.field(index)]}
-            {...rowProps(index, position)}
-          />
-        ))}
-      </ul>
-      {!isOrdering && <AddRowButton label={t('addFeature')} onClick={addRow} />}
+      <SortableList list={CLASS_FEATURES} rows={range(rowCount)} titleOf={titleOf} className="capacite-list">
+        {(index) => <ClassFeatureRow key={index} title={titleOf(index)} {...rowProps(index)} />}
+      </SortableList>
+      <AddRowButton label={t('addFeature')} onClick={addRow} />
     </Panel>
   );
 }
@@ -43,30 +41,17 @@ export default function ClassFeaturesPanel() {
 function ClassFeatureRow({
   index,
   title,
-  isOrdering,
-  position,
-  rowCount,
-  moveRow,
   removable,
   isRowEmpty,
   removeRow,
-}) {
+}: ListRowProps & { title: string }) {
   const [folded, setFolded] = useSheetFlag(CLASS_FEATURES.field(index, 'replie'));
   const [innate] = useSheetFlag(CLASS_FEATURES.field(index, 'innee'));
   const featureName = String(title || t('restFeature', { row: index + 1 }));
-  if (isOrdering) {
-    return (
-      <ListOrderItem
-        title={title}
-        position={position}
-        rowCount={rowCount}
-        onMove={moveRow}
-      />
-    );
-  }
 
   return (
     <ListItem
+      row={index}
       className={
         folded ? 'folded' : undefined
       }

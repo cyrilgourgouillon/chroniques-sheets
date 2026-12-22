@@ -1,3 +1,5 @@
+import { fieldText } from '@/shared/sheet/fieldText';
+import type { SheetData } from '@/shared/sheet/types';
 import { t } from '@/shared/i18n';
 import { AvatarHat, AvatarTop, AvatarTrousers } from './AvatarClothing';
 import AvatarFace from './AvatarFace';
@@ -54,7 +56,7 @@ export function avatarHairColorFor(value: unknown) {
 }
 
 /** Species names (lower case, without accents) → sprite. */
-const RACE_ALIASES = {
+const RACE_ALIASES: Record<string, string> = {
   'half-elf': 'elf',
   'half-elfe': 'elf',
   'half-orc': 'orc',
@@ -98,7 +100,7 @@ export function avatarRaceSelection(value: unknown) {
   return RACES.find((race) => race.value === value)?.value ?? 'auto';
 }
 
-export function avatarRaceFor(data) {
+export function avatarRaceFor(data: SheetData) {
   const selection = avatarRaceSelection(data.avatar_race);
   if (selection !== 'auto') return selection;
   const speciesRace = RACE_ALIASES[speciesKey(data.espece)];
@@ -106,16 +108,16 @@ export function avatarRaceFor(data) {
 }
 
 /** A tiny, deliberately blocky portrait built from crisp SVG pixels. */
-export default function PixelAvatar({ data, className = '' }) {
+export default function PixelAvatar({ data, className = '' }: { data: SheetData; className?: string }) {
   const race = RACES.find(({ value }) => value === avatarRaceFor(data)) || RACES[0];
   const top = CLOTHING_COLORS[clothingColorKey(data.avatar_shirt_color, 'teal')].color;
   const legs = CLOTHING_COLORS[clothingColorKey(data.avatar_trousers_color, 'plum')].trousers;
   const hair = avatarHairColorFor(data.avatar_hair_color).color ?? race.hair;
-  const topStyle = data.avatar_shirt_style || 'tunic';
-  const trouserStyle = data.avatar_trousers_style || 'straight';
-  const gender = data.avatar_gender || 'male';
-  const weapon = data.avatar_weapon || 'none';
-  const hatStyle = data.avatar_hat_style || 'none';
+  const topStyle = fieldText(data.avatar_shirt_style) || 'tunic';
+  const trouserStyle = fieldText(data.avatar_trousers_style) || 'straight';
+  const gender = fieldText(data.avatar_gender) || 'male';
+  const weapon = fieldText(data.avatar_weapon) || 'none';
+  const hatStyle = fieldText(data.avatar_hat_style) || 'none';
   const hat = CLOTHING_COLORS[clothingColorKey(data.avatar_hat_color, 'gold')].color;
 
   return (

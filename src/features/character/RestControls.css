@@ -83,6 +83,11 @@ html[data-reduce-motion='true'] .rest-success-label { animation: none; }
 .rest-change-before { color: var(--failure); }
 .rest-change-after { color: var(--success); }
 .rest-no-changes { margin: 0; color: var(--ink-light); }
+.rest-hit-dice > p { margin: 0 0 8px; color: var(--ink-light); }
+.rest-hit-dice > p[role='status'] { min-height: 1.45em; margin: 8px 0 0; color: var(--success); font-weight: 700; }
+.rest-hit-dice-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.rest-hit-dice-controls label { display: grid; gap: 3px; font-size: 12px; color: var(--ink-light); }
+.rest-hit-dice-controls .sheet-button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; }
 .rest-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .rest-dialog-actions .rest-confirm { border-color: var(--red); color: var(--parch); background: var(--red); }
 .rest-dialog-actions button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

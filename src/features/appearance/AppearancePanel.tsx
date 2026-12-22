@@ -3,7 +3,7 @@ import Modal from '@/shared/ui/common/Modal';
 import { t } from '@/shared/i18n';
 import AvatarEditor from './AvatarEditor';
 
-export default function AppearancePanel({ open, onToggle }) {
+export default function AppearancePanel({ open, onToggle }: { 'open': boolean; onToggle: () => void }) {
   return (
     <div className="appearance-widget">
       <button

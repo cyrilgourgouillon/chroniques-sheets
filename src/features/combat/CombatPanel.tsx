@@ -1,3 +1,4 @@
+import type { SheetData } from '@/shared/sheet/types';
 import Checkbox from '@/shared/ui/fields/Checkbox';
 import TextField from '@/shared/ui/fields/TextField';
 import StaticPanel from '@/shared/ui/common/StaticPanel';
@@ -18,20 +19,20 @@ import { RollButton } from '@/features/dice';
  * spells like Mage Armor make it impossible to derive.
  */
 const COMBAT_FIELDS = [
-  { labelKey: 'armorClassWithIcon' as const, name: 'classe_armure', className: 'ef big' },
+  { labelKey: 'armorClass' as const, name: 'classe_armure', className: 'ef big' },
   {
-    labelKey: 'initiativeWithIcon' as const,
+    labelKey: 'initiative' as const,
     name: 'initiative',
     className: 'ef big',
-    hint: (data) => formatModifier(derivedInitiative(data)),
+    hint: (data: SheetData) => formatModifier(derivedInitiative(data)),
   },
-  { labelKey: 'speedWithIcon' as const, name: 'vitesse', className: 'ef big' },
-  { labelKey: 'sizeWithIcon' as const, name: 'taille', className: 'ef medium' },
+  { labelKey: 'speed' as const, name: 'vitesse', className: 'ef big' },
+  { labelKey: 'size' as const, name: 'taille', className: 'ef medium' },
   {
-    labelKey: 'passivePerceptionWithIcon' as const,
+    labelKey: 'passivePerception' as const,
     name: 'perception_passive',
     className: 'ef big',
-    hint: (data) => String(derivedPassivePerception(data)),
+    hint: (data: SheetData) => String(derivedPassivePerception(data)),
   },
 ];
 

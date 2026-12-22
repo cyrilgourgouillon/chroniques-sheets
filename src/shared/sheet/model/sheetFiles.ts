@@ -1,3 +1,4 @@
+import type { SheetData } from '@/shared/sheet/types';
 import { serializeSheet, sheetFileName } from './sheetSerializer';
 
 const JSON_MIME_TYPE = 'application/json;charset=utf-8';
@@ -25,7 +26,7 @@ export const readFileAsText = (file: Blob) => new Promise<string>((resolve, reje
 });
 
 /** Triggers a browser download of the sheet and returns the file name used. */
-export const downloadSheet = (data) => download(
+export const downloadSheet = (data: SheetData) => download(
   // some browsers start the download asynchronously: the URL is revoked on a timer
   serializeSheet(data, { timestamp: true }),
   sheetFileName(data),

@@ -53,7 +53,7 @@
   margin-bottom: 4px;
   padding: 0;
   color: var(--ink-light);
-  font: 700 10px var(--ui-font);
+  font: 700 11px var(--ui-font);
 }
 .spell-roll-field {
   display: grid;
@@ -62,13 +62,16 @@
   gap: 4px;
 }
 .spell-roll-field input { min-width: 0; width: 100%; }
+/* An expression such as `1d4+{{cha}}` has to be read whole; its name can be cut. */
+@media (max-width: 480px) { .spell-roll-field { grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) auto; } }
 .spell-roll-field input[aria-invalid='true'] { border-color: var(--red); }
-.spell-roll-error {
+.spell-roll-note {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--red);
-  font: 600 11px var(--ui-font);
+  color: var(--ink-light);
+  font: 600 12px/1.4 var(--ui-font);
 }
+.spell-roll-note[data-error] { color: var(--red); }
 .spell-roll-fields .remove-row { width: 32px; height: 32px; }
 .spell-roll-fields .add-row { justify-self: start; margin: 2px 0 0; }
 .app-modal.app-modal--spell-choice { width: min(390px, calc(100vw - 28px)); }
@@ -98,7 +101,7 @@
   font: 700 11px var(--ui-font);
   cursor: pointer;
 }
-.spell-roll-button .die-icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--ink-light); }
+.spell-roll-button .die-icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--red); }
 .spell-roll-button span { overflow-wrap: anywhere; }
 .spell-roll-button:hover:not(:disabled) { border-color: var(--gold); }
 .spell-roll-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }

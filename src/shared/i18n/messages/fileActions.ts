@@ -9,7 +9,7 @@ export const fileActions = {
   fileAccessDenied: { fr: '⚠ Accès à {name} refusé', en: '⚠ Access to {name} denied' },
   fileConflictHelp: { fr: 'Aucune version n’a été écrasée. Choisissez celle à conserver.', en: 'No version was overwritten. Choose which one to keep.' },
   fileDownloaded: { fr: '✓ {name} téléchargé', en: '✓ {name} downloaded' },
-  fileLinked: { fr: '🔗 {name} lié', en: '🔗 {name} linked' },
+  fileLinked: { fr: '✓ {name} lié', en: '✓ {name} linked' },
   fileLinkFailed: { fr: '⚠ Liaison de {name} impossible', en: '⚠ Could not link {name}' },
   fileLoaded: { fr: '✓ Fichier chargé', en: '✓ File loaded' },
   fileReadFailed: { fr: '⚠ Lecture de {name} impossible', en: '⚠ Could not read {name}' },

@@ -7,7 +7,7 @@
   margin-bottom: 4px;
   color: var(--ink-light);
   font-family: var(--ui-font);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .spell-list li { align-items: flex-start; }
@@ -38,8 +38,8 @@
 }
 .spell-facts .ef { width: 100%; }
 .spell-flags { display: flex; gap: 12px; }
-.spell-notes-field .markdown-field { min-height: 150px; }
-.spell-notes-field textarea.spell-notes-input { min-height: 150px; resize: vertical; }
+.spell-notes-field .markdown-field { min-height: 96px; }
+.spell-notes-field textarea.spell-notes-input { min-height: 96px; resize: vertical; }
 .compact-list .spell-flags { gap: 6px 10px; }
 
 @media (max-width: 700px) {
@@ -125,26 +125,35 @@
 }
 .weapon-facts label {
   color: var(--ink-light);
-  font: 700 10px var(--ui-font);
+  font: 700 11px var(--ui-font);
 }
 .weapon-facts .ef { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 6px 8px; font-size: 13px; }
 .weapon-control-fields > .weapon-proficiency-field { display: flex; min-width: 0; min-height: 36px; align-items: center; }
 .weapon-proficiency-field > div { display: flex; min-width: 0; min-height: 36px; align-items: center; gap: 7px; color: var(--ink-light); font: 500 12px var(--ui-font); }
 .weapon-proficiency-field input[type='checkbox'] { width: 17px; height: 17px; flex: 0 0 17px; margin: 0; accent-color: var(--red); }
 .weapon-total { display: grid; min-width: 0; min-height: 54px; align-content: center; gap: 1px; padding: 5px 9px; border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--border)); border-radius: 9px; background: color-mix(in srgb, var(--gold) 6%, var(--parch)); }
-.weapon-total-heading { display: flex; align-items: center; gap: 5px; color: var(--ink-light); font: 700 9px var(--ui-font); letter-spacing: .04em; text-transform: uppercase; }
-.weapon-total > strong { color: var(--ink); font: 700 15px var(--ui-font); white-space: nowrap; }
-.weapon-total .roll-button { flex: 0 0 auto; margin: 0; padding: 0 2px; opacity: 1; }
-.weapon-total .die-icon { width: 16px; height: 16px; }
+.weapon-total-heading { white-space: nowrap; display: flex; align-items: center; justify-content: space-between; gap: 5px; color: var(--ink-light); font: 700 11px var(--ui-font); text-transform: uppercase; }
+.weapon-total:is(button) { cursor: pointer; text-align: start; }
+.weapon-total:is(button):hover:not(:disabled) { border-color: var(--red); background: color-mix(in srgb, var(--red) 9%, var(--parch)); }
+.weapon-total:is(button):focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.weapon-total:is(button):disabled { cursor: not-allowed; opacity: .6; }
+.weapon-total > strong { color: var(--ink); font: 700 16px var(--ui-font); white-space: nowrap; }
+.weapon-total .die-icon { width: 18px; height: 18px; color: var(--red); }
 .weapon-damage-total { border-color: color-mix(in srgb, var(--red) 24%, var(--border)); background: color-mix(in srgb, var(--red) 5%, var(--parch)); }
-.weapon-roll-button { margin-left: 0; }
+.sheet-button.weapon-attack-and-damage { grid-column: 1 / -1; min-height: 42px; border-color: color-mix(in srgb, var(--red) 45%, var(--border)); color: color-mix(in srgb, var(--red) 88%, black); background: color-mix(in srgb, var(--red) 7%, var(--parch)); }
+.sheet-button.weapon-attack-and-damage:hover:not(:disabled) { border-color: var(--red); background: color-mix(in srgb, var(--red) 14%, var(--parch)); }
+.spell-derived-heading { display: flex; min-height: 24px; align-items: center; justify-content: space-between; gap: 4px; }
+.spell-derived-heading label, .spell-meta-grid .meta-label { color: var(--ink-light); font: 700 11px/1.3 var(--ui-font); letter-spacing: .04em; text-transform: uppercase; }
+.spell-meta-grid > div { display: flex; flex-direction: column; justify-content: space-between; }
+.spell-meta-grid .ef { width: 100%; min-height: 40px; font-size: 14px; }
+.spell-derived-heading .roll-button { margin: 0; }
 .weapon-notes-row { display: grid; min-width: 0; gap: 4px; grid-column: 1 / -1; }
 .weapon-notes-row > label {
   color: var(--ink-light);
-  font: 700 10px var(--ui-font);
+  font: 700 11px var(--ui-font);
 }
-.weapon-notes-row .markdown-field { width: 100%; min-height: 150px; resize: vertical; }
-.weapon-notes-row textarea.weapon-notes-input { min-height: 150px; resize: none; }
+.weapon-notes-row .markdown-field { width: 100%; min-height: 96px; resize: vertical; }
+.weapon-notes-row textarea.weapon-notes-input { min-height: 96px; resize: none; }
 @media (max-width: 760px) {
   .weapon-facts > .weapon-damage-fields,
   .weapon-facts > .weapon-control-fields { gap: 8px; }
@@ -165,10 +174,10 @@
 .compact-list .weapon-facts label,
 .compact-list .weapon-notes-field > label { margin-bottom: 2px; }
 .compact-list .spell-notes-field .markdown-field,
-.compact-list .weapon-notes-field .markdown-field { min-height: 150px; }
+.compact-list .weapon-notes-field .markdown-field { min-height: 80px; }
 .compact-list .spell-notes-field textarea.spell-notes-input,
 .compact-list .weapon-notes-field textarea.weapon-notes-input {
-  min-height: 150px;
+  min-height: 80px;
   padding: 7px 40px 30px 10px;
 }
 .compact-list .spell-notes-field .markdown-preview,
@@ -184,7 +193,7 @@
   padding: 0;
   border-color: color-mix(in srgb, var(--gold) 48%, var(--border));
   border-radius: 9px;
-  color: var(--gold);
+  color: var(--gold-text);
   background: color-mix(in srgb, var(--gold) 12%, white);
   font-size: 15px;
   letter-spacing: 0;
@@ -192,7 +201,7 @@
 }
 .sheet-button.aidedd-search-button:hover:not(:disabled):not([aria-disabled='true']) {
   border-color: var(--gold);
-  color: var(--gold);
+  color: var(--gold-text);
   background: color-mix(in srgb, var(--gold) 20%, white);
 }
 .aidedd-search-button[aria-disabled='true'] {
@@ -206,4 +215,4 @@
 .compact-list li,
 .compact-list li:last-child { padding: 8px 8px 8px 32px; }
 .compact-list li.has-bottom-right-control { padding-bottom: 46px; }
-.compact-list li::before { top: 10px; left: 10px; }
+.compact-list :is(.row-grip, .row-mark) { top: 6px; left: 0; }

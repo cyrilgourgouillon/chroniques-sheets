@@ -7,9 +7,10 @@ import {
   isCantrip, spellSlotRows, spendSpellSlot,
 } from './model';
 
-export default function SpellSlotSpend({ row, slots }: {
+export default function SpellSlotSpend({ row, slots, compact = false }: {
   row: number;
   slots: ReturnType<typeof spellSlotRows>;
+  compact?: boolean;
 }) {
   const { data, apply } = useSheet();
   const [open, setOpen] = useState(false);
@@ -31,10 +32,11 @@ export default function SpellSlotSpend({ row, slots }: {
         className="sheet-button"
         aria-haspopup="dialog"
         aria-label={t('spendSlotForSpell', { name, count: remaining })}
+        title={compact ? t('spendSlotForSpell', { name, count: remaining }) : undefined}
         onClick={() => setOpen(true)}
         disabled={remaining === 0}
       >
-        {t('spendSlot', { count: remaining })}
+        {compact ? t('spendSlotShort') : t('spendSlot', { count: remaining })}
       </button>
       <Modal
         isOpen={open}

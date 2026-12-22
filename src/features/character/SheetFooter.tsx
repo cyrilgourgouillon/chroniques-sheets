@@ -7,7 +7,7 @@ export default function SheetFooter() {
     <p className="sheet-footer">
       {t('madeWith')}
       {' '}
-      <span className="footer-heart">❤️</span>
+      <span className="footer-heart" role="img" aria-label="♥">♥</span>
       {' '}
       {t('by')}
       {' '}

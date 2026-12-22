@@ -7,20 +7,20 @@ test('uses a one-second autosave delay', () => {
 });
 
 test('parses valid JSON drafts and reports malformed JSON', () => {
-  assert.equal(parseJsonDraft('{"nom_personnage":"Kaela"}').value.nom_personnage, 'Kaela');
+  assert.equal(parseJsonDraft('{"nom_personnage":"Kaela"}').value?.nom_personnage, 'Kaela');
   assert.match(parseJsonDraft('{invalid').error, /JSON|position|property/i);
 });
 
 test('saves a valid draft after the debounce delay', async () => {
-  let saved;
-  scheduleJsonAutosave('{"nom_personnage":"Kaela"}', (data) => { saved = data; }, 10);
-  assert.equal(saved, undefined);
+  const saved: Record<string, unknown>[] = [];
+  scheduleJsonAutosave('{"nom_personnage":"Kaela"}', (data) => { saved.push(data); }, 10);
+  assert.equal(saved.length, 0);
   await new Promise((resolve) => { setTimeout(resolve, 25); });
-  assert.equal(saved.nom_personnage, 'Kaela');
+  assert.equal(saved[0]?.nom_personnage, 'Kaela');
 });
 
 test('does not save invalid drafts and cancels superseded drafts', async () => {
-  let saved;
+  let saved: string | undefined;
   scheduleJsonAutosave('{invalid', () => { saved = 'invalid'; }, 10);
   const cancel = scheduleJsonAutosave('{"nom_personnage":"Ancien"}', () => { saved = 'ancien'; }, 10);
   cancel();

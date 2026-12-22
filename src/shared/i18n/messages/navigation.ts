@@ -100,8 +100,8 @@ export const navigation = {
   },
   quickTourToolsTitle: { fr: 'Outils rapides', en: 'Quick tools' },
   quickTourToolsDescription: {
-    fr: 'Le sommaire donne accès aux blocs de la fiche. Le dock rassemble la recherche, la référence rapide, les dés, l’apparence et les raccourcis.',
-    en: 'Jump between sheet sections using the navigation bar. The dock opens search, quick reference, dice, appearance, and keyboard shortcuts.',
+    fr: 'Le sommaire donne accès aux blocs de la fiche. En dessous : les dés, la référence rapide, l’apparence, et surtout la recherche. Tapez-y « épée », « -12 » ou « repos court » : elle trouve et elle agit.',
+    en: 'Jump between sheet sections using the navigation bar. Below it: dice, quick reference, appearance, and above all the search. Type “sword”, “-12”, or “short rest”: it finds things and acts on them.',
   },
   quickTourSummaryTitle: { fr: 'Résumé de combat', en: 'Combat summary' },
   quickTourSummaryDescription: {
@@ -115,8 +115,8 @@ export const navigation = {
   },
   quickTourSettingsTitle: { fr: 'Paramètres', en: 'Settings' },
   quickTourSettingsDescription: {
-    fr: 'Personnalisez le thème, l’affichage et la disposition des blocs. Le bouton Historique reste juste à côté.',
-    en: 'Customize the theme, display, and panel layout. The History button is right beside it.',
+    fr: 'Personnalisez le thème, l’affichage, et déplacez les blocs de la fiche en les faisant glisser. Le bouton Historique reste juste à côté.',
+    en: 'Customize the theme and display, and drag the sheet panels where you want them. The History button is right beside it.',
   },
   quickTourSummaryStatsTitle: { fr: 'Statistiques de combat', en: 'Combat statistics' },
   quickTourSummaryCharactersDescription: {
@@ -124,16 +124,16 @@ export const navigation = {
     en: 'Switch characters from the button at the top of the page. The summary keeps shortcuts to history and settings.',
   },
   quickTourSummaryStatsDescription: {
-    fr: 'Le résumé rassemble les points de vie, la classe d’armure, l’initiative, la vitesse et la perception.',
-    en: 'The summary brings together hit points, armor class, initiative, speed, and perception.',
+    fr: 'Le bandeau rassemble les points de vie, la classe d’armure, l’initiative, la vitesse, l’inspiration et les repos. Les sauvegardes contre la mort s’y ajoutent à 0 PV.',
+    en: 'The banner brings together hit points, armor class, initiative, speed, inspiration, and rests. Death saves join it at 0 HP.',
   },
   quickTourSummaryDetailsTitle: { fr: 'Actions en combat', en: 'Combat actions' },
   quickTourSummaryDetailsDescription: {
-    fr: 'Les sauvegardes, compétences, attaques et sorts restent accessibles depuis une vue compacte.',
-    en: 'Saving throws, skills, attacks, and spells stay accessible in one compact view.',
+    fr: 'Chaque pastille colorée lance un jet : attaques, dégâts, sorts, tests, sauvegardes et compétences. Touchez un nom suivi d’un « i » pour lire sa description complète.',
+    en: 'Each tinted chip rolls dice: attacks, damage, spells, checks, saves, and skills. Select a name followed by an “i” to read its full description.',
   },
   quickTourSummaryToolsDescription: {
-    fr: 'Lancez les dés depuis le dock pendant la consultation du résumé de combat.',
-    en: 'Roll dice from the dock while viewing the combat summary.',
+    fr: 'La barre du bas choisit le mode du prochain d20, ouvre le lanceur de dés et la recherche. Sur grand écran, elle lance aussi un dé seul et garde le dernier jet.',
+    en: 'The bottom bar sets the mode of the next d20, and opens the dice roller and the search. On larger screens, it also rolls a single die and keeps the latest roll.',
   },
 } as const;

@@ -1,6 +1,9 @@
 import RemoveRowButton from '../fields/RemoveRowButton';
+import RowGrip from './RowGrip';
 
 interface ListItemProps {
+  /** Its place in the list, for the grip that moves it. */
+  row: number;
   children: React.ReactNode;
   contentClassName?: string;
   className?: string;
@@ -13,6 +16,7 @@ interface ListItemProps {
 }
 
 export default function ListItem({
+  row,
   children,
   contentClassName = 'capacite-content',
   className,
@@ -25,7 +29,8 @@ export default function ListItem({
   ].filter(Boolean).join(' ');
 
   return (
-    <li className={itemClassName || undefined}>
+    <li className={itemClassName || undefined} data-sortable-row>
+      <RowGrip row={row} />
       <div className={contentClassName}>{children}</div>
       {bottomRight}
       {remove && (

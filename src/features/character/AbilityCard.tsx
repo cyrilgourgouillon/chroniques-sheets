@@ -1,12 +1,13 @@
+import type { ABILITIES } from '@/shared/sheet/abilities';
 import Checkbox from '@/shared/ui/fields/Checkbox';
-import { RollButton } from '@/features/dice';
+import { DieIcon, RollButton } from '@/features/dice';
 import TextField from '@/shared/ui/fields/TextField';
 import { abilityModifier, formatModifier, savingThrowBonus } from '@/features/character/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 
 import { t } from '@/shared/i18n';
 
-export default function AbilityCard({ ability }) {
+export default function AbilityCard({ ability }: { ability: typeof ABILITIES[number] }) {
   const { data } = useSheet();
   const modifier = abilityModifier(data[ability.key]);
   const save = savingThrowBonus(data, ability.key);
@@ -21,9 +22,11 @@ export default function AbilityCard({ ability }) {
       <div className="saves-list">
         <div className="save-item">
           <Checkbox name={`save_${ability.key}`} />
-          <span className="save-val">{formatModifier(save)}</span>
-          {t('savingThrow')}
-          <RollButton label={t('abilitySave', { ability: t(ability.labelKey) })} bonus={save} />
+          <RollButton label={t('abilitySave', { ability: t(ability.labelKey) })} bonus={save} className="save-roll">
+            <DieIcon />
+            <span>{t('savingThrow')}</span>
+            <strong className="save-val">{formatModifier(save)}</strong>
+          </RollButton>
         </div>
       </div>
     </div>

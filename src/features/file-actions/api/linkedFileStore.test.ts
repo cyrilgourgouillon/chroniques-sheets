@@ -32,7 +32,7 @@ function installIndexedDb(initial: Map<string, unknown> = new Map()) {
           return request(undefined);
         },
       }),
-      oncomplete: null,
+      oncomplete: null as (() => void) | null,
       onerror: null,
       onabort: null,
       error: null,
@@ -49,7 +49,7 @@ function installIndexedDb(initial: Map<string, unknown> = new Map()) {
             get: (key: string) => request(values.get(key)),
             delete: (key: string) => { values.delete(key); return request(undefined); },
           }),
-          oncomplete: null,
+          oncomplete: null as (() => void) | null,
           onerror: null,
           onabort: null,
           error: null,
@@ -71,12 +71,14 @@ const {
   forgetHandle, pickSheetFile, readStoredHandle, storeHandle,
 } = await import('./linkedFile');
 
+const handle = { name: 'fiche.json' } as FileSystemFileHandle;
+
 describe('linkedFile persistence', () => {
   test('stores, reads and forgets a handle through IndexedDB', async () => {
     const values = installIndexedDb();
-    await storeHandle('handle');
-    assert.equal(values.get('linked_file'), 'handle');
-    assert.equal(await readStoredHandle(), 'handle');
+    await storeHandle(handle);
+    assert.equal(values.get('linked_file'), handle);
+    assert.equal(await readStoredHandle(), handle);
     await forgetHandle();
     assert.equal(values.has('linked_file'), false);
   });
@@ -84,8 +86,8 @@ describe('linkedFile persistence', () => {
   test('opens the sheet picker with json filters and rejects an empty selection', async () => {
     const originalPicker = window.showOpenFilePicker;
     const calls: unknown[] = [];
-    window.showOpenFilePicker = async (options: unknown) => { calls.push(options); return ['file']; };
-    assert.equal(await pickSheetFile(), 'file');
+    window.showOpenFilePicker = async (options: unknown) => { calls.push(options); return [handle]; };
+    assert.equal(await pickSheetFile(), handle);
     assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), {
       types: [{ description: 'Fiche JSON', accept: { 'application/json': ['.json'] } }],
     });

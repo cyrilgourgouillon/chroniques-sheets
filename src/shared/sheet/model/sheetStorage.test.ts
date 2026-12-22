@@ -30,7 +30,7 @@ function withStorage(stub: StorageStub, run: () => void) {
     run();
   } finally {
     if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
-    else delete globalThis.localStorage;
+    else Reflect.deleteProperty(globalThis, 'localStorage');
   }
 }
 
@@ -108,7 +108,7 @@ describe('sheetStorage', () => {
       assert.equal(writeStoredSheet({}), false);
     } finally {
       if (original) Object.defineProperty(globalThis, 'localStorage', original);
-      else delete globalThis.localStorage;
+      else Reflect.deleteProperty(globalThis, 'localStorage');
     }
   });
 });

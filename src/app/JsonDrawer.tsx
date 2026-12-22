@@ -1,8 +1,9 @@
 import {
-  useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
+  useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { sameJson, serializeSheet } from '@/shared/sheet/model';
+import type { SheetData } from '@/shared/sheet/types';
 import { JSON_AUTOSAVE_DELAY_MS, parseJsonDraft, scheduleJsonAutosave } from '@/features/file-actions/jsonAutosave';
 import './JsonDrawer.css';
 
@@ -32,6 +33,12 @@ function highlightJson(text: string) {
 
 export default function JsonDrawer({
   data, onApply, onClose, closeRef,
+}: {
+  data: SheetData;
+  onApply: (next: SheetData) => unknown;
+  onClose: () => void;
+  /** Closes the drawer from outside. Returns false when the player keeps an invalid draft. */
+  closeRef: Ref<() => boolean>;
 }) {
   const [draft, setDraft] = useState(() => serializeSheet(data));
   const [message, setMessage] = useState('');

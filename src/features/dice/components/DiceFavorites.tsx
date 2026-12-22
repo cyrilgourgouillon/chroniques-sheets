@@ -2,70 +2,61 @@ import {
   useEffect, useId, useRef, useState,
 } from 'react';
 import { t } from '@/shared/i18n';
+import { useSheet } from '@/shared/sheet/SheetContext';
 import { useDice } from '../context/DiceContext';
-import { parseDiceExpression } from '../model/dice';
+import { withSheetValues } from '../model/sheetReferences';
+import { allowsAdvantage, parseDiceExpression } from '../model/dice';
+import { ROLL_MODES } from '../model/diceTypes';
+import { FAVORITE_ROLLS_FIELD, isSameFavorite, readFavoriteRolls } from '../model/favoriteRolls';
+import type { RollExpression } from '../model/rollExpressions';
+import { RollModeButton } from './RollButton';
 
-const STORAGE_KEY = 'perso_dice_favorites';
-
-type Favorite = { label: string; expression: string };
-
-const readFavorites = (raw: string | null): Favorite[] => {
-  try {
-    const saved: unknown = JSON.parse(raw ?? '[]');
-    return Array.isArray(saved) ? saved.filter((item) => (
-      typeof item?.label === 'string' && item.label.trim()
-      && typeof item.expression === 'string' && parseDiceExpression(item.expression)
-    )) : [];
-  } catch {
-    return [];
+/** One click rolls. A favorite check also offers advantage. */
+function FavoriteButton({ favorite: { name, expression } }: { favorite: RollExpression }) {
+  const { rollExpression } = useDice();
+  const parsed = parseDiceExpression(expression);
+  const content = (
+    <>
+      <span>{name}</span>
+      <small>{expression}</small>
+    </>
+  );
+  if (parsed && allowsAdvantage(parsed)) {
+    return (
+      <RollModeButton
+        label={name}
+        buttonLabel={`${name} ${expression}`}
+        className="sheet-button dice-favorite-roll"
+        modes={ROLL_MODES}
+        onRoll={(mode) => rollExpression(expression, { name, mode, inTray: true })}
+      >
+        {content}
+      </RollModeButton>
+    );
   }
-};
-
-const loadFavorites = () => {
-  try {
-    return readFavorites(window.localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return [];
-  }
-};
-
-const favoriteKey = ({ label, expression }: Favorite) => JSON.stringify([label, expression]);
+  return (
+    <button
+      type="button"
+      className="sheet-button dice-favorite-roll"
+      onClick={() => rollExpression(expression, { name, inTray: true })}
+    >
+      {content}
+    </button>
+  );
+}
 
 export default function DiceFavorites({ expression, valid }: { expression: string; valid: boolean }) {
-  const { rollExpression } = useDice();
-  const [favorites, setFavorites] = useState(loadFavorites);
+  const { data, update } = useSheet();
+  const favorites = readFavoriteRolls(data);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
-  const [error, setError] = useState(false);
   const pinButton = useRef<HTMLButtonElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const id = useId();
 
   useEffect(() => {
-    const sync = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY || event.key === null) setFavorites(readFavorites(event.newValue));
-    };
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, []);
-
-  useEffect(() => {
     if (adding) nameInput.current?.focus();
   }, [adding]);
-
-  const save = (change: (current: Favorite[]) => Favorite[]) => {
-    try {
-      const storage = window.localStorage;
-      const next = change(readFavorites(storage.getItem(STORAGE_KEY)));
-      storage.setItem(STORAGE_KEY, JSON.stringify(next));
-      setFavorites(next);
-      setError(false);
-      return true;
-    } catch {
-      setError(true);
-      return false;
-    }
-  };
 
   const closeForm = () => {
     setAdding(false);
@@ -76,10 +67,9 @@ export default function DiceFavorites({ expression, valid }: { expression: strin
   const add = (event: React.FormEvent) => {
     event.preventDefault();
     if (!valid || !name.trim()) return;
-    const favorite = { label: name.trim(), expression: expression.trim() };
-    if (save((current) => (
-      current.some((item) => favoriteKey(item) === favoriteKey(favorite)) ? current : [...current, favorite]
-    ))) closeForm();
+    const favorite = { name: name.trim(), expression: expression.trim() };
+    if (!favorites.some((item) => isSameFavorite(item, favorite))) update(FAVORITE_ROLLS_FIELD, [...favorites, favorite]);
+    closeForm();
   };
 
   return (
@@ -119,20 +109,13 @@ export default function DiceFavorites({ expression, valid }: { expression: strin
       {favorites.length > 0 && (
         <ul className="dice-favorites-list">
           {favorites.map((favorite) => (
-            <li key={favoriteKey(favorite)}>
-              <button
-                type="button"
-                className="sheet-button dice-favorite-roll"
-                onClick={() => rollExpression(favorite.expression, favorite.label, { inTray: true })}
-              >
-                <span>{favorite.label}</span>
-                <small>{favorite.expression}</small>
-              </button>
+            <li key={`${favorite.name}\n${favorite.expression}`}>
+              <FavoriteButton favorite={{ ...favorite, expression: withSheetValues(favorite.expression, data) }} />
               <button
                 type="button"
                 className="sheet-button dice-favorite-remove"
-                aria-label={t('removeDiceFavorite', favorite)}
-                onClick={() => save((current) => current.filter((item) => favoriteKey(item) !== favoriteKey(favorite)))}
+                aria-label={t('removeDiceFavorite', { label: favorite.name, expression: favorite.expression })}
+                onClick={() => update(FAVORITE_ROLLS_FIELD, favorites.filter((item) => !isSameFavorite(item, favorite)))}
               >
                 <span aria-hidden="true">×</span>
               </button>
@@ -140,7 +123,6 @@ export default function DiceFavorites({ expression, valid }: { expression: strin
           ))}
         </ul>
       )}
-      {error && <p className="dice-expression-hint" data-error role="alert">{t('diceFavoriteStorageError')}</p>}
     </section>
   );
 }

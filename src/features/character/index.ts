@@ -9,3 +9,5 @@ export {
 } from '@/shared/sheet/abilities';
 export type { SkillSortOrder } from '@/shared/sheet/abilities';
 export * from './model';
+export { default as DeathSaveRoll } from './DeathSaveRoll';
+export { default as RestControls } from './RestControls';

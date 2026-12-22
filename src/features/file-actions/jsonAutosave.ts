@@ -16,9 +16,9 @@ export function scheduleJsonAutosave(
   save: (data: ReturnType<typeof parseSheet>) => void,
   delay = JSON_AUTOSAVE_DELAY_MS,
 ) {
-  const parsed = parseJsonDraft(text);
-  if (parsed.error) return () => {};
+  const { value } = parseJsonDraft(text);
+  if (!value) return () => {};
 
-  const timer = setTimeout(() => save(parsed.value), delay);
+  const timer = setTimeout(() => save(value), delay);
   return () => clearTimeout(timer);
 }

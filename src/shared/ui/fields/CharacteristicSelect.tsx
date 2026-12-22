@@ -1,3 +1,4 @@
+import type { ComponentPropsWithoutRef } from 'react';
 import { t } from '@/shared/i18n';
 import { useSheetField } from '../../sheet/SheetContext';
 import { ABILITIES } from '../../sheet/abilities';
@@ -6,7 +7,7 @@ const CHARACTERISTIC_OPTIONS = ABILITIES.map(({ key, labelKey }) => ({ value: ke
 
 export default function CharacteristicSelect({
   name, includeNone = false, fallback = '', className = 'ef', ...props
-}) {
+}: { name: string; includeNone?: boolean; fallback?: string } & Omit<ComponentPropsWithoutRef<'select'>, 'name'>) {
   const [value, setValue] = useSheetField(name);
   const options = includeNone
     ? [{ value: '', labelKey: 'none' as const }, ...CHARACTERISTIC_OPTIONS]

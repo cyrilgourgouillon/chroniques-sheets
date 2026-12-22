@@ -1,3 +1,4 @@
+import { fieldText } from '@/shared/sheet/fieldText';
 import { useState } from 'react';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { t, type TranslationKey } from '@/shared/i18n';
@@ -188,11 +189,11 @@ export default function AvatarEditor() {
       {section === 'outfit' && (
         <div className="avatar-outfit-grid">
           <div className="avatar-outfit-card">
-            <StyleChoices label={t('top')} field="avatar_shirt_style" options={SHIRT_STYLES} selected={data.avatar_shirt_style || 'tunic'} onChange={update} />
+            <StyleChoices label={t('top')} field="avatar_shirt_style" options={SHIRT_STYLES} selected={fieldText(data.avatar_shirt_style) || 'tunic'} onChange={update} />
             <ColorChoices label={t('topColor')} field="avatar_shirt_color" selected={clothingColorKey(data.avatar_shirt_color, 'teal')} onChange={update} />
           </div>
           <div className="avatar-outfit-card">
-            <StyleChoices label={t('trousers')} field="avatar_trousers_style" options={TROUSER_STYLES} selected={data.avatar_trousers_style || 'straight'} onChange={update} />
+            <StyleChoices label={t('trousers')} field="avatar_trousers_style" options={TROUSER_STYLES} selected={fieldText(data.avatar_trousers_style) || 'straight'} onChange={update} />
             <ColorChoices label={t('trouserColor')} field="avatar_trousers_color" selected={clothingColorKey(data.avatar_trousers_color, 'plum')} onChange={update} />
           </div>
         </div>
@@ -205,7 +206,7 @@ export default function AvatarEditor() {
             {hatStyle !== 'none' && <ColorChoices label={t('hatColor')} field="avatar_hat_color" selected={clothingColorKey(data.avatar_hat_color, 'gold')} onChange={update} />}
           </div>
           <div className="avatar-outfit-card">
-            <StyleChoices label={t('weapon')} field="avatar_weapon" options={WEAPONS} selected={data.avatar_weapon || 'none'} onChange={update} />
+            <StyleChoices label={t('weapon')} field="avatar_weapon" options={WEAPONS} selected={fieldText(data.avatar_weapon) || 'none'} onChange={update} />
           </div>
         </div>
       )}
