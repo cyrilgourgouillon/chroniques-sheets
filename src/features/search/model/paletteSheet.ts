@@ -1,6 +1,4 @@
-import {
-  castsSpells, combatFeatures, combatSpells, weaponRolls,
-} from '@/features/combat/model';
+import { afterAttack, ammunitionOf, weaponRolls } from '@/features/combat/model';
 import {
   abilityModifier, afterDeathSave, areDeathSavesOver, formatModifier, initiativeBonus, needsDeathSaves, savingThrowBonus, skillBonus,
   spellAttackBonus,
@@ -8,19 +6,25 @@ import {
 import {
   allowsAdvantage, checkRequest, expressionRequest, readFavoriteRolls, readyRollExpressions, ROLL_MODES, withSheetValues, type RollMode,
 } from '@/features/dice/model';
-import { spellSlotRows, spendSpellSlot } from '@/features/magic/model';
+import {
+  castsSpells, castSpell, knownSpells, slotForSpell,
+} from '@/features/magic/model';
 import { inBothLanguages, t, type TranslationKey } from '@/shared/i18n';
 import { ABILITIES, SKILLS } from '@/shared/sheet/abilities';
 import { fieldText } from '@/shared/sheet/fieldText';
-import { inventoryQuantity, listRowCount, withStockChanged } from '@/shared/sheet/model';
+import { inventoryQuantity, withStockChanged } from '@/shared/sheet/model';
 import { adjustClassFeatureUses, classFeatureUsage } from '@/shared/sheet/model/classFeatureUsage';
-import { foldField, SECTIONS, sectionAnchor } from '@/shared/sheet/sections';
 import {
-  CLASS_FEATURES, INVENTORY, MAGIC_ITEMS, QUESTS, SPELLS, WEAPONS, type SheetList,
+  filledRows, ROW_LISTS, rowTitleField, type RowListKey,
+} from '@/shared/sheet/rowLists';
+import { QUEST_STATUSES } from '@/shared/sheet/questStatuses';
+import { SECTIONS, sectionAnchor } from '@/shared/sheet/sections';
+import {
+  CLASS_FEATURES, INVENTORY, QUESTS, SPELLS, WEAPONS,
 } from '@/shared/sheet/sheetLists';
 import type { TileId } from '@/shared/sheet/tileLayout';
 import type { SheetData } from '@/shared/sheet/types';
-import { range } from '@/shared/utils/range';
+import { encyclopediaLink } from '@/shared/utils/encyclopediaLink';
 import type { PaletteAction, PaletteEntry } from './paletteTypes';
 
 const MODE_ACTIONS: Record<RollMode, TranslationKey> = { normal: 'roll', avantage: 'advantage', desavantage: 'disadvantage' };
@@ -54,42 +58,26 @@ function expressionActions(data: SheetData, field: string, name: string, mode: R
   });
 }
 
-/** Only touches what is really folded: looking at a row is not a change to undo. */
-export function unfolded(data: SheetData, fields: (string | undefined)[]): SheetData {
-  const folded = fields.filter((field) => field !== undefined && data[field] === 'true');
-  return folded.length ? { ...data, ...Object.fromEntries(folded.map((field) => [field, 'false'])) } : data;
+/** Goes to a part of the page. A block hidden from it has nothing to show. */
+function showAction(section: TileId, visible: ReadonlySet<string>, selector: string): PaletteAction[] {
+  return visible.has(section) ? [{ id: 'show', label: t('paletteShow'), effect: { type: 'reveal', selector } }] : [];
 }
 
-/** Opens the block, the row and its field. A block hidden from the sheet has nothing to show. */
-function showAction(section: TileId, visible: ReadonlySet<string>, target: { selector: string; focus?: boolean; foldedField?: string }): PaletteAction[] {
-  if (!visible.has(section)) return [];
-  const { selector, focus = true, foldedField } = target;
-  return [{
-    id: 'show',
-    label: t('paletteShow'),
-    effect: {
-      type: 'reveal', section, selector, takeFocus: focus, prepare: (data) => unfolded(data, [foldField(section), foldedField]),
-    },
-  }];
-}
+/** A row can be seen on the page, and changed from anywhere. */
+const rowActions = (list: RowListKey, row: number, visible: ReadonlySet<string>): PaletteAction[] => [
+  ...showAction(ROW_LISTS[list].section, visible, `[data-field="${rowTitleField(list, row)}"]`),
+  { id: 'edit', label: t('modify'), effect: { type: 'edit', target: { kind: 'row', list, row } } },
+];
 
-const encyclopediaAction = (name: string): PaletteAction => ({
-  id: 'aidedd', label: 'AideDD ↗', effect: { type: 'link', href: `https://www.aidedd.org/search/?${new URLSearchParams({ q: name }).toString()}` },
-});
+const encyclopediaAction = (name: string): PaletteAction => ({ id: 'aidedd', label: 'AideDD ↗', effect: { type: 'link', href: encyclopediaLink(name) } });
 
-const row = (section: TileId, list: SheetList, index: number, column: string) => ({
-  selector: `[data-field="${list.field(index, column)}"]`,
-  foldedField: section === 'equipement' ? undefined : list.field(index, 'replie'),
-});
-
-const namedRows = (data: SheetData, list: SheetList, column: string) => range(listRowCount(data, list))
-  .map((index) => ({ index, title: text(data[list.field(index, column)]) }))
-  .filter(({ title }) => title);
+/** Rows without a name could not be told apart: the page shows them, the search does not. */
+const namedRows = (data: SheetData, list: RowListKey) => filledRows(data, list).filter(({ title }) => title);
 
 function checkEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<string>): PaletteEntry[] {
   const abilities = ABILITIES.flatMap(({ key, labelKey }): PaletteEntry[] => {
     const ability = t(labelKey);
-    const show = showAction('caracteristiques', visible, { selector: `[data-field="${key}"]` });
+    const show = showAction('caracteristiques', visible, `[data-field="${key}"]`);
     const entry = (kind: 'check' | 'save', titleKey: TranslationKey, wordsKey: TranslationKey, bonus: number, rank: number): PaletteEntry => ({
       key: `${kind}-${key}`,
       icon: 'caracteristiques',
@@ -116,7 +104,7 @@ function checkEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<stri
       rank: 20,
       actions: [
         ...checkActions(t(skill.labelKey), skillBonus(data, skill), mode),
-        ...showAction('caracteristiques', visible, { selector: `[data-skill="${skill.key}"]`, focus: false }),
+        ...showAction('caracteristiques', visible, `[data-skill="${skill.key}"]`),
       ],
     };
   });
@@ -136,39 +124,40 @@ function checkEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<stri
 }
 
 function weaponEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<string>): PaletteEntry[] {
-  return namedRows(data, WEAPONS, 'nom').map(({ index, title }) => {
+  return namedRows(data, 'armes').map(({ row: index, title }) => {
     const {
       attack, attackAndDamage, bonus, damage,
     } = weaponRolls(data, index);
     const both = attackAndDamage(mode);
+    const ammunition = ammunitionOf(data, index);
+    const afterRoll = afterAttack(data, { ...attack(mode) });
     return {
       key: `weapon-${index}`,
       icon: 'armes',
       kind: t('paletteWeapon'),
       title,
-      detail: text(data[WEAPONS.field(index, 'type_degats')]),
+      detail: [text(data[WEAPONS.field(index, 'type_degats')]), ammunition && t('ammunitionLeft', { name: ammunition.name, count: ammunition.left })].filter(Boolean).join(' · '),
       words: `${inBothLanguages('attack')} ${inBothLanguages('damage')} ${inBothLanguages('paletteWeapon')}`,
       text: text(data[WEAPONS.field(index, 'notes')]),
       rank: 0,
       actions: [
         {
-          id: 'attack', label: t(mode === 'normal' ? 'paletteAttack' : MODE_ACTIONS[mode]), value: formatModifier(bonus), effect: { type: 'roll', request: attack(mode) },
+          id: 'attack', label: t(mode === 'normal' ? 'paletteAttack' : MODE_ACTIONS[mode]), value: formatModifier(bonus), effect: { type: 'roll', request: attack(mode), afterRoll },
         },
         ...(damage ? [{
           id: 'damage', label: t('damage'), value: damage.expression, effect: { type: 'roll', request: damage.normal },
         } as const] : []),
-        ...(both ? [{ id: 'both', label: t('attackAndDamageShort'), effect: { type: 'roll', request: both } } as const] : []),
+        ...(both ? [{ id: 'both', label: t('attackAndDamageShort'), effect: { type: 'roll', request: both, afterRoll } } as const] : []),
         ...expressionActions(data, WEAPONS.field(index, 'jets'), title, mode),
-        ...showAction('armes', visible, row('armes', WEAPONS, index, 'nom')),
+        ...rowActions('armes', index, visible),
       ],
     };
   });
 }
 
 function spellEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<string>): PaletteEntry[] {
-  const slots = spellSlotRows(data);
-  return combatSpells(data, true).map((spell): PaletteEntry => {
-    const slot = spell.level ? slots.find(({ spellLevel, total, spent }) => spellLevel >= (spell.level ?? 0) && spent < total) : undefined;
+  return knownSpells(data).filter(({ title }) => title).map((spell): PaletteEntry => {
+    const slot = spell.level ? slotForSpell(data, spell.level) : undefined;
     let level = '';
     if (spell.level === 0) level = t('cantripsShort');
     else if (spell.level) level = t('levelNumber', { level: spell.level });
@@ -176,30 +165,30 @@ function spellEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<stri
       key: `spell-${spell.row}`,
       icon: 'sorts',
       kind: t('paletteSpell'),
-      title: spell.name,
+      title: spell.title,
       detail: joined(level, spell.time, spell.range, spell.concentration && t('concentration'), spell.ritual && t('ritual')),
       words: inBothLanguages('paletteSpell'),
       text: spell.description,
       rank: 1,
       actions: [
-        ...expressionActions(data, SPELLS.field(spell.row, 'jets'), spell.name, mode),
+        ...expressionActions(data, SPELLS.field(spell.row, 'jets'), spell.title, mode),
         ...(slot ? [{
           id: 'spend',
           label: t('paletteSpendSlot', { level: slot.spellLevel }),
           value: t('featureUsageCount', { remaining: slot.total - slot.spent, maximum: slot.total }),
           effect: {
-            type: 'change', change: (current: SheetData) => spendSpellSlot(current, slot.spellLevel), message: t('paletteSlotSpent', { level: slot.spellLevel, remaining: slot.total - slot.spent - 1 }),
+            type: 'change', change: (current: SheetData) => castSpell(current, spell, slot.spellLevel), message: t('paletteSlotSpent', { level: slot.spellLevel, remaining: slot.total - slot.spent - 1 }),
           },
         } as const] : []),
-        ...showAction('sorts', visible, row('sorts', SPELLS, spell.row, 'nom')),
-        encyclopediaAction(spell.name),
+        ...rowActions('sorts', spell.row, visible),
+        encyclopediaAction(spell.title),
       ],
     };
   });
 }
 
 function featureEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<string>): PaletteEntry[] {
-  return combatFeatures(data, true).map(({ row: index, name, description }): PaletteEntry => {
+  return namedRows(data, 'capacites').map(({ row: index, title: name }): PaletteEntry => {
     const usage = classFeatureUsage(data, index);
     return {
       key: `feature-${index}`,
@@ -207,7 +196,7 @@ function featureEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<st
       kind: t('paletteFeature'),
       title: name,
       words: inBothLanguages('paletteFeature'),
-      text: description,
+      text: fieldText(data[CLASS_FEATURES.field(index, 'description')]),
       rank: 2,
       actions: [
         ...expressionActions(data, CLASS_FEATURES.field(index, 'jets'), name, mode),
@@ -220,7 +209,7 @@ function featureEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<st
             type: 'change', change: (current: SheetData) => adjustClassFeatureUses(current, index, 1), message: t('paletteFeatureUsed', { name, remaining: usage.remaining - 1, maximum: usage.maximum }),
           },
         } as const] : []),
-        ...showAction('capacites', visible, row('capacites', CLASS_FEATURES, index, 'titre')),
+        ...rowActions('capacites', index, visible),
         encyclopediaAction(name),
       ],
     };
@@ -228,7 +217,7 @@ function featureEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<st
 }
 
 function bagEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<string>): PaletteEntry[] {
-  const items = namedRows(data, INVENTORY, 'nom').map(({ index, title }): PaletteEntry => {
+  const items = namedRows(data, 'inventaire').map(({ row: index, title }): PaletteEntry => {
     const quantity = inventoryQuantity(data, index);
     const stock = (change: 1 | -1): PaletteAction => ({
       id: change > 0 ? 'more' : 'less',
@@ -250,24 +239,24 @@ function bagEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<string
         ...expressionActions(data, INVENTORY.field(index, 'jets'), title, mode),
         ...(quantity ? [stock(-1)] : []),
         stock(1),
-        ...showAction('equipement', visible, row('equipement', INVENTORY, index, 'nom')),
+        ...rowActions('inventaire', index, visible),
       ],
     };
   });
-  const links = namedRows(data, MAGIC_ITEMS, '').map(({ index, title }): PaletteEntry => ({
+  const links = namedRows(data, 'liens_magiques').map(({ row: index, title }): PaletteEntry => ({
     key: `link-${index}`,
     icon: 'equipement',
     kind: t('paletteItem'),
     title,
-    words: inBothLanguages('magicItemLinks'),
+    words: inBothLanguages('magicItems'),
     rank: 4,
-    actions: showAction('equipement', visible, { selector: `[data-field="${MAGIC_ITEMS.field(index)}"]` }),
+    actions: [...rowActions('liens_magiques', index, visible), encyclopediaAction(title)],
   }));
   return [...items, ...links];
 }
 
 function questEntries(data: SheetData, visible: ReadonlySet<string>): PaletteEntry[] {
-  return namedRows(data, QUESTS, 'titre').map(({ index, title }) => ({
+  return namedRows(data, 'quetes').map(({ row: index, title }) => ({
     key: `quest-${index}`,
     icon: 'quetes',
     kind: t('paletteQuest'),
@@ -276,7 +265,15 @@ function questEntries(data: SheetData, visible: ReadonlySet<string>): PaletteEnt
     words: inBothLanguages('paletteQuest'),
     text: ['recompense', 'description', 'notes'].map((column) => text(data[QUESTS.field(index, column)])).filter(Boolean).join('\n'),
     rank: 6,
-    actions: showAction('quetes', visible, row('quetes', QUESTS, index, 'titre')),
+    actions: [
+      ...rowActions('quetes', index, visible),
+      // Named after the quest, as in `quête luth terminée`, a status comes first.
+      ...QUEST_STATUSES.filter(({ value }) => value !== (text(data[QUESTS.field(index, 'statut')]) || QUEST_STATUSES[0].value)).map(({ value, labelKey }): PaletteAction => ({
+        id: `status-${value}`,
+        label: t(labelKey),
+        effect: { type: 'change', change: (current) => ({ ...current, [QUESTS.field(index, 'statut')]: value }), message: `${title} : ${t(labelKey).toLocaleLowerCase()}` },
+      })),
+    ],
   }));
 }
 
@@ -287,7 +284,7 @@ const sectionEntries = (visible: ReadonlySet<string>): PaletteEntry[] => SECTION
   title: t(labelKey),
   words: `${inBothLanguages(labelKey)} ${inBothLanguages('paletteBlock')}`,
   rank: 12,
-  actions: showAction(id, visible, { selector: `#${sectionAnchor(id)}` }).map((action) => ({ ...action, label: t('paletteGo') })),
+  actions: showAction(id, visible, `#${sectionAnchor(id)}`).map((action) => ({ ...action, label: t('paletteGo') })),
 }));
 
 const favoriteEntries = (data: SheetData, mode: RollMode): PaletteEntry[] => readFavoriteRolls(data).flatMap(({ name, expression: typed }, index) => {

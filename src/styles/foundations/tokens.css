@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
   --ink: #202722;
-  --ink-light: #58645d;
+  --ink-light: #55615a;
   --parch: #fbf9f3;
   --parch-dark: #f1ede2;
   --parch-mid: #f7f4ec;
@@ -32,19 +32,25 @@
 }
 
 /*
- * Breakpoints. Custom properties cannot be used inside @media, so the scale is
- * written out by hand in each file; keep new queries on these values.
+ * Mixes of the theme. They are set on the body, where the theme itself is: on the root they
+ * would keep the default accent.
+ */
+body {
+  /* Cards and fields, lighter than the blocks they lie on. */
+  --paper: color-mix(in oklab, var(--parch) 35%, #fff);
+  /* Under the pointer. */
+  --tint: color-mix(in oklab, var(--red) 10%, var(--parch));
+  /* Dark enough to be read on white. */
+  --deep: color-mix(in oklab, var(--toolbar-end) 55%, var(--toolbar-start));
+  /* The bar, the dice, the titles of the blocks and of the windows are cut in it. White on top. */
+  --band: var(--toolbar-end) linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end));
+  --band-line: color-mix(in srgb, var(--gold) 70%, transparent);
+  --page-width: 1500px;
+}
+
+/*
+ * Breakpoints. Custom properties cannot be used inside @media: keep new queries on these values.
  *
- *   min-width 1200px / max-width 1199px  desktop vs. single-column sheet
- *   (orientation: landscape) and 768px-1199px  landscape tablets (tile layout)
- *   max-width  900px  tablets: toolbar, nav, ability and summary grids reflow
- *   max-width  700px  phones: sticky toolbar, stacked header, touch targets
- *   max-width  600px  floating tool dock and its popups go full width
- *   max-width  520px  compact avatar editor and HP / money quick-adjust
- *   max-width  480px  small phones: search, quick reference, rest dialog
- *   max-width  390px  narrow phones: toolbar, sheet and settings modal
- *   max-width  380px  avatar race field only
- *   The last two are close but not interchangeable: merging them would move
- *   every width between 381 and 390px (iPhone 12-15 is 390) across a rule.
- *   Container queries (max-width 780 / 500 / 360px) live in quick-controls.css.
+ *   max-width 1240px  two columns become one, beside the skills
+ *   max-width  760px  phones: one chapter at a time, panels rise from the bottom
  */

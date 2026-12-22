@@ -114,9 +114,8 @@ export function useCharacterSheet({
 
   const commit = useCallback((
     next: SheetData,
-    label: string,
     mergeKey: string | null,
-    textAreaField?: string,
+    { label, textAreaField }: { label?: string; textAreaField?: string } = {},
   ) => {
     if (!base.current || !editing()) return false;
     const previous = latest.current;
@@ -152,9 +151,8 @@ export function useCharacterSheet({
     (name: string, value: unknown, options?: { textArea?: boolean }) => {
       commit(
         { ...latest.current, [name]: value },
-        t('fieldChanged', { name: name.replaceAll('_', ' ') }),
         name,
-        options?.textArea ? name : undefined,
+        { textAreaField: options?.textArea ? name : undefined },
       );
     },
     [commit],
@@ -165,19 +163,14 @@ export function useCharacterSheet({
       const previous = latest.current;
       const next = transform(previous);
       const changes = getSheetChanges(previous, next);
-      const mergeKey = getSheetActionMergeKey(changes, actionKey);
-      commit(
-        next,
-        changes.length > 1 ? t('fieldsChanged', { count: changes.length }) : t('sheetChanged'),
-        mergeKey,
-      );
+      commit(next, getSheetActionMergeKey(changes, actionKey));
     },
     [commit],
   );
 
   const replace = useCallback((next: SheetData) => {
     if (!base.current || !editing()) return false;
-    commit(next, t('sheetReplaced'), null);
+    commit(next, null, { label: t('sheetReplaced') });
     return true;
   }, [commit, editing]);
 

@@ -9,7 +9,7 @@ export const withStockChanged = (data: SheetData, row: number, change: number): 
   [INVENTORY.field(row, 'quantite')]: String(Math.max(0, inventoryQuantity(data, row) + change)),
 });
 
-/** Most of a bag has no place in a fight: an item joins the summary when it is checked, or as soon as it has dice. */
+/** Most of a bag has no place in a fight: an item is kept at hand when it is checked, or as soon as it has dice. */
 export function isItemInCombat(data: SheetData, row: number) {
   const choice = data[INVENTORY.field(row, 'combat')];
   if (choice !== undefined) return choice === 'true';

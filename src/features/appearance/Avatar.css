@@ -1,62 +1,20 @@
 /* Pixel hero customizer and its shared in-sheet portrait. */
 .pixel-avatar {
   display: block;
-  width: 54px;
-  height: 62px;
-  flex: 0 0 auto;
-  --avatar-back: color-mix(in srgb, var(--gold) 16%, var(--parch-dark));
-  --avatar-back-inner: color-mix(in srgb, var(--parch) 76%, white);
-  --avatar-outline: var(--ink);
+  width: 96px;
+  height: auto;
+  aspect-ratio: 48 / 56;
+  flex: none;
 }
 
-.char-title-line {
-  width: 100%;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.pixel-avatar[data-bust] {
+  aspect-ratio: 1;
 }
 
-.avatar-edit-trigger {
+.pixel-avatar canvas {
   display: block;
-  flex: 0 0 auto;
-  padding: 0;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  cursor: pointer;
-  transition: transform 150ms ease, box-shadow 150ms ease;
-}
-
-.avatar-edit-trigger:hover {
-  transform: translateY(-2px);
-}
-
-.avatar-edit-trigger:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--red-light) 66%, white);
-  outline-offset: 3px;
-}
-
-.avatar-edit-trigger > .pixel-avatar {
-  width: 78px;
-  height: 91px;
-}
-
-.char-title-line > .pixel-avatar {
-  width: 78px;
-  height: 91px;
-}
-
-.char-title-copy {
-  min-width: 0;
-}
-
-.char-title-copy .char-name {
-  max-width: 100%;
-}
-
-.char-title-copy .char-name-sub {
-  margin-top: 5px;
+  width: 100%;
+  height: 100%;
 }
 
 .avatar-workshop {
@@ -69,8 +27,10 @@
 .avatar-workshop-toolbar {
   position: sticky;
   z-index: 1;
-  top: 0;
-  padding-bottom: 12px;
+  /* Up to the edge of the panel, whose padding would let the choices show above. */
+  top: -12px;
+  margin: -8px -6px 0;
+  padding: 8px 6px 12px;
   background: color-mix(in srgb, var(--parch-dark) 55%, var(--parch));
 }
 
@@ -79,30 +39,15 @@
   align-items: center;
   gap: 16px;
   margin-bottom: 14px;
-  padding: 6px 14px 6px 6px;
+  padding: 8px 14px 8px 8px;
   border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--border));
   border-radius: 10px;
   background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 22%, var(--parch)), var(--parch));
 }
 
-.avatar-preview {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--gold) 14%, var(--parch-dark));
-}
-
-.avatar-preview .pixel-avatar {
-  width: 88px;
-  height: 103px;
-}
-
 .avatar-workshop-heading h3 {
   margin: 0;
-  color: var(--red);
-  font: 600 19px/1.2 var(--display-font);
+  font: 400 19px/1.2 var(--display-font);
 }
 
 .avatar-workshop-heading p {
@@ -113,7 +58,7 @@
 
 .avatar-section-controls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, auto);
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--border);
@@ -153,8 +98,9 @@
   gap: 12px;
 }
 
-.avatar-identity-controls > :last-child {
+.avatar-identity-controls > :nth-child(n + 3) {
   grid-column: 1 / -1;
+  margin-top: 4px;
 }
 
 .avatar-outfit-card {
@@ -173,7 +119,8 @@
 
 .avatar-select-field > span,
 .avatar-gender-group legend,
-.avatar-color-group legend {
+.avatar-color-group legend,
+.avatar-portraits legend {
   padding: 0;
   color: var(--ink-light);
   font: 700 12px/1.3 var(--ui-font);
@@ -240,6 +187,10 @@ select.avatar-style-select {
   cursor: pointer;
 }
 
+.avatar-color-button[data-model] {
+  border: 2px dashed var(--ink-light);
+}
+
 .avatar-color-button[aria-pressed='true'] {
   border-color: var(--parch);
   outline: 2px solid var(--red);
@@ -264,32 +215,95 @@ select.avatar-style-select:focus-visible {
   outline-offset: 2px;
 }
 
-@media (max-width: 700px) {
-  .pixel-avatar {
-    width: 46px;
-    height: 53px;
-  }
+/* The character, as each choice would make them. */
+.avatar-portraits {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 
-  .avatar-edit-trigger > .pixel-avatar {
-    width: 66px;
-    height: 77px;
-  }
+.avatar-portraits > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+  padding-top: 8px;
+}
 
-  .char-title-line {
-    gap: 9px;
-  }
+.avatar-portraits label {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 5px;
+  font: 600 13px/1.25 var(--ui-font);
+  text-align: center;
+  cursor: pointer;
+}
 
+/* The usual answer has a row of its own. */
+.avatar-portraits [data-usual] {
+  grid-column: 1 / -1;
+  grid-template-columns: calc((100% - 16px) / 3) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar-portraits [data-usual] b {
+  justify-self: start;
+  font-size: 15px;
+  text-align: start;
+}
+
+.avatar-portraits [data-bust] {
+  width: 64px;
+}
+
+.avatar-portraits small {
+  display: block;
+  color: var(--ink-light);
+  font: 500 13.5px/1.3 var(--ui-font);
+}
+
+.avatar-portraits input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.avatar-portraits input:checked + span {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.avatar-portraits input:checked ~ b {
+  color: var(--red);
+}
+
+.avatar-portraits input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.avatar-frame-hint {
+  margin: 14px 0 0;
+  color: var(--ink-light);
+  font: 500 13px/1.4 var(--ui-font);
+}
+
+@media (max-width: 760px) {
   .avatar-workshop {
     padding: 13px;
   }
 
-  .avatar-preview .pixel-avatar {
-    width: 60px;
-    height: 70px;
+  .avatar-workshop-heading .pixel-avatar {
+    width: 72px;
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 760px) {
   .avatar-identity-controls,
   .avatar-outfit-grid {
     grid-template-columns: 1fr;

@@ -86,6 +86,8 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
     object,
     /** Its pose on the table, on the drawn face. */
     flat,
+    /** Its size as it tumbles: between the ball it fits in and the one that fits in it. */
+    girth: (1 + restingHeight) / 2,
     setFinish(name: DieFinish, showNumbers = true) {
       mesh.material = [getFaces(name, showNumbers), materials.edges];
       mesh.geometry = materials.getSolid(sides, name, faces);

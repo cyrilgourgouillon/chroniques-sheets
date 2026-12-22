@@ -44,6 +44,26 @@ export interface RollRequest {
   mode?: RollMode;
   /** The damage of an attack: thrown with it, or offered once the attack has landed. */
   damage?: AttackDamage;
+  /** What the roll has to reach. */
+  target?: RollTarget;
+  /** The same roll several times, in a single throw. */
+  repeat?: number;
+  /** The weapon that attacks, by its row: it may shoot something from the bag. */
+  weapon?: number;
+}
+
+/** The difficulty of a check, or the armor class an attack aims at. */
+export interface RollTarget {
+  kind: 'difficulty' | 'armor';
+  value: number;
+}
+
+/** One roll of a series. */
+export interface Strike {
+  result: RolledDice;
+  critical: Critical | null;
+  success?: boolean;
+  damage?: RolledDice;
 }
 
 export interface AttackDamage {
@@ -59,6 +79,10 @@ export interface Roll extends RolledDice {
   damage?: RolledDice & { label: string };
   /** The roll that completes this one, for the player to throw or not. */
   followUp?: RollRequest;
+  /** Whether it reached its target, when it has one. */
+  success?: boolean;
+  /** Each roll of a series. The dice above are then those of the whole throw. */
+  strikes?: Strike[];
 }
 
 /** Uniform in 1..sides. */
@@ -195,11 +219,57 @@ function completeCritical({ normal, critical }: AttackDamage, thrown: RolledDice
   return { ...critical, expression, formula: formatDiceExpression(expression) };
 }
 
-export function performRoll(request: RollRequest): Roll {
-  const attack = rollDice(applyMode(request.expression, request.mode ?? 'normal'));
-  const roll: Roll = { ...attack, request, critical: criticalOf(attack) };
+/** A natural 20 always hits and a natural 1 always misses, but only for an attack. */
+function reachesTarget({ target }: RollRequest, { total }: RolledDice, critical: Critical | null) {
+  if (!target) return undefined;
+  if (target.kind === 'armor' && critical) return critical === 'reussite';
+  return total >= target.value;
+}
+
+const together = (results: RolledDice[]): RolledDice => ({
+  dice: results.flatMap(({ dice }) => dice), modifier: 0, total: results.reduce((sum, { total }) => sum + total, 0),
+});
+
+/** Each attack of a series comes with its damage: doubled on a critical hit, left out on a miss. */
+function performSeries(request: RollRequest, count: number): Roll {
   const { damage } = request;
-  if (!damage) return roll;
+  const strikes = Array.from({ length: count }, (): Strike => {
+    const result = rollDice(applyMode(request.expression, request.mode ?? 'normal'));
+    const critical = criticalOf(result);
+    const success = reachesTarget(request, result, critical);
+    const isMissed = success === false || critical === 'echec';
+    return {
+      result, critical, success, damage: damage && !isMissed ? rollDice(damage[critical ? 'critical' : 'normal'].expression) : undefined,
+    };
+  });
+  const damages = strikes.flatMap((strike) => strike.damage ?? []);
+  return {
+    ...together(strikes.map(({ result }) => result)),
+    request,
+    critical: null,
+    strikes,
+    ...(damage && damages.length ? { damage: { ...together(damages), label: damage.normal.label } } : {}),
+  };
+}
+
+const MAX_SERIES_DICE = 2 * MAX_DICE_PER_ROLL;
+const diceCount = ({ groups }: DiceExpression) => groups.reduce((sum, { count }) => sum + count, 0);
+
+/** Even if every attack is a critical hit, the dice have to fit on the table. */
+export const canRepeat = ({ expression, mode = 'normal', damage }: RollRequest, count: number) => count >= 2
+  && count * (diceCount(applyMode(expression, mode)) + (damage ? diceCount(damage.critical.expression) : 0)) <= MAX_SERIES_DICE;
+
+export function performRoll(request: RollRequest): Roll {
+  if (request.repeat && request.repeat > 1) return performSeries(request, request.repeat);
+  const attack = rollDice(applyMode(request.expression, request.mode ?? 'normal'));
+  const critical = criticalOf(attack);
+  const success = reachesTarget(request, attack, critical);
+  const roll: Roll = {
+    ...attack, request, critical, ...(success === undefined ? {} : { success }),
+  };
+  const { damage } = request;
+  // A miss deals no damage.
+  if (!damage || success === false) return roll;
 
   if (damage.withAttack) {
     const thrown = rollDice(damage.normal.expression);

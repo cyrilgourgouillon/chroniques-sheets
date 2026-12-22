@@ -1,133 +1,61 @@
-#toolbar {
-  top: 0;
-  left: 0;
-  right: 0;
-  border-bottom: 2px solid var(--gold);
-}
-#toolbar h1 {
-  flex: 1;
-}
+/* Always in sight: who is played, the search, and everything about the sheet itself. */
+.bar { position: sticky; z-index: 45; top: 0; border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; }
+.bar-in { display: flex; height: 56px; max-width: var(--page-width); align-items: center; gap: 10px; margin: auto; padding: 0 28px; }
+.bar :focus-visible { outline-color: #fff; }
+/* Its results come over an open panel. */
+.bar:has(.search[data-open]) { z-index: 70; }
+.bar-who { display: flex; min-width: 0; flex: 1 1 0; align-items: center; gap: 12px; white-space: nowrap; }
+.bar-brand, .bar-name { overflow: hidden; font: 400 20px var(--display-font); text-overflow: ellipsis; }
+.bar-who .pixel-avatar { width: 32px; }
+.bar-armor { font-weight: 600; }
+.bar-states { min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 3px 11px; border-radius: 14px; background: rgba(255, 255, 255, .16); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+.bar-states b { display: none; }
+.bar-states:hover { background: rgba(255, 255, 255, .28); }
+.bar-states[data-urgent] { flex: none; background: #fff; color: #234a9c; }
+.bar .hp-gauge { width: 168px; flex: none; margin-left: 6px; }
+.bar .hp-value { flex-wrap: nowrap; }
+.bar .hp-value b { font-size: 22px; }
+.bar .hp-value span { font-size: 14px; }
+/* The bar shows them too: the words would not fit. */
+.bar .hp-value em { display: none; }
+.bar .hp-bar { height: 6px; margin: 3px 0 0; }
 
-#toolbar .roster-launcher {
-  min-width: 0;
-  max-width: min(30vw, 16rem);
-}
+.bar-actions { display: flex; gap: 2px; }
+.bar-button { display: inline-flex; min-width: 38px; min-height: 38px; align-items: center; justify-content: center; gap: 10px; padding: 4px 9px; border-radius: 9px; font-weight: 600; }
+.bar-button:is(:hover, [aria-expanded='true']):not(:disabled) { background: rgba(255, 255, 255, .14); }
+.bar-button:disabled { opacity: .45; }
+.bar-button span { display: none; }
+.bar-button .line-icon { width: 20px; height: 20px; }
+@media (min-width: 1100px) { #roster-launcher span { display: inline; } }
+#toolbar-menu-toggle { display: none; }
 
-#toolbar .roster-launcher-name {
-  overflow: hidden;
-  color: inherit;
-  font: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.roster-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-main[data-empty-roster] #toolbar {
-  position: sticky;
-  margin: 0;
-}
-
-.toolbar-actions { display: contents; }
-
-#toolbar .toolbar-menu-toggle,
-#toolbar .toolbar-action-label { display: none; }
-
-@media (max-width: 700px) {
-  #toolbar {
-    position: sticky;
-    min-height: 0;
-    margin: 0;
-    padding: 7px 12px;
-    gap: 12px;
-  }
-
-  main #toolbar[data-menu-open] { transform: none; }
-
-  .brand-lockup { gap: 10px; }
-  .brand-mark { width: 34px; height: 34px; flex-basis: 34px; border-radius: 10px; font-size: 18px; }
-  #toolbar .brand-name { font-size: 11px; letter-spacing: 0.14em; line-height: 1.3; }
-  #toolbar .brand-view-title { display: none; }
-
-  #toolbar .toolbar-menu-toggle {
-    display: inline-flex;
-    min-height: 44px;
-    padding-inline: 11px;
-    white-space: nowrap;
-  }
-
-  #toolbar .toolbar-menu-toggle span { color: inherit; font: inherit; }
-  #toolbar .toolbar-menu-toggle svg {
-    width: 17px;
-    height: 17px;
-    fill: none;
-    stroke: var(--yellow);
-    stroke-width: 1.7;
-    stroke-linecap: round;
-  }
-
-  .toolbar-actions {
-    position: absolute;
-    inset: calc(100% + 6px) 12px auto auto;
-    display: none;
-    width: min(274px, calc(100% - 24px));
-    max-height: calc(100dvh - 78px);
-    padding: 6px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
-    border-radius: 12px;
-    background: var(--toolbar-end);
-    box-shadow: 0 12px 28px rgba(5, 10, 8, 0.38);
-  }
-
-  #toolbar[data-menu-open] .toolbar-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  #toolbar .toolbar-actions button {
-    display: flex;
-    justify-content: flex-start;
-    gap: 11px;
-    width: 100%;
-    min-height: 44px;
-    max-width: none;
-    padding: 8px 10px;
-    border-color: transparent;
-    border-radius: 7px;
-    background: transparent;
-    font-size: 13px;
-    text-align: start;
-    transform: none;
-  }
-
-  #toolbar .toolbar-actions button:hover,
-  #toolbar .toolbar-actions button:focus-visible {
-    border-color: color-mix(in srgb, var(--gold) 56%, transparent);
-    background: var(--toolbar-hover);
-  }
-
-  #toolbar .toolbar-actions button > [aria-hidden='true'] { width: 20px; flex: 0 0 auto; text-align: center; }
-  #toolbar .toolbar-action-label {
-    position: static;
-    display: inline;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    color: inherit;
-    font: inherit;
-  }
+@media (max-width: 1000px) {
+  .bar[data-brief] .bar-name { display: none; }
+  .bar:not([data-brief]) .bar-who { flex: none; }
 }
 
-@media (min-width: 701px) {
-  #toolbar #btn-combat { gap: 8px; }
-  #toolbar #btn-combat .toolbar-action-label { display: inline; color: inherit; font: 700 13px var(--ui-font); }
+@media (max-width: 760px) {
+  .bar-in { height: 54px; gap: 6px; padding: 0 10px 0 14px; }
+  .bar:not([data-brief]):has(.search) .bar-who { display: none; }
+  .bar-who { gap: 10px; }
+  .bar-who .pixel-avatar { display: none; }
+  .bar .hp-gauge { width: 104px; margin: 0; }
+  .bar-states { min-width: 28px; flex: none; padding: 3px 8px; }
+  .bar-states span { display: none; }
+  .bar-states b { display: inline; }
+  #toolbar-menu-toggle { display: inline-flex; }
+  .bar-actions { position: absolute; inset: calc(100% + 6px) 10px auto auto; display: none; width: 250px; padding: 6px; border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent); border-radius: 14px; background: var(--toolbar-end); box-shadow: 0 14px 34px rgba(5, 10, 8, .45); }
+  .bar[data-menu-open] .bar-actions { display: grid; }
+  .bar-actions .bar-button { min-height: 46px; justify-content: flex-start; padding-inline: 12px; }
+  .bar-actions .bar-button span { display: inline; }
 }
-#toolbar button .line-icon { color: var(--yellow); }
+
+/* What just happened, said over whatever is open. */
+#save-status { position: fixed; inset: auto auto max(76px, calc(env(safe-area-inset-bottom) + 76px)) 50%; max-width: min(480px, calc(100vw - 24px)); margin: 0; padding: 9px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--parch); box-shadow: 0 8px 26px rgba(0, 0, 0, .35); color: var(--ink); font-size: 14px; opacity: 0; overflow-wrap: anywhere; pointer-events: none; text-align: center; transform: translate(-50%, 8px); transition: opacity 180ms ease, transform 180ms ease; }
+#save-status.show { opacity: 1; transform: translate(-50%, 0); }
+#save-status[data-tone='success'] { border-color: #6eaa7a; background: #e7f4e9; color: #205b2e; }
+#save-status[data-tone='error'] { border-color: #ca7474; background: #fdeaea; color: #842f2f; }
+#save-status[data-tone='info'] { border-color: #729bc6; background: #e9f2fb; color: #264e78; }
+#save-status[data-tone='warning'] { border-color: #d19a4e; background: #fff1dc; color: #70440e; }
+
+@media print { .bar, #save-status { display: none; } }

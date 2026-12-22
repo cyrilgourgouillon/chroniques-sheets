@@ -1,45 +1,36 @@
 import {
-  useCallback, useEffect, useMemo, useRef, useState,
-  type CSSProperties,
+  useEffect, useRef, useState, type CSSProperties,
 } from 'react';
 import { t, useLanguage, type TranslationKey } from '@/shared/i18n';
+import { sectionAnchor, type Chapter } from '@/shared/sheet/sections';
+import { scrollBehavior } from '@/shared/utils/scrollTo';
 import './QuickTour.css';
 
 type TourStep = {
   target: string;
   title: TranslationKey;
   description: TranslationKey;
+  /** Where a phone has to be for the target to show. */
+  chapter?: Chapter;
 };
 
-const SHEET_STEPS: TourStep[] = [
-  { target: '#toolbar', title: 'quickTourCharactersTitle', description: 'quickTourCharactersDescription' },
-  { target: '.header-identity-panel .char-title-line', title: 'quickTourIdentityTitle', description: 'quickTourIdentityDescription' },
-  { target: '.header-vitals-panel > div', title: 'quickTourVitalsTitle', description: 'quickTourVitalsDescription' },
-  { target: '#section-caracteristiques', title: 'quickTourAbilitiesTitle', description: 'quickTourAbilitiesDescription' },
-  { target: '#section-combat', title: 'quickTourCombatTitle', description: 'quickTourCombatDescription' },
-  { target: '#section-armes', title: 'quickTourWeaponsTitle', description: 'quickTourWeaponsDescription' },
-  { target: '#section-capacites', title: 'quickTourFeaturesTitle', description: 'quickTourFeaturesDescription' },
-  { target: '#section-emplacements_sorts', title: 'quickTourSlotsTitle', description: 'quickTourSlotsDescription' },
-  { target: '#section-sorts', title: 'quickTourSpellsTitle', description: 'quickTourSpellsDescription' },
-  { target: '#section-pieces', title: 'quickTourCoinsTitle', description: 'quickTourCoinsDescription' },
-  { target: '#section-equipement', title: 'quickTourEquipmentTitle', description: 'quickTourEquipmentDescription' },
-  { target: '#section-maitrises', title: 'quickTourProficienciesTitle', description: 'quickTourProficienciesDescription' },
-  { target: '#section-quetes', title: 'quickTourQuestsTitle', description: 'quickTourQuestsDescription' },
-  { target: '#section-notes', title: 'quickTourNotesTitle', description: 'quickTourNotesDescription' },
-  { target: '.sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourToolsDescription' },
-  { target: '#toolbar-menu-toggle, #btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
-  { target: '#toolbar-menu-toggle, #btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
-  { target: '#toolbar-menu-toggle, #btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
-];
-
-const SUMMARY_STEPS: TourStep[] = [
-  { target: '#toolbar', title: 'quickTourCharactersTitle', description: 'quickTourSummaryCharactersDescription' },
-  { target: '.summary-stat-strip', title: 'quickTourSummaryStatsTitle', description: 'quickTourSummaryStatsDescription' },
-  { target: '.summary-board .summary-card', title: 'quickTourSummaryDetailsTitle', description: 'quickTourSummaryDetailsDescription' },
-  { target: '#toolbar-menu-toggle, #btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
-  { target: '.sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourSummaryToolsDescription' },
-  { target: '#toolbar-menu-toggle, #btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },
-  { target: '#toolbar-menu-toggle, #btn-settings', title: 'quickTourSettingsTitle', description: 'quickTourSettingsDescription' },
+const STEPS: readonly TourStep[] = [
+  {
+    target: '#sheet-band', title: 'quickTourBandTitle', description: 'quickTourBandDescription', chapter: 'combat',
+  },
+  {
+    target: '.hp', title: 'quickTourHitPointsTitle', description: 'quickTourHitPointsDescription', chapter: 'combat',
+  },
+  {
+    target: `#${sectionAnchor('caracteristiques')}`, title: 'quickTourAbilitiesTitle', description: 'quickTourAbilitiesDescription', chapter: 'tests',
+  },
+  {
+    target: `#${sectionAnchor('armes')}`, title: 'quickTourWeaponsTitle', description: 'quickTourWeaponsDescription', chapter: 'combat',
+  },
+  { target: `#${sectionAnchor('sorts')} .level, #${sectionAnchor('capacites')}`, title: 'quickTourSuppliesTitle', description: 'quickTourSuppliesDescription' },
+  { target: '.dock-in, .chapters', title: 'quickTourDiceTitle', description: 'quickTourDiceDescription' },
+  { target: '.search', title: 'quickTourSearchTitle', description: 'quickTourSearchDescription' },
+  { target: '#toolbar-actions, #toolbar-menu-toggle', title: 'quickTourMenuTitle', description: 'quickTourMenuDescription' },
 ];
 
 type SpotlightRect = {
@@ -61,7 +52,7 @@ type BackdropStyles = {
 interface QuickTourProps {
   isOpen: boolean;
   onClose: () => void;
-  showCombatSummary: boolean;
+  onShowChapter: (chapter: Chapter) => void;
 }
 
 function getSpotlightRect(target: Element): SpotlightRect {
@@ -124,70 +115,56 @@ function getBackdropStyles(rect: SpotlightRect): BackdropStyles {
 }
 
 export default function QuickTour({
-  isOpen, onClose, showCombatSummary,
+  isOpen, onClose, onShowChapter,
 }: QuickTourProps) {
   useLanguage();
   const dialogRef = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
-  const [steps, setSteps] = useState<TourStep[]>([]);
+  const [steps, setSteps] = useState<readonly TourStep[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
   const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
-  const candidates = useMemo(
-    () => (showCombatSummary ? SUMMARY_STEPS : SHEET_STEPS),
-    [showCombatSummary],
-  );
   const currentStep = steps[stepIndex];
 
   useEffect(() => {
     if (!isOpen) return;
-    const availableSteps = candidates.filter(({ target }) => document.querySelector(target));
-    setSteps(availableSteps);
+    setSteps(STEPS.filter(({ target }) => document.querySelector(target)));
     setStepIndex(0);
-  }, [candidates, isOpen]);
-
-  const updateSpotlight = useCallback((target: Element) => {
-    setSpotlightRect(getSpotlightRect(target));
-  }, []);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || !currentStep) {
       setSpotlightRect(null);
       return undefined;
     }
+    const targets = () => Array.from(document.querySelectorAll<HTMLElement>(currentStep.target));
+    const chapter = currentStep.chapter ?? targets()[0]?.closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
+    if (chapter) onShowChapter(chapter as Chapter);
 
-    const findTarget = () => Array.from(document.querySelectorAll(currentStep.target))
-      .find((element) => element.getClientRects().length > 0);
-    const target = findTarget();
-    if (!target) {
-      setSpotlightRect(null);
-      return undefined;
-    }
-
-    const reduceMotion = document.documentElement.dataset.reduceMotion === 'true'
-      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({
-      behavior: reduceMotion ? 'instant' : 'smooth',
-      block: 'center',
-      inline: 'nearest',
+    const measure = () => {
+      const target = targets().find((element) => element.getClientRects().length > 0);
+      if (target) setSpotlightRect(getSpotlightRect(target));
+      return target;
+    };
+    // Once the page has turned to the right chapter.
+    let frame = window.requestAnimationFrame(() => {
+      const target = measure();
+      if (!target) return;
+      // Taller than the screen, a part is read from its top.
+      const tall = target.getBoundingClientRect().height > window.innerHeight * 0.6;
+      target.scrollIntoView({ behavior: scrollBehavior(), block: tall ? 'start' : 'center', inline: 'nearest' });
     });
-
-    let frame = window.requestAnimationFrame(() => updateSpotlight(target));
     const handleViewportChange = () => {
       window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => {
-        const visibleTarget = findTarget();
-        if (visibleTarget) updateSpotlight(visibleTarget);
-      });
+      frame = window.requestAnimationFrame(measure);
     };
     window.addEventListener('scroll', handleViewportChange, { passive: true });
     window.addEventListener('resize', handleViewportChange);
-
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', handleViewportChange);
       window.removeEventListener('resize', handleViewportChange);
     };
-  }, [currentStep, isOpen, updateSpotlight]);
+  }, [currentStep, isOpen, onShowChapter]);
 
   useEffect(() => {
     if (isOpen && currentStep && spotlightRect && !wasOpen.current) {
@@ -195,9 +172,7 @@ export default function QuickTour({
       window.requestAnimationFrame(() => dialogRef.current?.querySelector('button')?.focus());
     } else if (!isOpen && wasOpen.current) {
       wasOpen.current = false;
-      const returnFocusTarget = [
-        'quick-tour-launcher', 'shortcuts-launcher', 'sheet-mobile-tools-toggle',
-      ].map((id) => document.getElementById(id)).find((element) => element?.getClientRects().length);
+      const returnFocusTarget = ['btn-help', 'toolbar-menu-toggle'].map((id) => document.getElementById(id)).find((element) => element?.getClientRects().length);
       returnFocusTarget?.focus({ preventScroll: true });
     }
   }, [currentStep, isOpen, spotlightRect]);

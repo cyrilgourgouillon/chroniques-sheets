@@ -19,7 +19,7 @@ html {
 /*
  * Reduced motion, in one place for both triggers: the OS setting and the
  * sheet's own toggle (App sets html[data-reduce-motion='true']). Keep the two
- * declaration lists identical. Animations that carry timing the UI depends on, such as the rest overlay,
+ * declaration lists identical. Animations that carry timing the UI depends on, such as the dice,
  * use more specific rules to opt out.
  */
 @media (prefers-reduced-motion: reduce) {
@@ -45,10 +45,47 @@ html[data-reduce-motion='true'] *::after {
   transition-duration: 0.01ms !important;
 }
 
+html {
+  background: var(--page-b);
+  font-family: var(--ui-font);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 body {
-  background: #2c1a0a;
-  background-image:
-    radial-gradient(ellipse at 20% 20%, #3d2410 0%, transparent 60%),
-    radial-gradient(ellipse at 80% 80%, #1a0d05 0%, transparent 60%);
+  min-width: 320px;
   min-height: 100vh;
+  color: var(--ink);
+  font: 400 15px/1.45 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The page wears the colour of the theme. On its own layer: on an iPhone, a page background does not stay in place. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(160deg, var(--page-a), color-mix(in oklab, var(--page-a) 45%, var(--page-b)) 55%, var(--page-b));
+}
+
+ul, ol { list-style: none; }
+button, input, select, textarea { color: inherit; font: inherit; }
+button { border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 6px; }
+/* A block that is only focused to be found does not need a frame. */
+[tabindex='-1']:focus-visible { outline: 0; }
+[hidden] { display: none !important; }
+
+/* Read by screen readers, invisible on screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

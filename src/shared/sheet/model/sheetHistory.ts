@@ -11,7 +11,8 @@ export interface SheetChange {
 
 export interface SheetHistoryEntry<T> {
   id: string;
-  label: string;
+  /** Only for what its changes would not tell, such as a whole new sheet. */
+  label?: string;
   timestamp: number;
   mergeKey: string | null;
   before: T;

@@ -25,6 +25,7 @@ export interface ThrowOptions {
   reducedMotion: boolean;
   /** The player picks up the dice instead of watching them fall. */
   manual: boolean;
+  /** For the throws no hand gives, 1 being normal. */
   power: number;
   spin: number;
   size: number;
@@ -85,7 +86,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       dice.map(({ sides }) => sides),
       width - 2 * TABLE_MARGIN,
       height - 2 * TABLE_MARGIN,
-      { power, spin, gesture },
+      gesture ? { gesture } : { power, spin },
     );
     figures.forEach((figure, index) => figure.landOn(simulated.landingFaces[index]));
     flight = {
@@ -185,7 +186,6 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
           stage,
           dice,
           figures,
-          spin,
           still: reducedMotion,
           getLayout: () => layout,
           invalidate,

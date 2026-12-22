@@ -1,11 +1,15 @@
-import { fieldText } from '@/shared/sheet/fieldText';
-import { useState } from 'react';
-import { useSheet } from '@/shared/sheet/SheetContext';
+import { useMemo, useRef, useState } from 'react';
 import { t, type TranslationKey } from '@/shared/i18n';
-import PixelAvatar, {
-  AVATAR_HAIR_COLORS, AVATAR_RACES, avatarHairColorFor, avatarRaceFor, avatarRaceSelection,
-} from './PixelAvatar';
+import { fieldText } from '@/shared/sheet/fieldText';
+import { useSheet } from '@/shared/sheet/SheetContext';
 import { CLOTHING_COLOR_OPTIONS, clothingColorKey } from './avatarColors';
+import {
+  AVATAR_HAIR_COLORS, AVATAR_RACES, AVATAR_SKIN_COLORS, avatarHairColorFor, avatarRaceName, avatarRaceSelection, avatarSceneFor, avatarSkinColorFor, modelColors,
+} from './avatarLook';
+import PixelAvatar from './PixelAvatar';
+import { BEARD_NAMES, type BeardName } from './pixels/beard';
+import { HAIRSTYLE_NAMES, type HairstyleName } from './pixels/hair';
+import { SCENE_NAMES, type SceneName } from './pixels/scenes';
 
 const SHIRT_STYLES = [
   { value: 'tunic', labelKey: 'tunic' },
@@ -39,6 +43,7 @@ const WEAPONS = [
   { value: 'bow', labelKey: 'bow' },
   { value: 'sword_shield', labelKey: 'swordAndShield' },
   { value: 'boxing', labelKey: 'boxingGloves' },
+  { value: 'staff', labelKey: 'mageStaff' },
 ] as const;
 
 const GENDERS = [
@@ -57,11 +62,39 @@ const HAT_STYLES = [
   { value: 'circlet', labelKey: 'avatarCirclet' },
 ] as const;
 
+const HAIRSTYLE_LABELS: Record<HairstyleName, TranslationKey> = {
+  short: 'hairShort', long: 'hairLong', curly: 'hairCurly', braids: 'hairBraids', bun: 'hairBun', ponytail: 'hairPonytail', mohawk: 'hairMohawk', shaved: 'hairShaved',
+};
+
+const HAIRSTYLES = [
+  { value: 'default', labelKey: 'modelHairColor' as const },
+  ...HAIRSTYLE_NAMES.map((value) => ({ value, labelKey: HAIRSTYLE_LABELS[value] })),
+];
+
+const BEARD_LABELS: Record<BeardName, TranslationKey> = {
+  none: 'beardNone', stubble: 'beardStubble', mustache: 'beardMustache', goatee: 'beardGoatee', short: 'beardShort', full: 'beardFull', long: 'beardLong', braided: 'beardBraided',
+};
+
+const BEARDS = [
+  { value: 'default', labelKey: 'modelHairColor' as const },
+  ...BEARD_NAMES.map((value) => ({ value, labelKey: BEARD_LABELS[value] })),
+];
+
+const SCENE_LABELS: Record<SceneName, TranslationKey> = {
+  tower: 'sceneTower', forest: 'sceneForest', forge: 'sceneForge', tavern: 'sceneTavern', steppe: 'sceneSteppe', road: 'sceneRoad',
+};
+
 const SECTIONS = [
   { id: 'portrait', label: 'avatarPortrait' },
   { id: 'outfit', label: 'avatarOutfit' },
   { id: 'accessories', label: 'avatarAccessories' },
+  { id: 'scene', label: 'avatarScene' },
 ] as const;
+
+const SCENES = [
+  { value: 'auto', labelKey: 'avatarSceneAuto' as const },
+  ...SCENE_NAMES.map((value) => ({ value, labelKey: SCENE_LABELS[value] })),
+];
 
 interface ChoiceProps {
   label: string;
@@ -96,22 +129,29 @@ function StyleChoices({
   );
 }
 
+interface ColorChoiceProps extends ChoiceProps {
+  options?: readonly { value: string; labelKey: TranslationKey; color?: string }[];
+  /** The colour that comes with the model, for the option without one of its own. */
+  modelColor?: string;
+}
+
 function ColorChoices({
-  label, field, selected, onChange,
-}: ChoiceProps) {
-  const selection = CLOTHING_COLOR_OPTIONS.find((option) => option.value === selected);
+  label, field, selected, onChange, options = CLOTHING_COLOR_OPTIONS, modelColor,
+}: ColorChoiceProps) {
+  const selection = options.find((option) => option.value === selected);
 
   return (
     <fieldset className="avatar-color-group">
       <legend>{label}</legend>
       <span className="avatar-color-name">{selection && t(selection.labelKey)}</span>
       <div className="avatar-color-options">
-        {CLOTHING_COLOR_OPTIONS.map((color) => (
+        {options.map((color) => (
           <button
             key={color.value}
             type="button"
             className="avatar-color-button"
-            style={{ '--swatch': color.color } as React.CSSProperties}
+            data-model={color.color ? undefined : true}
+            style={{ '--swatch': color.color ?? modelColor } as React.CSSProperties}
             aria-label={t(color.labelKey)}
             aria-pressed={selected === color.value}
             title={t(color.labelKey)}
@@ -123,28 +163,71 @@ function ColorChoices({
   );
 }
 
+const LASTING_FIELDS = ['classe', 'espece', 'niveau'];
+
+/** The character is shown with each choice: it is easier to pick than a name. */
+function PortraitChoices({
+  label, field, options, selected, onChange, bust = false,
+}: StyleChoiceProps & { bust?: boolean }) {
+  const { data } = useSheet();
+  const portraits = useMemo(() => {
+    // Who they are, not how they are doing: wounds would hide the choice.
+    const character = Object.fromEntries(Object.entries(data).filter(([name]) => name.startsWith('avatar_') || LASTING_FIELDS.includes(name)));
+    return options.map((option) => ({ ...option, sheet: { ...character, [field]: option.value } }));
+  }, [data, field, options]);
+  const value = options.some((option) => option.value === selected) ? selected : options[0].value;
+  return (
+    <fieldset className="avatar-portraits">
+      <legend>{label}</legend>
+      <div>
+        {portraits.map((option) => (
+          <label key={option.value} data-usual={option.value === 'auto' || undefined}>
+            <input type="radio" name={field} checked={value === option.value} onChange={() => onChange(field, option.value)} />
+            <span aria-hidden="true"><PixelAvatar data={option.sheet} bust={bust} /></span>
+            <b>
+              {t(option.labelKey)}
+              {option.value === 'auto' && <small>{t(SCENE_LABELS[avatarSceneFor(option.sheet)])}</small>}
+            </b>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export default function AvatarEditor() {
   const { data, update } = useSheet();
   const [section, setSection] = useState<(typeof SECTIONS)[number]['id']>('portrait');
-  const race = AVATAR_RACES.find((option) => option.value === avatarRaceFor(data)) ?? AVATAR_RACES[0];
+  const workshop = useRef<HTMLElement>(null);
+  /** Another section starts from its top, even if the one before was read further down. */
+  const openSection = (id: typeof section) => {
+    setSection(id);
+    const { current } = workshop;
+    const edge = current?.parentElement?.getBoundingClientRect().top;
+    if (current && edge !== undefined && current.getBoundingClientRect().top < edge) current.scrollIntoView({ block: 'start' });
+  };
+  const race = avatarRaceName(data);
+  /** Scales do not grow hair: only a beard has a colour of its own. */
+  const scaly = race === 'dragonborn';
+  const beard = fieldText(data.avatar_beard_style);
+  const bearded = BEARD_NAMES.some((name) => name === beard && name !== 'none');
+  const model = modelColors(data);
   const hatStyle = HAT_STYLES.find(({ value }) => value === data.avatar_hat_style)?.value ?? 'none';
 
   return (
-    <section className="avatar-workshop" aria-label={t('avatarWorkshop')}>
+    <section ref={workshop} className="avatar-workshop" aria-label={t('avatarWorkshop')}>
       <div className="avatar-workshop-toolbar">
         <div className="avatar-workshop-heading">
-          <div className="avatar-preview">
-            <PixelAvatar data={data} />
-          </div>
+          <PixelAvatar data={data} />
           <div>
             <h3>{t('avatarWorkshop')}</h3>
-            <p>{t(race.labelKey)}</p>
+            <p>{t(race)}</p>
           </div>
         </div>
 
         <div className="avatar-section-controls" role="group" aria-label={t('avatarWorkshop')}>
           {SECTIONS.map(({ id, label }) => (
-            <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>
+            <button key={id} type="button" aria-pressed={section === id} onClick={() => openSection(id)}>
               {t(label)}
             </button>
           ))}
@@ -176,13 +259,13 @@ export default function AvatarEditor() {
               ))}
             </div>
           </fieldset>
-          <StyleChoices
-            label={t('hairColor')}
-            field="avatar_hair_color"
-            options={AVATAR_HAIR_COLORS}
-            selected={avatarHairColorFor(data.avatar_hair_color).value}
-            onChange={update}
-          />
+          <ColorChoices label={t('skinColor')} field="avatar_skin_color" options={AVATAR_SKIN_COLORS} modelColor={model.skin} selected={avatarSkinColorFor(data.avatar_skin_color).value} onChange={update} />
+          {(!scaly || bearded) && (
+            <ColorChoices label={t(scaly ? 'beardColor' : 'hairColor')} field="avatar_hair_color" options={AVATAR_HAIR_COLORS} modelColor={model.hair} selected={avatarHairColorFor(data.avatar_hair_color).value} onChange={update} />
+          )}
+          {!scaly && <PortraitChoices label={t('hairStyle')} field="avatar_hair_style" options={HAIRSTYLES} selected={fieldText(data.avatar_hair_style)} onChange={update} bust />}
+          {/* The longest ones reach the belt. */}
+          <PortraitChoices label={t('beard')} field="avatar_beard_style" options={BEARDS} selected={beard} onChange={update} />
         </div>
       )}
 
@@ -209,6 +292,13 @@ export default function AvatarEditor() {
             <StyleChoices label={t('weapon')} field="avatar_weapon" options={WEAPONS} selected={fieldText(data.avatar_weapon) || 'none'} onChange={update} />
           </div>
         </div>
+      )}
+
+      {section === 'scene' && (
+        <>
+          <PortraitChoices label={t('avatarScene')} field="avatar_scene" options={SCENES} selected={fieldText(data.avatar_scene)} onChange={update} />
+          <p className="avatar-frame-hint">{t('avatarFrameHint')}</p>
+        </>
       )}
     </section>
   );

@@ -16,7 +16,7 @@ function seededRandom(seed: number) {
 }
 
 function record(seed: number, seconds: number) {
-  const motion = createHeldMotion(flat, 1, seededRandom(seed));
+  const motion = createHeldMotion(flat, seededRandom(seed));
   return Array.from({ length: seconds * 60 }, () => {
     motion.hold(FRAME, STILL);
     return motion.rotation.clone();
@@ -63,7 +63,7 @@ test('dice held together each turn their own way, without a jolt', () => {
 
 test('a die rolls the way the hand carries it', () => {
   // The same whims with and without a gesture to the right: the difference is the gesture.
-  const [carried, still] = [STILL, STILL].map(() => createHeldMotion(new Quaternion(), 1, () => 0.5));
+  const [carried, still] = [STILL, STILL].map(() => createHeldMotion(new Quaternion(), () => 0.5));
   for (let frame = 0; frame < 6; frame += 1) {
     carried.hold(FRAME, { x: 0.3, y: 0 });
     still.hold(FRAME, STILL);
@@ -73,10 +73,23 @@ test('a die rolls the way the hand carries it', () => {
 });
 
 test('a die put back returns to its place, on the same face', () => {
-  const motion = createHeldMotion(flat, 1, seededRandom(4));
+  const motion = createHeldMotion(flat, seededRandom(4));
   for (let frame = 0; frame < 90; frame += 1) motion.hold(FRAME, STILL);
   assert.ok(motion.lift > 1);
   for (let frame = 0; frame < 60; frame += 1) motion.settle(FRAME);
   assert.ok(motion.lift < 0.01);
   assert.ok(motion.rotation.angleTo(flat) < 0.01);
+});
+
+test('a hand going round winds the die up, and lets go of it with its spin', () => {
+  const spinAfter = (direction: number) => {
+    const motion = createHeldMotion(new Quaternion(), () => 0.5);
+    for (let frame = 0; frame < 45; frame += 1) {
+      const angle = direction * frame * FRAME * 14;
+      motion.hold(FRAME, { x: Math.cos(angle) * 0.4, y: Math.sin(angle) * 0.4 });
+    }
+    return motion.turn.z;
+  };
+  assert.ok(spinAfter(1) > 5);
+  assert.ok(spinAfter(-1) < -5);
 });

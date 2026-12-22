@@ -1,46 +1,44 @@
 import {
   useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref,
 } from 'react';
-import { useNavigate } from 'react-router';
 import { useCharacterSheet } from '@/features/character';
-import { CombatSummary } from '@/features/combat';
-import { DiceFlash, DiceProvider } from '@/features/dice';
-import { QuickTour } from '@/features/navigation';
-import { LayoutModal, SettingsModal } from '@/features/settings';
-import { SheetHistoryModal } from '@/features/history';
+import { hasInspiration, withInspiration } from '@/features/character/model';
+import { DiceDock, DiceFlash, DiceProvider } from '@/features/dice';
+import { EditDrawer } from '@/features/editing';
+import { LayoutModal, usePageColumns } from '@/features/layout';
+import { castsSpells } from '@/features/magic';
+import { Chapters, QuickTour } from '@/features/navigation';
+import { CommandPalette, type ShellCommand } from '@/features/search';
+import { SettingsModal, THEMES } from '@/features/settings';
+import { ShortcutsHelp, type ShortcutCommand } from '@/features/shortcuts';
+import { historyTitle, SheetHistoryModal } from '@/features/history';
 import { useLinkedFile, useSheetFile } from '@/features/file-actions';
 import {
   characterFileScope, downloadSheet, saveCharacter, type CharacterCollection, type CharacterEntry,
 } from '@/shared/sheet/model';
 import type { NotifyStatus } from '@/shared/types/status';
-import {
-  foldField, SECTIONS, sectionAnchor, withSectionsFolded,
-} from '@/shared/sheet/sections';
+import { EditingContext } from '@/shared/sheet/editing';
+import type { Chapter } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
 import SheetProvider from '@/shared/sheet/SheetProvider';
 import { t } from '@/shared/i18n';
-import type { ShellCommand } from '@/features/search';
-import type { ShortcutCommand } from '@/features/shortcuts';
-import { useTileLayoutOf } from '@/shared/hooks/useTileLayout';
-import { orderedTiles } from '@/shared/sheet/tileLayout';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import Toolbar from './Toolbar';
 import JsonDrawer from './JsonDrawer';
-import CharacterSheet from './CharacterSheet';
 import EmptyRoster from './EmptyRoster';
 import FirstCharacterTourPrompt from './FirstCharacterTourPrompt';
 import ImportCollectionDialog from './ImportCollectionDialog';
 import PasteCharacterDialog from './PasteCharacterDialog';
 import SaveRecovery from './SaveRecovery';
-import SheetRail from './SheetRail';
+import SheetPage from './SheetPage';
 import { characterDetail, characterName } from './characterLabels';
 import { RosterLauncher } from './CharacterRoster';
-import { characterPath } from './characterRoutes';
 import type { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
 import { useRosterOperations, useRosterTransition } from './hooks/useRosterOperations';
-import { useSectionNavigation } from './hooks/useSectionNavigation';
+import { useEditPanel } from './hooks/useEditPanel';
+import { useReveal } from './hooks/useReveal';
 import { useSheetTools } from './hooks/useSheetTools';
-import { useToolbarAutoHide } from './hooks/useToolbarAutoHide';
 import { confirmAction } from './lib/confirmAction';
 
 export interface RosterActions {
@@ -60,7 +58,6 @@ interface CharacterWorkspaceProps {
   rosterActionsRef: Ref<RosterActions>;
   notify: NotifyStatus;
   activeId: string | null;
-  showCombatSummary: boolean;
   choose: (next: CharacterCollection, replace?: boolean) => void;
   firstCharacterTourPromptOpen: boolean;
   onDismissFirstCharacterTourPrompt: () => void;
@@ -68,11 +65,10 @@ interface CharacterWorkspaceProps {
 
 export default function CharacterWorkspace({
   roster, rosterOpen, onOpenRoster, onRosterDraftChange, rosterActionsRef,
-  notify, activeId, showCombatSummary, choose, firstCharacterTourPromptOpen,
+  notify, activeId, choose, firstCharacterTourPromptOpen,
   onDismissFirstCharacterTourPrompt,
 }: CharacterWorkspaceProps) {
   const { collection, change } = roster;
-  const navigate = useNavigate();
   const entry = activeId ? collection.characters[activeId] ?? null : null;
   const emptyRoster = !activeId && Object.keys(collection.characters).length === 0;
   const currentCollection = useRef(collection);
@@ -84,13 +80,14 @@ export default function CharacterWorkspace({
   const [quickTourOpen, setQuickTourOpen] = useState(false);
   const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
   const [searchRequest, setSearchRequest] = useState({ id: 0, query: '' });
-  const [restRequest, setRestRequest] = useState<{ id: number; rest: string | null }>({ id: 0, rest: null });
-  const [sectionRevealRequest, setSectionRevealRequest] = useState<{ id: number; section: string | null }>({ id: 0, section: null });
+  /** On a phone, the part of the sheet in sight. */
+  const [chapter, setChapter] = useState<Chapter>('combat');
+  const [bandHidden, setBandHidden] = useState(false);
+  const onPhone = useMediaQuery('(max-width: 760px)');
   const tools = useSheetTools();
-  const { activeTool, setActiveTool, closeAll } = tools;
+  const { activeTool, setActiveTool, closeTool } = tools;
   const diceSettingsOpen = activeTool === 'dice-settings';
-  const { goToSection, goToNavigation } = useSectionNavigation();
-  const toolbarHidden = useToolbarAutoHide();
+  const reveal = useReveal(setChapter);
   const transition = useRosterTransition();
   const { busy } = transition;
 
@@ -141,7 +138,17 @@ export default function CharacterWorkspace({
     getCollection: operations.getSavedCollection,
     notify,
   });
-  const tileLayout = useTileLayoutOf(data);
+  const columns = usePageColumns(data);
+  const magic = castsSpells(data);
+  const currentChapter = chapter === 'magie' && !magic ? 'combat' : chapter;
+  const {
+    panel, editing, close: closePanel, goTo, goBack, addRow, cancel,
+  } = useEditPanel({
+    getDraft,
+    apply,
+    onOpen: () => setActiveTool(null),
+    onItemAdded: (title) => notify(t('paletteAdded', { name: title }), 'success'),
+  });
   const otherCharacters = useMemo(() => Object.values(collection.characters)
     .filter(({ id }) => id !== activeId)
     .map(({ id, data: other }) => ({ id, label: characterName(other), detail: characterDetail(other) })), [activeId, collection.characters]);
@@ -157,198 +164,176 @@ export default function CharacterWorkspace({
     remove: operations.remove,
   }));
 
-  const focusSectionNavigation = () => {
-    closeAll();
-    goToNavigation();
-  };
-  const jumpToSection = (id: string) => {
-    const section = SECTIONS.find((item) => item.id === id);
-    if (!section || !document.getElementById(sectionAnchor(id))) return;
-    const field = foldField(id);
-    if (section.foldable !== false && data[field] === 'true') update(field, 'false');
-    closeAll();
-    goToSection(section.id);
-  };
   const openQuickTour = () => {
-    closeAll();
+    setActiveTool(null);
+    closePanel();
     setQuickTourOpen(true);
-  };
-
-  const toggleCombatSummary = () => {
-    if (activeId && closeDrawer.current?.() !== false) navigate(characterPath(activeId, collection.routeAliases, !showCombatSummary));
   };
   const undo = () => {
     const [latest] = actionHistory;
     if (latest) rollback(latest.id);
-    notify(latest ? t('paletteUndone', { label: latest.label }) : t('paletteNothingToUndo'), 'info');
-  };
-  const openTool = (tool: string) => {
-    if (tool === 'sections') {
-      focusSectionNavigation();
-      return;
-    }
-    // These two describe the sheet next to them.
-    if (showCombatSummary && (tool === 'quick-reference' || tool === 'appearance')) toggleCombatSummary();
-    tools.openTool(tool);
+    notify(latest ? t('paletteUndone', { label: historyTitle(latest) }) : t('paletteNothingToUndo'), 'info');
   };
   const runShellCommand = (command: ShellCommand, value = '') => {
     switch (command) {
-      case 'toggle-combat': toggleCombatSummary(); break;
-      case 'open-tool': openTool(value); break;
-      case 'rest': setRestRequest((current) => ({ id: current.id + 1, rest: value })); break;
+      case 'open-tool': tools.openTool(value); break;
       case 'undo': undo(); break;
       case 'export': files.exportFile(); break;
-      case 'fold-all': apply((current) => withSectionsFolded(current, orderedTiles(tileLayout), true)); break;
-      case 'unfold-all': apply((current) => withSectionsFolded(current, orderedTiles(tileLayout), false)); break;
       default: operations.select(value);
     }
   };
   const tryExample = (query: string) => {
-    tools.openTool('search');
+    setActiveTool('search');
     setSearchRequest((current) => ({ id: current.id + 1, query }));
   };
   const runShortcut = (command: ShortcutCommand) => {
     switch (command) {
       case 'palette': tools.toggleTool('search'); break;
-      case 'toggle-combat': toggleCombatSummary(); break;
       case 'undo': undo(); break;
-      case 'sections': focusSectionNavigation(); break;
-      case 'shortcuts': tools.setShowShortcuts((current) => !current); break;
+      case 'portrait': editing.edit({ kind: 'portrait' }); break;
+      case 'states': editing.edit({ kind: 'states' }); break;
+      case 'inspiration': {
+        const gained = !hasInspiration(getDraft());
+        apply((current) => withInspiration(current, gained));
+        notify(t(gained ? 'paletteInspirationGained' : 'paletteInspirationSpent'), 'success');
+        break;
+      }
       case 'close':
-        if (tools.showShortcuts) tools.setShowShortcuts(false);
-        else setActiveTool(null);
+        if (activeTool) setActiveTool(null);
+        else closePanel();
         break;
       default: tools.toggleTool(command);
     }
   };
 
   useAppKeyboardShortcuts({
-    combatView: showCombatSummary,
-    openTool: tools.showShortcuts ? 'shortcuts' : activeTool,
+    openTool: activeTool ?? (panel && 'edit'),
     onCommand: runShortcut,
     enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen && !quickTourOpen && !diceSettingsOpen,
   });
+
+  // The rows may have changed under the panel: another tab, a file, an older version of the sheet.
+  useEffect(closePanel, [revision, closePanel]);
 
   useLayoutEffect(() => {
     if (rosterOpen) onRosterDraftChange(data);
   }, [data, onRosterDraftChange, rosterOpen]);
 
-  useEffect(() => {
-    if (showCombatSummary) window.scrollTo(0, 0);
-  }, [showCombatSummary]);
+  const closeSearch = useCallback(() => closeTool('search'), [closeTool]);
 
   return (
     <SheetProvider data={data} update={update} apply={apply} actionHistory={actionHistory} rollback={rollback}>
       <DiceProvider>
-        <main
-          data-theme={theme}
-          aria-busy={busy || undefined}
-          inert={busy}
-          data-view={showCombatSummary ? 'combat-summary' : 'sheet'}
-          data-mobile-tools={tools.mobileToolsOpen || undefined}
-          data-empty-roster={emptyRoster || undefined}
-          data-toolbar-hidden={toolbarHidden ? 'true' : undefined}
-          data-json-drawer-open={jsonDrawerOpen ? 'true' : undefined}
-          data-quick-tour={quickTourOpen ? 'true' : undefined}
-        >
-          <Toolbar
-            hasCharacter={Boolean(activeId)}
-            roster={(
-              <RosterLauncher
-                activeId={entry?.id ?? null}
-                data={data}
-                isOpen={rosterOpen}
-                onOpen={() => { setActiveTool(null); onOpenRoster(); }}
-              />
-            )}
-            onOpenSettings={() => setActiveTool('settings')}
-            onOpenHistory={() => setActiveTool('history')}
-            onToggleCombatSummary={toggleCombatSummary}
-            combatSummaryOpen={showCombatSummary}
-            fileActions={!showCombatSummary ? {
-              open: activeTool === 'file',
-              onToggle: () => tools.toggleTool('file'),
-              onLoad: files.openPicker,
-              onSave: (kind: string) => (kind === 'character' ? files.exportFile() : files.exportAll()),
-              hasCharacter: Boolean(entry),
-              onPasteCharacter: pasteCharacter,
-              onOpenJson: () => { setActiveTool(null); setJsonDrawerOpen(true); },
-              linkedFile,
-            } : null}
-          />
-          {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
-          {emptyRoster && (
-            <EmptyRoster onCreate={createCharacter} onImport={() => files.openPicker('character')} onPaste={pasteCharacter} />
-          )}
-          {activeId && (
-            <>
-              <div className={showCombatSummary ? undefined : 'sheet-workspace'}>
-                <SheetRail
-                  tools={tools}
-                  combatSummary={showCombatSummary}
-                  revision={revision}
-                  notify={notify}
-                  searchRequest={searchRequest}
+        <EditingContext.Provider value={editing}>
+          <main aria-busy={busy || undefined} inert={busy} data-json-drawer-open={jsonDrawerOpen || undefined}>
+            <Toolbar
+              hasCharacter={Boolean(activeId)}
+              brief={Boolean(activeId) && (bandHidden || (onPhone && currentChapter !== 'combat'))}
+              search={activeId && (
+                <CommandPalette
+                  isOpen={activeTool === 'search'}
+                  onOpen={() => setActiveTool('search')}
+                  onClose={closeSearch}
                   characters={otherCharacters}
+                  themes={THEMES}
+                  notify={notify}
+                  onReveal={reveal}
                   onShellCommand={runShellCommand}
-                  onTryExample={tryExample}
-                  onRevealSection={(section) => setSectionRevealRequest((current) => ({ id: current.id + 1, section }))}
-                  onJumpToSection={jumpToSection}
-                  onStartTour={openQuickTour}
+                  request={searchRequest}
                 />
-                {showCombatSummary ? <CombatSummary key={revision} restRequest={restRequest} /> : (
-                  <CharacterSheet
-                    key={revision}
-                    onOpenAppearance={() => setActiveTool('appearance')}
-                    restRequest={restRequest}
-                    sectionRevealRequest={sectionRevealRequest}
-                  />
-                )}
-              </div>
-              <SettingsModal
-                isOpen={activeTool === 'settings' || diceSettingsOpen}
-                onClose={() => setActiveTool(diceSettingsOpen ? 'dice' : null)}
-                openAtDice={diceSettingsOpen}
-                theme={theme}
-                onThemeChange={(value) => update('theme', value)}
-                onOpenLayout={() => setActiveTool('settings-layout')}
-              />
-              <LayoutModal
-                isOpen={activeTool === 'layout' || activeTool === 'settings-layout'}
-                onClose={() => setActiveTool(activeTool === 'settings-layout' ? 'settings' : null)}
-              />
-              <SheetHistoryModal isOpen={activeTool === 'history'} onClose={() => setActiveTool(null)} />
-              <DiceFlash />
-              <SaveRecovery
-                state={saveState}
-                onRetrySave={flush}
-                onDownload={() => downloadSheet(getDraft())}
-                onDiscard={() => { if (confirmAction(t('discardDraftPrompt'))) discardDraft(); }}
-              />
-            </>
-          )}
-          <ImportCollectionDialog
-            isOpen={Boolean(incoming)}
-            busy={busy}
-            onImport={async (replaceAll) => {
-              if (incoming && await operations.importCollection(incoming, replaceAll)) setIncoming(null);
-            }}
-            onClose={() => setIncoming(null)}
-          />
-          <PasteCharacterDialog
-            isOpen={pasteCharacterOpen}
-            busy={busy}
-            onAdd={(pasted) => add(pasted, { imported: true })}
-            onClose={() => setPasteCharacterOpen(false)}
-          />
-          <input ref={files.inputRef} type="file" accept=".json" hidden onChange={files.importFile} />
-          <FirstCharacterTourPrompt
-            isOpen={firstCharacterTourPromptOpen}
-            onDismiss={onDismissFirstCharacterTourPrompt}
-            onStartTour={openQuickTour}
-          />
-          <QuickTour isOpen={quickTourOpen} onClose={() => setQuickTourOpen(false)} showCombatSummary={showCombatSummary} />
-        </main>
+              )}
+              roster={(
+                <RosterLauncher
+                  activeId={entry?.id ?? null}
+                  data={data}
+                  isOpen={rosterOpen}
+                  onOpen={() => { setActiveTool(null); onOpenRoster(); }}
+                />
+              )}
+              fileActions={{
+                open: activeTool === 'file',
+                onToggle: () => tools.toggleTool('file'),
+                onLoad: files.openPicker,
+                onSave: (kind: string) => (kind === 'character' ? files.exportFile() : files.exportAll()),
+                hasCharacter: Boolean(entry),
+                onPasteCharacter: pasteCharacter,
+                onOpenJson: () => { setActiveTool(null); setJsonDrawerOpen(true); },
+                linkedFile,
+              }}
+              canUndo={actionHistory.length > 0}
+              onUndo={undo}
+              onOpenHistory={() => setActiveTool('history')}
+              onOpenSettings={() => setActiveTool('settings')}
+              onOpenHelp={() => setActiveTool('shortcuts')}
+            />
+            {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
+            {emptyRoster && (
+              <EmptyRoster onCreate={createCharacter} onImport={() => files.openPicker('character')} onPaste={pasteCharacter} />
+            )}
+            {activeId && (
+              <>
+                <SheetPage key={revision} theme={theme} columns={columns} chapter={currentChapter} onBandHidden={setBandHidden} />
+                <DiceDock trayOpen={activeTool === 'dice'} onToggleTray={() => tools.toggleTool('dice')} onOpenSettings={() => setActiveTool('dice-settings')} />
+                <Chapters
+                  current={currentChapter}
+                  magic={magic}
+                  diceOpen={activeTool === 'dice'}
+                  onChoose={(next) => {
+                    setChapter(next);
+                    closeTool('dice');
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                  }}
+                  onToggleDice={() => tools.toggleTool('dice')}
+                />
+                {panel && <EditDrawer {...panel} onGoTo={goTo} onGoBack={goBack} onAddRow={addRow} onCancel={cancel} onClose={closePanel} />}
+                <SettingsModal
+                  isOpen={activeTool === 'settings' || diceSettingsOpen}
+                  onClose={() => setActiveTool(diceSettingsOpen ? 'dice' : null)}
+                  openAtDice={diceSettingsOpen}
+                  theme={theme}
+                  onThemeChange={(value) => update('theme', value)}
+                  columns={columns}
+                  onOpenLayout={() => setActiveTool('settings-layout')}
+                />
+                <LayoutModal
+                  isOpen={activeTool === 'layout' || activeTool === 'settings-layout'}
+                  onClose={() => setActiveTool(activeTool === 'settings-layout' ? 'settings' : null)}
+                  columns={columns}
+                />
+                <SheetHistoryModal isOpen={activeTool === 'history'} onClose={() => setActiveTool(null)} />
+                <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openQuickTour} onTryExample={tryExample} />
+                <DiceFlash />
+                <SaveRecovery
+                  state={saveState}
+                  onRetrySave={flush}
+                  onDownload={() => downloadSheet(getDraft())}
+                  onDiscard={() => { if (confirmAction(t('discardDraftPrompt'))) discardDraft(); }}
+                />
+              </>
+            )}
+            <ImportCollectionDialog
+              isOpen={Boolean(incoming)}
+              busy={busy}
+              onImport={async (replaceAll) => {
+                if (incoming && await operations.importCollection(incoming, replaceAll)) setIncoming(null);
+              }}
+              onClose={() => setIncoming(null)}
+            />
+            <PasteCharacterDialog
+              isOpen={pasteCharacterOpen}
+              busy={busy}
+              onAdd={(pasted) => add(pasted, { imported: true })}
+              onClose={() => setPasteCharacterOpen(false)}
+            />
+            <input ref={files.inputRef} type="file" accept=".json" hidden onChange={files.importFile} />
+            <FirstCharacterTourPrompt
+              isOpen={firstCharacterTourPromptOpen}
+              onDismiss={onDismissFirstCharacterTourPrompt}
+              onStartTour={openQuickTour}
+            />
+            <QuickTour isOpen={quickTourOpen} onClose={() => setQuickTourOpen(false)} onShowChapter={setChapter} />
+          </main>
+        </EditingContext.Provider>
       </DiceProvider>
     </SheetProvider>
   );

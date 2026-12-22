@@ -1,48 +1,77 @@
-import Icon from '@/shared/ui/common/Icon';
 import {
   useEffect, useRef, useState, type ReactNode,
 } from 'react';
+import { PixelAvatar } from '@/features/appearance';
+import { characterStates, HitPointGauge } from '@/features/character';
 import { FileActionsPanel, type FileActionsPanelProps } from '@/features/file-actions';
-
 import { t } from '@/shared/i18n';
+import { useEditing } from '@/shared/sheet/editing';
+import { fieldText } from '@/shared/sheet/fieldText';
+import { pendingConcentrationSave } from '@/shared/sheet/model';
+import { useSheet } from '@/shared/sheet/SheetContext';
+import Icon from '@/shared/ui/common/Icon';
+import { characterName } from './characterLabels';
 
 interface ToolbarProps {
-  onOpenSettings: () => void;
-  onOpenHistory: () => void;
-  onToggleCombatSummary: () => void;
-  combatSummaryOpen: boolean;
-  fileActions: FileActionsPanelProps | null;
-  roster: ReactNode;
   hasCharacter: boolean;
+  /** The band is out of sight: the bar says who is played, with their hit points and armor class. */
+  brief: boolean;
+  search: ReactNode;
+  roster: ReactNode;
+  fileActions: FileActionsPanelProps;
+  canUndo: boolean;
+  onUndo: () => void;
+  onOpenHistory: () => void;
+  onOpenSettings: () => void;
+  onOpenHelp: () => void;
 }
 
+function BriefCharacter() {
+  const { data } = useSheet();
+  const { edit } = useEditing();
+  const states = characterStates(data);
+  const difficulty = pendingConcentrationSave(data);
+  const stateNames = [...(difficulty === null ? [] : [t('concentrationSave', { difficulty })]), ...states.map(({ label }) => label)].join(', ');
+  return (
+    <>
+      <PixelAvatar data={data} bust />
+      <b className="bar-name">{characterName(data)}</b>
+      <HitPointGauge />
+      <span className="bar-armor">{`${t('ac')} ${fieldText(data.classe_armure).trim() || '—'}`}</span>
+      {states.length > 0 && (
+        <button type="button" className="bar-states" data-urgent={difficulty !== null || undefined} title={stateNames} aria-label={stateNames} onClick={() => edit({ kind: 'states' })}>
+          {difficulty === null ? (
+            <>
+              <span>{[states[0].label, ...(states.length > 1 ? [`+${states.length - 1}`] : [])].join(' ')}</span>
+              {/* A phone has room for a number, no more. */}
+              <b>{states.length}</b>
+            </>
+          ) : t('pendingSaveShort', { difficulty })}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** The top bar: who is played, the search, and everything about the sheet itself. */
 export default function Toolbar({
-  onOpenSettings,
-  onOpenHistory,
-  onToggleCombatSummary,
-  combatSummaryOpen,
-  fileActions,
-  roster,
-  hasCharacter,
+  hasCharacter, brief, search, roster, fileActions, canUndo, onUndo, onOpenHistory, onOpenSettings, onOpenHelp,
 }: ToolbarProps) {
-  const combatButtonLabel = t(combatSummaryOpen ? 'sheetButton' : 'summaryButton');
   const [menuOpen, setMenuOpen] = useState(false);
   const toolbarRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
-    const dismissOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !toolbarRef.current?.contains(event.target)) {
-        setMenuOpen(false);
-      }
+    const dismissOutside = ({ target }: PointerEvent) => {
+      if (target instanceof Node && !toolbarRef.current?.contains(target)) setMenuOpen(false);
     };
     const dismissWithEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !toggleRef.current?.getClientRects().length) return;
+      if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
       setMenuOpen(false);
-      toggleRef.current.focus({ preventScroll: true });
+      toggleRef.current?.focus({ preventScroll: true });
     };
     document.addEventListener('pointerdown', dismissOutside);
     document.addEventListener('keydown', dismissWithEscape);
@@ -53,64 +82,59 @@ export default function Toolbar({
   }, [menuOpen]);
 
   return (
-    <header
-      id="toolbar"
-      ref={toolbarRef}
-      data-menu-open={menuOpen || undefined}
-      onBlur={(event) => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
-      }}
-    >
-      <div className="brand-lockup">
-        <span className="brand-mark" aria-hidden="true">✦</span>
-        <h1>
-          <span className="brand-name">{t('chronicles')}</span>
-          <span className="brand-view-title">{t('characterSheet')}</span>
-        </h1>
-      </div>
-      <button
-        ref={toggleRef}
-        id="toolbar-menu-toggle"
-        type="button"
-        className="toolbar-menu-toggle"
-        aria-controls="toolbar-actions"
-        aria-expanded={menuOpen}
-        onClick={() => setMenuOpen((current) => !current)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d={menuOpen ? 'M6 6l12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16'} />
-        </svg>
-        <span>{t('mainMenu')}</span>
-      </button>
-      <div
-        id="toolbar-actions"
-        className="toolbar-actions"
-        onClickCapture={(event) => {
-          const target = event.target instanceof Element && event.target.closest('button');
-          if (!menuOpen || !target || !event.currentTarget.contains(target) || !toggleRef.current?.getClientRects().length) return;
-          // Dialogs can restore focus to the menu toggle after its actions are hidden.
-          toggleRef.current.focus({ preventScroll: true });
-          setMenuOpen(false);
-        }}
-      >
-        {roster}
-        {fileActions && <FileActionsPanel {...fileActions} />}
+    <header id="toolbar" className="bar" ref={toolbarRef} data-brief={brief || undefined} data-menu-open={menuOpen || undefined}>
+      <div className="bar-in">
+        <div className="bar-who">{brief ? <BriefCharacter /> : <span className="bar-brand">{t('chronicles')}</span>}</div>
+        {search}
         {hasCharacter && (
-          <>
-            <button id="btn-history" type="button" aria-label={t('history')} title={t('history')} onClick={onOpenHistory}>
-              <Icon name="history" />
-              <span className="toolbar-action-label">{t('history')}</span>
-            </button>
-            <button id="btn-settings" type="button" aria-label={t('settings')} title={t('settings')} onClick={onOpenSettings}>
-              <Icon name="settings" />
-              <span className="toolbar-action-label">{t('settings')}</span>
-            </button>
-            <button id="btn-combat" type="button" aria-label={combatButtonLabel} title={combatButtonLabel} onClick={onToggleCombatSummary}>
-              <Icon name={combatSummaryOpen ? 'sheet' : 'combat'} />
-              <span className="toolbar-action-label">{t(combatSummaryOpen ? 'characterSheet' : 'toolbarCombatAction')}</span>
-            </button>
-          </>
+          <button type="button" id="btn-undo" className="bar-button" disabled={!canUndo} aria-label={t('undo')} title={t('undo')} onClick={onUndo}>
+            <Icon name="undo" />
+          </button>
         )}
+        <button
+          ref={toggleRef}
+          type="button"
+          id="toolbar-menu-toggle"
+          className="bar-button"
+          aria-controls="toolbar-actions"
+          aria-expanded={menuOpen}
+          aria-label={t('mainMenu')}
+          onClick={() => setMenuOpen((current) => !current)}
+        >
+          <Icon name={menuOpen ? 'close' : 'menu'} />
+        </button>
+        <div
+          id="toolbar-actions"
+          className="bar-actions"
+          role="group"
+          aria-label={t('mainMenu')}
+          onClickCapture={({ target, currentTarget }) => {
+            const button = target instanceof Element && target.closest('button');
+            if (!menuOpen || !button || !currentTarget.contains(button)) return;
+            // The window that opens gives the focus back once its button is hidden: to the toggle, then.
+            toggleRef.current?.focus({ preventScroll: true });
+            setMenuOpen(false);
+          }}
+        >
+          {roster}
+          <FileActionsPanel {...fileActions} />
+          {hasCharacter && (
+            <>
+              <button type="button" id="btn-history" className="bar-button" aria-label={t('history')} title={t('history')} onClick={onOpenHistory}>
+                <Icon name="history" />
+                <span>{t('history')}</span>
+              </button>
+              <button type="button" id="btn-settings" className="bar-button" aria-label={t('settings')} title={t('settings')} onClick={onOpenSettings}>
+                <Icon name="settings" />
+                <span>{t('settings')}</span>
+              </button>
+              <button type="button" id="btn-help" className="bar-button" aria-label={t('keyboardShortcuts')} title={t('keyboardShortcuts')} onClick={onOpenHelp}>
+                <Icon name="info" />
+                <span>{t('help')}</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );

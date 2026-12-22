@@ -5,7 +5,8 @@ import {
   add, cross, dot, scale, subtract, unit, type DieFace, type Vector,
 } from '../model/dieMesh';
 import { faceAtlas } from './faceAtlas';
-import { createGemShader, type Gem } from './gems';
+import type { Gem } from '../model/gems';
+import { createGemShader } from './gems';
 
 /** Width of the polished edges, in die radii. */
 const BEVEL = 0.045;

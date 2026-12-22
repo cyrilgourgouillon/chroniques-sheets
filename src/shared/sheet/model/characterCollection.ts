@@ -4,7 +4,11 @@ import type { SheetData } from '../types';
 import {
   coerceFieldValues, isRecord, isSheetField, parseSheet,
 } from './sheetSerializer';
-import { CORRUPT_STORAGE_KEY, STORAGE_KEY as LEGACY_KEY } from './sheetStorage';
+
+/** The single sheet of the versions before 4.0. It is read once, and never changed. */
+export const LEGACY_SHEET_KEY = 'perso_sheet';
+/** Where an unreadable one is kept before anything else is saved. */
+const CORRUPT_STORAGE_KEY = 'perso_sheet_corrompu';
 
 export const COLLECTION_KEY = 'perso_characters';
 const SCHEMA_VERSION = 1;
@@ -230,7 +234,7 @@ export function initializeCollection(): Promise<CharacterCollection> {
   return withCollectionLock(() => {
     const stored = localStorage.getItem(COLLECTION_KEY);
     if (stored !== null) return readCollection(stored);
-    const legacy = localStorage.getItem(LEGACY_KEY);
+    const legacy = localStorage.getItem(LEGACY_SHEET_KEY);
     if (legacy === null) return emptyCollection();
     let data: SheetData;
     try {
@@ -261,7 +265,7 @@ export function changeCollection(
   return withCollectionLock(() => {
     const raw = localStorage.getItem(COLLECTION_KEY);
     // An absent initial store is valid only when no legacy sheet still needs migration.
-    if (raw === null && localStorage.getItem(LEGACY_KEY) !== null) throw new CollectionConflict();
+    if (raw === null && localStorage.getItem(LEGACY_SHEET_KEY) !== null) throw new CollectionConflict();
     const current = raw === null ? emptyCollection() : readCollection(raw);
     const next = change(current);
     return next === current ? current : writeCollection(next, current.routeAliases);
@@ -288,7 +292,7 @@ export function saveCharacter(collection: CharacterCollection, base: CharacterEn
 export function recoverCollection(expectedRaw: string): Promise<CharacterCollection> {
   return withCollectionLock(() => {
     const raw = localStorage.getItem(COLLECTION_KEY);
-    if ((raw ?? localStorage.getItem(LEGACY_KEY)) !== expectedRaw) throw new CollectionConflict();
+    if ((raw ?? localStorage.getItem(LEGACY_SHEET_KEY)) !== expectedRaw) throw new CollectionConflict();
     if (raw !== null) {
       const backupKey = `${COLLECTION_KEY}_corrompu`;
       const previous = localStorage.getItem(backupKey);

@@ -1,72 +1,62 @@
 import {
   useEffect, useId, useRef, useState,
 } from 'react';
-import Modal from '@/shared/ui/common/Modal';
 import { t } from '@/shared/i18n';
 import { useSheet } from '@/shared/sheet/SheetContext';
-import DieButton from './DieButton';
-import DieIcon from './DieIcon';
-import DiceFavorites from './DiceFavorites';
-import RollResult from './RollResult';
-import {
-  allowsAdvantage, MAX_DICE_PER_ROLL, readDiceExpression, type RollMode,
-} from '../model/dice';
-import { DICE_TYPES, ROLL_MODES } from '../model/diceTypes';
+import Icon from '@/shared/ui/common/Icon';
+import { useDice } from '../context/DiceContext';
+import { useNextRoll } from '../context/NextRollContext';
+import { allowsAdvantage, MAX_DICE_PER_ROLL, readDiceExpression } from '../model/dice';
 import { hasSheetReference, withSheetValues } from '../model/sheetReferences';
 import { announceRoll, expressionErrorText, followUpLabel } from '../model/rollText';
-import { useDice } from '../context/DiceContext';
+import BareDice from './BareDice';
+import DiceFavorites from './DiceFavorites';
+import NextRollPicker from './NextRollPicker';
+import RollResult from './RollResult';
 
 interface DiceTrayProps {
-  // Quoted: with the Babel parser a bare `open` key trips no-restricted-globals.
-  'open': boolean;
-  onToggle: () => void;
+  isOpen: boolean;
+  onClose: () => void;
   onOpenSettings: () => void;
 }
 
-export default function DiceTray({ open, onToggle, onOpenSettings }: DiceTrayProps) {
+/** Everything about the dice that does not fit in the bar: typed rolls, favorites and the history. */
+export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayProps) {
   const {
     log, rolling, roll, rollExpression, clear,
   } = useDice();
   const { data } = useSheet();
+  const { mode, setMode } = useNextRoll();
   const lastRoll = rolling ? null : log[0];
-  const settingsLabel = t('diceSettings');
   const [expression, setExpression] = useState('');
-  const [mode, setMode] = useState<RollMode>('normal');
-  const launcher = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const history = useRef<HTMLDetailsElement>(null);
-  const expressionId = useId();
+  const id = useId();
   const formula = withSheetValues(expression, data);
   const parsed = readDiceExpression(formula);
   const validExpression = 'expression' in parsed;
   const invalidExpression = Boolean(formula) && !validExpression;
-  const offersAdvantage = validExpression && allowsAdvantage(parsed.expression);
   let expressionHint = t('diceExpressionHint', { max: MAX_DICE_PER_ROLL });
   if (invalidExpression) expressionHint = expressionErrorText(parsed.error);
   else if (hasSheetReference(expression)) expressionHint = t('diceExpressionWorth', { expression: formula });
 
   useEffect(() => {
-    const content = panel.current;
-    if (!open || !content) return undefined;
-    content.querySelector<HTMLElement>('.dice-quick-button')?.focus({ preventScroll: true });
+    if (!isOpen) return undefined;
+    const opener = document.activeElement;
+    // On a phone the keyboard would hide the dice.
+    const field = window.matchMedia('(pointer: coarse)').matches ? panel.current : panel.current?.querySelector<HTMLElement>('input[type="text"]');
+    field?.focus({ preventScroll: true });
+    return () => { if (opener instanceof HTMLElement) opener.focus({ preventScroll: true }); };
+  }, [isOpen]);
 
-    const restoreFocus = (event: KeyboardEvent) => {
-      // The app handles dismissal. Restore focus before the panel is removed.
-      if (event.key === 'Escape') launcher.current?.focus({ preventScroll: true });
-    };
-    const dialog = content.closest<HTMLElement>('[role="dialog"]');
-    dialog?.addEventListener('keydown', restoreFocus);
-    return () => dialog?.removeEventListener('keydown', restoreFocus);
-  }, [open]);
-
-  const close = () => {
-    launcher.current?.focus({ preventScroll: true });
-    onToggle();
-  };
+  if (!isOpen) return null;
 
   const submitExpression = (event: React.FormEvent) => {
     event.preventDefault();
-    if (validExpression) rollExpression(formula, { inTray: true, mode: offersAdvantage ? mode : 'normal' });
+    if (!validExpression) return;
+    const isCheck = allowsAdvantage(parsed.expression);
+    rollExpression(formula, { inTray: true, mode: isCheck ? mode : 'normal' });
+    if (isCheck) setMode('normal');
   };
 
   const clearHistory = () => {
@@ -79,144 +69,71 @@ export default function DiceTray({ open, onToggle, onOpenSettings }: DiceTrayPro
   };
 
   return (
-    <div className="dice-widget" id="section-des">
-      <button
-        ref={launcher}
-        type="button"
-        className="dice-launcher"
-        data-tooltip={t('diceRoller')}
-        aria-controls="dice-panel-dialog"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        <DieIcon />
-        <span>{t('diceRoller')}</span>
-        <span className="dice-launcher-short-label" aria-hidden="true">{t('diceLauncherShort')}</span>
-      </button>
-      <Modal
-        id="dice-panel-dialog"
-        isOpen={open}
-        onClose={close}
-        presentation="popup"
-        title={t('diceRoller')}
-        closeLabel={t('closeDiceRoller')}
-        className="app-modal-popup--dice"
-        headerActions={(
-          <button
-            type="button"
-            className="dice-settings-button"
-            title={settingsLabel}
-            aria-label={settingsLabel}
-            aria-haspopup="dialog"
-            onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true });
-              onOpenSettings();
-            }}
-          >
-            <span aria-hidden="true">⚙︎</span>
-          </button>
-        )}
-      >
-        <div className="dice-panel" ref={panel}>
-          <div className="dice-result" data-critique={lastRoll?.critical ?? undefined}>
-            <DieIcon className="dice-result-mark" />
-            <div className="dice-result-header">
-              <h3>{t('diceLatestRoll')}</h3>
-              {lastRoll && (
-                <button type="button" className="dice-reroll" onClick={() => roll(lastRoll.request, { inTray: true })}>
-                  <span aria-hidden="true">↻</span>
-                  {t('diceReroll')}
-                </button>
-              )}
-            </div>
-            {lastRoll ? (
-              <div className="dice-last" key={lastRoll.id}>
-                <RollResult roll={lastRoll} />
-                {lastRoll.followUp && (
-                  <button
-                    type="button"
-                    className="dice-reroll dice-tray-follow-up"
-                    onClick={() => { if (lastRoll.followUp) roll(lastRoll.followUp, { inTray: true }); }}
-                  >
-                    {followUpLabel(lastRoll)}
-                  </button>
-                )}
-              </div>
-            ) : <p className="dice-empty">{t(rolling ? 'diceRolling' : 'diceEmpty')}</p>}
-            <div className="dice-announcement" role="status" aria-atomic="true">
-              {lastRoll?.inTray && (
-                <span key={lastRoll.id}>{announceRoll(lastRoll)}</span>
-              )}
-            </div>
-          </div>
+    <section ref={panel} id="dice-tray" className="dice-tray" role="dialog" aria-labelledby={`${id}-title`} tabIndex={-1}>
+      <header>
+        <h2 id={`${id}-title`}>{t('diceRoller')}</h2>
+        <button type="button" className="step" aria-label={t('diceSettings')} title={t('diceSettings')} onClick={onOpenSettings}><Icon name="settings" /></button>
+        <button type="button" className="step" aria-label={t('closeDiceRoller')} onClick={onClose}>×</button>
+      </header>
 
-          <div className="dice-quick">
-            <h3>{t('diceQuickRoll')}</h3>
-            <div className="dice-tray">
-              {DICE_TYPES.map(({ sides, shape }) => (
-                <DieButton key={sides} sides={sides} shape={shape} onClick={() => rollExpression(`1d${sides}`, { inTray: true })} />
-              ))}
-            </div>
-          </div>
+      <div className="phone-only tray-quick">
+        <NextRollPicker />
+        <BareDice />
+      </div>
 
-          <form className="dice-expression" onSubmit={submitExpression}>
-            <label htmlFor={expressionId}>{t('diceCustomRoll')}</label>
-            <div className="dice-expression-controls">
-              <input
-                id={expressionId}
-                value={expression}
-                onChange={(event) => setExpression(event.target.value)}
-                placeholder="2d6+1d8+3"
-                aria-describedby={`${expressionId}-hint`}
-                aria-invalid={invalidExpression || undefined}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                enterKeyHint="go"
-              />
-              <button type="submit" className="dice-submit" disabled={!validExpression}>
-                {t('roll')}
-              </button>
-            </div>
-            <p id={`${expressionId}-hint`} className="dice-expression-hint" data-error={invalidExpression || undefined}>
-              {expressionHint}
-            </p>
-            {offersAdvantage && (
-              <div className="dice-expression-modes" role="radiogroup" aria-label={t('expressionRollMode')}>
-                {ROLL_MODES.map(({ value, labelKey }) => (
-                  <label key={value}>
-                    <input
-                      type="radio"
-                      name={`${expressionId}-mode`}
-                      value={value}
-                      checked={mode === value}
-                      onChange={() => setMode(value)}
-                    />
-                    <span>{t(labelKey)}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </form>
-
-          <DiceFavorites expression={expression} valid={validExpression} />
-
-          <details className="dice-log" ref={history}>
-            <summary>
-              {t('rollHistory')}
-              <span className="dice-log-count">{log.length}</span>
-            </summary>
-            {log.length > 0 ? (
-              <>
-                <ol className="dice-log-list">
-                  {log.map((entry) => <li key={entry.id}><RollResult roll={entry} /></li>)}
-                </ol>
-                <button type="button" className="dice-clear" onClick={clearHistory}>{t('clearHistory')}</button>
-              </>
-            ) : <p className="dice-log-empty">{t('diceHistoryEmpty')}</p>}
-          </details>
+      <form onSubmit={submitExpression}>
+        <label htmlFor={id}>{t('diceCustomRoll')}</label>
+        <div className="tray-field">
+          <input
+            id={id}
+            type="text"
+            value={expression}
+            onChange={(event) => setExpression(event.target.value)}
+            placeholder="2d6+1d8+3"
+            aria-describedby={`${id}-hint`}
+            aria-invalid={invalidExpression || undefined}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="go"
+          />
+          <button type="submit" className="primary" disabled={!validExpression}>{t('roll')}</button>
         </div>
-      </Modal>
-    </div>
+        <p id={`${id}-hint`} className="hint" data-error={invalidExpression || undefined}>{expressionHint}</p>
+      </form>
+
+      <DiceFavorites expression={expression} valid={validExpression} />
+
+      <div className="tray-last">
+        <h3>{t('diceLatestRoll')}</h3>
+        {lastRoll ? (
+          <div key={lastRoll.id}>
+            <RollResult roll={lastRoll} />
+            <div className="tray-actions">
+              <button type="button" className="quiet" onClick={() => roll(lastRoll.request, { inTray: true })}>{t('diceReroll')}</button>
+              {lastRoll.followUp && (
+                <button type="button" className="quiet" onClick={() => { if (lastRoll.followUp) roll(lastRoll.followUp, { inTray: true }); }}>{followUpLabel(lastRoll)}</button>
+              )}
+            </div>
+          </div>
+        ) : <p className="hint">{t(rolling ? 'diceRolling' : 'diceEmpty')}</p>}
+        <div className="visually-hidden" role="status" aria-atomic="true">
+          {lastRoll?.inTray && <span key={lastRoll.id}>{announceRoll(lastRoll)}</span>}
+        </div>
+      </div>
+
+      <details className="tray-log" ref={history}>
+        <summary>
+          {t('rollHistory')}
+          <b>{log.length}</b>
+        </summary>
+        {log.length > 0 ? (
+          <>
+            <ol>{log.map((entry) => <li key={entry.id}><RollResult roll={entry} /></li>)}</ol>
+            <button type="button" className="quiet" onClick={clearHistory}>{t('clearHistory')}</button>
+          </>
+        ) : <p className="hint">{t('diceHistoryEmpty')}</p>}
+      </details>
+    </section>
   );
 }

@@ -1,0 +1,90 @@
+import { useLayoutEffect, useRef } from 'react';
+import {
+  characterLevel, derivedPassivePerception, hasEarnedLevel, initiativeBonus, maxHitDice, nextLevel, proficiencyBonus, remainingHitDice,
+} from '@/features/character/model';
+import { CheckDie } from '@/features/dice';
+import { t } from '@/shared/i18n';
+import { useEditing } from '@/shared/sheet/editing';
+import { fieldText } from '@/shared/sheet/fieldText';
+import { useSheet } from '@/shared/sheet/SheetContext';
+import Icon from '@/shared/ui/common/Icon';
+import { formatModifier } from '@/shared/utils/formatModifier';
+import { paintResin } from '../model/resin';
+import HitPoints from './HitPoints';
+import Inspiration from './Inspiration';
+import Portrait from './Portrait';
+
+/** Who the character is, and everything the table asks for before an action. */
+export default function Band({ theme }: { theme: string }) {
+  const { data } = useSheet();
+  const { edit } = useEditing();
+  const resin = useRef<HTMLCanvasElement>(null);
+  // The theme lives in the styles of the page: it is applied just before this runs.
+  useLayoutEffect(() => {
+    if (resin.current) paintResin(resin.current, getComputedStyle(document.body).getPropertyValue('--red').trim());
+  }, [theme]);
+
+  const read = (field: string) => fieldText(data[field]).trim();
+  const level = characterLevel(data);
+  const trade = read('classe') ? t('classAndLevel', { className: read('classe'), level }) : t('levelNumber', { level });
+  const armorClass = read('classe_armure') || '—';
+  const facts = [
+    [t('speed'), read('vitesse') || '—'],
+    [t('proficiencyLabel'), formatModifier(proficiencyBonus(data))],
+    [t('passivePerceptionShort'), read('perception_passive') || String(derivedPassivePerception(data))],
+    [t('hitDice'), `${remainingHitDice(data)} / ${maxHitDice(data)}`],
+  ];
+  return (
+    <header className="band" id="sheet-band">
+      <canvas ref={resin} aria-hidden="true" />
+      <div className="band-in">
+        <div className="who">
+          <Portrait />
+          <div>
+            <h1><button type="button" title={t('editIdentity')} onClick={() => edit({ kind: 'identity' })}>{read('nom_personnage') || t('unnamed')}</button></h1>
+            <p>{[trade, read('sous_classe')].filter(Boolean).join(', ')}</p>
+            {hasEarnedLevel(data) && <button type="button" className="level-earned" onClick={() => edit({ kind: 'levelUp' })}>{t('levelEarned', { level: nextLevel(data) ?? '' })}</button>}
+            <p className="who-more">
+              {[read('espece'), read('historique'), read('alignement')].filter(Boolean).join(', ')}
+              <button type="button" className="quiet" aria-label={t('editIdentity')} onClick={() => edit({ kind: 'identity' })}>{t('modify')}</button>
+            </p>
+          </div>
+        </div>
+        <HitPoints />
+        <div className="stats">
+          <button type="button" className="shield" title={t('editDefense')} aria-label={t('armorClassEdit', { value: armorClass })} onClick={() => edit({ kind: 'defense' })}>
+            <svg viewBox="0 0 40 46" aria-hidden="true" focusable="false"><path d="M20 1.5 38 7v15c0 11-7.5 18.5-18 22.5C9.5 40.5 2 33 2 22V7Z" /></svg>
+            <b>{armorClass}</b>
+            <span>{t('ac')}</span>
+          </button>
+          <div>
+            <CheckDie size="l" label={t('initiative')} bonus={initiativeBonus(data)} />
+            <span>{t('initiative')}</span>
+          </div>
+          <div>
+            <Inspiration />
+            <span>{t('inspiration')}</span>
+          </div>
+          <dl>
+            {facts.map(([term, value]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="rests">
+            <button type="button" onClick={() => edit({ kind: 'shortRest' })}>
+              <Icon name="shortRest" />
+              {t('shortRest')}
+            </button>
+            <button type="button" onClick={() => edit({ kind: 'longRest' })}>
+              <Icon name="longRest" />
+              {t('longRest')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,26 +1,61 @@
 import { t } from '@/shared/i18n';
-import type { Roll } from '../model/dice';
-import { followUpLabel } from '../model/rollText';
+import type {
+  Roll, RolledDice, RollTarget, Strike,
+} from '../model/dice';
+import { allowsAdvantage } from '../model/dice';
+import { ROLL_MODES } from '../model/diceTypes';
+import { followUpLabel, successText, targetText } from '../model/rollText';
 import type { CardSide } from '../scene/diceThrow';
-import DieIcon from './DieIcon';
+import DieShape from './DieShape';
+import { FallenDice } from './RollResult';
 
-function Total({ value, share = 1 }: { value: number; share?: number }) {
-  const total = String(value);
+/** More dice than this are on the table already: their formula says enough. */
+const MOST_LISTED_DICE = 10;
+
+/** A total, and what makes it up when it is not the die itself. */
+function Total({ label, result, formula }: { label?: string; result: RolledDice; formula?: string }) {
+  const { total, dice, modifier } = result;
+  const speaksForItself = dice.length === 1 && !modifier;
   return (
-    <div
-      className="dice-flash-total"
-      style={{ fontSize: `min(clamp(44px, 10vmin, 68px), calc((100vw - 72px) * ${(1.5 * share) / total.length}))` }}
-    >
-      {total}
+    <div>
+      {label && <span>{label}</span>}
+      <strong className="dice-flash-total" data-long={String(total).length > 3 || undefined}>{total}</strong>
+      {!speaksForItself && (dice.length > MOST_LISTED_DICE ? formula && <small>{formula}</small> : <FallenDice dice={dice} modifier={modifier} />)}
     </div>
   );
 }
 
-/** The result in large type. Screen readers get it from the announcement instead. */
+/** A series, one attack to a line: its total, then what it deals. */
+function Strikes({ strikes, target }: { strikes: Strike[]; target?: RollTarget }) {
+  return (
+    <ol className="strikes">
+      {strikes.map(({
+        result, critical, success, damage,
+      }, index) => {
+        const isMissed = success === false || critical === 'echec';
+        let outcome = damage && t('strikeDamage', { total: damage.total });
+        if (isMissed) outcome = target ? successText(false, target) : t('criticalFailure');
+        else if (!outcome && target) outcome = successText(true, target);
+        if (critical === 'reussite') outcome = [t('criticalSuccess'), damage && outcome].filter(Boolean).join(', ');
+        return (
+          <li key={index} data-critique={critical ?? undefined} data-missed={isMissed || undefined}>
+            <FallenDice dice={result.dice} modifier={0} />
+            <strong>{result.total}</strong>
+            <span>{outcome}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The result, as a small block of the sheet. Screen readers get it from the announcement instead. */
 export default function ThrowResultCard({ roll, side, onFollowUp }: { roll: Roll; side: CardSide; onFollowUp: () => void }) {
   const {
-    request, total, critical, damage, followUp,
+    request, critical, damage, followUp, strikes, success,
   } = roll;
+  const { target } = request;
+  const mode = ROLL_MODES.find(({ value }) => value === request.mode && value !== 'normal');
   return (
     <div className="dice-flash-result" data-side={side}>
       {critical && (
@@ -28,27 +63,33 @@ export default function ThrowResultCard({ roll, side, onFollowUp }: { roll: Roll
           <span>{t(critical === 'reussite' ? 'criticalHitTitle' : 'criticalFailureTitle')}</span>
         </div>
       )}
-      <div className="dice-flash-label" aria-hidden="true">
-        {[request.name, damage ? '' : request.formula].filter(Boolean).join(' · ')}
+      <div className="result-card">
+        <header aria-hidden="true">
+          {request.name || request.formula}
+          {(mode || target) && <small>{[mode && t(mode.labelKey), target && targetText(target)].filter(Boolean).join(', ')}</small>}
+        </header>
+        {strikes ? (
+          <div aria-hidden="true">
+            <Strikes strikes={strikes} target={target} />
+            {/* Without an armor class, only the table knows which ones hit. */}
+            {damage && target && <p className="strikes-total">{t('strikesTotal', { total: damage.total })}</p>}
+            {/* Dice that are not checks add up. */}
+            {!damage && !target && !allowsAdvantage(request.expression) && <p className="strikes-total">{t('strikesSum', { total: roll.total })}</p>}
+          </div>
+        ) : (
+          <div className="result-totals" aria-hidden="true">
+            <Total label={damage && t('attack')} result={roll} formula={request.name && request.formula} />
+            {damage && <Total label={t('damage')} result={damage} formula={request.damage?.normal.formula} />}
+          </div>
+        )}
+        {target && success !== undefined && <p className="result-verdict" data-success={success || undefined} aria-hidden="true">{successText(success, target)}</p>}
+        {followUp && (
+          <button type="button" className="primary dice-follow-up" onClick={onFollowUp}>
+            <DieShape sides={20} facets />
+            {followUpLabel(roll)}
+          </button>
+        )}
       </div>
-      {damage ? (
-        <div className="dice-flash-pair" aria-hidden="true">
-          <div>
-            <span>{`${t('attack')} ${request.formula}`}</span>
-            <Total value={total} share={0.45} />
-          </div>
-          <div>
-            <span>{`${t('damage')} ${request.damage?.normal.formula ?? ''}`}</span>
-            <Total value={damage.total} share={0.45} />
-          </div>
-        </div>
-      ) : <div aria-hidden="true"><Total value={total} /></div>}
-      {followUp && (
-        <button type="button" className="dice-follow-up" onClick={onFollowUp}>
-          <DieIcon />
-          {followUpLabel(roll)}
-        </button>
-      )}
     </div>
   );
 }

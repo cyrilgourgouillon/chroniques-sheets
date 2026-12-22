@@ -118,10 +118,10 @@ export default function FileActionsPanel({
   };
 
   return (
-    <div className="file-actions-widget">
+    <>
       <button
         type="button"
-        className="sheet-tools-launcher file-actions-launcher"
+        className="bar-button"
         aria-label={t('file')}
         title={t('file')}
         aria-expanded={open}
@@ -129,7 +129,7 @@ export default function FileActionsPanel({
         onClick={onToggle}
       >
         <Icon name="file" />
-        <span className="toolbar-action-label">{t('file')}</span>
+        <span>{t('file')}</span>
       </button>
       <Modal
         id="file-actions-dialog"
@@ -208,6 +208,6 @@ export default function FileActionsPanel({
           )}
         </div>
       </Modal>
-    </div>
+    </>
   );
 }

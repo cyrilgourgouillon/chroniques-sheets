@@ -34,7 +34,8 @@ test('keeps the settings of the sheet in use before the update, only once', () =
 test('falls back to the defaults for unreadable values', () => {
   const { normalizePreferences, DEFAULT_PREFERENCES } = preferences;
   assert.deepEqual(normalizePreferences({
-    reduceMotion: 'maybe', diceThrowPower: '', diceSpinPower: 'fast', diceSize: Number.NaN,
+    reduceMotion: 'maybe', manualDiceThrow: '', diceThrowPower: '', diceSpinPower: 'fast', diceSize: Number.NaN,
   }), DEFAULT_PREFERENCES);
-  assert.equal(normalizePreferences({ diceSpinPower: -5 }).diceSpinPower, 0);
+  assert.equal(normalizePreferences({ diceSize: -5 }).diceSize, 50);
+  assert.equal(normalizePreferences({ diceSpinPower: 900 }).diceSpinPower, 300);
 });

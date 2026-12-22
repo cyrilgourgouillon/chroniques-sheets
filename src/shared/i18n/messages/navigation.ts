@@ -1,20 +1,4 @@
 export const navigation = {
-  collapseAll: { fr: 'Tout replier', en: 'Collapse all' },
-  expandAll: { fr: 'Tout déplier', en: 'Expand all' },
-  sectionOrganization: { fr: 'Organisation des sections', en: 'Section organization' },
-  sections: { fr: 'sections', en: 'sections' },
-  sectionsNavigation: { fr: 'Sections', en: 'Sections' },
-  sheetToolsLabel: { fr: 'Outils', en: 'Tools' },
-  showSheetTools: { fr: 'Afficher les outils', en: 'Show tools' },
-  hideSheetTools: { fr: 'Masquer les outils', en: 'Hide tools' },
-  sheetNavigation: { fr: 'Navigation dans la fiche', en: 'Sheet navigation' },
-  identityNav: { fr: 'Identité', en: 'Identity' },
-  showSectionLabels: { fr: 'Afficher les libellés des sections', en: 'Show section labels' },
-  hideSectionLabels: { fr: 'Masquer les libellés des sections', en: 'Hide section labels' },
-  featuresNav: { fr: 'Capacités', en: 'Features' },
-  proficienciesNav: { fr: 'Maîtrises', en: 'Proficiencies' },
-  questsNav: { fr: 'Quêtes', en: 'Quests' },
-  quickTour: { fr: 'Tour rapide', en: 'Quick tour' },
   quickTourStart: { fr: 'Lancer le tour rapide', en: 'Start quick tour' },
   quickTourFirstCharacterTitle: { fr: 'Votre premier personnage !', en: 'Your first character!' },
   quickTourFirstCharacterPrompt: {
@@ -28,112 +12,44 @@ export const navigation = {
   quickTourPrevious: { fr: 'Précédent', en: 'Previous' },
   quickTourNext: { fr: 'Suivant', en: 'Next' },
   quickTourFinish: { fr: 'Terminer', en: 'Finish' },
-  quickTourCharactersTitle: { fr: 'Personnages et fichiers', en: 'Characters and files' },
-  quickTourCharactersDescription: {
-    fr: 'Changez de personnage, créez-en un ou gérez votre collection. Le menu Fichier sert à importer et sauvegarder une fiche ou toute la collection.',
-    en: 'Switch characters, create one, or manage your collection. Use the File menu to import or save a character or the entire collection.',
+  quickTourBandTitle: { fr: 'En un coup d’œil', en: 'At a glance' },
+  quickTourBandDescription: {
+    fr: 'Tout ce qu’on vous demande à la table : CA, initiative, vitesse, inspiration et repos. Cliquez sur ce que vous voulez modifier : le nom, le portrait, la CA…',
+    en: 'Everything the table asks for: AC, initiative, speed, inspiration, and rests. Click what you want to change: the name, the portrait, the AC…',
   },
-  quickTourIdentityTitle: { fr: 'Identité et portrait', en: 'Identity and portrait' },
-  quickTourIdentityDescription: {
-    fr: 'Le portrait pixel-art et les informations essentielles du personnage sont réunis en tête de fiche.',
-    en: 'The pixel-art portrait and your character’s key identity details appear at the top of the sheet.',
+  quickTourHitPointsTitle: { fr: 'Points de vie', en: 'Hit points' },
+  quickTourHitPointsDescription: {
+    fr: 'Écrivez un nombre, puis choisissez Dégâts, Soins ou Temporaires. À 0 PV, les sauvegardes contre la mort apparaissent ici.',
+    en: 'Type a number, then choose Damage, Heal, or Temporary. At 0 HP, death saves show up here.',
   },
-  quickTourVitalsTitle: { fr: 'Niveau et vitalité', en: 'Level and vitality' },
-  quickTourVitalsDescription: {
-    fr: 'Retrouvez le niveau, l’expérience, les points de vie et leurs ajustements rapides, les sauvegardes contre la mort et les dés de vie. Les boutons de repos court et long sont ici.',
-    en: 'Find level, experience, hit points and quick adjustments, death saves, and hit dice here. Short- and long-rest buttons are in this panel.',
-  },
-  quickTourAbilitiesTitle: { fr: 'Caractéristiques et compétences', en: 'Abilities and skills' },
+  quickTourAbilitiesTitle: { fr: 'Une forme de dé se lance', en: 'A die shape rolls' },
   quickTourAbilitiesDescription: {
-    fr: 'Les modificateurs, sauvegardes, maîtrises et valeurs passives sont calculés à partir des caractéristiques et compétences.',
-    en: 'Modifiers, saving throws, proficiencies, and passive values are calculated from abilities and skills.',
+    fr: 'Cliquez sur un bonus pour lancer le test ou la sauvegarde. Un hexagone plein signale une maîtrise.',
+    en: 'Click a bonus to roll the check or the save. A filled hexagon marks a proficiency.',
   },
-  quickTourCombatTitle: { fr: 'Combat', en: 'Combat' },
-  quickTourCombatDescription: {
-    fr: 'Retrouvez la classe d’armure, l’initiative (avec son bouton de jet), la vitesse, la taille, la perception passive et le réglage du bouclier.',
-    en: 'Find armor class, initiative (with its roll button), speed, size, passive perception, and the shield toggle.',
-  },
-  quickTourWeaponsTitle: { fr: 'Armes et attaques', en: 'Weapons and attacks' },
+  quickTourWeaponsTitle: { fr: 'Un nom s’ouvre', en: 'A name opens' },
   quickTourWeaponsDescription: {
-    fr: 'Décrivez vos armes et lancez directement leurs attaques et leurs dégâts depuis la fiche.',
-    en: 'Record weapons and roll their attacks and damage directly from the sheet.',
+    fr: 'Chaque arme montre son attaque et ses dégâts. Cliquez sur son nom pour lire son texte, la modifier ou la ranger.',
+    en: 'Each weapon shows its attack and damage. Click its name to read its text, edit it, or put it away.',
   },
-  quickTourFeaturesTitle: { fr: 'Capacités de classe', en: 'Class features' },
-  quickTourFeaturesDescription: {
-    fr: 'Notez les capacités, suivez leurs utilisations et configurez la récupération de leurs charges aux repos.',
-    en: 'Record class features, track their uses, and configure how charges recover on rests.',
+  quickTourSuppliesTitle: { fr: 'Un rond se dépense', en: 'A bead is spent' },
+  quickTourSuppliesDescription: {
+    fr: 'Plein, il est disponible. Vide, un clic le rend. Les repos rendent ce qui doit l’être.',
+    en: 'Full, it is available. Empty, a click gives it back. Rests restore what they should.',
   },
-  quickTourSlotsTitle: { fr: 'Emplacements de sorts', en: 'Spell slots' },
-  quickTourSlotsDescription: {
-    fr: 'Suivez les emplacements disponibles et dépensés, y compris les emplacements de pacte.',
-    en: 'Track available and spent spell slots, including pact slots.',
+  quickTourDiceTitle: { fr: 'Les dés, toujours là', en: 'Dice, always there' },
+  quickTourDiceDescription: {
+    fr: 'Choisissez avantage ou désavantage avant un d20, lancez un dé seul, ou ouvrez les jets libres, les favoris et l’historique.',
+    en: 'Choose advantage or disadvantage before a d20, roll a single die, or open custom rolls, favorites, and history.',
   },
-  quickTourSpellsTitle: { fr: 'Sorts', en: 'Spells' },
-  quickTourSpellsDescription: {
-    fr: 'Ajoutez vos sorts et leurs détails, puis définissez des jets personnalisés pour lancer leurs dégâts.',
-    en: 'Add spells and their details, then define custom rolls for their damage.',
+  quickTourSearchTitle: { fr: 'La recherche agit', en: 'The search acts' },
+  quickTourSearchDescription: {
+    fr: 'Tapez « épée », « -12 », « +10 po » ou « repos court » : elle trouve, et elle fait.',
+    en: 'Type “sword”, “-12”, “+10 gp”, or “short rest”: it finds things, and does them.',
   },
-  quickTourCoinsTitle: { fr: 'Pièces', en: 'Coins' },
-  quickTourCoinsDescription: {
-    fr: 'Gardez le compte de votre monnaie et ajustez rapidement une quantité de pièces.',
-    en: 'Keep track of your currency and quickly adjust a coin amount.',
-  },
-  quickTourEquipmentTitle: { fr: 'Équipement', en: 'Equipment' },
-  quickTourEquipmentDescription: {
-    fr: 'Gérez les objets de l’inventaire et les objets magiques, avec leur quantité et leurs notes.',
-    en: 'Manage inventory and magic items, including quantities and notes.',
-  },
-  quickTourProficienciesTitle: { fr: 'Entraînements et maîtrises', en: 'Training and proficiencies' },
-  quickTourProficienciesDescription: {
-    fr: 'Rassemblez les maîtrises d’armures, d’armes, d’outils et de langues de votre personnage.',
-    en: 'Keep your character’s armor, weapon, tool, and language proficiencies together.',
-  },
-  quickTourQuestsTitle: { fr: 'Journal de quêtes', en: 'Quest log' },
-  quickTourQuestsDescription: {
-    fr: 'Ajoutez des objectifs et faites évoluer leur statut au fil de la campagne.',
-    en: 'Add objectives and update their status as the campaign progresses.',
-  },
-  quickTourNotesTitle: { fr: 'Notes', en: 'Notes' },
-  quickTourNotesDescription: {
-    fr: 'Conservez ici les informations libres et le journal de votre personnage.',
-    en: 'Keep free-form information and your character’s journal here.',
-  },
-  quickTourToolsTitle: { fr: 'Outils rapides', en: 'Quick tools' },
-  quickTourToolsDescription: {
-    fr: 'Le sommaire donne accès aux blocs de la fiche. En dessous : les dés, la référence rapide, l’apparence, et surtout la recherche. Tapez-y « épée », « -12 » ou « repos court » : elle trouve et elle agit.',
-    en: 'Jump between sheet sections using the navigation bar. Below it: dice, quick reference, appearance, and above all the search. Type “sword”, “-12”, or “short rest”: it finds things and acts on them.',
-  },
-  quickTourSummaryTitle: { fr: 'Résumé de combat', en: 'Combat summary' },
-  quickTourSummaryDescription: {
-    fr: 'Ouvrez une vue condensée des statistiques et actions de combat, pratique à consulter pendant une partie.',
-    en: 'Open a condensed view of combat statistics and actions, handy during a session.',
-  },
-  quickTourHistoryTitle: { fr: 'Historique', en: 'History' },
-  quickTourHistoryDescription: {
-    fr: 'Consultez les modifications récentes de la fiche et revenez sur une modification si nécessaire.',
-    en: 'Review recent sheet changes and roll back an edit when needed.',
-  },
-  quickTourSettingsTitle: { fr: 'Paramètres', en: 'Settings' },
-  quickTourSettingsDescription: {
-    fr: 'Personnalisez le thème, l’affichage, et déplacez les blocs de la fiche en les faisant glisser. Le bouton Historique reste juste à côté.',
-    en: 'Customize the theme and display, and drag the sheet panels where you want them. The History button is right beside it.',
-  },
-  quickTourSummaryStatsTitle: { fr: 'Statistiques de combat', en: 'Combat statistics' },
-  quickTourSummaryCharactersDescription: {
-    fr: 'Changez de personnage depuis le bouton en haut de la page. Le résumé conserve les raccourcis vers l’historique et les paramètres.',
-    en: 'Switch characters from the button at the top of the page. The summary keeps shortcuts to history and settings.',
-  },
-  quickTourSummaryStatsDescription: {
-    fr: 'Le bandeau rassemble les points de vie, la classe d’armure, l’initiative, la vitesse, l’inspiration et les repos. Les sauvegardes contre la mort s’y ajoutent à 0 PV.',
-    en: 'The banner brings together hit points, armor class, initiative, speed, inspiration, and rests. Death saves join it at 0 HP.',
-  },
-  quickTourSummaryDetailsTitle: { fr: 'Actions en combat', en: 'Combat actions' },
-  quickTourSummaryDetailsDescription: {
-    fr: 'Chaque pastille colorée lance un jet : attaques, dégâts, sorts, tests, sauvegardes et compétences. Touchez un nom suivi d’un « i » pour lire sa description complète.',
-    en: 'Each tinted chip rolls dice: attacks, damage, spells, checks, saves, and skills. Select a name followed by an “i” to read its full description.',
-  },
-  quickTourSummaryToolsDescription: {
-    fr: 'La barre du bas choisit le mode du prochain d20, ouvre le lanceur de dés et la recherche. Sur grand écran, elle lance aussi un dé seul et garde le dernier jet.',
-    en: 'The bottom bar sets the mode of the next d20, and opens the dice roller and the search. On larger screens, it also rolls a single die and keeps the latest roll.',
+  quickTourMenuTitle: { fr: 'Vos personnages et vos fichiers', en: 'Your characters and files' },
+  quickTourMenuDescription: {
+    fr: 'Changez de personnage, importez ou exportez une fiche, revenez en arrière dans l’historique, choisissez un thème et la place des blocs.',
+    en: 'Switch characters, import or export a sheet, go back in history, and choose a theme and the place of each block.',
   },
 } as const;

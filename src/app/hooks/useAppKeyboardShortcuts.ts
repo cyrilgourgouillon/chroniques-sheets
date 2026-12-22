@@ -4,16 +4,13 @@ import { isTyping } from '@/shared/hooks/usePageKeys';
 
 interface AppKeyboardShortcutsOptions {
   enabled: boolean;
-  combatView: boolean;
-  /** A panel or the help is open: Escape closes it, and only its own key answers. */
+  /** A panel or a tool is open: Escape closes it, and only its own key answers. */
   openTool: string | null;
   onCommand: (command: ShortcutCommand) => void;
 }
 
 /** Ctrl or ⌘ with K and Z, then the single keys listed in `features/shortcuts`. */
-export function useAppKeyboardShortcuts({
-  enabled, combatView, openTool, onCommand,
-}: AppKeyboardShortcutsOptions) {
+export function useAppKeyboardShortcuts({ enabled, openTool, onCommand }: AppKeyboardShortcutsOptions) {
   const readCommand = (event: KeyboardEvent): ShortcutCommand | undefined => {
     const key = event.key.toLowerCase();
     if (key === 'escape') return openTool ? 'close' : undefined;
@@ -24,7 +21,7 @@ export function useAppKeyboardShortcuts({
       return key === 'z' && !event.shiftKey && !isTyping(event.target) && !openTool ? 'undo' : undefined;
     }
     if (isTyping(event.target)) return undefined;
-    const command = commandOfKey(event.key, combatView);
+    const command = commandOfKey(event.key);
     return openTool && openTool !== command ? undefined : command;
   };
   const handle = useEffectEvent((event: KeyboardEvent) => {

@@ -1,0 +1,226 @@
+/* The dice falling over the page, then their result. */
+.dice-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--yellow);
+  z-index: 120;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dice-manual-dialog {
+  inset: 0 auto auto 0;
+  pointer-events: auto;
+}
+
+.dice-manual-dialog::backdrop {
+  background: transparent;
+}
+
+/* What to do with the waiting dice, in the band of the theme. */
+.dice-manual-tools { position: absolute; inset: max(14px, env(safe-area-inset-top)) auto auto 50%; display: flex; width: max-content; max-width: min(560px, calc(100% - 24px)); align-items: center; gap: 14px; padding: 9px 10px 9px 18px; border: 1px solid var(--band-line); border-radius: 14px; background: var(--band); box-shadow: 0 12px 34px rgba(0, 0, 0, .4); color: #fff; font-size: 14.5px; line-height: 1.35; translate: -50%; }
+.dice-manual-tools button { min-height: 40px; flex: none; padding: 5px 14px; border-radius: 9px; background: rgba(255, 255, 255, .14); font-weight: 600; }
+.dice-manual-tools button:hover { background: rgba(255, 255, 255, .24); }
+.dice-manual-tools :focus-visible { outline-color: #fff; }
+
+.dice-manual-die {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: var(--dice-control-size);
+  height: var(--dice-control-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  outline: none;
+  color: #fff1be;
+  text-shadow: 0 1px 3px #17151a, 0 1px 6px #17151a;
+  font: 700 clamp(11px, calc(var(--dice-control-size) * .26), 18px)/1 var(--ui-font);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dice-manual-die[data-grabbed] {
+  z-index: 1;
+  cursor: grabbing;
+}
+
+.dice-flight:has(.dice-manual-die[data-grabbed]) .dice-manual-die--numbered {
+  color: transparent;
+  text-shadow: none;
+}
+
+.dice-manual-die:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+.dice-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(10, 12, 16, .66);
+  animation: dice-backdrop-enter 260ms ease-out both;
+}
+
+.dice-backdrop[data-critique='reussite'] {
+  background-image:
+    radial-gradient(ellipse, rgba(255, 198, 84, .36), transparent 62%),
+    radial-gradient(ellipse at 50% 120%, rgba(214, 106, 24, .4), transparent 60%);
+}
+
+.dice-backdrop[data-critique='echec'] {
+  background: rgba(0, 0, 0, .38);
+  box-shadow: inset 0 0 min(34vw, 340px) rgba(110, 0, 14, .72);
+  -webkit-backdrop-filter: grayscale(1) brightness(.35);
+  backdrop-filter: grayscale(1) brightness(.35);
+}
+
+@keyframes dice-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dice-flash,
+.dice-flight {
+  position: absolute;
+  inset: 0;
+}
+
+:is(.dice-flash, .dice-backdrop)[data-settled='true'] {
+  animation: dice-flight-fade var(--dice-result-hold) ease-out forwards;
+}
+
+@keyframes dice-flight-fade {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The result is a small block of the sheet, laid over the table. */
+.dice-flash-result { position: absolute; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px); left: 50%; display: grid; width: max-content; min-width: min(216px, calc(100% - 24px)); max-width: min(440px, calc(100% - 24px)); justify-items: center; gap: 10px; translate: -50%; }
+.dice-flash-result[data-side='top'] { top: calc(max(16px, env(safe-area-inset-top)) + 56px); bottom: auto; }
+.result-card { width: 100%; overflow: hidden; border: 1px solid var(--band-line); border-radius: 16px; background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg)); box-shadow: 0 18px 50px rgba(0, 0, 0, .5); color: var(--ink); text-align: center; }
+.result-card > header { padding: 7px 20px 8px; border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; font: 400 19px/1.25 var(--display-font); overflow-wrap: anywhere; }
+.result-card > header small { margin-left: 9px; color: var(--yellow); font: 600 13.5px/1 var(--ui-font); white-space: nowrap; }
+.result-totals { display: flex; justify-content: center; padding: 12px 8px 14px; }
+.result-totals > div { display: grid; min-width: 0; flex: 1; align-content: start; justify-items: center; gap: 7px; padding: 0 14px; }
+.result-totals > div + div { border-left: 1px solid var(--border); }
+.result-totals > div > span:first-child:not(.fallen-dice) { color: var(--ink-light); font-size: 14px; font-weight: 600; line-height: 1.1; }
+.result-totals .fallen-dice { justify-content: center; color: #4b564f; font-size: 16px; }
+.result-totals > div > small { color: #4b564f; font-size: 14.5px; font-weight: 600; }
+.dice-flash-total { font: 700 66px/.95 var(--ui-font); letter-spacing: -.035em; }
+.dice-flash-total[data-long] { font-size: 44px; }
+.result-verdict { margin: 0 14px 12px; padding: 4px 12px; border-radius: 9px; background: #f6dcda; color: #8a1f1b; font-size: 17px; font-weight: 700; text-align: center; }
+.result-verdict[data-success] { background: #dcefdf; color: #1d5a2c; }
+.strikes { display: grid; min-width: 264px; margin: 0; padding: 10px 16px 6px; list-style: none; }
+.strikes li { display: grid; grid-template-columns: auto 44px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 38px; }
+.strikes li + li { border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+.strikes strong { font-size: 25px; font-weight: 700; line-height: 1; text-align: right; }
+.strikes li > span:last-child { font-size: 16px; font-weight: 600; text-align: right; }
+.strikes [data-missed] { color: var(--ink-light); }
+.strikes [data-missed] > :not(:last-child) { opacity: .55; }
+.strikes [data-critique='reussite'] > :is(strong, span:last-child) { color: #8a5a00; }
+.strikes-total { margin: 0; padding: 8px 16px 12px; border-top: 2px solid var(--border); font-size: 17px; font-weight: 700; text-align: right; }
+.dice-follow-up { width: calc(100% - 24px); min-height: 44px; margin: 0 12px 12px; pointer-events: auto; }
+.dice-follow-up .shape { --die: #fff; width: 21px; height: 21px; }
+.dice-follow-up .shape path { stroke: var(--red); }
+
+@media (max-height: 479px) {
+  .dice-flash-result { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .dice-flash-result[data-side='top'] { top: max(12px, env(safe-area-inset-top)); }
+}
+
+.dice-critical-title {
+  --critical-edge: #ffbe4d;
+  --critical-ink: linear-gradient(100deg, #ffd676 0 38%, #fffdf2 50%, #ffd676 62% 100%);
+  font: 700 clamp(20px, 5vw, 38px)/1.12 var(--display-font);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  filter: drop-shadow(0 2px 2px #120b09) drop-shadow(0 0 14px var(--critical-edge));
+  animation: dice-critical-hit 760ms cubic-bezier(.2, 1.4, .35, 1) both;
+}
+
+/* A gleam crosses the letters, on their own box so the entrance can move the title. */
+.dice-critical-title > span {
+  display: inline-block;
+  background: var(--critical-ink) 100% 0 / 260% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: dice-critical-gleam 1.5s 380ms ease-in-out 2 both;
+}
+
+/* The band takes the colour of the moment. */
+.dice-flash[data-critique='reussite'] .result-card { border-color: #e9b44a; box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 1px #ffcf6b, 0 0 54px rgba(255, 184, 60, .5); }
+.dice-flash[data-critique='reussite'] .result-card > header { border-bottom-color: #c98f22; background: linear-gradient(100deg, #f0bd55, #ffe39b 50%, #f0bd55); color: #37220a; }
+.dice-flash[data-critique='reussite'] .result-card > header small { color: inherit; }
+
+.dice-flash[data-critique='echec'] .dice-critical-title {
+  --critical-edge: #c3162c;
+  --critical-ink: linear-gradient(180deg, #ffe1dc, #e2606a 55%, #7c1522);
+  animation: dice-critical-failure 720ms linear both;
+}
+
+.dice-flash[data-critique='echec'] .dice-critical-title > span {
+  background-size: 100% 100%;
+  animation: none;
+}
+
+.dice-flash[data-critique='echec'] .result-card { border-color: #a3303e; box-shadow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 44px rgba(163, 20, 38, .5); }
+.dice-flash[data-critique='echec'] .result-card > header { border-bottom-color: #a3303e; background: linear-gradient(100deg, #3a0a12, #7a1626); }
+.dice-flash[data-critique='echec'] .dice-flash-total { color: #a3271f; }
+
+.dice-flash[data-still] :is(.dice-critical-title, .dice-critical-title > span) { animation: none; }
+
+@keyframes dice-critical-hit {
+  from { opacity: 0; transform: translateY(26px) scale(.4) rotate(-5deg); }
+  45% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes dice-critical-gleam {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* The title falls, hits the card and shudders with the table. */
+@keyframes dice-critical-failure {
+  from { opacity: 0; transform: translateY(-46px) scale(1.5); }
+  28% { opacity: 1; transform: translateY(3px) scale(.97); }
+  38% { transform: translate(-6px, 1px) rotate(-1.6deg); }
+  48% { transform: translate(5px, -2px) rotate(1.2deg); }
+  60% { transform: translate(-4px, 1px) rotate(-.8deg); }
+  74% { transform: translate(2px, 0) rotate(.4deg); }
+  to { opacity: 1; transform: none; }
+}
+
+.dice-flash-result {
+  animation: dice-result-reveal 210ms ease-out both;
+}
+
+.dice-flash[data-still] .dice-flash-result {
+  animation: none !important;
+}
+
+@keyframes dice-result-reveal {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-backdrop,
+  .dice-flash { animation: none !important; }
+}
+
+html[data-reduce-motion='true'] .dice-backdrop,
+html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
+
+@media print {
+  .dice-overlay { display: none; }
+}

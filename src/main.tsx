@@ -6,7 +6,7 @@ import App from './app/App';
 import ErrorBoundary from './app/error/ErrorBoundary';
 import ErrorScreen from './app/error/ErrorScreen';
 import { registerServiceWorker } from './app/lib/offline';
-import { CHARACTER_ROUTE, COMBAT_ROUTE } from './app/characterRoutes';
+import { CHARACTER_ROUTE } from './app/characterRoutes';
 import '../style.css';
 
 /** Without one, the router shows its own page, meant for developers. */
@@ -20,9 +20,10 @@ const router = createHashRouter([{
   children: [
     { index: true, element: null },
     { path: CHARACTER_ROUTE, element: null },
-    { path: COMBAT_ROUTE, id: 'combat', element: null },
+    // Links kept from older versions: the app turns them into the current one.
+    { path: `${CHARACTER_ROUTE}/combat`, element: null },
     { path: '/personnages/:characterId', element: null },
-    { path: '/personnages/:characterId/combat', id: 'legacy-combat', element: null },
+    { path: '/personnages/:characterId/combat', element: null },
     { path: '*', element: null },
   ],
 }]);

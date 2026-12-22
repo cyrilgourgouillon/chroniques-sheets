@@ -1,0 +1,36 @@
+.item { display: flex; min-height: 42px; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 12px 4px 14px; }
+.item + .item, .coins + ul, .block-paper > .empty, .links, .bag-notes { border-top: 1px solid var(--border); }
+.block-paper > .empty { padding: 11px 14px; }
+.item-name { flex: 1 1 130px; min-width: 0; padding: 3px 0; line-height: 1.3; text-align: start; }
+.item-name strong { font-size: 15.5px; font-weight: 600; }
+.item-name:hover strong { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.item[data-none] strong { color: var(--ink-light); font-weight: 400; }
+.item-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 4px 8px; margin-left: auto; }
+.stock { display: inline-flex; align-items: center; }
+.stock b { min-width: 24px; text-align: center; }
+
+.coins { display: flex; width: 100%; gap: 6px 18px; padding: 11px 14px; text-align: start; }
+.coins:hover { background: var(--tint); }
+.coins span { display: flex; align-items: baseline; gap: 5px; color: var(--ink-light); font-size: 14px; }
+.coins b { color: var(--ink); font-size: 18px; }
+.coins [data-none] b { color: var(--ink-light); font-weight: 400; }
+.coins [data-none]::before { opacity: .45; }
+.coins span::before { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--metal); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .22); }
+[data-coin='pp'] { --metal: #cfdbe4; }
+[data-coin='po'] { --metal: #e9b83f; }
+[data-coin='pe'] { --metal: #b9c178; }
+[data-coin='pa'] { --metal: #b6bac2; }
+[data-coin='pc'] { --metal: #c4764a; }
+.links { padding: 10px 14px; border-top: 1px solid var(--border); }
+.links h3 { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+.links h3 small { font-size: inherit; font-weight: 700; }
+.links h3 [data-over] { color: var(--red); }
+.links button { padding: 3px 0; font-size: 15px; text-align: start; }
+.links button:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.links .quiet { margin-left: -6px; font-size: 14px; }
+.links .quiet:hover { text-decoration: none; }
+.bag-notes { padding: 8px 14px 9px; }
+.bag-notes .prose + .quiet { margin-top: 4px; }
+.bag-notes .quiet { margin-left: -6px; }
+
+@media (max-width: 760px) { .coins { flex-wrap: wrap; } }

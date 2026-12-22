@@ -1,6 +1,6 @@
 import type { SheetData } from '../../../shared/sheet/types';
 import {
-  readDiceExpression, withSheetValues, type DiceExpressionError, type RollMode,
+  readDiceExpression, withSheetValues, type DiceExpressionError, type RollMode, type RollTarget,
 } from '../../dice/model/index';
 import { normalized } from './search';
 
@@ -10,14 +10,23 @@ import { normalized } from './search';
 export type PaletteQuery =
   | { type: 'empty' }
   /** `2d6+3`, `d20+5 av`, `1d8+{{dex}}` */
-  | { type: 'dice'; expression: string; mode: RollMode }
+  | { type: 'dice'; expression: string; options: RollOptions }
   | { type: 'invalid-dice'; reason: Exclude<DiceExpressionError, 'other'> }
-  /** `-12`, `+8 pv`, `+10 po`, `-1 potion`, `dégâts 12` */
+  /** `pv 35`, `35 pv`, `=35`: where the hit points stand. */
+  | { type: 'hit-points'; points: number }
+  /** `-12`, `-12 feu`, `-12/2`, `+8 pv`, `+10 po`, `-1 potion`, `dégâts 12` */
   | { type: 'amount'; sign: 1 | -1; amount: number; 'name': string }
   /** `+ sort boule de feu`, `ajouter potion 3` */
   | { type: 'add'; 'name': string }
   /** Anything else, or `>` to look among the commands only. */
-  | { type: 'text'; text: string; mode: RollMode; commandsOnly: boolean };
+  | { type: 'text'; text: string; options: RollOptions; commandsOnly: boolean };
+
+/** What can follow a roll: `av`, `dd 15`, `ca 14`, `x3`. */
+export interface RollOptions {
+  mode: RollMode;
+  target?: RollTarget;
+  repeat?: number;
+}
 
 const MODE_WORDS: Record<string, RollMode> = {
   av: 'avantage',
@@ -50,18 +59,44 @@ const ADD_VERB = /^(?:ajouter|ajoute|nouveau|nouvelle|nouvel|add|new)\s+(.*)$/i;
 const REMOVE_VERB = /^(?:retirer|retire|enlever|remove)\s+(?:(\d+)\s+)?(\D.*)$/i;
 const SIGNED = /^([+\-−–])\s*(\d+)?\s*(.*)$/;
 
-function takeMode(text: string): { text: string; mode: RollMode } {
-  const match = /^(.*\S)\s+(\S+)$/s.exec(text);
-  const mode = match && MODE_WORDS[normalized(match[2])];
-  return match && mode ? { text: match[1], mode } : { text, mode: 'normal' };
+const TARGET = /^(.*\S)\s+(dd|dc|ca|ac)\s*(\d{1,2})$/is;
+const REPEAT = /^(.*\S)\s*(?:\s[x×]\s*([2-9])|\s([2-9])\s*[x×])$/is;
+const REPEAT_FIRST = /^([2-9])\s*[x×]\s+(\S.*)$/is;
+
+/** Takes what follows the roll, in any order, and leaves its name. */
+function takeOptions(input: string): { text: string; options: RollOptions } {
+  const first = REPEAT_FIRST.exec(input);
+  let text = first ? first[2] : input;
+  const options: RollOptions = { mode: 'normal', ...(first ? { repeat: Number(first[1]) } : {}) };
+  for (;;) {
+    const target = TARGET.exec(text);
+    const repeat = REPEAT.exec(text);
+    const last = /^(.*\S)\s+(\S+)$/s.exec(text);
+    const mode = last && MODE_WORDS[normalized(last[2])];
+    if (target && !options.target) {
+      options.target = { kind: /^d/i.test(target[2]) ? 'difficulty' : 'armor', value: Number(target[3]) };
+      [, text] = target;
+    } else if (repeat && !options.repeat) {
+      options.repeat = Number(repeat[2] ?? repeat[3]);
+      [, text] = repeat;
+    } else if (last && mode && options.mode === 'normal') {
+      options.mode = mode;
+      [, text] = last;
+    } else return { text, options };
+  }
 }
 
+const HIT_POINTS = /^(?:(?:pv|hp|points? de vie|hit points?)\s*[=:]?\s*|=\s*)(\d+)$|^(\d+)\s*(?:pv|hp)$/;
+
 function readVerb(text: string): PaletteQuery | null {
-  const match = /^(\D+?)\s*(\d+)$/.exec(text) ?? /^(\d+)\s*(\D+)$/.exec(text);
+  const match = /^(\D+?)\s*(\d+)(?:\s*(\D.*)?)$/s.exec(text) ?? /^(\d+)\s*(\D+)$/.exec(text);
   if (!match) return null;
-  const [word, number] = /^\d/.test(match[1]) ? [match[2], match[1]] : [match[1], match[2]];
+  const [word, number, rest = ''] = /^\d/.test(match[1]) ? [match[2], match[1]] : [match[1], match[2], match[3]];
   const verb = HIT_POINT_VERBS[normalized(word).trim()];
-  return verb ? { type: 'amount', ...verb, amount: Number(number) } : null;
+  if (!verb || (rest && verb.sign > 0)) return null;
+  return {
+    type: 'amount', sign: verb.sign, amount: Number(number), name: rest.trim() || verb.name,
+  };
 }
 
 export function readPaletteQuery(input: string, data: SheetData = {}): PaletteQuery {
@@ -69,15 +104,22 @@ export function readPaletteQuery(input: string, data: SheetData = {}): PaletteQu
   if (!raw) return { type: 'empty' };
   if (raw.startsWith('>')) {
     return {
-      type: 'text', text: raw.slice(1).trim(), mode: 'normal', commandsOnly: true,
+      type: 'text', text: raw.slice(1).trim(), options: { mode: 'normal' }, commandsOnly: true,
     };
   }
 
-  const { text, mode } = takeMode(raw);
+  // `12 dégâts` starts like a number of dice.
+  const verb = readVerb(raw);
+  if (verb) return verb;
+
+  const { text, options } = takeOptions(raw);
   const expression = withSheetValues(text, data);
   const dice = readDiceExpression(expression);
-  if ('expression' in dice) return { type: 'dice', expression, mode };
+  if ('expression' in dice) return { type: 'dice', expression, options };
   if (dice.error !== 'other') return { type: 'invalid-dice', reason: dice.error };
+
+  const points = HIT_POINTS.exec(normalized(raw));
+  if (points) return { type: 'hit-points', points: Number(points[1] ?? points[2]) };
 
   const signed = SIGNED.exec(raw);
   if (signed) {
@@ -89,8 +131,6 @@ export function readPaletteQuery(input: string, data: SheetData = {}): PaletteQu
       };
     }
   }
-  const verb = readVerb(raw);
-  if (verb) return verb;
   const addition = ADD_VERB.exec(raw);
   if (addition) return { type: 'add', name: addition[1].trim() };
   const removal = REMOVE_VERB.exec(raw);
@@ -100,6 +140,6 @@ export function readPaletteQuery(input: string, data: SheetData = {}): PaletteQu
     };
   }
   return {
-    type: 'text', text, mode, commandsOnly: false,
+    type: 'text', text, options, commandsOnly: false,
   };
 }

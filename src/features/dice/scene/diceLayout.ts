@@ -1,8 +1,7 @@
 import type { TablePoint } from '../model/throwPhysics';
 
-/** Distance between waiting dice, then between the dice held in one hand, in die radii. */
+/** Distance between waiting dice, in die radii. */
 const GRID_PITCH = 2.45;
-const HELD_PITCH = 2.1;
 const MAX_DIE_RADIUS = 54;
 /** Keeps the dice clear of the edges, where perspective would push them out of view. */
 export const TABLE_MARGIN = 1;
@@ -42,20 +41,8 @@ export function restingSpots(count: number, { columns, rows }: TableLayout): Tab
   });
 }
 
-/** The whole roll follows the held die, close together and without leaving the table. */
-export function heldSpots(spots: TablePoint[], held: number, offset: TablePoint, { width, height }: TableLayout): TablePoint[] {
-  const cluster = spots.map(({ x, y }) => ({
-    x: ((x - spots[held].x) * HELD_PITCH) / GRID_PITCH,
-    y: ((y - spots[held].y) * HELD_PITCH) / GRID_PITCH,
-  }));
-  const place = (axis: 'x' | 'y', size: number) => {
-    const reach = size / 2 - TABLE_MARGIN - 1;
-    const positions = cluster.map((spot) => spot[axis]);
-    const lowest = -reach - Math.min(...positions);
-    const highest = reach - Math.max(...positions);
-    return Math.max(lowest, Math.min(highest, spots[held][axis] + offset[axis]));
-  };
-  const x = place('x', width);
-  const y = place('y', height);
-  return cluster.map((spot) => ({ x: x + spot.x, y: y + spot.y }));
-}
+/** How far from the middle of the table a die can be carried, lifted and thrown without leaving the view. */
+export const handReach = ({ width, height }: TableLayout): TablePoint => ({
+  x: Math.max(0, width / 2 - TABLE_MARGIN - 1),
+  y: Math.max(0, height / 2 - TABLE_MARGIN - 1),
+});

@@ -10,11 +10,8 @@ const DISARM_AFTER_MS = 4000;
  * The button disarms itself after a few seconds so an armed control never sits there
  * waiting for a stray tap — on a touch screen neither `blur` nor `mouseleave` fires,
  * so a timer is the only thing that can undo the arming.
- *
- * With `enabled: false` the action runs on the first click, for cases where there is
- * nothing to lose (removing an empty row).
  */
-export function useArmedAction(action: () => void, { enabled = true, timeout = DISARM_AFTER_MS } = {}) {
+export function useArmedAction(action: () => void, { timeout = DISARM_AFTER_MS } = {}) {
   const [armed, setArmed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -26,7 +23,7 @@ export function useArmedAction(action: () => void, { enabled = true, timeout = D
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const trigger = useCallback(() => {
-    if (!enabled || armed) {
+    if (armed) {
       disarm();
       action();
       return;
@@ -34,7 +31,7 @@ export function useArmedAction(action: () => void, { enabled = true, timeout = D
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setArmed(false), timeout);
     setArmed(true);
-  }, [action, armed, disarm, enabled, timeout]);
+  }, [action, armed, disarm, timeout]);
 
   return { armed, trigger, disarm };
 }

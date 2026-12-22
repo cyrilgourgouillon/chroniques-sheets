@@ -1,119 +1,39 @@
-/*
- * Editable fields.
- *
- * Every text-entry control stays at 16px or larger: iOS Safari zooms the whole
- * page in when you focus a field with a smaller font, which leaves the sheet
- * scrolled sideways. Selects are exempt — they open a native picker instead of
- * an inline caret, so they never trigger the zoom.
- */
-.ef {
-  border-bottom: 1px solid rgba(122, 92, 46, 0.4);
-  width: 100%;
-  /* form controls otherwise refuse to shrink below their intrinsic size */
-  min-width: 0;
-  outline: none;
-  background-color: var(--parch-dark);
-}
-.ef:focus {
-  border-bottom-color: var(--gold);
-}
-.ef.big {
-  text-align: center;
-  border-bottom: none;
-}
-/* same treatment as `.big`, one size down: sits in the same card rows */
-.ef.medium {
-  text-align: center;
-  border-bottom: none;
-}
-.ef.center {
-  text-align: center;
-}
-textarea.ef {
-  resize: vertical;
-}
+/* What the panels and the windows ask, one question at a time. */
+.ask { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+.ask h3 { font-size: 15.5px; font-weight: 700; }
+.ask .aside { color: var(--ink-light); font-size: 14px; }
+.ask > .primary { width: 100%; margin-top: 2px; }
 
-.markdown-field {
-  box-sizing: border-box;
-  min-width: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  background-color: var(--parch-dark);
-  transition: border-color 0.2s, background 0.2s;
-}
-.markdown-field:focus-within {
-  border-color: var(--gold);
-}
-.markdown-field.tall {
-  min-height: 180px;
-}
-.markdown-field.notes-textarea {
-  min-height: 220px;
-}
-.markdown-field.short {
-  min-height: 60px;
-}
-.markdown-field > textarea.ef,
-.markdown-field > .markdown-preview {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-}
-.markdown-field > textarea.ef:focus {
-  background: transparent;
-}
-.markdown-toggle {
-  position: absolute;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.markdown-toggle:hover,
-.markdown-toggle:focus-visible {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.16);
-}
-.markdown-preview {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  visibility: hidden;
-  pointer-events: none;
-}
-.markdown-field[data-mode='visual'] > textarea.ef {
-  visibility: hidden;
-}
-.markdown-field[data-mode='visual'] > .markdown-preview {
-  visibility: visible;
-  pointer-events: auto;
-}
-.markdown-preview > :first-child {
-  margin-top: 0;
-}
-.markdown-preview > :last-child {
-  margin-bottom: 0;
-}
-.markdown-preview p {
-  margin: 0 0 0.7em;
-}
-.markdown-preview ul,
-.markdown-preview ol {
-  padding-left: 1.5em;
-}
-.markdown-preview > ul:not(:last-child),
-.markdown-preview > ol:not(:last-child) {
-  margin-bottom: 0.7em;
-}
-.markdown-placeholder {
-  opacity: 0.65;
-}
+.choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice label { position: relative; cursor: pointer; }
+.choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.choice span { display: flex; min-width: 40px; min-height: 38px; align-items: center; justify-content: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--parch); }
+.choice b { font-size: 15px; font-weight: 600; }
+.choice small { color: var(--ink-light); font-size: 13px; }
+.choice .shape { width: 17px; height: 17px; }
+@media (hover: hover) { .choice label:hover span { border-color: var(--red); } }
+.choice input:checked + span { border-color: var(--red); background: var(--red); color: #fff; }
+.choice input:checked + span small { color: inherit; }
+.choice input:checked + span .shape { --die: #fff; }
+.choice input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 2px; }
+.choice [data-ability] span { flex-direction: column; gap: 0; min-width: 52px; padding: 5px 6px; line-height: 1.2; }
+.choice [data-ability] b { color: var(--ability-text); font-size: 14px; font-weight: 700; }
+.choice [data-ability] input:checked + span { border-color: var(--ability); background: var(--ability); }
+.choice [data-ability] input:checked + span b { color: #fff; }
+.choice[data-big] { display: grid; grid-template-columns: 1fr 1fr; }
+.choice[data-big] span { height: 100%; flex-direction: column; gap: 1px; padding: 9px 8px; text-align: center; }
 
-/* Text areas open on a few lines and grow with their content, instead of reserving a page each. */
-@supports (field-sizing: content) {
-  .markdown-field > textarea.ef { field-sizing: content; min-height: inherit; }
+.switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 40px; cursor: pointer; }
+.switch span { font-size: 15.5px; font-weight: 600; }
+.switch small { display: block; color: var(--ink-light); font-size: 13.5px; font-weight: 400; }
+.switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.switch i { position: relative; width: 46px; height: 27px; flex: none; border-radius: 14px; background: #8a918b; transition: background 160ms; }
+.switch i::before { content: ''; position: absolute; inset: 3px auto auto 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: translate 160ms; }
+.switch input:checked + i { background: var(--red); }
+.switch input:checked + i::before { translate: 19px 0; }
+.switch input:focus-visible + i { outline: 2px solid var(--red); outline-offset: 2px; }
+.ask .choice + .switch { padding-top: 10px; border-top: 1px solid var(--border); }
+
+@media (max-width: 760px) {
+  .choice span { min-height: 44px; }
 }

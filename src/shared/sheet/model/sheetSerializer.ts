@@ -93,6 +93,9 @@ SCALAR_FIELDS.set('apparence', ['character', 'appearance', 'description']);
 addFieldMap(['character', 'appearance', 'avatar'], {
   avatar_gender: 'gender',
   avatar_race: 'race',
+  avatar_skin_color: 'skinColor',
+  avatar_hair_style: 'hairStyle',
+  avatar_beard_style: 'beardStyle',
   avatar_hair_color: 'hairColor',
   avatar_shirt_color: 'shirtColor',
   avatar_shirt_style: 'shirtStyle',
@@ -101,6 +104,7 @@ addFieldMap(['character', 'appearance', 'avatar'], {
   avatar_weapon: 'weapon',
   avatar_hat_color: 'hatColor',
   avatar_hat_style: 'hatStyle',
+  avatar_scene: 'scene',
 });
 
 addFieldMap(['life'], {
@@ -135,6 +139,10 @@ SKILLS.forEach(({ key }) => {
 SCALAR_FIELDS.set('discretion_particularite', ['characteristics', 'skills', 'discretion', 'multiplier']);
 
 addFieldMap(['combat'], {
+  etats: 'conditions',
+  epuisement: 'exhaustion',
+  concentration: 'concentration',
+  concentration_dd: 'concentrationSave',
   classe_armure: 'armorClass',
   bouclier: 'shield',
   initiative: 'initiative',
@@ -550,8 +558,8 @@ const flattenModules = (modules: JsonRecord) => {
   return withoutUndefined(flattened);
 };
 
-/** Layout settings stored as JSON structures. */
-const STRUCTURED_FIELDS = new Set(['tile_layout', 'tile_order', 'tile_sides', 'tile_widths', 'combat_summary_layout', EXTRA_SETTINGS]);
+/** Stored as JSON structures: the conditions of the character, and layout settings. */
+const STRUCTURED_FIELDS = new Set(['etats', 'tile_layout', 'tile_order', 'tile_sides', 'tile_widths', 'combat_summary_layout', EXTRA_SETTINGS]);
 
 /**
  * The interface reads most fields as text. A hand-edited or foreign file can hold

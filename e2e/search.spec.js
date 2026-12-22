@@ -1,0 +1,114 @@
+import {
+  characterName, clickToolbarAction, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, test,
+} from './fixtures.js';
+import { runCommand, searchQuery } from './helpers/commands.js';
+
+const status = (page) => page.locator('#save-status');
+const selectedRow = (page) => page.locator('.palette-row[aria-selected="true"]');
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+});
+
+test('finds a weapon and rolls any of its actions from the keyboard', async ({ page }) => {
+  const search = await searchQuery(page, 'epee');
+  await expect(selectedRow(page)).toContainText('Épée longue');
+  await search.press('ArrowRight');
+  await expect(selectedRow(page).locator('[data-chosen]')).toContainText('Dégâts');
+  await search.press('Enter');
+  await expect(page.locator('.palette')).toHaveCount(0);
+  await expect(page.locator('.dice-flash').getByRole('status')).toContainText('Épée longue · dégâts');
+});
+
+test('changes hit points, coins and stock with signed numbers, then undoes', async ({ page }) => {
+  await runCommand(page, '-12');
+  await expect(page.locator('#sheet-band .hp-value b')).toHaveText('13');
+  await expect(status(page)).toContainText('20 → 13');
+  const search = await searchQuery(page, '+10 po');
+  // Kept open, the search chains several changes.
+  await search.press('Shift+Enter');
+  await expect(search).toHaveValue('');
+  await search.fill('-1 potion');
+  await search.press('Enter');
+  await expect.poll(async () => {
+    const { po, inventaire1_quantite: potions } = await readActiveCharacter(page);
+    return [po, potions];
+  }).toEqual(['10', '1']);
+  await page.getByRole('button', { name: 'Annuler la dernière modification' }).click();
+  await expect.poll(async () => (await readActiveCharacter(page)).inventaire1_quantite).toBe('2');
+});
+
+test('adds a row in its panel, and takes an item in without asking more', async ({ page }) => {
+  await runCommand(page, '+ sort Mur de feu');
+  await expect(panel(page).getByRole('textbox', { name: 'Nom du sort' })).toHaveValue('Mur de feu');
+  await panel(page).getByRole('radio', { name: '4', exact: true }).check({ force: true });
+  await finishPanel(page, 'Ajouter');
+  await openChapter(page, 'Magie');
+  await expect(page.getByRole('region', { name: 'Niveau 4' })).toContainText('Mur de feu');
+
+  await runCommand(page, '+ objet torche 3');
+  await expect(status(page)).toHaveText('torche ajouté');
+  await expect(panel(page)).toHaveCount(0);
+  await expectSaved(page, { inventaire2_nom: 'torche', inventaire2_quantite: '3' });
+});
+
+test('goes to what it finds, wherever it is on the page', async ({ page }) => {
+  await runCommand(page, 'voir médaillon');
+  const quest = page.locator('.card-name', { hasText: 'Retrouver le médaillon' });
+  await expect(quest).toBeInViewport();
+  await expect(quest).toBeFocused();
+  await expect(quest).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('runs commands, and switches character', async ({ page }) => {
+  await searchQuery(page, '>');
+  await expect(page.locator('.palette-row').first()).toBeVisible();
+  await runCommand(page, 'repos long');
+  await expect(panel(page)).toContainText('Ce repos rend');
+  await finishPanel(page, 'Annuler');
+  await runCommand(page, 'thème magicien');
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'wizard');
+
+  await page.locator('input[type="file"]').setInputFiles({ name: 'mira.json', mimeType: 'application/json', buffer: Buffer.from('{"nom_personnage":"Mira"}') });
+  await expect(characterName(page)).toHaveText('Mira');
+  await runCommand(page, 'Kaela');
+  await expect(characterName(page)).toHaveText('Kaela');
+});
+
+test('answers to single keys, but never while typing', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a keyboard');
+  await page.keyboard.press('1');
+  await expect(page.locator('.dice-flash').getByRole('status')).toContainText('Épée longue · attaque');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('v');
+  await expect(page.getByRole('radio', { name: 'Avantage', exact: true })).toBeChecked();
+  const inspiration = page.getByRole('button', { name: 'Inspiration', exact: true });
+  await expect(inspiration).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('i');
+  await expect(inspiration).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('/');
+  const search = page.getByRole('combobox', { name: 'Rechercher et commandes rapides' });
+  await expect(search).toBeFocused();
+  await page.keyboard.type('bd');
+  await expect(search).toHaveValue('bd');
+  await page.keyboard.press('Escape');
+  await expect(search).not.toBeFocused();
+  await page.keyboard.press('?');
+  const help = page.getByRole('dialog', { name: 'Aide et raccourcis' });
+  await help.getByRole('button', { name: /^Essayer « -12 »/ }).click();
+  await expect(search).toHaveValue('-12');
+});
+
+test('speaks English after switching languages', async ({ page }) => {
+  await clickToolbarAction(page, 'Paramètres');
+  await page.getByRole('radio', { name: 'English' }).check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#sheet-band')).toContainText('Level 5 Guerrière');
+  await expect(page.getByRole('heading', { name: 'Attacks' })).toBeVisible();
+  const search = page.getByRole('combobox', { name: 'Search and quick commands' });
+  await search.focus();
+  await search.fill('long rest');
+  await search.press('Enter');
+  await expect(panel(page)).toContainText('This rest gives back');
+});

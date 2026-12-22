@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import {
-  expect, field, openApp, test,
+  characterName, expect, openApp, test,
 } from './fixtures.js';
 
 const ORIN = '22222222-2222-4222-8222-222222222222';
@@ -55,22 +55,5 @@ test('the other characters still open from the error page', async ({ page }) => 
 
   await expect(page.getByRole('button', { name: /Kaela/ })).toHaveCount(0);
   await page.getByRole('button', { name: /Orin/ }).click();
-  await expect(field(page, 'nom_personnage')).toHaveValue('Orin');
-});
-
-test('puts the backup first when reloading did not help', async ({ page }) => {
-  await breakTheSheet(page);
-  const main = page.locator('.app-error-primary');
-  await expect(main).toHaveText('Recharger la page');
-
-  await main.click();
-  await expect(page.getByText('Le problème est revenu après le rechargement.')).toBeVisible();
-  await expect(main).toHaveText('Télécharger une sauvegarde');
-});
-
-test('speaks of a new version when a file of the old one is gone', async ({ page }) => {
-  await breakTheSheet(page, 'Failed to fetch dynamically imported module: /assets/old.js');
-
-  await expect(page.getByRole('heading', { name: 'Nouvelle version' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Orin/ })).toHaveCount(0);
+  await expect(characterName(page)).toHaveText('Orin');
 });

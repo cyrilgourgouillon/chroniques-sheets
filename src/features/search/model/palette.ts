@@ -1,11 +1,17 @@
-import { expressionRequest, MAX_DICE_PER_ROLL } from '@/features/dice/model';
+import {
+  allowsAdvantage, canRepeat, expressionRequest, MAX_DICE_PER_ROLL, targetText, type RollRequest,
+} from '@/features/dice/model';
+import { afterAttack } from '@/features/combat/model';
 import { t } from '@/shared/i18n';
 import { readHitPoints } from '@/shared/sheet/model';
-import { additionEntries, amountEntries } from './paletteAmounts';
+import { additionEntries, amountEntries, exactHitPointEntry } from './paletteAmounts';
 import { commandEntries, type PaletteContext } from './paletteCommands';
-import { readPaletteQuery } from './paletteQuery';
+import { noteEntries } from './paletteNotes';
+import { readPaletteQuery, type RollOptions } from './paletteQuery';
+import { hitDieEntry, namesSlots } from './paletteReserves';
 import { sheetEntries } from './paletteSheet';
-import type { PaletteEntry } from './paletteTypes';
+import { namesStateList, stateEntries } from './paletteStates';
+import type { PaletteAction, PaletteEntry } from './paletteTypes';
 import {
   fuzzyScore, normalized, sentenceContaining, wordsOf,
 } from './search';
@@ -51,6 +57,40 @@ function rankEntries(entries: PaletteEntry[], query: string): PaletteEntry[] {
     .map(({ entry }) => entry);
 }
 
+/** The same roll with a difficulty to reach, or several times over. Null when it makes no sense for it. */
+function withOptions(request: RollRequest, { target, repeat }: RollOptions): RollRequest | null {
+  if (target && !allowsAdvantage(request.expression)) return null;
+  if (repeat && !canRepeat(request, repeat)) return null;
+  const named = (name: string) => (repeat && name ? t('timesNamed', { name, count: repeat }) : name);
+  return {
+    ...request, label: named(request.label), name: named(request.name || request.formula), ...(target ? { target } : {}), ...(repeat ? { repeat } : {}),
+  };
+}
+
+const optionsRefused = ({ target }: RollOptions) => t(target ? 'paletteTargetNeedsCheck' : 'paletteTooManyDice');
+
+/** `athlétisme dd 15`, `rapière x3`: only what can be rolled that way is left. */
+function optionEntries(entries: PaletteEntry[], options: RollOptions, data: PaletteContext['data']): PaletteEntry[] {
+  const { target, repeat } = options;
+  if (!target && !repeat) return entries;
+  return entries.flatMap((entry) => {
+    const rolls = entry.actions.flatMap((action): PaletteAction[] => {
+      if (action.effect.type !== 'roll') return [];
+      const { request, afterRoll } = action.effect;
+      // A series has no single total to give to what follows a roll, but it still shoots its arrows.
+      if (repeat && afterRoll && request.weapon === undefined) return [];
+      const next = withOptions(request, options);
+      return next ? [{
+        ...action, label: repeat ? t('timesNamed', { name: action.id === 'both' ? t('paletteAttack') : action.label, count: repeat }) : action.label, effect: { type: 'roll', request: next, afterRoll: request.weapon === undefined ? afterRoll : afterAttack(data, next) },
+      }] : [];
+    });
+    // A series of attacks comes with its damage.
+    const both = repeat ? rolls.filter(({ id }) => id === 'both') : [];
+    const actions = both.length ? both : rolls;
+    return actions.length ? [{ ...entry, detail: [target && targetText(target), entry.detail].filter(Boolean).join(' · '), actions }] : [];
+  });
+}
+
 /** What the typed text can do right now. `message` says why nothing can. */
 export function paletteResults(input: string, context: PaletteContext): { entries: PaletteEntry[]; message: string } {
   const { data, visible } = context;
@@ -62,19 +102,25 @@ export function paletteResults(input: string, context: PaletteContext): { entrie
     case 'invalid-dice':
       return answer([], INVALID_DICE[query.reason]());
     case 'dice': {
-      const request = expressionRequest(query.expression, { mode: query.mode });
+      const plain = expressionRequest(query.expression, { mode: query.options.mode });
+      const request = plain && withOptions(plain, query.options);
       return answer(request ? [{
-        key: 'dice', icon: 'die', kind: t('paletteRoll'), title: request.formula, rank: 0, actions: [{ id: 'roll', label: t('roll'), effect: { type: 'roll', request } }],
-      }] : [], t('invalidDiceExpression'));
+        key: 'dice', icon: 'die', kind: t('paletteRoll'), title: request.name || request.formula, detail: request.target && targetText(request.target), rank: 0, actions: [{ id: 'roll', label: t('roll'), effect: { type: 'roll', request } }],
+      }] : [], plain ? optionsRefused(query.options) : t('invalidDiceExpression'));
     }
+    case 'hit-points':
+      return answer([exactHitPointEntry(data, query.points)]);
     case 'amount':
+      if (namesSlots(query.name)) return answer(amountEntries(data, query.sign, query.amount, query.name), t(query.sign > 0 ? 'paletteNothingSpent' : 'paletteNothingLeft'));
+      if (namesStateList(query.name)) return answer(amountEntries(data, query.sign, query.amount, query.name), t('paletteNoState'));
       return answer(amountEntries(data, query.sign, query.amount, query.name), query.amount ? t('paletteNotInBag', { name: query.name }) : t('invalidQuantity'));
     case 'add':
       return answer(additionEntries(data, query.name));
     default: {
       const commands = commandEntries(context);
       if (!query.text) return answer(query.commandsOnly ? commands.filter(({ rank }) => rank < 12) : []);
-      return answer(rankEntries(query.commandsOnly ? commands : [...sheetEntries(data, visible, query.mode), ...commands], query.text));
+      const found = rankEntries(query.commandsOnly ? commands : [...sheetEntries(data, visible, query.options.mode), ...hitDieEntry(data), ...stateEntries(data), ...commands], query.text);
+      return answer([...(query.commandsOnly ? [] : noteEntries(input)), ...optionEntries(found, query.options, data)], found.length ? optionsRefused(query.options) : undefined);
     }
   }
 }
@@ -96,7 +142,7 @@ function recall(memories: PaletteMemory[], known: PaletteEntry[], context: Palet
 
 /** Before anything is typed: what was just done, then what the moment calls for. */
 export function paletteHome(context: PaletteContext, memories: PaletteMemory[]): PaletteGroup[] {
-  const known = [...sheetEntries(context.data, context.visible), ...commandEntries(context)];
+  const known = [...sheetEntries(context.data, context.visible), ...hitDieEntry(context.data), ...stateEntries(context.data), ...commandEntries(context)];
   const recent = recall(memories, known, context);
   const taken = new Set(recent.map(({ key }) => key));
   const wanted = (key: string) => known.filter((entry) => entry.key === key);
@@ -106,7 +152,6 @@ export function paletteHome(context: PaletteContext, memories: PaletteMemory[]):
     ...known.filter(({ key }) => key.startsWith('weapon-')).slice(0, 3),
     ...wanted('initiative'),
     ...wanted('command-rest-court'),
-    ...wanted('command-combat'),
     ...wanted('command-undo'),
   ].filter(({ key }) => !taken.has(key)).slice(0, MAX_SUGGESTIONS);
   return [

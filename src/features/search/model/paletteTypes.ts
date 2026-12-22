@@ -1,17 +1,20 @@
 import type { RollRequest } from '@/features/dice/model';
 import type { IconName } from '@/shared/ui/common/Icon';
+import type { EditTarget } from '@/shared/sheet/editing';
+import type { RowListKey } from '@/shared/sheet/rowLists';
 import type { SheetData } from '@/shared/sheet/types';
-import type { AddListKey } from './listTargets';
 
 /** What only the shell of the app can do. The palette names it, the shell obeys. */
-export type ShellCommand =
-  | 'toggle-combat' | 'open-tool' | 'rest' | 'undo' | 'export' | 'fold-all' | 'unfold-all' | 'character';
+export type ShellCommand = 'open-tool' | 'undo' | 'export' | 'character';
 
 export type PaletteEffect =
   | { type: 'roll'; request: RollRequest; /** Runs with the total once the dice have landed. */ afterRoll?: (data: SheetData, total: number) => SheetData }
   | { type: 'change'; change: (data: SheetData) => SheetData; message: string }
-  | { type: 'reveal'; section: string; selector: string; takeFocus?: boolean; prepare?: (data: SheetData) => SheetData }
-  | { type: 'add'; listKey: AddListKey; title: string; quantity?: number }
+  /** Goes to a part of the page. */
+  | { type: 'reveal'; selector: string }
+  /** Opens the panel that changes something. */
+  | { type: 'edit'; target: EditTarget }
+  | { type: 'add'; list: RowListKey; title: string; quantity?: number }
   | { type: 'link'; href: string }
   | { type: 'preference'; language?: 'fr' | 'en' }
   | { type: 'complete'; query: string }

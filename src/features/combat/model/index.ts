@@ -1,3 +1,3 @@
-export * from './combatEntries';
+export * from './ammunition';
 export * from './weaponMath';
 export * from './weaponRolls';

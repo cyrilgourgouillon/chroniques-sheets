@@ -12,14 +12,13 @@ export default function FirstCharacterTourPrompt({ isOpen, onDismiss, onStartTou
       eyebrow={t('quickGuide')}
       title={t('quickTourFirstCharacterTitle')}
       closeLabel={t('closeWindow')}
-      className="app-modal--first-character-tour"
     >
       <p>{t('quickTourFirstCharacterPrompt')}</p>
-      <div className="quick-tour-invitation-actions">
-        <button type="button" className="sheet-button" onClick={onDismiss}>{t('quickTourPromptNo')}</button>
+      <footer className="app-modal-foot">
+        <button type="button" className="secondary" onClick={onDismiss}>{t('quickTourPromptNo')}</button>
         <button
           type="button"
-          className="sheet-button quick-tour-invitation-yes"
+          className="primary"
           onClick={() => {
             onDismiss();
             onStartTour();
@@ -27,7 +26,7 @@ export default function FirstCharacterTourPrompt({ isOpen, onDismiss, onStartTou
         >
           {t('quickTourPromptYes')}
         </button>
-      </div>
+      </footer>
     </Modal>
   );
 }

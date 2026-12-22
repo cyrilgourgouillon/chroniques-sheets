@@ -1,3 +1,2 @@
-export { default as AideddSearchButton } from './AideddSearchButton';
 export { default as CommandPalette } from './CommandPalette';
-export { PALETTE_EXAMPLES, type ShellCommand } from './model';
+export { PALETTE_EXAMPLE_GROUPS, type ShellCommand } from './model';

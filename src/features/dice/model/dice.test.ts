@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import {
-  allowsAdvantage, checkRequest, criticalOf, expressionRequest, formatDiceExpression, parseDiceExpression, performRoll,
+  allowsAdvantage, canRepeat, checkRequest, criticalOf, expressionRequest, formatDiceExpression, parseDiceExpression, performRoll,
   rollDie, writeDiceExpression, type ExpressionOptions, type Roll,
 } from './dice';
+import { announceRoll } from './rollText';
 
 function withRandomValues<T>(values: number[], callback: () => T): T {
   const originalRandom = Math.random;
@@ -180,5 +181,28 @@ describe('attacks', () => {
       assert.equal(roll.followUp?.formula, 'd8 + 9');
       assert.equal(performRoll(roll.followUp!).total, 14);
     });
+  });
+
+  test('tells whether it reaches the armor class: a natural 20 always, a natural 1 never', () => {
+    const aimed = (natural: number, value: number) => withRandomValues([face(natural, 20)], () => performRoll({ ...attack(false), target: { kind: 'armor', value } }));
+    assert.deepEqual([aimed(9, 14).success, aimed(8, 14).success, aimed(20, 40).success, aimed(1, 2).success], [true, false, true, false]);
+    // A miss offers no damage.
+    assert.deepEqual([aimed(9, 14).followUp?.label, aimed(8, 14).followUp], ['Épée · dégâts', undefined]);
+  });
+
+  test('a check only counts its total', () => {
+    const check = (natural: number, value: number) => withRandomValues([face(natural, 20)], () => performRoll({ ...checkRequest('Athlétisme', 5), target: { kind: 'difficulty', value } }).success);
+    assert.deepEqual([check(10, 15), check(9, 15), check(20, 30), check(1, 5)], [true, false, false, true]);
+  });
+
+  test('a series throws each attack with its damage: doubled on a critical hit, none on a miss', () => {
+    withRandomValues([face(12, 20), face(6, 8), face(20, 20), face(6, 8), face(5, 8), face(3, 20)], () => {
+      const roll = performRoll({ ...attack(true), repeat: 3, target: { kind: 'armor', value: 14 } });
+      assert.deepEqual(roll.strikes?.map(({ result, success, damage: dealt }) => [result.total, success, dealt?.total]), [[17, true, 9], [25, true, 14], [8, false, undefined]]);
+      assert.deepEqual([roll.dice.length, roll.damage?.dice.length, roll.damage?.total, roll.critical], [3, 3, 23, null]);
+      assert.equal(announceRoll(roll), 'Épée · attaque : 17, Touché, 9 dégâts ; 25, Critique, Touché, 14 dégâts ; 8, Raté');
+    });
+    assert.equal(canRepeat(attack(true), 8), true);
+    assert.equal(canRepeat(expressionRequest('20d6')!, 3), false);
   });
 });

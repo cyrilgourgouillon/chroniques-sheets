@@ -1,28 +1,35 @@
 import type { SheetData } from '../../../shared/sheet/types';
-import { fieldInteger } from '../../../shared/sheet/fieldText';
-import { range } from '../../../shared/utils/range';
+import { fieldInteger, fieldText } from '../../../shared/sheet/fieldText';
+import {
+  DEATH_SAVE_FAILURE, DEATH_SAVE_FIELDS, DEATH_SAVE_SUCCESS, deathSaveBoxes,
+} from '../../../shared/sheet/deathSaves';
 
-export const DEATH_SAVE_BOXES = 3;
-export const DEATH_SAVE_SUCCESS = 'mort_succes';
-export const DEATH_SAVE_FAILURE = 'mort_echecs';
+export * from '../../../shared/sheet/deathSaves';
+
 const DIFFICULTY = 10;
 
-const boxes = (group: string) => range(DEATH_SAVE_BOXES).map((index) => `${group}_${index + 1}`);
+export const deathSaveMarks = (data: SheetData, group: string) => deathSaveBoxes(group).filter((field) => data[field] === 'true').length;
 
-export const DEATH_SAVE_FIELDS = [...boxes(DEATH_SAVE_SUCCESS), ...boxes(DEATH_SAVE_FAILURE)];
+export const withDeathSaveMarks = (data: SheetData, group: string, count: number): SheetData => ({
+  ...data, ...Object.fromEntries(deathSaveBoxes(group).map((field, index) => [field, String(index < count)])),
+});
 
-const isComplete = (data: SheetData, group: string) => boxes(group).every((field) => data[field] === 'true');
+const isComplete = (data: SheetData, group: string) => deathSaveBoxes(group).every((field) => data[field] === 'true');
 
 /** Three successes or three failures: there is nothing left to roll. */
 export const areDeathSavesOver = (data: SheetData) => isComplete(data, DEATH_SAVE_SUCCESS) || isComplete(data, DEATH_SAVE_FAILURE);
 
+const isMarked = (data: SheetData) => DEATH_SAVE_FIELDS.some((field) => data[field] === 'true');
+
 /** Down, already rolling, or with no hit points recorded to tell. */
-export const needsDeathSaves = (data: SheetData) => !(fieldInteger(data.points_vie_actuel) > 0)
-  || DEATH_SAVE_FIELDS.some((field) => data[field] === 'true');
+export const needsDeathSaves = (data: SheetData) => !(fieldInteger(data.points_vie_actuel) > 0) || isMarked(data);
+
+/** The same for the page, where a sheet still to be filled has no reason to be dying. */
+export const isDying = (data: SheetData) => (fieldText(data.points_vie_actuel).trim() !== '' && !(fieldInteger(data.points_vie_actuel) > 0)) || isMarked(data);
 
 const mark = (data: SheetData, group: string, count: number): SheetData => ({
   ...data,
-  ...Object.fromEntries(boxes(group).filter((field) => data[field] !== 'true').slice(0, count).map((field) => [field, 'true'])),
+  ...Object.fromEntries(deathSaveBoxes(group).filter((field) => data[field] !== 'true').slice(0, count).map((field) => [field, 'true'])),
 });
 
 /** 10 or more is a success. A natural 1 counts as two failures, a natural 20 brings the character back with 1 HP. */

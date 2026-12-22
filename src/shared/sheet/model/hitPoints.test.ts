@@ -20,3 +20,11 @@ test('temporary hit points keep the best of both', () => {
   assert.equal(readHitPoints(changeHitPoints(sheet, 'temp', 8)).temporary, 8);
   assert.equal(changeHitPoints(sheet, 'heal', 0), sheet);
 });
+
+test('a character brought back from 0 has no death save left', () => {
+  const dying = {
+    points_vie_actuel: '0', points_vie_max: '10', mort_succes_1: 'true', mort_echecs_1: 'true',
+  };
+  assert.deepEqual(changeHitPoints(dying, 'heal', 3), { points_vie_actuel: '3', points_vie_max: '10' });
+  assert.equal(changeHitPoints(dying, 'temp', 3).mort_succes_1, 'true');
+});
