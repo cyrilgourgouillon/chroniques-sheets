@@ -3,6 +3,7 @@ import {
 } from '@/shared/sheet/sheetLists';
 
 import type { TranslationKey } from '@/shared/i18n';
+import type { TileId } from '@/shared/sheet/tileLayout';
 
 type List = typeof WEAPONS | typeof CLASS_FEATURES | typeof SPELLS | typeof INVENTORY
   | typeof MAGIC_ITEMS | typeof QUESTS;
@@ -12,20 +13,17 @@ export type AddListKey = 'armes' | 'capacites' | 'sorts' | 'inventaire' | 'liens
 export interface ListTarget {
   key: AddListKey;
   list: List;
-  section: string;
+  section: TileId;
   /** Row field holding the entry's title. Empty for single-field lists. */
   titleField: string;
   quantityField?: string;
   names: readonly string[];
   titleKey: TranslationKey;
-  sectionKey: TranslationKey;
-  keywordKey: TranslationKey;
 }
 
 /**
- * The single description of everything a `>a:` command can append to.
- * Search matching, quick-action labels and row creation all read this registry
- * instead of repeating section names, field names and list objects.
+ * The single description of everything the palette can append to. Matching, labels and
+ * row creation all read this registry instead of repeating section and field names.
  */
 export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
   armes: {
@@ -35,18 +33,14 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     titleField: 'nom',
     names: ['arme', 'armes', 'weapon', 'weapons'],
     titleKey: 'addWeapon',
-    sectionKey: 'weapons',
-    keywordKey: 'weaponKeyword',
   },
   capacites: {
     key: 'capacites',
     list: CLASS_FEATURES,
     section: 'capacites',
     titleField: 'titre',
-    names: ['capacite', 'capacites', 'competence de classe', 'class feature'],
+    names: ['capacite', 'capacites', 'competence de classe', 'class feature', 'feature'],
     titleKey: 'addFeature',
-    sectionKey: 'featuresNav',
-    keywordKey: 'featureKeyword',
   },
   sorts: {
     key: 'sorts',
@@ -55,8 +49,6 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     titleField: 'nom',
     names: ['sort', 'sorts', 'spell', 'spells'],
     titleKey: 'addSpell',
-    sectionKey: 'spellsPanelName',
-    keywordKey: 'spellKeyword',
   },
   inventaire: {
     key: 'inventaire',
@@ -64,10 +56,8 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     section: 'equipement',
     titleField: 'nom',
     quantityField: 'quantite',
-    names: ['equipement', 'equipment', 'objet', 'objets', 'inventaire', 'item', 'items'],
+    names: ['equipement', 'equipment', 'objet', 'objets', 'inventaire', 'inventory', 'item', 'items'],
     titleKey: 'addItem',
-    sectionKey: 'equipmentPanelName',
-    keywordKey: 'equipment',
   },
   liens_magiques: {
     key: 'liens_magiques',
@@ -76,8 +66,6 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     titleField: '',
     names: ['lien', 'lien magique', 'liens magiques', 'objet magique', 'objets magiques', 'magic item', 'magic items'],
     titleKey: 'addMagicItemLink',
-    sectionKey: 'equipmentPanelName',
-    keywordKey: 'magicItemKeyword',
   },
   quetes: {
     key: 'quetes',
@@ -86,8 +74,6 @@ export const LIST_TARGETS: Record<AddListKey, ListTarget> = {
     titleField: 'titre',
     names: ['quete', 'quetes', 'quest', 'quests'],
     titleKey: 'addQuest',
-    sectionKey: 'questsNav',
-    keywordKey: 'questKeyword',
   },
 };
 

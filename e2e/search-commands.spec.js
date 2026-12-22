@@ -1,148 +1,239 @@
 import {
-  clickSheetTool, clickToolbarAction, expect, field, openApp, test,
+  clickSheetTool, clickToolbarAction, expect, field, openApp, readActiveCharacter, revealToolbarActions, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 
-test('opens with a compact starter state and selectable shortcuts', async ({ page }) => {
+const palette = (page) => page.getByRole('dialog', { name: 'Que voulez-vous faire ?' });
+const results = (page) => palette(page).getByRole('grid', { name: 'Actions possibles' });
+const status = (page) => page.locator('.dice-flash').getByRole('status');
+const toast = (page) => page.locator('#save-status');
+
+test('opens on suggestions and examples to try', async ({ page }) => {
   await openApp(page);
   const search = await searchQuery(page, '');
-  const palette = page.getByRole('dialog', { name: 'Rechercher dans la fiche' });
-  await expect(search).toHaveAttribute('placeholder', 'Sort, objet, compétence…');
   await expect(search).toBeFocused();
-  const syntax = palette.getByRole('button', { name: 'Voir la syntaxe' });
-  await expect(syntax).toHaveAttribute('aria-expanded', 'false');
-  await syntax.click();
-  await expect(palette.getByText('Recherche en texte libre')).toBeVisible();
-  await palette.getByRole('button', { name: 'Masquer la syntaxe' }).click();
+  await expect(results(page).getByRole('row').first()).toContainText('Épée longue');
+  await expect(results(page).getByRole('row', { name: /Initiative/ })).toBeVisible();
 
-  for (const [label, prefix] of [['Lancer un jet', '>t:'], ['Accéder à une section', '>g:'], ['Ajouter un élément', '>a:']]) {
-    await palette.getByRole('button', { name: label, exact: true }).click();
-    await expect(search).toHaveValue(prefix);
-    await expect(search).toBeFocused();
-    await expect(palette.getByRole('option').first()).toBeVisible();
-    await search.fill('');
-  }
-
-  await palette.getByRole('button', { name: 'Commandes rapides' }).click();
-  await expect(search).toHaveValue('>');
+  await palette(page).getByRole('button', { name: /Retire 12 PV/ }).click();
+  await expect(search).toHaveValue('-12');
   await expect(search).toBeFocused();
-  await palette.getByRole('option', { name: /Ouvrir un outil/ }).click();
-  await expect(search).toHaveValue('>o:');
-  await expect(search).toBeFocused();
-});
-
-test('completes a command prefix from the keyboard before executing an action', async ({ page }) => {
-  await openApp(page);
-  const search = await searchQuery(page, '>');
-  const palette = page.getByRole('dialog', { name: 'Rechercher dans la fiche' });
-  await expect(palette.getByRole('option')).toHaveCount(5);
-  await search.press('ArrowDown');
-  await search.press('Enter');
-  await expect(palette).toBeVisible();
-  await expect(search).toHaveValue('>a:');
-
-  await search.fill('>T');
-  await expect(palette.getByRole('option')).toHaveCount(1);
-  await search.press('Enter');
-  await expect(search).toHaveValue('>t:');
-  await expect(search).toBeFocused();
+  await expect(results(page).getByRole('row').first()).toContainText('Perdre 12 PV');
+  await expect(results(page).getByRole('row').first()).toContainText('20 → 13 · temporaires 5 → 0');
   await search.press('Escape');
-  await expect(palette).toBeHidden();
+  await expect(palette(page)).toBeHidden();
+  await expect(field(page, 'points_vie_actuel')).toHaveValue('20');
 });
 
-test('routes a quick command to the requested tool', async ({ page }) => {
+test('finds a weapon and rolls any of its actions from the keyboard', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  await searchQuery(page, '>o:référence');
-  await expect(page.getByRole('option', { name: /Ouvrir le rappel rapide/ })).toBeVisible();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  const search = await searchQuery(page, 'épé');
+  const row = results(page).getByRole('row').first();
+  await expect(row).toHaveAttribute('aria-selected', 'true');
+  await expect(row.getByRole('gridcell')).toHaveText([/Épée longue.*Attaquer \+0/, 'Dégâts 1d8', 'Les deux', 'Voir']);
+  await search.press('Enter');
+  await expect(palette(page)).toBeHidden();
+  await expect(status(page)).toHaveText('Épée longue · attaque : 11');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: /Caractéristiques & Compétences/ })).toBeVisible();
-  await expect(page.locator('.quick-ability-card[data-ability="force"]')).toContainText('16');
+
+  await searchQuery(page, 'épé');
+  await search.press('ArrowRight');
+  await expect(row.getByRole('gridcell', { name: 'Dégâts 1d8' })).toHaveAttribute('data-chosen', 'true');
+  await search.press('Enter');
+  await expect(status(page)).toHaveText('Épée longue · dégâts : 5');
+  await page.keyboard.press('Enter');
+
+  // What was just done comes back first.
+  await searchQuery(page, '');
+  await expect(results(page).getByRole('row').first()).toContainText('Dégâts 1d8');
 });
 
-test('rolls a skill, a saving throw and a custom expression from quick commands', async ({ page }) => {
+test('rolls checks, saves, advantage and free dice', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-
-  await runCommand(page, '>t:acrobaties');
-  const flash = page.locator('.dice-flash');
-  await expect(flash).toContainText('Acrobaties');
-  await expect(flash.locator('.dice-flight canvas[data-dice-count="1"]')).toBeVisible();
-  await expect(flash.getByRole('status')).toContainText(/^Acrobaties : \d+/);
-
-  await runCommand(page, '>t:dextérité');
-  await expect(flash).toContainText('Dextérité · Sauvegarde');
-  await expect(flash.getByRole('status')).toContainText(/^Dextérité · Sauvegarde : \d+/);
-
-  await runCommand(page, '>t:2d6+1d8+3');
-  await expect(flash.locator('.dice-flight canvas[data-dice-count="3"]')).toBeVisible();
-  await expect(page.locator('.dice-backdrop')).toBeVisible();
-  await expect(flash).toContainText('2d6+1d8+3');
-  await expect(flash.locator('.dice-flash-total')).toBeVisible();
-  await expect(flash.getByRole('status')).toContainText(/^2d6\+1d8\+3 : \d+/);
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  for (const [query, announced] of [
+    ['acrobaties', 'Acrobaties : 13'],
+    ['sauvegarde force', 'Force · sauvegarde : 17'],
+    ['initiative av', 'Initiative : 13'],
+    ['2d6+1d8+3', '2d6+1d8+3 : 16'],
+  ]) {
+    await runCommand(page, query);
+    await expect(status(page)).toHaveText(announced);
+    await page.keyboard.press('Enter');
+  }
+  await searchQuery(page, '40d6');
+  await expect(palette(page).getByRole('status')).toHaveText('20 dés maximum par lancer.');
 });
 
-test('adds inventory stock and coins through quick commands', async ({ page }) => {
+test('changes hit points, coins, stock and experience with signed numbers, then undoes', async ({ page, isMobile }) => {
   await openApp(page);
+  await runCommand(page, '-12');
+  await expect(toast(page)).toHaveText('Perdre 12 PV : 20 → 13 · temporaires 5 → 0');
+  await expect(field(page, 'points_vie_actuel')).toHaveValue('13');
+  await runCommand(page, 'soin 4');
+  await expect(field(page, 'points_vie_actuel')).toHaveValue('17');
+  await runCommand(page, '+10 po');
+  await expect(field(page, 'po')).toHaveValue('10');
+  await runCommand(page, '+300 px');
+  await expect(field(page, 'px')).toHaveValue('300');
+  const stock = page.locator('.inventory-row').filter({ has: page.locator('[data-field="inventaire1_nom"]') }).locator('output');
+  await runCommand(page, '-1 potion');
+  await expect(stock).toHaveText('1');
 
-  await runCommand(page, '>a:équipement potion de soin 3');
-  const potionRow = page.locator('.inventory-row').filter({ has: page.locator('[data-field="inventaire1_nom"]') });
-  await expect(potionRow.locator('output')).toHaveText('5');
+  // More than what is left: the reason is shown and nothing runs.
+  const search = await searchQuery(page, '-9 potion');
+  await expect(results(page).getByRole('row').first()).toContainText('Il n’y en a que 1');
+  await search.press('Enter');
+  await expect(palette(page)).toBeVisible();
+  await expect(stock).toHaveText('1');
 
-  await runCommand(page, '>a:pièces 12 PA');
-  await expect(field(page, 'pa')).toHaveValue('12');
+  await search.fill('annuler');
+  await search.press('Enter');
+  await expect(stock).toHaveText('2');
+  if (!isMobile) {
+    await page.locator('#section-header').focus();
+    await page.keyboard.press('Control+z');
+    await expect(field(page, 'px')).toHaveValue('');
+  }
 });
 
-test('removes inventory stock and coins through quick commands', async ({ page }) => {
+test('keeps the palette open with Shift+Enter to chain changes', async ({ page }) => {
   await openApp(page);
-  const potionRow = page.locator('.inventory-row').filter({ has: page.locator('[data-field="inventaire1_nom"]') });
-
-  await runCommand(page, '>r:équipement potion de soin 1');
-  await expect(potionRow.locator('output')).toHaveText('1');
-
-  await runCommand(page, '>a:pièces 5 po');
-  await expect(field(page, 'po')).toHaveValue('5');
-  await runCommand(page, '>r:pièces 1 po');
-  await expect(field(page, 'po')).toHaveValue('4');
-
-  // The action refuses to remove more than the available stock.
-  await runCommand(page, '>r:équipement potion de soin 9');
-  await expect(potionRow.locator('output')).toHaveText('1');
-  await expect(field(page, 'inventaire1_nom')).toHaveValue('Potion de soin');
+  const search = await searchQuery(page, '+2 po');
+  await search.press('Shift+Enter');
+  await expect(palette(page)).toBeVisible();
+  await expect(search).toHaveValue('');
+  await search.fill('+3 pa');
+  await search.press('Enter');
+  await expect(palette(page)).toBeHidden();
+  await expect(field(page, 'po')).toHaveValue('2');
+  await expect(field(page, 'pa')).toHaveValue('3');
 });
 
-test('adds a new row through quick search and focuses it without relying on button labels', async ({ page }) => {
+test('adds rows where they belong and focuses them', async ({ page }) => {
   await openApp(page);
-  await runCommand(page, '>a:équipement Potion de vitesse 3');
+  await runCommand(page, '+ sort Boule de feu');
+  await expect(field(page, 'sort2_nom')).toHaveValue('Boule de feu');
+  await expect(field(page, 'sort2_nom')).toBeFocused();
 
-  await expect(field(page, 'inventaire2_nom')).toHaveValue('Potion de vitesse');
+  await searchQuery(page, '+ potion de vitesse 3');
+  await expect(results(page).getByRole('row')).toHaveCount(6);
+  await results(page).getByRole('gridcell', { name: /Ajouter un objet : potion de vitesse/ }).click();
   await expect(field(page, 'inventaire2_nom')).toBeFocused();
   const row = page.locator('.inventory-row').filter({ has: page.locator('[data-field="inventaire2_nom"]') });
   await expect(row.locator('output')).toHaveText('3');
 });
 
-test('navigates to a section with a quick command', async ({ page }) => {
+test('shows a row even in a folded block, and goes to blocks', async ({ page }) => {
   await openApp(page);
-  await runCommand(page, '>g:quêtes');
-  await expect(page.locator('#section-quetes')).toBeInViewport();
-  await expect(page.getByRole('heading', { name: 'Journal de Quêtes' })).toBeVisible();
-  await expect(page.locator('#section-quetes')).toBeFocused();
-
-  await runCommand(page, '> sorts');
-  await expect(page.locator('#section-sorts')).toBeInViewport();
-  await expect(page.locator('#section-sorts')).toBeFocused();
-});
-
-test('searches the sheet and scopes results to a section', async ({ page }) => {
-  await openApp(page);
-
-  const search = await searchQuery(page, 'épée');
-  await expect(page.getByRole('option', { name: /Épée longue/ })).toBeVisible();
-  await search.press('Enter');
+  await page.locator('#section-armes').getByRole('button', { name: 'Armes', exact: true }).click();
+  await expect(field(page, 'arme1_nom')).toBeHidden();
+  await runCommand(page, 'voir épée');
   await expect(field(page, 'arme1_nom')).toBeFocused();
 
-  const scoped = await searchQuery(page, 'sort: bouclier');
-  await expect(scoped).toHaveValue('sort: bouclier');
-  await expect(page.getByRole('option', { name: /Bouclier/ })).toBeVisible();
-  await expect(page.getByRole('option', { name: /Épée longue/ })).toHaveCount(0);
+  await runCommand(page, 'quêtes');
+  await expect(page.locator('#section-quetes')).toBeFocused();
+  await expect(page.locator('#section-quetes')).toBeInViewport();
+});
+
+test('lists the commands after > and runs them', async ({ page }) => {
+  await openApp(page);
+  await searchQuery(page, '>');
+  await expect(results(page).getByRole('row', { name: /Repos long/ })).toBeVisible();
+  await expect(results(page).getByRole('row', { name: /Épée longue/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await runCommand(page, 'thème magicien');
+  await expect(page.locator('main')).toHaveAttribute('data-theme', 'wizard');
+  await runCommand(page, 'inspiration');
+  await expect.poll(() => readActiveCharacter(page).then((data) => data.inspiration)).toBe('true');
+  await runCommand(page, 'rappel');
+  await expect(page.getByRole('dialog', { name: /Caractéristiques & Compétences/ })).toBeVisible();
+});
+
+test('works in the combat summary, and opens the sheet to show a row', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await clickToolbarAction(page, 'Résumé');
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await runCommand(page, 'épée');
+  await expect(status(page)).toHaveText('Épée longue · attaque : 11');
+  await page.keyboard.press('Enter');
+  await runCommand(page, 'dégâts 6');
+  await expect(page.locator('.summary-hit-points')).toContainText('19 / 42');
+  await runCommand(page, '+ Grenade 2');
+  await expect(toast(page)).toHaveText('Grenade ajouté');
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
+  await runCommand(page, 'repos court');
+  const rest = page.getByRole('dialog', { name: /Repos court/ });
+  await expect(rest).toBeVisible();
+  await rest.getByRole('button', { name: 'Annuler' }).click();
+
+  await runCommand(page, 'voir bouclier');
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
+  await expect(field(page, 'sort1_nom')).toBeFocused();
+  await expect(rest).toBeHidden();
+});
+
+test('uses the keyboard everywhere', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones have no keys to press');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.keyboard.press('Control+k');
+  await expect(palette(page)).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await expect(palette(page)).toBeHidden();
+  await page.keyboard.press('/');
+  await expect(palette(page).getByRole('combobox')).toHaveValue('');
+  await page.keyboard.press('Escape');
+
+  await page.keyboard.press('r');
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.keyboard.press('v');
+  await expect(page.getByRole('radio', { name: 'Avantage', exact: true })).toBeChecked();
+  await page.keyboard.press('1');
+  await expect(status(page)).toHaveText('Épée longue · attaque : 11');
+  await expect(page.getByRole('radio', { name: 'Normal', exact: true })).toBeChecked();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+Digit1');
+  await expect(status(page)).toHaveText('Épée longue · attaque : 11, Épée longue · dégâts : 5');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('r');
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
+
+  // A key typed in a field stays there.
+  const name = field(page, 'nom_personnage');
+  await name.selectText();
+  await name.press('ArrowRight');
+  await page.keyboard.type('rb');
+  await expect(name).toHaveValue('Kaelarb');
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
+});
+
+test('explains what can be typed, with examples to try', async ({ page }) => {
+  await openApp(page);
+  await clickSheetTool(page, 'Afficher les raccourcis clavier');
+  const help = page.getByRole('dialog', { name: 'Raccourcis et commandes' });
+  await help.getByRole('button', { name: 'Essayer « +8 pv » : Rend 8 PV' }).click();
+  await expect(help).toBeHidden();
+  await expect(palette(page).getByRole('combobox')).toHaveValue('+8 pv');
+  await expect(results(page).getByRole('row').first()).toContainText('Récupérer 8 PV');
+});
+
+test('switches character from the palette', async ({ page }) => {
+  await openApp(page);
+  await revealToolbarActions(page);
+  await page.locator('#roster-launcher').click();
+  const roster = page.locator('#character-roster');
+  await roster.getByRole('button', { name: 'Créer un personnage' }).click();
+  await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await expect(field(page, 'nom_personnage')).toHaveValue('');
+  await runCommand(page, 'Kaela');
+  await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
 });
 
 test('opens the AideDD search for a named entry', async ({ page }) => {
@@ -152,22 +243,36 @@ test('opens the AideDD search for a named entry', async ({ page }) => {
   await expect(link).toHaveAttribute('target', '_blank');
 });
 
-test('uses English search copy and accepts English commands after switching languages', async ({ page }) => {
+test('speaks English after switching languages', async ({ page }) => {
   await openApp(page);
-  await clickToolbarAction(page, 'Paramètres');
-  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
-  await settings.getByRole('combobox', { name: /^Langue/ }).selectOption('en');
-  await page.getByRole('button', { name: 'Done' }).click();
+  await runCommand(page, 'anglais');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   const searchName = 'Search and quick commands';
   await clickSheetTool(page, searchName);
   const search = page.getByRole('combobox', { name: searchName });
+  const grid = page.getByRole('grid', { name: 'Possible actions' });
   await search.fill('strength');
-  await expect(page.getByRole('option', { name: /Strength.*Saving throw/ })).toBeVisible();
-
-  await search.fill('>a: coins 10 gp');
-  await expect(page.getByRole('option', { name: /Add coins.*coin 10 gp/ })).toBeVisible();
+  await expect(grid.getByRole('row').first()).toContainText('Strength');
+  await search.fill('+10 gp');
+  await expect(grid.getByRole('row').first()).toContainText('0 → 10');
   await search.press('Enter');
   await expect(field(page, 'po')).toHaveValue('10');
+});
+
+test('does not ask for a rest again when coming back from the combat summary', async ({ page }) => {
+  await openApp(page);
+  await runCommand(page, 'repos court');
+  const rest = page.getByRole('dialog', { name: /Repos court/ });
+  await expect(rest).toBeVisible();
+  await rest.getByRole('button', { name: 'Annuler' }).click();
+  await expect(rest).toBeHidden();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await clickToolbarAction(page, 'Résumé');
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
+  await expect(rest).toBeHidden();
+  await clickToolbarAction(page, 'Fiche');
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'sheet');
+  await expect(page.locator('.rest-row')).toBeVisible();
+  await expect(rest).toBeHidden();
 });

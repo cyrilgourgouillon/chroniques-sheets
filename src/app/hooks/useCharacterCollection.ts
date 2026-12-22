@@ -6,6 +6,9 @@ import {
   InvalidCollection, readCollection, restoreCharacterDrafts, type CharacterCollection,
   type CharacterDraft,
 } from '@/shared/sheet/model';
+import { adoptSheetPreferences } from '@/shared/preferences';
+
+const asError = (failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure)));
 
 export function useCharacterCollection() {
   const [collection, setCollection] = useState(emptyCollection);
@@ -22,10 +25,12 @@ export function useCharacterCollection() {
     try {
       const initial = await initializeCollection();
       const restored = await restoreCharacterDrafts(initial);
+      const { activeCharacterId, characters } = restored.collection;
+      if (activeCharacterId) adoptSheetPreferences(characters[activeCharacterId]?.data);
       accept(restored.collection);
       setDrafts(restored.drafts);
     } catch (failure) {
-      setError(failure);
+      setError(asError(failure));
     } finally {
       setLoading(false);
     }
@@ -40,7 +45,7 @@ export function useCharacterCollection() {
         if (raw === null) throw new CollectionConflict();
         accept(readCollection(raw));
       } catch (failure) {
-        setError(failure);
+        setError(asError(failure));
       }
     };
     window.addEventListener('storage', onStorage);
@@ -53,14 +58,14 @@ export function useCharacterCollection() {
       accept(next);
       return next;
     } catch (failure) {
-      if (failure instanceof InvalidCollection) setError(failure);
+      if (failure instanceof InvalidCollection) setError(asError(failure));
       if (failure instanceof CollectionConflict) {
         // A conflicting transaction returns no snapshot. Re-read without migrating anything.
         try {
           const raw = localStorage.getItem(COLLECTION_KEY);
           if (raw !== null) accept(readCollection(raw));
         } catch (readError) {
-          setError(readError);
+          setError(asError(readError));
         }
       }
       throw failure;

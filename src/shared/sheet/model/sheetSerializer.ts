@@ -1,4 +1,7 @@
+import type { SheetList } from '@/shared/sheet/sheetLists';
+import type { SheetData } from '@/shared/sheet/types';
 import { isStoredRollExpression } from '@/features/dice/model/rollExpressions';
+import { isFormerSheetField, SHEET_FIELD_OF_PREFERENCE } from '../../preferences/formerSheetFields';
 import { version as APP_VERSION } from '../../../../package.json';
 import { DEFAULT_THEME } from '../defaults';
 import {
@@ -33,7 +36,7 @@ const ARRAY_LISTS = [
       'jets',
     ],
     rowPattern: /^capacite(?:_utilisee)?(\d+)/,
-    field: (row, name) => {
+    field: (row: number, name: string) => {
       if (name === 'titre') return CLASS_FEATURES.field(row);
       if (name === 'utilisee') return CLASS_FEATURES_USED.field(row);
       return CLASS_FEATURES.field(row, name);
@@ -56,13 +59,16 @@ const EXTRA_SETTINGS = 'extra_settings';
 const TRAIT_FIELD_PATTERN = /^trait(\d+)$/;
 const SPELL_SLOT_PATTERN = /^emplacement_sort_(\d+)_(\d+)$/;
 const SPELL_SLOT_OVERRIDE_PATTERN = /^emplacements_sorts_niveau_(\d+)$/;
-const ROLL_EXPRESSIONS_FIELD_PATTERN = /^(?:arme|sort|capacite)\d+_jets$/;
+const ROLL_EXPRESSIONS_FIELD_PATTERN = /^(?:(?:arme|sort|capacite|inventaire)\d+_jets|jets_favoris)$/;
 
-const SCALAR_FIELDS = new Map();
-const addFields = (path, fields) => {
+type Path = readonly string[];
+type JsonRecord = Record<string, unknown>;
+
+const SCALAR_FIELDS = new Map<string, Path>();
+const addFields = (path: Path, fields: string[]) => {
   fields.forEach((field) => SCALAR_FIELDS.set(field, [...path, field]));
 };
-const addFieldMap = (path, fields) => {
+const addFieldMap = (path: Path, fields: Record<string, string>) => {
   Object.entries(fields).forEach(([field, name]) => SCALAR_FIELDS.set(field, [...path, name]));
 };
 
@@ -110,6 +116,7 @@ addFieldMap(['life', 'hitPoints'], {
 addFieldMap(['life', 'hitDice'], {
   des_vie: 'remaining',
   des_vie_max: 'maximum',
+  des_vie_type: 'die',
 });
 addFieldMap(['life', 'deathSaves'], {
   mort_succes: 'successes',
@@ -165,15 +172,10 @@ addFieldMap(['equipment', 'currency'], {
 });
 addFieldMap(['equipment'], { equipement: 'notes' });
 addFields(['notes'], ['notes']);
+SCALAR_FIELDS.set('jets_favoris', ['favoriteRolls']);
 addFieldMap(['settings'], {
   theme: 'theme',
   textarea_mode: 'textAreaMode',
-  reduce_motion: 'reduceMotion',
-  dismiss_dice_on_click: 'dismissDiceOnClick',
-  manual_dice_throw: 'manualDiceThrow',
-  dice_throw_power: 'diceThrowPower',
-  dice_spin_power: 'diceSpinPower',
-  dice_size: 'diceSize',
   compact_lists: 'compactLists',
   compact_weapons: 'compactWeapons',
   compact_spells: 'compactSpells',
@@ -182,45 +184,48 @@ addFieldMap(['settings'], {
   quest_status_filter: 'questStatusFilter',
   tri_competences: 'skillSort',
 });
+Object.entries(SHEET_FIELD_OF_PREFERENCE).forEach(([name, field]) => SCALAR_FIELDS.set(field, ['settings', name]));
 
-export const isRecord = (value: unknown): value is Record<string, any> => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const hasOwn = (value: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(value, key);
 const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'prototype', 'constructor']);
 const isSafePathSegment = (segment: unknown) => typeof segment === 'string' && !FORBIDDEN_PATH_SEGMENTS.has(segment);
 
 /** Refuses prototype-mutating names instead of writing through the object prototype. */
-const setPath = (target, path, value) => {
-  if (!path.length || path.some((key) => !isSafePathSegment(key))) return;
+const setPath = (target: JsonRecord, path: Path, value: unknown) => {
+  const name = path.at(-1);
+  if (name === undefined || path.some((key) => !isSafePathSegment(key))) return;
   let current = target;
   path.slice(0, -1).forEach((key) => {
-    if (!isRecord(current[key])) {
+    const existing = current[key];
+    const next = isRecord(existing) ? existing : {};
+    if (next !== existing) {
       Object.defineProperty(current, key, {
-        value: {}, enumerable: true, configurable: true, writable: true,
+        value: next, enumerable: true, configurable: true, writable: true,
       });
     }
-    current = current[key];
+    current = next;
   });
-  Object.defineProperty(current, path.at(-1), {
+  Object.defineProperty(current, name, {
     value, enumerable: true, configurable: true, writable: true,
   });
 };
 
-const getPath = (target, path) => {
+const getPath = (target: unknown, path: Path): unknown => {
   let current = target;
   for (const key of path.slice(0, -1)) {
-    if (current === undefined || current === null) return undefined;
     if (!isRecord(current) || !hasOwn(current, key)) return undefined;
     current = current[key];
   }
   if (current === undefined || current === null) return undefined;
   if (!isRecord(current)) throw new TypeError(`Expected "${path.join('.')}" to contain an object`);
-  return hasOwn(current, path.at(-1)) ? current[path.at(-1)] : undefined;
+  const name = path.at(-1);
+  return name !== undefined && hasOwn(current, name) ? current[name] : undefined;
 };
 
 export const DEFAULT_TEXTAREA_MODE = 'edit';
-export const DEFAULT_REDUCE_MOTION = 'false';
 
-const serializedRowCount = (data, list, rowPattern) => {
+const serializedRowCount = (data: SheetData, list: Pick<SheetList, 'key' | 'defaultRows'>, rowPattern: RegExp) => {
   // A hostile or legacy sheet may name a huge row index. Rendering and
   // serializing stay bounded; the UI's list count is authoritative below it.
   const highestStoredRow = Object.keys(data).reduce((highest, key) => {
@@ -230,17 +235,15 @@ const serializedRowCount = (data, list, rowPattern) => {
   return Math.max(listRowCount(data, list), highestStoredRow);
 };
 
-export const normalizeTextAreaMode = (data) => ({
+export const normalizeTextAreaMode = (data: SheetData) => ({
   ...data,
   textarea_mode: data.textarea_mode === 'visual' ? 'visual' : DEFAULT_TEXTAREA_MODE,
 });
 
-export const normalizeReducedMotion = (data) => ({
-  ...data,
-  reduce_motion: data.reduce_motion === 'true' ? 'true' : DEFAULT_REDUCE_MOTION,
-});
+/** Comfort settings belong to the browser. Those of an older sheet are read, but no longer written. */
+const withoutPreferences = (data: SheetData) => Object.fromEntries(Object.entries(data).filter(([field]) => !isFormerSheetField(field)));
 
-export const normalizeCompactLists = (data) => {
+export const normalizeCompactLists = (data: SheetData) => {
   const normalized = { ...data };
   if (normalized.compact_lists !== undefined) {
     if (normalized.compact_weapons === undefined) normalized.compact_weapons = normalized.compact_lists;
@@ -256,9 +259,9 @@ export const normalizeCompactLists = (data) => {
  * The output is deterministic unless `timestamp` is set: local storage and a linked
  * file (possibly versioned) only change when the sheet does. Downloads carry the date.
  */
-export const serializeSheet = (data, { timestamp = false }: { timestamp?: boolean } = {}) => {
-  const normalized = normalizeCompactLists(normalizeReducedMotion(normalizeTextAreaMode(data)));
-  const modules = {};
+export const serializeSheet = (data: SheetData, { timestamp = false }: { timestamp?: boolean } = {}) => {
+  const normalized = normalizeCompactLists(withoutPreferences(normalizeTextAreaMode(data)));
+  const modules: JsonRecord = {};
   if (isRecord(normalized[EXTRA_SETTINGS])) {
     Object.entries(structuredClone(normalized[EXTRA_SETTINGS])).forEach(([key, value]) => {
       setPath(modules, ['settings', key], value);
@@ -302,21 +305,22 @@ export const serializeSheet = (data, { timestamp = false }: { timestamp?: boolea
   });
 
   const traitRows = Object.entries(normalized)
-    .map(([key]) => key.match(TRAIT_FIELD_PATTERN))
-    .filter(Boolean)
-    .map((match) => Number(match[1]));
+    .flatMap(([key]) => {
+      const match = key.match(TRAIT_FIELD_PATTERN);
+      return match ? [Number(match[1])] : [];
+    });
   const traitCount = Math.min(MAX_LIST_ROWS, traitRows.reduce((highest, row) => Math.max(highest, row), 0));
   setPath(modules, ['character', 'traits'], Array.from({ length: traitCount }, (_, index) => normalized[`trait${index + 1}`] || ''));
 
-  const spellSlots = [];
-  const slotNumbers = new Map();
+  const spellSlots: { level: number; override?: unknown; slots?: { number: number; used: unknown }[] }[] = [];
+  const slotNumbers = new Map<number, Map<number, unknown>>();
   Object.entries(normalized).forEach(([key, value]) => {
     const slot = key.match(SPELL_SLOT_PATTERN);
     if (slot) {
       const [, level, number] = slot;
       const levelNumber = Number(level);
       const slotNumber = Number(number);
-      const slots = slotNumbers.get(levelNumber) || new Map();
+      const slots = slotNumbers.get(levelNumber) || new Map<number, unknown>();
       slots.set(slotNumber, value);
       slotNumbers.set(levelNumber, slots);
       return;
@@ -357,16 +361,16 @@ export const serializeSheet = (data, { timestamp = false }: { timestamp?: boolea
 };
 
 /** Move notes stored in legacy class-feature titles/traits into descriptions. */
-export const normalizeClassFeatureNotes = (data) => {
+export const normalizeClassFeatureNotes = (data: SheetData) => {
   const normalized = { ...data };
-  const featureRows = new Map();
+  const featureRows = new Map<number, unknown>();
 
   Object.keys(data).forEach((key) => {
     const match = key.match(/^capacite(\d+)$/);
     if (match) featureRows.set(Number(match[1]), data[key]);
   });
 
-  const moveNote = (row, title, note) => {
+  const moveNote = (row: number, title: string, note: string) => {
     const cleanTitle = title.trim();
     const cleanNote = note.trim();
     if (!cleanTitle || !cleanNote) return;
@@ -399,7 +403,7 @@ export const normalizeClassFeatureNotes = (data) => {
 
     const legacyTitle = data[key].slice(0, separator).trim();
     const row = [...featureRows.entries()].find(([, title]) => typeof title === 'string' && title.trim().toLocaleLowerCase() === legacyTitle.toLocaleLowerCase())?.[0];
-    if (row !== undefined) moveNote(row, featureRows.get(row), data[key].slice(separator + 1));
+    if (row !== undefined) moveNote(row, String(featureRows.get(row) ?? ''), data[key].slice(separator + 1));
   });
 
   return normalized;
@@ -409,21 +413,27 @@ export const normalizeClassFeatureNotes = (data) => {
  * Fields of one growable list in the flat model, with its row count — `undefined` when the
  * list has its default size, so the count field is dropped. `where` names the list in errors.
  */
-const objectRowFields = (rows, {
+interface RowList {
+  list: SheetList;
+  fields: readonly string[];
+  field?: SheetList['field'];
+}
+
+const objectRowFields = (rows: unknown, {
   list, fields, field = list.field,
-}, where): Record<string, unknown> => {
+}: RowList, where: string): Record<string, unknown> => {
   if (!Array.isArray(rows)) throw new TypeError(`Expected "${where}" to be an array`);
   const rowCount = Math.min(MAX_LIST_ROWS, Math.max(1, rows.length));
   return Object.fromEntries([
     [`${list.key}_lignes`, rowCount === list.defaultRows ? undefined : String(rowCount)],
     ...rows.slice(0, MAX_LIST_ROWS).flatMap((row, index) => {
       if (!isRecord(row)) throw new TypeError(`Expected "${where}[${index}]" to be an object`);
-      return fields.filter((name) => name in row).map((name) => [field(index, name), row[name]]);
+      return fields.filter((name: string) => name in row).map((name: string) => [field(index, name), row[name]]);
     }),
   ]);
 };
 
-const stringRowFields = (rows, list, where): Record<string, unknown> => {
+const stringRowFields = (rows: unknown, list: typeof MAGIC_ITEMS, where: string): Record<string, unknown> => {
   if (!Array.isArray(rows)) throw new TypeError(`Expected "${where}" to be an array`);
   const rowCount = Math.min(MAX_LIST_ROWS, Math.max(1, rows.length));
   return Object.fromEntries([
@@ -435,7 +445,7 @@ const stringRowFields = (rows, list, where): Record<string, unknown> => {
   ]);
 };
 
-const traitFields = (traits, where): Record<string, unknown> => {
+const traitFields = (traits: unknown, where: string): Record<string, unknown> => {
   if (!Array.isArray(traits)) throw new TypeError(`Expected "${where}" to be an array`);
   return Object.fromEntries(traits.slice(0, MAX_LIST_ROWS).map((value, index) => {
     if (typeof value !== 'string') throw new TypeError(`Expected "${where}[${index}]" to be a string`);
@@ -448,7 +458,7 @@ const withoutUndefined = (fields: Record<string, unknown>) => Object.fromEntries
   Object.entries(fields).filter(([, value]) => value !== undefined),
 );
 
-const flattenArrayLists = (character, lists) => withoutUndefined({
+const flattenArrayLists = (character: JsonRecord, lists: JsonRecord) => withoutUndefined({
   ...character,
   ...Object.assign({}, ...ARRAY_LISTS
     .filter((definition) => definition.key in lists)
@@ -459,7 +469,9 @@ const flattenArrayLists = (character, lists) => withoutUndefined({
   ...('traits' in lists ? traitFields(lists.traits, 'traits') : {}),
 });
 
-const flattenModules = (modules) => {
+const isPositiveInteger = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1;
+
+const flattenModules = (modules: JsonRecord) => {
   const flattened: Record<string, unknown> = {};
   SCALAR_FIELDS.forEach((path, key) => {
     const value = getPath(modules, path);
@@ -472,7 +484,8 @@ const flattenModules = (modules) => {
     if (value !== undefined && !isRecord(value)) throw new TypeError(`Expected "${module}" to be an object`);
   });
 
-  if (modules.character?.traits !== undefined) Object.assign(flattened, traitFields(modules.character.traits, 'character.traits'));
+  const traits = getPath(modules, ['character', 'traits']);
+  if (traits !== undefined) Object.assign(flattened, traitFields(traits, 'character.traits'));
 
   ARRAY_LISTS.forEach((definition) => {
     const rows = getPath(modules, definition.path);
@@ -488,15 +501,15 @@ const flattenModules = (modules) => {
   SCALAR_FIELDS.forEach(([module, name]) => {
     if (module === 'settings') delete extraSettings[name];
   });
-  const foldedSections = modules.settings?.sections;
+  const foldedSections = getPath(modules, ['settings', 'sections']);
   if (foldedSections !== undefined) {
     if (!isRecord(foldedSections)) throw new TypeError('Expected "settings.sections" to be an object');
     const sectionSettings = Object.fromEntries(Object.entries(foldedSections).map(([section, state]) => {
       if (!isRecord(state)) throw new TypeError(`Expected "settings.sections.${section}" to be an object`);
       const { folded, ...extra } = state;
       if ('folded' in state) flattened[`section_${section}_replie`] = folded;
-      return [section, extra] as const;
-    }).filter(([section, extra]) => Object.keys(extra).length || !('folded' in foldedSections[section])));
+      return { section, extra, kept: Object.keys(extra).length > 0 || !('folded' in state) };
+    }).filter(({ kept }) => kept).map(({ section, extra }) => [section, extra]));
     if (Object.keys(sectionSettings).length) extraSettings.sections = sectionSettings;
     else delete extraSettings.sections;
   }
@@ -509,7 +522,7 @@ const flattenModules = (modules) => {
     if ('levels' in slots) {
       if (!Array.isArray(slots.levels)) throw new TypeError('Expected "spellSlots.levels" to be an array');
       slots.levels.forEach((levelData, index) => {
-        if (!isRecord(levelData) || !Number.isInteger(levelData.level) || levelData.level < 1) {
+        if (!isRecord(levelData) || !isPositiveInteger(levelData.level)) {
           throw new TypeError(`Expected "spellSlots.levels[${index}]" to have a positive integer level`);
         }
         if ('override' in levelData) {
@@ -518,7 +531,7 @@ const flattenModules = (modules) => {
         if (levelData.slots !== undefined) {
           if (!Array.isArray(levelData.slots)) throw new TypeError(`Expected "spellSlots.levels[${index}].slots" to be an array`);
           levelData.slots.forEach((slot, slotIndex) => {
-            if (!isRecord(slot) || !Number.isInteger(slot.number) || slot.number < 1 || !('used' in slot)) {
+            if (!isRecord(slot) || !isPositiveInteger(slot.number) || !('used' in slot)) {
               throw new TypeError(`Expected "spellSlots.levels[${index}].slots[${slotIndex}]" to have a positive integer number and used value`);
             }
             flattened[`emplacement_sort_${levelData.level}_${slot.number}`] = slot.used;
@@ -568,7 +581,7 @@ export const parseSheet = (text: string, { validateFields = false } = {}) => {
   const parsed = JSON.parse(text);
   if (!isRecord(parsed)) throw new TypeError('Expected a JSON object');
 
-  if (parsed.metadata?.type === 'collection' || ('schemaVersion' in parsed && 'characters' in parsed)) {
+  if ((isRecord(parsed.metadata) && parsed.metadata.type === 'collection') || ('schemaVersion' in parsed && 'characters' in parsed)) {
     throw new TypeError('Expected an individual sheet');
   }
 
@@ -592,10 +605,10 @@ export const parseSheet = (text: string, { validateFields = false } = {}) => {
     throw new TypeError('Invalid character field value');
   }
   const normalized = grouped && !historicalLists ? fields : normalizeClassFeatureNotes(fields);
-  return normalizeCompactLists(normalizeReducedMotion(normalizeTextAreaMode(normalized)));
+  return normalizeCompactLists(normalizeTextAreaMode(normalized));
 };
 
-export const sheetFileName = (data) => {
+export const sheetFileName = (data: SheetData) => {
   const name = String(data.nom_personnage || FALLBACK_FILE_NAME).trim().replace(ILLEGAL_FILE_NAME_CHARS, '-');
   return `${name || FALLBACK_FILE_NAME}.json`;
 };

@@ -1,15 +1,22 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createHashRouter } from 'react-router';
+import { createHashRouter, useRouteError } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import App from './app/App';
-import ErrorBoundary from './app/ErrorBoundary';
+import ErrorBoundary from './app/error/ErrorBoundary';
+import ErrorScreen from './app/error/ErrorScreen';
 import { registerServiceWorker } from './app/lib/offline';
 import { CHARACTER_ROUTE, COMBAT_ROUTE } from './app/characterRoutes';
 import '../style.css';
 
+/** Without one, the router shows its own page, meant for developers. */
+function RouteError() {
+  return <ErrorScreen error={useRouteError()} />;
+}
+
 const router = createHashRouter([{
-  element: <App />,
+  element: <ErrorBoundary><App /></ErrorBoundary>,
+  errorElement: <RouteError />,
   children: [
     { index: true, element: null },
     { path: CHARACTER_ROUTE, element: null },
@@ -20,7 +27,10 @@ const router = createHashRouter([{
   ],
 }]);
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing #root element');
+
+createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
       <RouterProvider router={router} />

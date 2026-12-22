@@ -85,10 +85,10 @@ describe('rest', () => {
 
     const afterShort = afterShortRest(data);
     const afterLong = afterLongRest(data);
-    assert.equal(classFeatureUsage(afterShort, 0).remaining, 3);
-    assert.equal(classFeatureUsage(afterShortRest(afterShort), 0).remaining, 4);
-    assert.equal(classFeatureUsage(afterLong, 0).remaining, 2);
-    assert.equal(classFeatureUsage(afterLong, 1).remaining, 1);
-    assert.equal(classFeatureUsage(data, 0).remaining, 1);
+    assert.equal(classFeatureUsage(afterShort, 0)!.remaining, 3);
+    assert.equal(classFeatureUsage(afterShortRest(afterShort), 0)!.remaining, 4);
+    assert.equal(classFeatureUsage(afterLong, 0)!.remaining, 2);
+    assert.equal(classFeatureUsage(afterLong, 1)!.remaining, 1);
+    assert.equal(classFeatureUsage(data, 0)!.remaining, 1);
   });
 });

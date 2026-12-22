@@ -1,4 +1,4 @@
-export { default as FileActionsPanel } from './FileActionsPanel';
+export { default as FileActionsPanel, type FileActionsPanelProps } from './FileActionsPanel';
 export { useLinkedFile } from './hooks/useLinkedFile';
 export { useSheetFile } from './hooks/useSheetFile';
 export * from './api/linkedFile';

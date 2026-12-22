@@ -13,7 +13,7 @@ export type RowAddition = {
 };
 
 /**
- * Resolves a `>a:` target against the current sheet. The row is appended through
+ * Appends to a list of the current sheet. The row is appended through
  * `withRowAdded`, and the prefilled title/quantity are written into that row.
  * No DOM lookup, animation-frame polling or button-label matching is involved.
  */
@@ -29,7 +29,7 @@ export function appendRowForTarget(
   const withRow = withRowAdded(data, list);
   const fields: Record<string, string> = {};
   if (title) fields[listField(list, row, target.titleField)] = title;
-  if (quantity !== undefined && 'quantityField' in target) {
+  if (quantity !== undefined && 'quantityField' in target && target.quantityField) {
     fields[list.field(row, target.quantityField)] = String(quantity);
   }
   return {

@@ -19,3 +19,21 @@
 .sheet-button:disabled {
   cursor: not-allowed;
 }
+
+.line-icon {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:is(.rest-button, .death-save-roll, .shortcuts-tour-action .sheet-button, .file-action-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.death-save-roll .die-icon { width: 18px; height: 18px; color: var(--red); }

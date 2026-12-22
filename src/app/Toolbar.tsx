@@ -1,7 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
-import { FileActionsPanel } from '@/features/file-actions';
+import Icon from '@/shared/ui/common/Icon';
+import {
+  useEffect, useRef, useState, type ReactNode,
+} from 'react';
+import { FileActionsPanel, type FileActionsPanelProps } from '@/features/file-actions';
 
 import { t } from '@/shared/i18n';
+
+interface ToolbarProps {
+  onOpenSettings: () => void;
+  onOpenHistory: () => void;
+  onToggleCombatSummary: () => void;
+  combatSummaryOpen: boolean;
+  fileActions: FileActionsPanelProps | null;
+  roster: ReactNode;
+  hasCharacter: boolean;
+}
 
 export default function Toolbar({
   onOpenSettings,
@@ -11,7 +24,7 @@ export default function Toolbar({
   fileActions,
   roster,
   hasCharacter,
-}) {
+}: ToolbarProps) {
   const combatButtonLabel = t(combatSummaryOpen ? 'sheetButton' : 'summaryButton');
   const [menuOpen, setMenuOpen] = useState(false);
   const toolbarRef = useRef<HTMLElement>(null);
@@ -85,15 +98,15 @@ export default function Toolbar({
         {hasCharacter && (
           <>
             <button id="btn-history" type="button" aria-label={t('history')} title={t('history')} onClick={onOpenHistory}>
-              <span aria-hidden="true">🕘</span>
+              <Icon name="history" />
               <span className="toolbar-action-label">{t('history')}</span>
             </button>
             <button id="btn-settings" type="button" aria-label={t('settings')} title={t('settings')} onClick={onOpenSettings}>
-              <span aria-hidden="true">⚙️</span>
+              <Icon name="settings" />
               <span className="toolbar-action-label">{t('settings')}</span>
             </button>
             <button id="btn-combat" type="button" aria-label={combatButtonLabel} title={combatButtonLabel} onClick={onToggleCombatSummary}>
-              <span aria-hidden="true">{combatSummaryOpen ? '↩️' : '⚔️'}</span>
+              <Icon name={combatSummaryOpen ? 'sheet' : 'combat'} />
               <span className="toolbar-action-label">{t(combatSummaryOpen ? 'characterSheet' : 'toolbarCombatAction')}</span>
             </button>
           </>

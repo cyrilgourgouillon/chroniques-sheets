@@ -103,6 +103,15 @@
 .dice-overlay {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--yellow);
   z-index: 120;
   overflow: hidden;
   pointer-events: none;
@@ -110,15 +119,6 @@
 
 .dice-manual-dialog {
   inset: 0 auto auto 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  background: transparent;
-  color: var(--yellow);
   pointer-events: auto;
 }
 
@@ -166,7 +166,7 @@
   outline: none;
   color: #fff1be;
   text-shadow: 0 1px 3px #17151a, 0 1px 6px #17151a;
-  font: 700 clamp(8px, calc(var(--dice-control-size) * .26), 18px)/1 var(--ui-font);
+  font: 700 clamp(11px, calc(var(--dice-control-size) * .26), 18px)/1 var(--ui-font);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -192,11 +192,14 @@
 }
 
 .dice-backdrop[data-critique='reussite'] {
-  background-image: radial-gradient(ellipse, rgba(184, 134, 11, .34), transparent 75%);
+  background-image:
+    radial-gradient(ellipse, rgba(255, 198, 84, .36), transparent 62%),
+    radial-gradient(ellipse at 50% 120%, rgba(214, 106, 24, .4), transparent 60%);
 }
 
 .dice-backdrop[data-critique='echec'] {
   background: rgba(0, 0, 0, .38);
+  box-shadow: inset 0 0 min(34vw, 340px) rgba(110, 0, 14, .72);
   -webkit-backdrop-filter: grayscale(1) brightness(.35);
   backdrop-filter: grayscale(1) brightness(.35);
 }
@@ -213,7 +216,7 @@
 }
 
 :is(.dice-flash, .dice-backdrop)[data-settled='true'] {
-  animation: dice-flight-fade 3.2s ease-out forwards;
+  animation: dice-flight-fade var(--dice-result-hold) ease-out forwards;
 }
 
 @keyframes dice-flight-fade {
@@ -226,7 +229,6 @@
   left: 50%;
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
   translate: -50%;
-  visibility: hidden;
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -240,6 +242,8 @@
   box-shadow: 0 8px 28px #0009;
   text-align: center;
 }
+
+.dice-flash-result[data-side='top'] { top: calc(max(16px, env(safe-area-inset-top)) + 56px); bottom: auto; }
 
 .dice-flash-label {
   min-width: 0;
@@ -258,47 +262,113 @@
   text-shadow: 0 2px 5px #090705;
 }
 
+.dice-flash-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  justify-content: center;
+  gap: 4px clamp(18px, 6vw, 40px);
+}
+
+.dice-flash-pair > div {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.dice-flash-pair span {
+  color: #e9d6b4;
+  font: 600 12px/1.3 var(--ui-font);
+}
+
+.dice-follow-up {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--yellow);
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #2b1b10;
+  font: 700 14px var(--ui-font);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.dice-follow-up:hover { background: #fff1be; }
+.dice-follow-up:focus-visible { outline: 3px solid #fff1be; outline-offset: 2px; }
+
 @media (max-height: 479px) {
   .dice-flash-result { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .dice-flash-result[data-side='top'] { top: max(12px, env(safe-area-inset-top)); }
 }
 
 .dice-critical-title {
-  --critical-edge: #e2a346;
-  color: #fff3bf;
-  font: 700 clamp(16px, 3.8vw, 27px)/1.16 var(--display-font);
-  letter-spacing: .06em;
+  --critical-edge: #ffbe4d;
+  --critical-ink: linear-gradient(100deg, #ffd676 0 38%, #fffdf2 50%, #ffd676 62% 100%);
+  font: 700 clamp(20px, 5vw, 38px)/1.12 var(--display-font);
+  letter-spacing: .07em;
   text-transform: uppercase;
-  text-shadow: 0 2px 3px #120b09, 0 0 16px var(--critical-edge);
-  animation: dice-critical-hit 580ms ease-out both;
+  filter: drop-shadow(0 2px 2px #120b09) drop-shadow(0 0 14px var(--critical-edge));
+  animation: dice-critical-hit 760ms cubic-bezier(.2, 1.4, .35, 1) both;
+}
+
+/* A gleam crosses the letters, on their own box so the entrance can move the title. */
+.dice-critical-title > span {
+  display: inline-block;
+  background: var(--critical-ink) 100% 0 / 260% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: dice-critical-gleam 1.5s 380ms ease-in-out 2 both;
+}
+
+.dice-flash[data-critique='reussite'] .dice-flash-result {
+  border-color: #ffcf6b;
+  box-shadow: 0 8px 28px #0009, 0 0 0 1px #ffcf6b55, 0 0 46px rgba(255, 184, 60, .5);
 }
 
 .dice-flash[data-critique='echec'] .dice-critical-title {
-  --critical-edge: #d45264;
-  color: #ffdad9;
-  animation-name: dice-critical-failure;
+  --critical-edge: #c3162c;
+  --critical-ink: linear-gradient(180deg, #ffe1dc, #e2606a 55%, #7c1522);
+  animation: dice-critical-failure 720ms linear both;
+}
+
+.dice-flash[data-critique='echec'] .dice-critical-title > span {
+  background-size: 100% 100%;
+  animation: none;
 }
 
 .dice-flash[data-critique='echec'] .dice-flash-result {
-  border-color: #c16a71;
+  border-color: #a3303e;
+  box-shadow: 0 8px 28px #000c, 0 0 40px rgba(163, 20, 38, .45);
 }
 
-.dice-flash[data-still] .dice-critical-title { animation: none; }
+.dice-flash[data-still] :is(.dice-critical-title, .dice-critical-title > span) { animation: none; }
 
 @keyframes dice-critical-hit {
-  from { opacity: 0; transform: translateY(12px) scale(.84); }
-  52% { opacity: 1; transform: translateY(0) scale(1.04); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes dice-critical-failure {
-  from { opacity: 0; transform: translateY(-10px); }
-  36% { opacity: 1; transform: translateX(-3px); }
-  52% { opacity: 1; transform: translateX(2px); }
+  from { opacity: 0; transform: translateY(26px) scale(.4) rotate(-5deg); }
+  45% { opacity: 1; }
   to { opacity: 1; transform: none; }
 }
 
-.dice-flash[data-settled='true'] .dice-flash-result {
-  visibility: visible;
+@keyframes dice-critical-gleam {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* The title falls, hits the card and shudders with the table. */
+@keyframes dice-critical-failure {
+  from { opacity: 0; transform: translateY(-46px) scale(1.5); }
+  28% { opacity: 1; transform: translateY(3px) scale(.97); }
+  38% { transform: translate(-6px, 1px) rotate(-1.6deg); }
+  48% { transform: translate(5px, -2px) rotate(1.2deg); }
+  60% { transform: translate(-4px, 1px) rotate(-.8deg); }
+  74% { transform: translate(2px, 0) rotate(.4deg); }
+  to { opacity: 1; transform: none; }
+}
+
+.dice-flash-result {
   animation: dice-result-reveal 210ms ease-out both;
 }
 
@@ -338,8 +408,8 @@ html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
   border: 1px solid transparent;
   border-radius: 3px;
   line-height: 1;
-  color: var(--ink-light);
-  opacity: 0.8;
+  color: var(--red);
+  opacity: 0.85;
   cursor: pointer;
   transition:
     opacity 0.15s,
@@ -758,6 +828,50 @@ html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
   border-color: var(--failure);
 }
 
+.dice-tray-follow-up {
+  margin-top: 8px;
+}
+
+.dice-expression-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.dice-expression .dice-expression-modes label {
+  position: relative;
+  display: grid;
+  min-height: 40px;
+  place-items: center;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  font: 600 13px var(--ui-font);
+  cursor: pointer;
+}
+
+.dice-expression-modes label:has(:checked) {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--parch) 83%, var(--red));
+}
+
+.dice-expression-modes label:has(:focus-visible) {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.dice-expression .dice-expression-modes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .dice-submit {
   padding: 0 16px;
   border-color: var(--toolbar-start);
@@ -920,3 +1034,16 @@ html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
 .dice-clear:hover {
   color: var(--failure);
 }
+
+/* The quick dice wear the gem of the die they throw. The d20 follows the theme, as in the scene. */
+.dice-quick-button:nth-child(1) { --gem: #08794e; }
+.dice-quick-button:nth-child(2) { --gem: #1f55d0; }
+.dice-quick-button:nth-child(3) { --gem: #7d2fd0; }
+.dice-quick-button:is(:nth-child(4), :nth-child(7)) { --gem: #b8480c; }
+.dice-quick-button:nth-child(5) { --gem: #087a95; }
+.dice-quick-button {
+  border-color: color-mix(in srgb, var(--gem, var(--red)) 26%, var(--border));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gem, var(--red)) 5%, var(--parch)), color-mix(in srgb, var(--gem, var(--red)) 15%, var(--parch)));
+}
+.dice-quick-button:hover { border-color: var(--gem, var(--red)); background: color-mix(in srgb, var(--gem, var(--red)) 18%, var(--parch)); }
+.dice-quick-icon { color: var(--gem, var(--red)); }

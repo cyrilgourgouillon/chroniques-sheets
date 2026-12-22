@@ -1,11 +1,11 @@
+import Icon from '@/shared/ui/common/Icon';
 import { PixelAvatar } from '@/features/appearance';
 import { t } from '@/shared/i18n';
 import type { CharacterEntry } from '@/shared/sheet/model';
-import Modal from '@/shared/ui/common/Modal';
-import './CharacterRoster.css';
 import type { SheetData } from '@/shared/sheet/types';
-
-export const characterName = (data: SheetData) => data.nom_personnage?.trim() || t('unnamed');
+import Modal from '@/shared/ui/common/Modal';
+import { characterDetail, characterName } from './characterLabels';
+import './CharacterRoster.css';
 
 interface RosterLauncherProps {
   activeId: string | null;
@@ -42,7 +42,7 @@ export function RosterLauncher({
       aria-controls="character-roster"
       onClick={onOpen}
     >
-      <span aria-hidden="true">👤</span>
+      <Icon name="character" />
       <span className="roster-launcher-name">{activeId ? characterName(data) : t('characterRoster')}</span>
     </button>
   );
@@ -59,8 +59,7 @@ export default function CharacterRoster({
             {characters.map((entry) => {
               const active = entry.id === activeId;
               const sheet = active && draft ? draft : entry.data;
-              const details = [sheet.classe, sheet.niveau && t('rosterLevel', { level: sheet.niveau })]
-                .filter(Boolean).join(' · ');
+              const details = characterDetail(sheet);
               return (
                 <li key={entry.id}>
                   <button type="button" className="sheet-button roster-entry" aria-current={active || undefined} onClick={() => onSelect(entry.id)}>

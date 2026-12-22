@@ -60,6 +60,9 @@ export function t(key: TranslationKey, values?: Record<string, string | number>)
   return values ? message.replace(/\{(\w+)\}/g, (token, name) => String(values[name] ?? token)) : message;
 }
 
+/** The words of both languages, for a search that accepts either. */
+export const inBothLanguages = (key: TranslationKey) => `${messages[key].fr} ${messages[key].en}`;
+
 export function setLanguage(nextLanguage: Language) {
   if (nextLanguage === language) return;
   language = nextLanguage;

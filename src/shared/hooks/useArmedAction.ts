@@ -14,9 +14,9 @@ const DISARM_AFTER_MS = 4000;
  * With `enabled: false` the action runs on the first click, for cases where there is
  * nothing to lose (removing an empty row).
  */
-export function useArmedAction(action, { enabled = true, timeout = DISARM_AFTER_MS } = {}) {
+export function useArmedAction(action: () => void, { enabled = true, timeout = DISARM_AFTER_MS } = {}) {
   const [armed, setArmed] = useState(false);
-  const timer = useRef(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const disarm = useCallback(() => {
     clearTimeout(timer.current);

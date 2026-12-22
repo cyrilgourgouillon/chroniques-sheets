@@ -19,7 +19,7 @@ const setup = (initial: Entry, options: Partial<Options> = {}) => renderHook(
     onMissing: () => {},
     ...options,
   }),
-  { initialProps: { value: initial } },
+  { initialProps: { value: initial as Entry | null } },
 );
 
 afterEach(() => cleanup());
@@ -55,11 +55,11 @@ describe('useCharacterSheet', () => {
     await act(async () => { assert.equal(await result.current.flush(), false); });
     assert.equal(result.current.saveState, 'failed');
     assert.equal(result.current.getDraft().nom_personnage, 'Mira');
-    assert.equal(result.current.getBase().data.nom_personnage, 'Kaela');
+    assert.equal(result.current.getBase()!.data.nom_personnage, 'Kaela');
     fail = false;
     await act(async () => { assert.equal(await result.current.flush(), true); });
     assert.equal(result.current.saveState, 'saved');
-    assert.equal(result.current.getBase().data.nom_personnage, 'Mira');
+    assert.equal(result.current.getBase()!.data.nom_personnage, 'Mira');
   });
 
   test('replaces the whole sheet and rolls back history', () => {
@@ -67,7 +67,7 @@ describe('useCharacterSheet', () => {
     act(() => result.current.update('nom_personnage', 'Mira'));
     act(() => result.current.update('niveau', '6'));
     assert.equal(result.current.actionHistory.length, 2);
-    act(() => result.current.rollback(result.current.actionHistory.at(-1).id));
+    act(() => result.current.rollback(result.current.actionHistory.at(-1)!.id));
     assert.equal(result.current.data.nom_personnage, 'Kaela');
     assert.equal(result.current.actionHistory.length, 0);
     act(() => result.current.replace({ nom_personnage: 'Importée' }));

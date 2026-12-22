@@ -4,6 +4,7 @@ import { CLASS_FEATURES, INVENTORY, WEAPONS } from '../sheetLists';
 import {
   isRowEmpty,
   listRowCount,
+  orderAfterMove,
   rowCountField,
   withRowAdded,
   withRowRemoved,
@@ -139,4 +140,13 @@ describe('sheetRows', () => {
       /permutation/,
     );
   });
+});
+
+test('moves a row next to its visible neighbour, whatever a filter hides', () => {
+  assert.deepEqual(orderAfterMove(4, [0, 1, 2, 3], 0, 2), [1, 2, 0, 3]);
+  assert.deepEqual(orderAfterMove(4, [0, 1, 2, 3], 3, 0), [3, 0, 1, 2]);
+  assert.deepEqual(orderAfterMove(4, [0, 1, 2, 3], 1, 1), [0, 1, 2, 3]);
+  // Only 0, 2 and 5 are shown: 5 goes above 0, then 0 below 5.
+  assert.deepEqual(orderAfterMove(6, [0, 2, 5], 5, 0), [5, 0, 1, 2, 3, 4]);
+  assert.deepEqual(orderAfterMove(6, [0, 2, 5], 0, 2), [1, 2, 3, 4, 5, 0]);
 });

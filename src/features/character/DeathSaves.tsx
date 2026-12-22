@@ -1,15 +1,15 @@
 import Checkbox from '@/shared/ui/fields/Checkbox';
 
+import { DEATH_SAVE_BOXES, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS } from '@/features/character/model';
 import { t } from '@/shared/i18n';
-
-const DEATH_SAVE_BOXES = 3;
+import DeathSaveRoll from './DeathSaveRoll';
 
 const DEATH_SAVE_GROUPS = [
   {
-    labelKey: 'successes', name: 'mort_succes', tone: 'success', hintKey: 'deathSaveSuccessHint',
+    labelKey: 'successes', name: DEATH_SAVE_SUCCESS, tone: 'success', hintKey: 'deathSaveSuccessHint',
   },
   {
-    labelKey: 'failures', name: 'mort_echecs', tone: 'failure', hintKey: 'deathSaveFailureHint',
+    labelKey: 'failures', name: DEATH_SAVE_FAILURE, tone: 'failure', hintKey: 'deathSaveFailureHint',
   },
 ] as const;
 
@@ -34,6 +34,7 @@ export default function DeathSaves() {
           </div>
         </div>
       ))}
+      <DeathSaveRoll />
     </div>
   );
 }

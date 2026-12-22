@@ -1,14 +1,20 @@
+import Icon from '@/shared/ui/common/Icon';
 import { useEffect, useRef, useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 
 import { t } from '@/shared/i18n';
+import type { useLinkedFile } from './hooks/useLinkedFile';
 import './FileActionsPanel.css';
 
 const JSON_EDITOR_MIN_WIDTH = 1200;
 const canShowRawJsonEditor = (viewportWidth: number) => viewportWidth >= JSON_EDITOR_MIN_WIDTH;
 
-function LinkedConflict({ conflict, onKeepLocal, onLoadExternal }) {
+type LinkedFile = ReturnType<typeof useLinkedFile>;
+
+function LinkedConflict({ conflict, onKeepLocal, onLoadExternal }: {
+  conflict: NonNullable<LinkedFile['conflict']>; onKeepLocal: () => void; onLoadExternal: () => void;
+}) {
   return (
     <div className="file-link-conflict" role="alert">
       <p>
@@ -26,14 +32,14 @@ function LinkedConflict({ conflict, onKeepLocal, onLoadExternal }) {
 }
 
 function LinkFileButton({
-  status, fileName, link, reconnect, unlink,
-}) {
+  status, fileName = '', link, reconnect, unlink,
+}: Pick<LinkedFile, 'status' | 'fileName' | 'link' | 'reconnect' | 'unlink'>) {
   const { armed, trigger, disarm } = useArmedAction(unlink);
 
   if (status === 'none') {
     return (
       <button type="button" className="sheet-button file-action-button" onClick={link} title={t('linkedFileHelp')}>
-        <span aria-hidden="true">🔗</span>
+        <Icon name="link" />
         {' '}
         {t('linkAFile')}
       </button>
@@ -42,7 +48,7 @@ function LinkFileButton({
   if (status === 'reconnect') {
     return (
       <button type="button" className="sheet-button file-action-button" onClick={reconnect} title={t('restoreFileAccess', { name: fileName })}>
-        <span aria-hidden="true">🔗</span>
+        <Icon name="link" />
         {' '}
         {t('reconnect')}
       </button>
@@ -57,16 +63,28 @@ function LinkFileButton({
       onMouseLeave={disarm}
       title={armed ? t('confirmUnlink', { name: fileName }) : t('unlinkFileHint', { name: fileName })}
     >
-      <span aria-hidden="true">🔗</span>
+      <Icon name="link" />
       {' '}
       {armed ? t('confirmQuestion') : t('unlink')}
     </button>
   );
 }
 
+export interface FileActionsPanelProps {
+  // Quoted: with the Babel parser a bare `open` key trips no-restricted-globals.
+  'open': boolean;
+  onToggle: () => void;
+  onLoad: (kind: 'character' | 'collection') => void;
+  onSave: (kind: 'character' | 'collection') => void;
+  onPasteCharacter: () => void;
+  onOpenJson: () => void;
+  linkedFile: LinkedFile;
+  hasCharacter: boolean;
+}
+
 export default function FileActionsPanel({
   open, onToggle, onLoad, onSave, onPasteCharacter, onOpenJson, linkedFile, hasCharacter,
-}) {
+}: FileActionsPanelProps) {
   const [menu, setMenu] = useState<'load' | 'save' | null>(null);
   const choices = useRef<HTMLDivElement>(null);
   const saveTrigger = useRef<HTMLButtonElement>(null);
@@ -110,7 +128,7 @@ export default function FileActionsPanel({
         aria-controls="file-actions-dialog"
         onClick={onToggle}
       >
-        <span aria-hidden="true">📁</span>
+        <Icon name="file" />
         <span className="toolbar-action-label">{t('file')}</span>
       </button>
       <Modal

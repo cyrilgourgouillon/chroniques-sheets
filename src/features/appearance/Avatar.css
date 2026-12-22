@@ -264,22 +264,6 @@ select.avatar-style-select:focus-visible {
   outline-offset: 2px;
 }
 
-.summary-title-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.summary-title-line .pixel-avatar {
-  width: 68px;
-  height: 80px;
-}
-
-.summary-title-line h2 {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 700px) {
   .pixel-avatar {
     width: 46px;
@@ -300,11 +284,6 @@ select.avatar-style-select:focus-visible {
   }
 
   .avatar-preview .pixel-avatar {
-    width: 60px;
-    height: 70px;
-  }
-
-  .summary-title-line .pixel-avatar {
     width: 60px;
     height: 70px;
   }

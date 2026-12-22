@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react';
+import type { SheetContextValue } from '@/shared/sheet/SheetContext';
+import type { SheetData } from '@/shared/sheet/types';
 import assert from 'node:assert/strict';
 import test, { afterEach, describe } from 'node:test';
 import { installDom } from '@/test/dom';
@@ -12,10 +15,10 @@ const { useArmedAction } = await import('./useArmedAction');
 const { useTileLayout } = await import('./useTileLayout');
 const { WEAPONS, INVENTORY } = await import('@/shared/sheet/sheetLists');
 
-function wrapperFor(data) {
+function wrapperFor(data: SheetData) {
   const state = { data };
-  const Wrapper = ({ children }) => {
-    const value = {
+  const Wrapper = ({ children }: { children: ReactNode }) => {
+    const value: SheetContextValue = {
       data: state.data,
       update: (name, next) => { state.data = { ...state.data, [name]: next }; },
       apply: (transform) => { state.data = transform(state.data); },
@@ -30,7 +33,7 @@ function wrapperFor(data) {
 afterEach(() => cleanup());
 
 describe('useListRows', () => {
-  test('adds, removes and reorders rows through apply', () => {
+  test('adds and removes rows through apply', () => {
     const { state, Wrapper } = wrapperFor({ inventaire_lignes: '2', inventaire1_nom: 'A', inventaire2_nom: 'B' });
     const { result, rerender } = renderHook(() => useListRows(INVENTORY), { wrapper: Wrapper });
 
@@ -38,44 +41,21 @@ describe('useListRows', () => {
     assert.equal(result.current.removable, true);
     assert.equal(result.current.isRowEmpty(0), false);
 
-    act(() => result.current.startOrdering());
-    assert.equal(result.current.isOrdering, true);
-    act(() => result.current.moveRow(0, 1));
-    assert.deepEqual(result.current.order, [1, 0]);
-    act(() => result.current.moveRow(0, -1));
-    assert.deepEqual(result.current.order, [1, 0]);
-    act(() => result.current.cancelOrdering());
-    assert.equal(result.current.isOrdering, false);
-
-    act(() => result.current.startOrdering());
-    act(() => result.current.moveRow(0, 1));
-    act(() => result.current.saveOrdering());
-    rerender();
-    assert.equal(state.data.inventaire1_nom, 'B');
-    assert.equal(state.data.inventaire2_nom, 'A');
-    assert.equal(result.current.rowCount, 2);
-
     act(() => result.current.addRow());
     rerender();
     assert.equal(result.current.rowCount, 3);
 
     act(() => result.current.removeRow(0));
     rerender();
-    assert.equal(state.data.inventaire1_nom, 'A');
+    assert.equal(state.data.inventaire1_nom, 'B');
     assert.equal(state.data.inventaire2_nom, undefined);
   });
 
-  test('keeps the last row and ignores invalid orders', () => {
-    const { state, Wrapper } = wrapperFor({});
+  test('keeps the last row', () => {
+    const { Wrapper } = wrapperFor({});
     const { result } = renderHook(() => useListRows(INVENTORY), { wrapper: Wrapper });
     assert.equal(result.current.rowCount, 1);
     assert.equal(result.current.removable, false);
-
-    act(() => result.current.startOrdering());
-    act(() => result.current.moveRow(0, 1));
-    act(() => result.current.saveOrdering());
-    assert.equal(result.current.isOrdering, false);
-    assert.equal(state.data.inventaire_lignes, undefined);
   });
 });
 

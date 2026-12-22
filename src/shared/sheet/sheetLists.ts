@@ -6,21 +6,28 @@
  * and removing rows shuffles around.
  */
 
+export interface SheetList {
+  key: string;
+  defaultRows: number;
+  field: (row: number, column: string) => string;
+  rowFields: (row: number) => string[];
+}
+
 /** One field per row: `capacite3`. */
-const singleFieldList = (key, defaultRows, prefix) => ({
+const singleFieldList = (key: string, defaultRows: number, prefix: string) => ({
   key,
   defaultRows,
-  field: (row) => `${prefix}${row + 1}`,
-  rowFields: (row) => [`${prefix}${row + 1}`],
+  field: (row: number) => `${prefix}${row + 1}`,
+  rowFields: (row: number) => [`${prefix}${row + 1}`],
 });
 
 /** Several named fields per row: `arme3_nom`. */
-const multiFieldList = (key, defaultRows, prefix, fields) => ({
+const multiFieldList = (key: string, defaultRows: number, prefix: string, fields: readonly string[]) => ({
   key,
   defaultRows,
   fields,
-  field: (row, name) => `${prefix}${row + 1}_${name}`,
-  rowFields: (row) => fields.map((name) => `${prefix}${row + 1}_${name}`),
+  field: (row: number, name: string) => `${prefix}${row + 1}_${name}`,
+  rowFields: (row: number) => fields.map((name) => `${prefix}${row + 1}_${name}`),
 });
 
 export const WEAPONS = multiFieldList('armes', 6, 'arme', [
@@ -43,8 +50,8 @@ export const WEAPONS = multiFieldList('armes', 6, 'arme', [
 export const CLASS_FEATURES = {
   key: 'capacites',
   defaultRows: 8,
-  field: (row, name = 'titre') => (name === 'titre' ? `capacite${row + 1}` : `capacite${row + 1}_${name}`),
-  rowFields: (row) => [
+  field: (row: number, name = 'titre') => (name === 'titre' ? `capacite${row + 1}` : `capacite${row + 1}_${name}`),
+  rowFields: (row: number) => [
     `capacite${row + 1}`,
     `capacite${row + 1}_description`,
     `capacite${row + 1}_innee`,
@@ -80,7 +87,7 @@ export const SPELLS = multiFieldList('sorts', 8, 'sort', [
   'replie',
 ]);
 
-export const INVENTORY = multiFieldList('inventaire', 1, 'inventaire', ['nom', 'quantite']);
+export const INVENTORY = multiFieldList('inventaire', 1, 'inventaire', ['nom', 'quantite', 'jets', 'combat']);
 
 export const MAGIC_ITEMS = singleFieldList('liens_magiques', 3, 'lien_magique');
 

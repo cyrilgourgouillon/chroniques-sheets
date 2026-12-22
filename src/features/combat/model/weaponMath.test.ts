@@ -21,6 +21,7 @@ test('weapon details read legacy damage strings without modifying them', () => {
     dice: '2d8',
     type: 'perforant',
   });
+  assert.deepEqual(parseLegacyWeaponDamage('1d8 + {{for}} feu'), { dice: '1d8+{{for}}', type: 'feu' });
   assert.equal(weaponDetails(data, 0).damageDice, '2d8');
   assert.equal(weaponDetails(data, 0).damageType, 'perforant');
   assert.equal(data[WEAPONS.field(0, 'degats')], '2d8 perforant');
@@ -117,6 +118,7 @@ test('weapon damage roll adds the damage bonus and ability modifier but excludes
     expression: '2d8+1d4+6',
     modifier: 6,
   });
+  assert.equal(weaponDamageRoll({ ...data, sagesse: '16', [WEAPONS.field(0, 'degats_de')]: '2d8+{{sag}}' }, 0)?.modifier, 10);
   assert.deepEqual(weaponDamageRoll({
     ...data,
     [WEAPONS.field(0, 'maitrise')]: 'false',

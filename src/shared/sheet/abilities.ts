@@ -1,13 +1,25 @@
-import { getLanguage, t, type TranslationKey } from '@/shared/i18n';
+import {
+  getLanguage, inBothLanguages, t, type TranslationKey,
+} from '@/shared/i18n';
+import { normalized } from '@/shared/utils/normalized';
 
 export const ABILITIES = [
-  { key: 'force', label: '💪 Force', labelKey: 'strengthWithIcon' as const },
-  { key: 'dexterite', label: '🎯 Dextérité', labelKey: 'dexterity' as const },
-  { key: 'constitution', label: '❤️ Constitution', labelKey: 'constitution' as const },
-  { key: 'intelligence', label: '🧠 Intelligence', labelKey: 'intelligence' as const },
-  { key: 'sagesse', label: '👁️ Sagesse', labelKey: 'wisdom' as const },
-  { key: 'charisme', label: '✨ Charisme', labelKey: 'charisma' as const },
+  { key: 'force', label: 'Force', labelKey: 'strengthLabel' as const },
+  { key: 'dexterite', label: 'Dextérité', labelKey: 'dexterity' as const },
+  { key: 'constitution', label: 'Constitution', labelKey: 'constitution' as const },
+  { key: 'intelligence', label: 'Intelligence', labelKey: 'intelligence' as const },
+  { key: 'sagesse', label: 'Sagesse', labelKey: 'wisdom' as const },
+  { key: 'charisme', label: 'Charisme', labelKey: 'charisma' as const },
 ];
+
+const SHORTEST_ABILITY_NAME = 3;
+
+/** The ability a player means by `dex`, `DEXT`, `dextérité` or `dexterity`. Three letters tell them apart. */
+export function findAbility(name: string) {
+  const start = normalized(name).trim();
+  if (start.length < SHORTEST_ABILITY_NAME) return undefined;
+  return ABILITIES.find(({ labelKey }) => normalized(inBothLanguages(labelKey)).split(' ').some((label) => label.startsWith(start)));
+}
 
 export const SKILLS = [
   {

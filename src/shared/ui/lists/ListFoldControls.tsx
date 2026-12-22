@@ -5,50 +5,15 @@ interface ListFoldControlsProps {
   rowCount: number;
   foldAll: () => void;
   unfoldAll: () => void;
-  isOrdering?: boolean;
-  orderingDisabled?: boolean;
-  onStartOrdering?: () => void;
-  onSaveOrdering?: () => void;
-  onCancelOrdering?: () => void;
 }
 
 export default function ListFoldControls({
-  foldedCount,
-  rowCount,
-  foldAll,
-  unfoldAll,
-  isOrdering = false,
-  orderingDisabled = false,
-  onStartOrdering,
-  onSaveOrdering,
-  onCancelOrdering,
+  foldedCount, rowCount, foldAll, unfoldAll,
 }: ListFoldControlsProps) {
   return (
-    <div
-      className="list-fold-controls"
-      role="group"
-      aria-label={isOrdering ? t('orderListActions') : t('listActions')}
-    >
-      {isOrdering ? (
-        <>
-          <button type="button" className="sheet-button list-order-save" onClick={onSaveOrdering}>{t('saveChanges')}</button>
-          <button type="button" className="sheet-button list-order-cancel" onClick={onCancelOrdering}>{t('cancel')}</button>
-        </>
-      ) : (
-        <>
-          <button type="button" className="sheet-button" disabled={foldedCount === rowCount} onClick={foldAll}>{t('collapseAll')}</button>
-          <button type="button" className="sheet-button" disabled={foldedCount === 0} onClick={unfoldAll}>{t('expandAll')}</button>
-          <button
-            type="button"
-            className="sheet-button"
-            disabled={orderingDisabled}
-            onClick={onStartOrdering}
-            title={orderingDisabled ? t('clearFiltersToReorderSpells') : undefined}
-          >
-            {t('changeOrder')}
-          </button>
-        </>
-      )}
+    <div className="list-fold-controls" role="group" aria-label={t('listActions')}>
+      <button type="button" className="sheet-button" disabled={foldedCount === rowCount} onClick={foldAll}>{t('collapseAll')}</button>
+      <button type="button" className="sheet-button" disabled={foldedCount === 0} onClick={unfoldAll}>{t('expandAll')}</button>
     </div>
   );
 }

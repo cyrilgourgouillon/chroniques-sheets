@@ -1,3 +1,7 @@
+import type { ListRowProps } from '@/shared/hooks/useListPanel';
+import type { SectionRevealRequest } from '@/shared/sheet/requests';
+import { fieldText } from '@/shared/sheet/fieldText';
+import type { SheetData } from '@/shared/sheet/types';
 import { useEffect, useState } from 'react';
 import AddRowButton from '@/shared/ui/fields/AddRowButton';
 import { CombatIncludeToggle } from '@/features/combat';
@@ -11,7 +15,7 @@ import TextField from '@/shared/ui/fields/TextField';
 import TextAreaField from '@/shared/ui/fields/TextAreaField';
 import FoldButton from '@/shared/ui/fields/FoldButton';
 import ListFoldControls from '@/shared/ui/lists/ListFoldControls';
-import ListOrderItem from '@/shared/ui/lists/ListOrderItem';
+import SortableList from '@/shared/ui/lists/SortableList';
 import { SPELLS } from '@/shared/sheet/sheetLists';
 import { useListPanel } from '@/shared/hooks/useListPanel';
 import { useSheet, useSheetFlag } from '@/shared/sheet/SheetContext';
@@ -24,7 +28,9 @@ import {
   derivedSpellSaveDC,
   derivedSpellcastingModifier,
   formatModifier,
+  spellAttackBonus,
 } from '@/features/character/model';
+import { RollButton } from '@/features/dice';
 import { SpellRollFields } from './SpellRolls';
 import SpellSlotSpend from './SpellSlotSpend';
 
@@ -32,17 +38,17 @@ const SPELL_META_FIELDS = [
   {
     labelKey: 'spellcastingModifier',
     name: 'modificateur_incantation',
-    hint: (data) => formatModifier(derivedSpellcastingModifier(data)),
+    hint: (data: SheetData) => formatModifier(derivedSpellcastingModifier(data)),
   },
   {
     labelKey: 'spellSaveDc',
     name: 'dd_sauvegarde',
-    hint: (data) => String(derivedSpellSaveDC(data)),
+    hint: (data: SheetData) => String(derivedSpellSaveDC(data)),
   },
   {
     labelKey: 'spellAttackBonus',
     name: 'bonus_attaque_sort',
-    hint: (data) => formatModifier(derivedSpellAttackBonus(data)),
+    hint: (data: SheetData) => formatModifier(derivedSpellAttackBonus(data)),
   },
 ] as const;
 const SPELL_FLAGS = [
@@ -51,9 +57,9 @@ const SPELL_FLAGS = [
   { field: 'materiel', labelKey: 'material' },
 ] as const;
 
-export default function SpellsPanel({ sectionRevealRequest }) {
+export default function SpellsPanel({ sectionRevealRequest }: { sectionRevealRequest: SectionRevealRequest }) {
   const {
-    rowCount, addRow, isOrdering, displayRows, controls, rowProps,
+    rowCount, addRow, controls, rowProps,
   } = useListPanel(SPELLS);
   const { data } = useSheet();
   const slots = spellSlotRows(data);
@@ -95,7 +101,10 @@ export default function SpellsPanel({ sectionRevealRequest }) {
         </div>
         {SPELL_META_FIELDS.map(({ labelKey, name, hint }) => (
           <div className="spell-derived-field" key={name}>
-            <label htmlFor={name}>{t(labelKey)}</label>
+            <div className="spell-derived-heading">
+              <label htmlFor={name}>{t(labelKey)}</label>
+              {name === 'bonus_attaque_sort' && <RollButton label={t('spellAttack')} bonus={spellAttackBonus(data)} />}
+            </div>
             <TextField
               id={name}
               name={name}
@@ -106,82 +115,70 @@ export default function SpellsPanel({ sectionRevealRequest }) {
         ))}
       </div>
       <p className="combat-include-help">{t('includeSpellHint')}</p>
-      {!isOrdering && (
-        <div className="spell-filter-row" role="group" aria-label={t('spellFilters')}>
-          <label className="spell-filter-search">
-            <span>{t('search')}</span>
-            <input className="ef" type="search" value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} placeholder={t('spellName')} />
-          </label>
-          <label className="spell-filter-level">
-            <span>{t('levelLabel')}</span>
-            <select className="ef" value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}>
-              <option value="all">{t('all')}</option>
-              <option value="cantrip">{t('cantrips')}</option>
-              {range(9).map((level) => <option value={String(level + 1)} key={level}>{level + 1}</option>)}
-            </select>
-          </label>
-          <label>
-            <input type="checkbox" checked={ritualOnly} onChange={(event) => setRitualOnly(event.target.checked)} />
-            {' '}
-            {t('ritual')}
-          </label>
-          <label>
-            <input type="checkbox" checked={concentrationOnly} onChange={(event) => setConcentrationOnly(event.target.checked)} />
-            {' '}
-            {t('concentration')}
-          </label>
-          <label>
-            <input type="checkbox" checked={combatOnly} onChange={(event) => setCombatOnly(event.target.checked)} />
-            {' '}
-            {t('combat')}
-          </label>
-          <span className="spell-filter-count">
-            {visibleSpells.length}
-            {' '}
-            /
-            {' '}
-            {rowCount}
-          </span>
-        </div>
-      )}
-      <ListFoldControls {...controls} orderingDisabled={visibleSpells.length !== rowCount} />
-      <ul className={`capacite-list spell-list${data.compact_spells === 'true' ? ' compact-list' : ''}`}>
-        {displayRows(visibleSpells).map((index, position) => (
-          <SpellRow key={index} {...rowProps(index, position)} slots={slots} />
-        ))}
-      </ul>
-      {!isOrdering && visibleSpells.length === 0 && <p className="filter-empty">{t('noMatchingSpells')}</p>}
-      {!isOrdering && <AddRowButton label={t('addSpell')} onClick={addRow} />}
+      <div className="spell-filter-row" role="group" aria-label={t('spellFilters')}>
+        <label className="spell-filter-search">
+          <span>{t('search')}</span>
+          <input className="ef" type="search" value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} placeholder={t('spellName')} />
+        </label>
+        <label className="spell-filter-level">
+          <span>{t('levelLabel')}</span>
+          <select className="ef" value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}>
+            <option value="all">{t('all')}</option>
+            <option value="cantrip">{t('cantrips')}</option>
+            {range(9).map((level) => <option value={String(level + 1)} key={level}>{level + 1}</option>)}
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" checked={ritualOnly} onChange={(event) => setRitualOnly(event.target.checked)} />
+          {' '}
+          {t('ritual')}
+        </label>
+        <label>
+          <input type="checkbox" checked={concentrationOnly} onChange={(event) => setConcentrationOnly(event.target.checked)} />
+          {' '}
+          {t('concentration')}
+        </label>
+        <label>
+          <input type="checkbox" checked={combatOnly} onChange={(event) => setCombatOnly(event.target.checked)} />
+          {' '}
+          {t('combat')}
+        </label>
+        <span className="spell-filter-count">
+          {visibleSpells.length}
+          {' '}
+          /
+          {' '}
+          {rowCount}
+        </span>
+      </div>
+      <ListFoldControls {...controls} />
+      <SortableList
+        list={SPELLS}
+        rows={visibleSpells}
+        titleOf={(row) => fieldText(data[SPELLS.field(row, 'nom')])}
+        className={`capacite-list spell-list${data.compact_spells === 'true' ? ' compact-list' : ''}`}
+      >
+        {(index) => <SpellRow key={index} {...rowProps(index)} slots={slots} />}
+      </SortableList>
+      {visibleSpells.length === 0 && <p className="filter-empty">{t('noMatchingSpells')}</p>}
+      <AddRowButton label={t('addSpell')} onClick={addRow} />
     </Panel>
   );
 }
 
 function SpellRow({
   index,
-  position,
-  rowCount,
-  isOrdering,
-  moveRow,
   removable,
   isRowEmpty,
   removeRow,
   slots,
-}) {
+}: ListRowProps & { slots: ReturnType<typeof spellSlotRows> }) {
   const { data, update } = useSheet();
   const [folded, setFolded] = useSheetFlag(SPELLS.field(index, 'replie'));
-  if (isOrdering) {
-    return (
-      <ListOrderItem
-        title={data[SPELLS.field(index, 'nom')]}
-        position={position}
-        rowCount={rowCount}
-        onMove={moveRow}
-      />
-    );
-  }
 
   return (
     <ListItem
+      row={index}
       className={
         folded ? 'folded' : undefined
       }

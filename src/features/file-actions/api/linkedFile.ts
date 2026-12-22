@@ -21,7 +21,7 @@ const withStore = <T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => 
   opening.onblocked = () => reject(new Error('IndexedDB est bloquée'));
   opening.onsuccess = () => {
     const db = opening.result;
-    let request;
+    let request: IDBRequest<T>;
     try {
       const transaction = db.transaction(STORE_NAME, mode);
       request = run(transaction.objectStore(STORE_NAME));
@@ -45,13 +45,14 @@ const withStore = <T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => 
 });
 
 const handleKey = (characterId?: string) => (characterId ? `${HANDLE_KEY}:${characterId}` : HANDLE_KEY);
-export const storeHandle = (handle, characterId?: string) => withStore('readwrite', (store) => store.put(handle, handleKey(characterId)));
+export const storeHandle = (handle: FileSystemFileHandle, characterId?: string) => withStore('readwrite', (store) => store.put(handle, handleKey(characterId)));
 export const readStoredHandle = (characterId?: string) => (
   withStore<FileSystemFileHandle | undefined>('readonly', (store) => store.get(handleKey(characterId)))
 );
 export const forgetHandle = (characterId?: string) => withStore('readwrite', (store) => store.delete(handleKey(characterId)));
 
 export const pickSheetFile = async () => {
+  if (!window.showOpenFilePicker) throw new Error('Sélecteur de fichiers indisponible');
   const [handle] = await window.showOpenFilePicker({
     types: [{ description: t('jsonSheetFileType'), accept: { 'application/json': ['.json'] } }],
   });
@@ -66,7 +67,9 @@ type PermissionHandle = {
 };
 type ReadableHandle = { getFile(): Promise<{ text(): Promise<string>; lastModified: number }> };
 type WritableHandle = {
-  createWritable: () => Promise<Record<'write' | 'close' | 'abort', (text?: string) => Promise<unknown>>>;
+  createWritable: () => Promise<{
+    write: (text: string) => Promise<unknown>; 'close': () => Promise<unknown>; abort: () => Promise<unknown>;
+  }>;
 };
 
 export const hasWritePermission = async (handle: PermissionHandle, ask = false) => {

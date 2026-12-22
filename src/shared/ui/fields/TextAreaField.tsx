@@ -1,13 +1,15 @@
 import { t } from '@/shared/i18n';
-import { Suspense, lazy, useState } from 'react';
+import {
+  Suspense, lazy, useState, type ComponentPropsWithoutRef,
+} from 'react';
 import { useSheet, useSheetField } from '@/shared/sheet/SheetContext';
 
 const MarkdownPreview = lazy(() => import('./MarkdownPreview'));
 
-export default function TextAreaField({ name, className = 'ef', ...props }) {
+export default function TextAreaField({ name, className = 'ef', ...props }: { name: string } & Omit<ComponentPropsWithoutRef<'textarea'>, 'name'>) {
   const { data } = useSheet();
   const [value, setValue] = useSheetField(name, { textArea: true });
-  const [previewOverride, setPreviewOverride] = useState(null);
+  const [previewOverride, setPreviewOverride] = useState<boolean | null>(null);
   const preview = previewOverride ?? (data.textarea_mode === 'visual');
   const fieldVariants = className.split(/\s+/).filter((classNamePart) => classNamePart && classNamePart !== 'ef').join(' ');
 

@@ -11,17 +11,35 @@ en français et en anglais.
 - Fiche complète : stats, compétences, armes (maîtrise et jets d’attaque/dégâts), sorts, capacités de classe, équipement, quêtes et notes. Les sorts, capacités et armes acceptent des expressions de dés personnalisées.
 - Portrait pixel-art personnalisable.
 - Calculs automatiques pour bonus et emplacements de sorts, y compris la magie de pacte de l’occultiste.
-- Dés, jets et historique des derniers lancers.
+- Dés 3D, jets et historique des derniers lancers, avec avantage et dés à garder (`4d6kh3`).
 - Recherche et navigation rapide par sections.
 - Tour rapide guidé des blocs de la fiche et des principaux outils, accessible depuis l’aide des raccourcis clavier et proposé à la création ou à l’import du premier personnage.
 - Paramètres de mise en page, thèmes, affichage des zones de texte et réduction des animations.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
 
+### Nouveautés de la 5.2.0
+
+- Après une attaque, le résultat propose de lancer les dégâts, déjà réglés sur « critique » après un 20 naturel. Rien n’est imposé : ignorez le bouton pour vous en tenir à l’attaque. « Attaque et dégâts » lance les deux ensemble ; un critique propose alors d’ajouter les dés manquants.
+- Nouveaux jets : attaque de sort, sauvegarde contre la mort (la case est cochée à l’arrivée du dé) et dés de vie pendant un repos court (les PV et la réserve sont mis à jour).
+- Les expressions acceptent `kh` et `kl` : `4d6kh3` garde les trois meilleurs dés, `2d20kl1` le moins bon. L’avantage et le désavantage s’appliquent aussi aux jets personnalisés qui contiennent un d20.
+- `{{dex}}` ajoute le modificateur de Dextérité dans n’importe quelle expression, par exemple `1d8+{{dex}}`. Cela vaut pour les six caractéristiques, en français ou en anglais (`{{for}}`, `{{str}}`, `{{sagesse}}`), pour le bonus de maîtrise (`{{maitrise}}`) et pour le niveau (`{{niveau}}`). Le jet suit les valeurs de la fiche. Le champ affiche aussitôt ce que cela donne.
+- Nouveaux dés en résine marbrée, avec arêtes polies et chiffres incrustés : chaque type de dé a sa gemme, et le d20 suit le thème de la fiche. Ils sont dessinés avec three.js, s’arrêtent toujours à plat, et un lancer à la main garde la vitesse du geste. Tenus en main, ils tournent chacun à leur façon, roulent avec le geste et ne montrent jamais le résultat avant d’être lancés.
+- Un 20 naturel fait bondir le dé dans une gerbe de lumière et de confettis ; un 1 naturel le foudroie et le réduit en cendres. La réduction des animations les coupe.
+- Résumé de combat repensé sur toute la page : bandeau de PV, défenses et repos, puis attaques, capacités, sorts rangés avec leurs emplacements, tests de caractéristique, sauvegardes et compétences. Chaque jet se lance en un clic, y compris ceux des sorts. La barre du bas choisit le mode du prochain d20, lance un dé seul et garde le dernier jet sous la main. Les sauvegardes contre la mort n’apparaissent qu’à 0 PV, et la magie seulement pour les personnages qui lancent des sorts.
+- Objets en combat : chaque objet de l’inventaire peut avoir ses dés. Une potion avec `2d4+2` rejoint aussitôt le résumé de combat, avec son jet et son stock.
+- Une seule recherche pour tout faire, sur la fiche comme en combat (`Ctrl`/`⌘` + `K` ou `/`). Tapez un nom et choisissez quoi en faire (attaquer, lancer, dépenser, voir), ou écrivez directement `-12`, `+8 pv`, `+10 po`, `-1 potion`, `2d6+3`, `athlétisme av`, `+ sort boule de feu`. `>` liste les commandes. L’ancienne syntaxe `>t:`, `>a:`, `>r:`, `>g:`, `>o:` disparaît.
+- Nouveaux raccourcis : `R` passe de la fiche au résumé de combat, `Ctrl` + `Z` annule la dernière modification, `H`, `P` et `B` ouvrent l’historique, les paramètres et l’organisation des blocs. Dans le résumé, `1` à `9` attaquent avec l’arme correspondante, `Maj` y ajoute les dégâts, `V` et `X` préparent un avantage ou un désavantage. `?` affiche la liste complète.
+- Les blocs de la fiche se déplacent par glissement sur une vue réduite, ouverte depuis les paramètres ou avec `B`. À la souris, au doigt ou avec les flèches.
+- Les armes, capacités, sorts, quêtes et objets se réordonnent en tirant leur poignée, sans mode à activer. Pendant le déplacement, chaque ligne se réduit à son titre. Les flèches et un menu font la même chose, y compris quand un filtre est actif.
+- Page d’erreur refaite : si la fiche ne peut plus s’afficher, elle confirme que les personnages sont toujours enregistrés, propose une sauvegarde que le menu Fichier sait réimporter et permet d’ouvrir un autre personnage.
+- Interface revue : les zones de texte grandissent avec leur contenu ; les textes sont plus lisibles et les icônes homogènes.
+- La réduction des animations et les réglages des dés appartiennent désormais au navigateur, et non plus au personnage. Les jets favoris suivent au contraire le personnage et ses exports. Les réglages et favoris existants sont repris.
+
 ### Nouveautés de la 5.1.0
 
 - Le sommaire permanent suit l’ordre des blocs visibles et fait défiler la fiche jusqu’au bloc sélectionné, qu’il déplie si nécessaire. Il affiche les libellés sur grand écran, se réduit aux icônes sur écran intermédiaire et passe en bas sur mobile. Le sommaire et les outils ont chacun leur panneau. Le lanceur de dés est accessible directement. Sur mobile, « Sections » ouvre le sommaire complet et « Outils » donne accès à la référence rapide et à l’apparence. La recherche et les raccourcis ont leur propre emplacement.
-- Appuyez sur `N` pour accéder au sommaire au clavier, ou tapez une commande comme `> sorts` dans la palette. Les boutons « Tout replier » et « Tout déplier » se trouvent dans les paramètres de disposition.
+- Appuyez sur `N` pour accéder au sommaire au clavier. Les boutons « Tout replier » et « Tout déplier » se trouvent dans les paramètres de disposition.
 
 ### Nouveautés de la 5.0.0
 
@@ -68,7 +86,7 @@ en français et en anglais.
 
 ### Autres fonctionnalités récentes
 
-- Recherche rapide.
+- Recherche et commandes rapides.
 - Navigation de sections.
 - Référence rapide de carac. et compétences.
 - Paramètres avancés de disposition.
@@ -89,7 +107,7 @@ npm run build
 npm run preview
 ```
 
-Les dépendances sont React 19 et Vite. ESLint applique les règles Airbnb adaptées à TypeScript
+Les dépendances principales sont React 19, Vite, three.js pour le rendu des dés et cannon-es pour leur physique. ESLint applique les règles Airbnb adaptées à TypeScript
 et React, et `npm run typecheck` vérifie les types avec `tsc` (la CI lance les deux). Les tests
 utilisent le runner natif de Node.js. Les polices sont embarquées via Fontsource, sans appel
 réseau, pour que l’application fonctionne hors ligne dès le premier lancement.
@@ -112,7 +130,8 @@ espaces.
   dans son dossier. Les composants publics sont exposés par `index.ts`, et les opérations métier pures
   par `model/index.ts` quand le domaine en a besoin.
 - `src/shared/` contient le code utilisé par plusieurs fonctionnalités. `shared/ui/` regroupe les
-  éléments d’interface, `shared/sheet/` le modèle et l’état de fiche partagés, `shared/hooks/` les hooks
+  éléments d’interface, `shared/sheet/` le modèle et l’état de fiche partagés, `shared/preferences/` les
+  réglages propres au navigateur, `shared/hooks/` les hooks
   communs et `shared/utils/` les utilitaires indépendants du domaine.
 - Une fonctionnalité peut utiliser les exports publics d’une autre fonctionnalité ou les modules de
   `shared/`. Évitez d’importer ses fichiers internes directement ; si un module est utilisé par
@@ -143,11 +162,13 @@ personnage actif de la sauvegarde.
 
 Le JSON individuel conserve la structure groupée historique. Le
 [guide de création d’un personnage en JSON](docs/structure-json-personnage.md) fournit un
-exemple à copier, décrit chaque champ et détaille les valeurs calculées par la fiche.
+exemple à copier, décrit chaque champ et détaille les valeurs calculées par la fiche. Pour essayer
+l’application avec une fiche remplie, importez
+[docs/exemple-personnage.json](docs/exemple-personnage.json).
 
 ```json
 {
-  "metadata": { "version": "5.1.0", "formatVersion": "2.0" },
+  "metadata": { "version": "5.2.0", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]

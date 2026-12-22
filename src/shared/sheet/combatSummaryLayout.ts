@@ -1,12 +1,13 @@
 export const COMBAT_SUMMARY_BLOCKS = [
   { id: 'statistics', labelKey: 'combatStatistics', defaultVisible: true },
-  { id: 'savingThrows', labelKey: 'savingThrows', defaultVisible: true },
-  { id: 'skills', labelKey: 'skills', defaultVisible: true },
   { id: 'attacks', labelKey: 'attacks', defaultVisible: true },
   { id: 'classFeatures', labelKey: 'classFeaturesHeading', defaultVisible: true },
+  { id: 'items', labelKey: 'combatItems', defaultVisible: true },
   { id: 'spellcasting', labelKey: 'spellcasting', defaultVisible: true },
   { id: 'spellSlots', labelKey: 'spellSlots', defaultVisible: true },
   { id: 'spells', labelKey: 'combatSpells', defaultVisible: true },
+  { id: 'savingThrows', labelKey: 'checksAndSaves', defaultVisible: true },
+  { id: 'skills', labelKey: 'skills', defaultVisible: true },
   { id: 'coins', labelKey: 'coins', defaultVisible: false },
   { id: 'appearance', labelKey: 'appearance', defaultVisible: false },
 ] as const;

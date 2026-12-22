@@ -8,10 +8,6 @@
   display: flex;
   gap: 8px;
 }
-.capacite-list li::before {
-  margin-top: 2px;
-  flex-shrink: 0;
-}
 .capacite-list li:last-child {
   border-bottom: none;
 }

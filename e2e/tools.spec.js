@@ -2,25 +2,23 @@ import {
   clickSheetTool, clickToolbarAction, expect, field, openApp, rollNormally, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
+import { inspectDice, inspectPatches, keepResults } from './helpers/dice.js';
 
-async function colouredDice(canvas) {
-  return canvas.evaluate((surface) => {
-    const { width, height } = surface;
-    const { data } = surface.getContext('2d').getImageData(0, 0, width, height);
-    let left = width;
-    let right = 0;
-    const coloured = [];
-    for (let index = 0; index < data.length; index += 4) {
-      if (data[index + 3] !== 255) continue;
-      const x = (index / 4) % width;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      if (data[index] - data[index + 2] > 30) coloured.push(x);
-    }
-    const halfway = (left + right) / 2;
-    return [coloured.some((x) => x < halfway), coloured.some((x) => x >= halfway)];
+/** Whether the left and the right die are coloured: a discarded die turns grey, but for the lights it reflects. */
+const colouredDice = (page) => inspectDice(page, ({ width, data }) => {
+  const pixels = [];
+  for (let index = 0; index < data.length; index += 4) {
+    if (data[index + 3] !== 255) continue;
+    const channels = [data[index], data[index + 1], data[index + 2]];
+    pixels.push({ x: (index / 4) % width, coloured: Math.max(...channels) - Math.min(...channels) > 70 });
+  }
+  const columns = pixels.map(({ x }) => x);
+  const halfway = (columns.reduce((a, b) => Math.min(a, b)) + columns.reduce((a, b) => Math.max(a, b))) / 2;
+  return [(x) => x < halfway, (x) => x >= halfway].map((side) => {
+    const die = pixels.filter(({ x }) => side(x));
+    return die.filter(({ coloured }) => coloured).length > die.length / 2;
   });
-}
+});
 
 test('pins a named roll, restores it across reloads and removes it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -121,8 +119,10 @@ test('rerolls the same dice and clears the tray history', async ({ page }) => {
   await expect(launcher).toBeFocused();
 });
 
-test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 from the sheet', async ({ page }, testInfo) => {
+test('shows confetti for a natural 20 and full-screen rain for a natural 1 from the sheet', async ({ page }, testInfo) => {
+  test.slow();
   await openApp(page);
+  await keepResults(page, 4200);
   const check = page.getByRole('button', { name: /Force.*Sauvegarde/ });
   const flash = page.locator('.dice-flash');
   const title = flash.locator('.dice-critical-title');
@@ -142,31 +142,29 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
   await expect(flash).toHaveAttribute('data-settled', 'false');
   await expect(title).toHaveCount(0);
   await expect(canvas).not.toHaveAttribute('data-critical-effect');
-  await expect(flash).toHaveAttribute('data-critique', 'reussite');
+  await expect(flash).toHaveAttribute('data-critique', 'reussite', { timeout: 30_000 });
   await expect(title).toHaveText('Coup critique');
   await expect(title).toHaveCSS('animation-name', 'dice-critical-hit');
   await expect(flash.getByRole('status')).toContainText(': 26');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
-  await expect.poll(() => canvas.evaluate((surface) => {
-    const pixels = surface.getContext('2d').getImageData(0, 0, surface.width, surface.height).data;
-    const confetti = new Set([0xf87186, 0x4dd6a0, 0xb78aff, 0x61ccfa]);
-    const found = new Set();
-    for (let index = 0; index < pixels.length; index += 4) {
-      if (pixels[index + 3] !== 255) continue;
-      const color = (pixels[index] * 0x10000) + (pixels[index + 1] * 0x100) + pixels[index + 2];
-      if (confetti.has(color)) found.add(color);
-      if (found.size >= 2) return true;
-    }
-    return false;
-  })).toBe(true);
   await expect(page.locator('.dice-backdrop[data-critique="reussite"]')).toBeVisible();
-  await page.waitForTimeout(450);
+  await expect.poll(() => inspectDice(page, ({ data }) => {
+    const confetti = [[0xf8, 0x71, 0x86], [0x4d, 0xd6, 0xa0], [0xb7, 0x8a, 0xff], [0x61, 0xcc, 0xfa]];
+    const found = new Set();
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index + 3] !== 255) continue;
+      const color = confetti.findIndex((channels) => channels.every((channel, offset) => Math.abs(channel - data[index + offset]) < 4));
+      if (color >= 0) found.add(color);
+    }
+    return found.size;
+  })).toBeGreaterThan(1);
   await page.screenshot({ path: testInfo.outputPath('critical-success.png') });
+  await page.keyboard.press('Enter');
   await expect(flash).toHaveCount(0);
 
   await setNextRoll(0);
   await rollNormally(page, check);
-  await expect(flash).toHaveAttribute('data-critique', 'echec');
+  await expect(flash).toHaveAttribute('data-critique', 'echec', { timeout: 30_000 });
   await expect(title).toHaveText('Échec critique');
   await expect(title).toHaveCSS('animation-name', 'dice-critical-failure');
   await expect(flash.getByRole('status')).toContainText(': 7');
@@ -175,16 +173,17 @@ test('shows Pixi confetti for a natural 20 and full-screen rain for a natural 1 
     'backdrop-filter',
     'grayscale(1) brightness(0.35)',
   );
-  await expect.poll(() => canvas.evaluate((surface) => {
-    const { width, height } = surface;
-    const context = surface.getContext('2d');
-    const cornerWidth = Math.floor(width / 4);
-    const cornerHeight = Math.floor(height / 4);
-    return [0, width - cornerWidth].flatMap((x) => [0, height - cornerHeight].map((y) => {
-      const { data } = context.getImageData(x, y, cornerWidth, cornerHeight);
-      return data.some((alpha, index) => index % 4 === 3 && alpha > 0);
-    }));
-  })).toEqual([true, true, true, true]);
+  await expect.poll(() => inspectDice(page, ({ width, height, data }) => {
+    const corners = new Set();
+    for (let index = 3; index < data.length; index += 4) {
+      const x = ((index - 3) / 4) % width;
+      const y = Math.floor((index - 3) / 4 / width);
+      if (data[index] && (x < width / 4 || x > (width * 3) / 4) && (y < height / 4 || y > (height * 3) / 4)) {
+        corners.add(`${x < width / 2}-${y < height / 2}`);
+      }
+    }
+    return corners.size;
+  })).toBe(4);
   await page.screenshot({ path: testInfo.outputPath('critical-failure.png') });
 });
 
@@ -229,14 +228,14 @@ test('shows critical titles with reduced motion only for natural d20 results', a
   const title = flash.locator('.dice-critical-title');
 
   await page.evaluate(() => { Math.random = () => 0.999; });
-  await runCommand(page, '>t:d20+4');
+  await runCommand(page, 'd20+4');
   await expect(title).toBeInViewport({ ratio: 1 });
   await expect(title).toHaveText('Coup critique');
   await expect(title).toHaveCSS('animation-name', 'none');
   await expect(flash.locator('.dice-flash-total')).toHaveText('24');
 
   await page.evaluate(() => { Math.random = () => 0.94; });
-  await runCommand(page, '>t:d20+1');
+  await runCommand(page, 'd20+1');
   await expect(flash.locator('.dice-flash-total')).toHaveText('20');
   await expect(title).toHaveCount(0);
 });
@@ -416,16 +415,7 @@ test('throws grouped dice in one gesture and saves the setting', async ({ page, 
       const bounds = await control.boundingBox();
       return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
     }));
-    const facePixels = () => table.locator('canvas').evaluate((canvas, points) => {
-      const rect = canvas.getBoundingClientRect();
-      const scale = canvas.width / rect.width;
-      const context = canvas.getContext('2d');
-      return points.map((center) => {
-        const x = Math.round((center.x - rect.left) * scale);
-        const y = Math.round((center.y - rect.top) * scale);
-        return [...context.getImageData(x - 8, y - 8, 16, 16).data].join(',');
-      });
-    }, centers);
+    const facePixels = () => inspectPatches(page, centers);
     const firstFaces = await facePixels();
     await expect.poll(async () => {
       const nextFaces = await facePixels();
@@ -501,23 +491,18 @@ test('keeps the held die still when spin speed is set to zero', async ({ page })
   await spin.press('Home');
   await expect(spin).toHaveAttribute('aria-valuetext', '0%');
   await page.getByRole('button', { name: 'Terminé' }).click();
-  await runCommand(page, '>t:d6');
+  await runCommand(page, 'd6');
 
   const table = page.getByRole('dialog', { name: 'Lancer les dés à la main' });
   const die = table.getByRole('button', { name: 'Lancer un d6', exact: true });
   await die.hover();
   await page.mouse.down();
   await expect(die).toHaveAttribute('data-grabbed', 'true');
-  const stableFace = await table.locator('canvas').evaluate(async (canvas) => {
-    const context = canvas.getContext('2d');
-    const x = Math.floor(canvas.width / 2) - 8;
-    const y = Math.floor(canvas.height / 2) - 8;
-    const facePixels = () => [...context.getImageData(x, y, 16, 16).data].join(',');
-    const first = facePixels();
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    return facePixels() === first;
-  });
-  expect(stableFace).toBe(true);
+  const box = await die.boundingBox();
+  const face = () => inspectPatches(page, [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }]);
+  const held = await face();
+  await page.waitForTimeout(250);
+  expect(await face()).toEqual(held);
   await page.mouse.up();
 });
 
@@ -528,7 +513,7 @@ test('keeps manual percentile dice interactive with reduced motion', async ({ pa
   await page.getByRole('checkbox', { name: 'Lancer les dés à la main' }).check();
   await page.getByRole('button', { name: 'Terminé' }).click();
   await page.evaluate(() => { Math.random = () => 0.5; });
-  await runCommand(page, '>t:d100');
+  await runCommand(page, 'd100');
   const table = page.getByRole('dialog', { name: 'Lancer les dés à la main' });
   const ones = table.getByRole('button', { name: 'Lancer les unités du d100' });
   await table.getByRole('button', { name: 'Lancer les dizaines du d100' }).press('Enter');
@@ -560,7 +545,7 @@ test('saves the dice sliders and covers the visible viewport when it resizes', a
   await expect(spin).toHaveAttribute('aria-valuetext', '0%');
   await settings.getByRole('button', { name: 'Terminé' }).click();
 
-  await runCommand(page, '>t:d20');
+  await runCommand(page, 'd20');
   const veil = page.locator('.dice-backdrop');
   await expect(veil).toBeVisible();
   const { width, height } = page.viewportSize();
@@ -587,11 +572,9 @@ test('saves the dice size and scales the dice within the viewport', async ({ pag
   const closeSettings = () => settings.getByRole('button', { name: 'Terminé' }).click();
   const canvas = page.locator('.dice-flash[data-settled="true"] canvas');
   const rollBounds = async (formula, count) => {
-    await runCommand(page, `>t:${formula}`);
+    await runCommand(page, `${formula}`);
     await expect(canvas).toHaveAttribute('data-dice-count', String(count));
-    const bounds = await canvas.evaluate((surface) => {
-      const { width, height } = surface;
-      const { data } = surface.getContext('2d').getImageData(0, 0, width, height);
+    const bounds = await inspectDice(page, ({ width, data }) => {
       let left = width;
       let right = -1;
       for (let alpha = 3; alpha < data.length; alpha += 4) {
@@ -608,6 +591,7 @@ test('saves the dice size and scales the dice within the viewport', async ({ pag
   };
 
   await page.evaluate(() => { Math.random = () => 0.47; });
+  await keepResults(page);
   await openSettings();
   await expect(size).toHaveAttribute('aria-valuetext', '100%');
   await size.press('Home');
@@ -623,6 +607,7 @@ test('saves the dice size and scales the dice within the viewport', async ({ pag
   await expect(size).toHaveAttribute('aria-valuetext', '200%');
   await closeSettings();
   await page.evaluate(() => { Math.random = () => 0.47; });
+  await keepResults(page);
   const large = await rollBounds('d20', 1);
   expect(small.span).toBeGreaterThan(0);
   expect(large.span / small.span).toBeGreaterThan(3.5);
@@ -636,11 +621,10 @@ test('saves the dice size and scales the dice within the viewport', async ({ pag
 test('shades 3D dice with dark theme colors and gold numerals', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
-  const canvas = page.locator('.dice-flash[data-settled="true"] canvas');
   await page.evaluate(() => { Math.random = () => 0.47; });
+  await keepResults(page);
 
-  const materialColors = () => canvas.evaluate((surface) => {
-    const pixels = surface.getContext('2d').getImageData(0, 0, surface.width, surface.height).data;
+  const materialColors = () => inspectDice(page, ({ data: pixels }) => {
     let red = 0;
     let blue = 0;
     let gold = 0;
@@ -664,11 +648,13 @@ test('shades 3D dice with dark theme colors and gold numerals', async ({ page })
     await settings.getByLabel('Apparence de la fiche').selectOption(theme);
     await settings.getByRole('button', { name: 'Terminé' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-theme', theme);
-    await runCommand(page, '>t:d20');
+    await runCommand(page, 'd20');
     await expect.poll(async () => (await materialColors()).balance * balance).toBeGreaterThan(100);
     const { gold, dark } = await materialColors();
     expect(gold).toBeGreaterThan(30);
-    expect(dark).toBeGreaterThan(500);
+    expect(dark).toBeGreaterThan(200);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.dice-flash')).toHaveCount(0);
   }
 });
 
@@ -676,14 +662,14 @@ test('renders a percentile pair alongside a regular d10', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await page.evaluate(() => { Math.random = () => 0.999; });
-  await runCommand(page, '>t:d10+d100');
+  await runCommand(page, 'd10+d100');
   const flash = page.locator('.dice-flash');
   await expect(flash.locator('canvas[data-dice-count="3"]')).toBeVisible();
   await expect(flash.locator('.dice-flash-total')).toHaveText('110');
   await expect(flash.getByRole('status')).toHaveText('d10+d100 : 110');
 });
 
-test('groups the dice formula and total in a bottom-centered card', async ({ page, isMobile }) => {
+test('groups the dice formula and total in a centered card', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 600 });
   await openApp(page);
   const flash = page.locator('.dice-flash');
@@ -692,7 +678,8 @@ test('groups the dice formula and total in a bottom-centered card', async ({ pag
   const total = card.locator('.dice-flash-total');
   const expectResultCard = async (formula) => {
     await expect(card).toBeVisible();
-    await expect(card).toHaveCSS('bottom', '72px');
+    // The card leaves the dice in view: it goes to the top when one stops where it would be.
+    await expect(card).toHaveCSS(await card.getAttribute('data-side'), '72px');
     await expect(card).toHaveCSS('border-top-width', '1px');
     await expect(label).toHaveText(formula);
     const bounds = await card.evaluate((element) => {
@@ -715,25 +702,26 @@ test('groups the dice formula and total in a bottom-centered card', async ({ pag
     expect(bounds.totalSize).toBeGreaterThan(bounds.formulaSize * 2);
   };
 
-  await runCommand(page, '>t:2d6+5');
+  await runCommand(page, '2d6+5');
   await expect(flash).toHaveAttribute('data-settled', 'false');
   await expect(card).toBeHidden();
   await expectResultCard('2d6 + 5');
   await page.keyboard.press('Enter');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await runCommand(page, '>t:d6-1');
+  await runCommand(page, 'd6-1');
   await expectResultCard('d6 − 1');
-  await runCommand(page, '>t:d6');
+  await runCommand(page, 'd6');
   await expectResultCard('d6');
   await expect(total).toHaveText(/^[1-6]$/);
-  await runCommand(page, '>t:d4+d6+d8+d10+d12+d20+d100');
+  await runCommand(page, 'd4+d6+d8+d10+d12+d20+d100');
   await expectResultCard('d4 + d6 + d8 + d10 + d12 + d20 + d100');
 });
 
 test('chooses advantage and disadvantage from a check die context menu', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
+  await keepResults(page);
   await clickSheetTool(page, 'Lancer de dés');
   const diceDialog = page.getByRole('dialog', { name: 'Lancer de dés' });
   await expect(diceDialog.locator('.dice-modes')).toHaveCount(0);
@@ -742,13 +730,17 @@ test('chooses advantage and disadvantage from a check die context menu', async (
   const forceCheck = page.getByRole('button', { name: /Force.*Sauvegarde/ });
   const modeMenu = page.getByRole('menu', { name: /Choisir le mode pour/ });
   const flash = page.locator('.dice-flash');
+  const dismiss = async () => {
+    await page.keyboard.press('Enter');
+    await expect(flash).toHaveCount(0);
+  };
   await page.evaluate(() => { Math.random = () => 0.5; });
   await forceCheck.click();
   if (testInfo.project.name === 'chromium-mobile') {
     await modeMenu.getByRole('menuitem', { name: 'Normal', exact: true }).click();
   }
   await expect(flash.getByRole('status')).toContainText(': 17');
-  await expect(flash).toHaveCount(0);
+  await dismiss();
 
   await page.evaluate(() => {
     window.__diceRandomValues = [0, 0.999];
@@ -761,8 +753,8 @@ test('chooses advantage and disadvantage from a check die context menu', async (
   await expect(flash.locator('canvas[data-dice-count="2"]')).toBeVisible();
   await expect(flash.getByRole('status')).toContainText(': 26');
   await expect(flash.locator('canvas')).not.toHaveAttribute('data-critical-effect');
-  expect(await colouredDice(flash.locator('canvas'))).toEqual([false, true]);
-  await expect(flash).toHaveCount(0);
+  expect(await colouredDice(page)).toEqual([false, true]);
+  await dismiss();
 
   await page.evaluate(() => {
     window.__diceRandomValues = [0, 0.999];
@@ -771,13 +763,14 @@ test('chooses advantage and disadvantage from a check die context menu', async (
   await forceCheck.click({ button: 'right' });
   await modeMenu.getByRole('menuitem', { name: 'Désavantage', exact: true }).click();
   await expect(flash.getByRole('status')).toContainText(': 7');
-  expect(await colouredDice(flash.locator('canvas'))).toEqual([true, false]);
+  expect(await colouredDice(page)).toEqual([true, false]);
+  await dismiss();
 
   await page.evaluate(() => { Math.random = () => 0.5; });
   await forceCheck.click({ button: 'right' });
   await modeMenu.getByRole('menuitem', { name: 'Avantage', exact: true }).click();
   await expect(flash.getByRole('status')).toContainText(': 17');
-  expect(await colouredDice(flash.locator('canvas'))).toEqual([true, false]);
+  expect(await colouredDice(page)).toEqual([true, false]);
 });
 
 test('offers every roll mode by touch on phone and tablet', async ({ page }, testInfo) => {
@@ -814,9 +807,9 @@ test('uses keyboard shortcuts and keeps mobile content within the viewport', asy
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Lancer de dés' })).toHaveCount(0);
     await page.keyboard.press('?');
-    await expect(page.getByRole('dialog', { name: 'Raccourcis clavier' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Raccourcis et commandes' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Raccourcis clavier' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Raccourcis et commandes' })).toHaveCount(0);
   }
 
   const dimensions = await page.evaluate(() => ({

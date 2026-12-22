@@ -10,6 +10,8 @@ Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe 
 
 Une fiche peut commencer avec seulement `{"character":{"identity":{"characterName":"Iris"}}}`. Gardez au moins un bloc reconnu à la racine (`character`, `life`, `characteristics`, `spellSlots`, `equipment`, `proficiencies` ou `settings`). Ainsi, les tableaux comme `weapons` et `classFeatures` sont lus comme faisant partie d’une fiche groupée.
 
+Pour partir d’une fiche complète, importez [exemple-personnage.json](exemple-personnage.json) : Isolde Brumefer, tieffeline barde de niveau 7, avec ses armes, capacités, sorts, objets et quêtes.
+
 ### Exemple à copier
 
 ```json
@@ -404,6 +406,7 @@ Pour construire un avatar cohérent à partir d’une description ou d’un ques
 | `hitPoints.temporary` | Réserve temporaire saisie, vide ou `"0"` au départ. L’ajustement rapide de PV conserve le plus grand montant lors d’un gain de PV temporaires. Le repos long efface ce champ. |
 | `hitDice.maximum` | Réserve maximale saisie sous forme de texte, par exemple `"3d8"` pour trois dés de vie à 8 faces. Reportez les dés des classes selon les niveaux pris dans chacune. |
 | `hitDice.remaining` | Réserve restante saisie dans la même notation. Initialisez-la au maximum pour une réserve pleine. Le repos long recopie le maximum intégral. |
+| `hitDice.die` | Facultatif. Nombre de faces du dé lancé pendant un repos court : `"6"`, `"8"`, `"10"` ou `"12"`. Sans cette clé, la fiche utilise la notation de la réserve, puis la classe. |
 | `deathSaves.successes`, `deathSaves.failures` | Anciens champs scalaires conservés à l’import et à l’export. Les cases de l’interface lisent les six clés numérotées de `other`. |
 
 Les ajustements rapides prennent les nombres entiers des champs de PV. Les dégâts consomment d’abord les PV temporaires, puis les PV actuels jusqu’à un minimum de 0. Les soins sont plafonnés au maximum s’il est renseigné et valide. Le repos court efface les marques de sauvegarde contre la mort et laisse le joueur ajuster ses PV et dés de vie.
@@ -454,7 +457,7 @@ Les six clés de caractéristique sont `force`, `dexterite`, `constitution`, `in
 | `degats_de` | Expression des dés de dégâts, par exemple `"1d8"` ou `"1d8+1d6"`. |
 | `type_degats` | Type de dégâts saisi, par exemple `"tranchant"`. |
 | `degats` | Ancienne représentation combinée, par exemple `"1d8 tranchant"`. Sert à compléter `degats_de` ou `type_degats` s’ils sont absents. Utilisez les deux champs séparés pour une nouvelle arme. |
-| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["1d6", "2d8+3"]`. Elles sont disponibles depuis le nom de l’arme dans le résumé de combat; elles ne remplacent ni le jet d’attaque ni celui des dégâts. |
+| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["1d6", "2d8+3"]`. Chacune a son bouton à côté de l’arme dans le résumé de combat; elles ne remplacent ni le jet d’attaque ni celui des dégâts. |
 | `notes` | Propriétés, portée ou règles particulières renseignées en texte libre. |
 | `combat` | Case d’inclusion dans le résumé de combat. Par défaut, une arme nommée est incluse. |
 | `replie` | Case d’affichage. `"true"` replie la ligne. |
@@ -476,7 +479,7 @@ Chaque ligne de `classFeatures` décrit une capacité accordée par votre classe
 | `usages_depenses` | Nombre d’usages consommés, de 0 au maximum. La fiche borne un entier valide au maximum. Si la valeur est absente ou invalide, elle lit l’ancienne case `utilisee`. |
 | `recup_court`, `recup_long` | Mode saisi pour le repos court et le repos long, respectivement. `"none"` conserve tous les usages dépensés, `"all"` remet le compteur des dépenses à 0 et `"partial"` retire la quantité prévue des dépenses, jusqu’à un minimum de 0. Chaque mode explicite s’applique indépendamment. |
 | `recup_court_quantite`, `recup_long_quantite` | Nombre d’usages restitués par le repos correspondant en mode `"partial"`. Entrez un entier positif. Une valeur absente, invalide ou égale à 0 donne 1. |
-| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["2d6+3"]`. Elles sont disponibles depuis le nom de la capacité dans le résumé de combat. |
+| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["2d6+3"]`. Chacune a son bouton à côté de la capacité dans le résumé de combat. |
 | `utilisee` | Ancienne case d’usage. `"true"` compte comme un usage dépensé, sinon 0. Elle sert de valeur de repli pour `usages_depenses`. |
 | `repos_court` | Ancienne case de récupération. `"true"` donne une récupération totale au repos court et au repos long si le mode explicite du repos correspondant est absent ou invalide. |
 | `repos_long` | Ancienne case de récupération. `"true"` donne une récupération totale au repos long si `recup_long` est absent ou invalide. Avec les deux anciennes cases décochées, la récupération par défaut est `"none"`. |
@@ -511,7 +514,9 @@ Ce bloc sert à une seule source d’incantation. Pour une autre source, inscriv
 | `combat` | Case d’inclusion dans le résumé de combat. Par défaut, un sort nommé est inclus. |
 | `replie` | Case d’affichage. `"true"` replie la ligne. |
 
-Une expression de dés commence par un groupe `NdF`, avec `N` dés et `F` faces. Un nombre de dés omis vaut 1, comme dans `d20`. On peut ajouter d’autres groupes et ajouter ou soustraire des constantes entières, comme dans `2d6+1d4-1`. La limite est de 20 dés par jet. Cette syntaxe vaut aussi pour `weapons[].degats_de` et les champs `jets` des sorts, capacités et armes.
+Une expression de dés contient au moins un groupe `NdF`, avec `N` dés et `F` faces. Un nombre de dés omis vaut 1, comme dans `d20`. On peut ajouter d’autres groupes et ajouter ou soustraire des constantes entières, comme dans `2d6+1d4-1`. La limite est de 20 dés par jet. Cette syntaxe vaut aussi pour `weapons[].degats_de` et les champs `jets` des sorts, capacités, armes et objets.
+
+`{{dex}}` ajoute le modificateur actuel d’une caractéristique, comme dans `1d8+{{dex}}` ou `1d20-{{for}}`. Le nom peut être abrégé à partir de trois lettres, en français ou en anglais, avec ou sans accents : `{{dext}}`, `{{dextérité}}`, `{{str}}`. `{{maitrise}}` ajoute le bonus de maîtrise et `{{niveau}}` le niveau, comme dans `1d20+{{cha}}+{{maitrise}}`. Placez-le seul après un `+` ou un `-`, ou au début de l’expression. Le texte est enregistré tel quel : le jet suit donc les scores de la fiche. Dans `degats_de`, n’ajoutez pas la caractéristique déjà choisie pour l’arme, car elle compterait deux fois.
 
 ### Emplacements de sorts
 
@@ -569,9 +574,12 @@ Dans la colonne « Lanceur complet », les nombres indiquent le total de chaque 
 | `equipment.currency.platinum` | Nombre saisi de pièces de platine (pp). |
 | `equipment.inventory[].nom` | Nom saisi de l’objet. |
 | `equipment.inventory[].quantite` | Quantité saisie, par exemple `"2"`. Les commandes d’inventaire lisent un entier et traitent une valeur vide, illisible ou négative comme 0. |
+| `equipment.inventory[].jets` | Tableau facultatif d’expressions de dés, par exemple `["2d4+2"]` pour une potion. Chacune a son bouton dans le résumé de combat. |
+| `equipment.inventory[].combat` | Case d’inclusion dans le résumé de combat. Par défaut, seul un objet qui a au moins un jet est inclus. |
 | `equipment.magicItems` | Tableau de chaînes décrivant les objets liés magiquement. |
 | `equipment.notes` | Détails d’équipement, en texte libre. |
 | `notes.notes` | Notes générales ou récit du personnage, en texte libre. |
+| `favoriteRolls` | Jets favoris du lanceur de dés, par exemple `[{ "name": "Potion de soins", "expression": "2d4+2" }]`. |
 
 Chaque ligne de `quests` est un objet.
 
@@ -590,16 +598,12 @@ Chaque ligne de `quests` est un objet.
 
 Vous pouvez omettre le bloc `settings` entier. Il contient des préférences propres à cette fiche.
 
+Depuis la 5.2.0, la réduction des animations et les réglages des dés appartiennent au navigateur. Les clés `reduceMotion`, `dismissDiceOnClick`, `manualDiceThrow`, `diceThrowPower`, `diceSpinPower` et `diceSize` des anciens fichiers sont acceptées, sans effet, et ne sont plus exportées.
+
 | Clé dans `settings` | Valeur et défaut |
 | --- | --- |
 | `theme` | `fighter` (défaut), `rogue`, `wizard`, `druid`, `paladin`, `necromancer`, `barbarian`, `assassin`, `bard`, `monk`, `warlock`, `ranger`. |
 | `textAreaMode` | `edit` (défaut) pour écrire, `visual` pour l’aperçu. |
-| `reduceMotion` | `"true"` pour réduire les animations de dés. Défaut `"false"`. |
-| `dismissDiceOnClick` | `"true"` par défaut. `"false"` désactive la fermeture de l’animation de dés au clic. |
-| `manualDiceThrow` | `"false"` par défaut. `"true"` active le lancer manuel ; les dés d’un jet multiple sont regroupés et lancés ensemble. |
-| `diceThrowPower` | Puissance du lancer en pourcentage, de `"0"` à `"300"` ; `"100"` par défaut. |
-| `diceSpinPower` | Rotation des dés en pourcentage, de `"0"` à `"300"` ; `"100"` par défaut. |
-| `diceSize` | Taille des dés en pourcentage, de `"50"` à `"200"` ; `"100"` par défaut. |
 | `compactWeapons` | `"true"` pour l’affichage compact des armes. Désactivé par défaut. |
 | `compactSpells` | `"true"` pour l’affichage compact des sorts. Désactivé par défaut. |
 | `compactLists` | Ancien réglage, recopié vers `compactWeapons` et `compactSpells` si ces clés sont absentes, puis retiré du format exporté. |
@@ -622,7 +626,7 @@ Disposition par défaut de `settings.tileLayout`, avec une liste ordonnée d’i
 
 Pour une disposition personnalisée, donnez les quatre tableaux. Un identifiant omis masque sa tuile. L’en-tête `header` revient toujours au début de `top`. `caracteristiques` appartient à une zone pleine largeur (`top` ou `bottom`). La normalisation ignore les doublons et les identifiants inconnus. L’ancienne zone `wide` reste lisible et se répartit entre `top` et `bottom`.
 
-Dans `settings.combatSummaryLayout`, les clés `statistics`, `savingThrows`, `skills`, `classFeatures`, `attacks`, `spellcasting`, `spellSlots` et `spells` valent `true` par défaut. `coins` et `appearance` valent `false` par défaut. Par exemple, `{"coins": true}` demande d’afficher les pièces et garde les autres valeurs par défaut. Certains blocs s’affichent selon le contenu de la fiche.
+Dans `settings.combatSummaryLayout`, les clés `statistics`, `savingThrows`, `skills`, `classFeatures`, `items`, `attacks`, `spellcasting`, `spellSlots` et `spells` valent `true` par défaut. `coins` et `appearance` valent `false` par défaut. Par exemple, `{"coins": true}` demande d’afficher les pièces et garde les autres valeurs par défaut. `savingThrows` regroupe les tests de caractéristique, les sauvegardes et les sauvegardes contre la mort. Les trois blocs de magie ne s’affichent que si la fiche contient un sort, une valeur d’incantation ou un emplacement modifié.
 
 ## Cases de sauvegarde contre la mort et champs hérités
 

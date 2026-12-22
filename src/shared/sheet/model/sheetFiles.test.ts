@@ -14,7 +14,7 @@ const withDownloadMocks = (run: (clicks: { href: string; download: string }[]) =
     createObjectURL: () => 'blob:test',
     revokeObjectURL: (url: string) => { revoked.push(url); },
   });
-  const click = mock.method(window.HTMLAnchorElement.prototype, 'click', function record() {
+  const click = mock.method(window.HTMLAnchorElement.prototype, 'click', function record(this: HTMLAnchorElement) {
     clicks.push({ href: this.href, download: this.download });
   });
   try {

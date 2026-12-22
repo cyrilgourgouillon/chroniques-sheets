@@ -46,10 +46,10 @@ textarea.ef {
   border-color: var(--gold);
 }
 .markdown-field.tall {
-  min-height: 350px;
+  min-height: 180px;
 }
 .markdown-field.notes-textarea {
-  min-height: 420px;
+  min-height: 220px;
 }
 .markdown-field.short {
   min-height: 60px;
@@ -111,4 +111,9 @@ textarea.ef {
 }
 .markdown-placeholder {
   opacity: 0.65;
+}
+
+/* Text areas open on a few lines and grow with their content, instead of reserving a page each. */
+@supports (field-sizing: content) {
+  .markdown-field > textarea.ef { field-sizing: content; min-height: inherit; }
 }

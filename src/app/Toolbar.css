@@ -125,3 +125,9 @@ main[data-empty-roster] #toolbar {
     font: inherit;
   }
 }
+
+@media (min-width: 701px) {
+  #toolbar #btn-combat { gap: 8px; }
+  #toolbar #btn-combat .toolbar-action-label { display: inline; color: inherit; font: 700 13px var(--ui-font); }
+}
+#toolbar button .line-icon { color: var(--yellow); }

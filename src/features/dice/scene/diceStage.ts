@@ -1,0 +1,78 @@
+import {
+  DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer, type Texture,
+} from 'three';
+import { createStudioLight } from './studioLight';
+
+/** Camera height relative to the table: far enough to keep the numerals near the edges readable. */
+const CAMERA_HEIGHT = 1.7;
+
+let sharedRenderer: WebGLRenderer | undefined;
+let sharedReflections: Texture | undefined;
+
+/** Browsers limit live WebGL contexts, so every throw draws with the same renderer. */
+function getRenderer() {
+  if (sharedRenderer?.getContext().isContextLost()) {
+    sharedRenderer.dispose();
+    sharedRenderer = undefined;
+    sharedReflections = undefined;
+  }
+  if (!sharedRenderer) {
+    sharedRenderer = new WebGLRenderer({ alpha: true, antialias: true });
+    sharedRenderer.toneMapping = NeutralToneMapping;
+    sharedRenderer.toneMappingExposure = 1.05;
+    sharedRenderer.domElement.setAttribute('aria-hidden', 'true');
+  }
+  return sharedRenderer;
+}
+
+/**
+ * A lit table seen from above. Distances are in die radii, with the origin at the
+ * center of the screen and Z pointing up from the table.
+ */
+export function createDiceStage(host: HTMLElement) {
+  const renderer = getRenderer();
+  const canvas = renderer.domElement;
+  const scene = new Scene();
+  const camera = new PerspectiveCamera();
+  sharedReflections ??= createStudioLight(renderer);
+  scene.environment = sharedReflections;
+  scene.environmentIntensity = 0.75;
+  const light = new DirectionalLight(0xfff3e0, 1.6);
+  light.position.set(-0.55, 0.75, 1.3);
+  scene.add(light);
+
+  return {
+    scene,
+    canvas,
+    show() {
+      delete canvas.dataset.criticalEffect;
+      host.appendChild(canvas);
+    },
+    /** Fit the table to the host. `unit` is the size of one die radius in pixels. */
+    resize(unit: number) {
+      const { clientWidth, clientHeight } = host;
+      const width = clientWidth / unit;
+      const height = clientHeight / unit;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(clientWidth, clientHeight);
+      camera.position.z = Math.max(width, height) * CAMERA_HEIGHT;
+      camera.fov = 2 * MathUtils.radToDeg(Math.atan(height / 2 / camera.position.z));
+      camera.aspect = width / height;
+      camera.far = camera.position.z + 1;
+      camera.updateProjectionMatrix();
+    },
+    /** Moves the view sideways, in die radii. */
+    shake(x: number, y: number) {
+      camera.position.x = x;
+      camera.position.y = y;
+    },
+    render() {
+      renderer.render(scene, camera);
+    },
+    destroy() {
+      canvas.remove();
+    },
+  };
+}
+
+export type DiceStage = ReturnType<typeof createDiceStage>;

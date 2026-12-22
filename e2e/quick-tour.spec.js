@@ -21,7 +21,7 @@ test('guides through the sheet and restores focus when closed', async ({ page })
   const launcher = page.locator('#shortcuts-launcher');
 
   await clickSheetTool(page, 'Afficher les raccourcis clavier');
-  const shortcuts = page.getByRole('dialog', { name: 'Raccourcis clavier' });
+  const shortcuts = page.getByRole('dialog', { name: 'Raccourcis et commandes' });
   await shortcuts.getByRole('button', { name: 'Lancer le tour rapide' }).click();
   await expect(shortcuts).not.toBeVisible();
   const tour = page.locator('.quick-tour-card');
@@ -113,7 +113,7 @@ test('adapts the tour to the combat summary', async ({ page }) => {
   await clickToolbarAction(page, 'Résumé');
   await expect(page.locator('main')).toHaveAttribute('data-view', 'combat-summary');
   await page.locator('#shortcuts-launcher').click();
-  await page.getByRole('dialog', { name: 'Raccourcis clavier' })
+  await page.getByRole('dialog', { name: 'Raccourcis et commandes' })
     .getByRole('button', { name: 'Lancer le tour rapide' }).click();
 
   const tour = page.locator('.quick-tour-card');

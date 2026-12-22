@@ -1,7 +1,8 @@
 import Modal from '@/shared/ui/common/Modal';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
-import { diffText } from '@/shared/sheet/model';
+import { diffText, type SheetHistoryEntry } from '@/shared/sheet/model';
+import type { SheetData } from '@/shared/sheet/types';
 
 import { t, useLanguage } from '@/shared/i18n';
 
@@ -20,7 +21,7 @@ function formatValue(value: unknown): string {
 
 function HistoryEntry({
   entry, rollback,
-}) {
+}: { entry: SheetHistoryEntry<SheetData>; rollback: (id: string) => void }) {
   const language = useLanguage();
   const { armed, trigger, disarm } = useArmedAction(() => rollback(entry.id));
 

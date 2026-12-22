@@ -7,7 +7,6 @@ export interface DieFace {
   right: Vector;
   up: Vector;
   radius: number;
-  bevelNormals: Vector[];
 }
 
 export const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -45,13 +44,8 @@ function describeFace(points: Vector[], normal: Vector): DieFace {
     const edge = subtract(vertices[(index + 1) % vertices.length], point);
     return length(cross(subtract(center, point), edge)) / length(edge);
   }));
-  const bevelNormals = vertices.map((point, index) => {
-    const edge = subtract(vertices[(index + 1) % vertices.length], point);
-    const outward = scale(unit(cross(edge, normal)), 0.78);
-    return unit([normal[0] + outward[0], normal[1] + outward[1], normal[2] + outward[2]]);
-  });
   return {
-    vertices, center, normal, right, up, radius, bevelNormals,
+    vertices, center, normal, right, up, radius,
   };
 }
 
@@ -105,8 +99,11 @@ const faceValues: Readonly<Partial<Record<number, readonly number[]>>> = {
   20: [1, 7, 13, 15, 5, 19, 17, 3, 9, 11, 6, 4, 14, 12, 18, 2, 10, 16, 8, 20],
 };
 
+/** The set holds these solids. Any other die, such as a d7, borrows the shape of the d20. */
+export const isStandardDie = (sides: number): sides is keyof typeof solids => Object.hasOwn(solids, sides);
+
 export function getDieMesh(sides: number, value: number) {
-  const shape = Object.hasOwn(solids, sides) ? sides : 20;
+  const shape = isStandardDie(sides) ? sides : 20;
   const points = solids[shape];
   if (!meshes.has(shape)) {
     const radius = Math.max(...points.map(length));

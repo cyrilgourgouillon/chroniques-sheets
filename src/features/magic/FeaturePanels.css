@@ -33,16 +33,6 @@
   padding-bottom: 46px;
 }
 
-.capacite-list li::before {
-  position: absolute;
-  top: 13px;
-  left: 13px;
-  margin: 0;
-  color: var(--gold);
-  content: '✦';
-  font-size: 14px;
-}
-
 .capacite-content > input.ef {
   min-height: 35px;
   padding-left: 0;
@@ -146,3 +136,11 @@
 
 .slot-boxes { gap: 4px; margin-top: 7px; }
 .slot-boxes input[type='checkbox'] { width: 15px; height: 15px; }
+
+.slot-row[data-empty] { opacity: .62; }
+.slot-row[data-empty]:is(:hover, :focus-within) { opacity: 1; }
+.slot-boxes input[type='checkbox'] { width: 20px; height: 20px; }
+@media (max-width: 700px) {
+  #section-emplacements_sorts .spell-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #section-emplacements_sorts .slot-boxes input[type='checkbox'] { width: 26px; height: 26px; }
+}

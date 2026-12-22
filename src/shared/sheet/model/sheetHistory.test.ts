@@ -22,7 +22,7 @@ describe('sheet history', () => {
   test('keeps only the ten newest actions', () => {
     const history = Array.from({ length: 12 }, (_, index) => (
       action(String(index), index, index * 2000)
-    )).reduce((current, entry) => recordSheetAction(current, entry, false), []);
+    )).reduce<SheetHistoryEntry<number>[]>((current, entry) => recordSheetAction(current, entry, false), []);
 
     assert.equal(history.length, MAX_HISTORY_ENTRIES);
     assert.equal(history[0].id, '11');

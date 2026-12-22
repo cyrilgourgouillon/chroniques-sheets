@@ -37,7 +37,7 @@ export class InvalidCollection extends Error {
   }
 }
 
-export function characterFileScope(collection: CharacterCollection, entry: CharacterEntry): string {
+export function characterFileScope(collection: CharacterCollection, entry: CharacterEntry): string | undefined {
   if (entry.id === collection.legacyLinkedCharacterId) return undefined;
   return `${collection.generation ?? ''}:${entry.id}:${entry.createdAt}`;
 }
@@ -52,25 +52,32 @@ export const sameJson = (a: unknown, b: unknown): boolean => {
   if (Object.is(a, b)) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length
-    && keys.every((key) => Object.hasOwn(b, key) && sameJson(a[key], b[key]));
+  const entries = Object.entries(a);
+  const other = new Map(Object.entries(b));
+  return entries.length === other.size
+    && entries.every(([key, value]) => other.has(key) && sameJson(value, other.get(key)));
 };
+
+const isCharacterEntry = (id: string, entry: unknown): entry is CharacterEntry => UUID.test(id) && isRecord(entry) && entry.id === id
+  && typeof entry.createdAt === 'string' && Number.isFinite(Date.parse(entry.createdAt))
+  && typeof entry.updatedAt === 'string' && Number.isFinite(Date.parse(entry.updatedAt))
+  && isRecord(entry.data) && sameJson(entry.data, coerceFieldValues(entry.data));
+
+const isRouteAliases = (aliases: unknown): aliases is Record<string, string> => isRecord(aliases)
+  && Object.entries(aliases).every(([alias, id]) => ROUTE_ALIAS.test(alias) && typeof id === 'string' && UUID.test(id))
+  && new Set(Object.values(aliases)).size === Object.keys(aliases).length;
 
 function validateCollection(value: unknown, allowMissingActive = false): CharacterCollection {
   if (!isRecord(value) || value.schemaVersion !== SCHEMA_VERSION || !isRecord(value.characters)) {
     throw new TypeError('Invalid collection schema');
   }
+  const characters: Record<string, CharacterEntry> = {};
   Object.entries(value.characters).forEach(([id, entry]) => {
-    if (!UUID.test(id) || !isRecord(entry) || entry.id !== id
-      || typeof entry.createdAt !== 'string' || !Number.isFinite(Date.parse(entry.createdAt))
-      || typeof entry.updatedAt !== 'string' || !Number.isFinite(Date.parse(entry.updatedAt))
-      || !isRecord(entry.data) || !sameJson(entry.data, coerceFieldValues(entry.data))) {
-      throw new TypeError('Invalid character entry');
-    }
+    if (!isCharacterEntry(id, entry)) throw new TypeError('Invalid character entry');
+    characters[id] = entry;
   });
   const {
-    characters, activeCharacterId, legacyLinkedCharacterId, generation, routeAliases,
+    activeCharacterId, legacyLinkedCharacterId, generation, routeAliases,
   } = value;
   if (activeCharacterId !== null && (typeof activeCharacterId !== 'string' || !UUID.test(activeCharacterId))) {
     throw new TypeError('Invalid active character ID');
@@ -88,19 +95,16 @@ function validateCollection(value: unknown, allowMissingActive = false): Charact
     && (typeof generation !== 'string' || !UUID.test(generation))) {
     throw new TypeError('Invalid collection generation');
   }
-  if (!allowMissingActive && routeAliases !== undefined
-    && (!isRecord(routeAliases)
-      || Object.entries(routeAliases).some(([alias, id]) => !ROUTE_ALIAS.test(alias) || typeof id !== 'string' || !UUID.test(id))
-      || new Set(Object.values(routeAliases)).size !== Object.keys(routeAliases).length)) {
+  if (!allowMissingActive && routeAliases !== undefined && !isRouteAliases(routeAliases)) {
     throw new TypeError('Invalid character route aliases');
   }
   return {
     schemaVersion: SCHEMA_VERSION,
     activeCharacterId: hasActive ? activeCharacterId : firstId,
     characters,
-    ...(!allowMissingActive && legacyLinkedCharacterId ? { legacyLinkedCharacterId } : {}),
-    ...(!allowMissingActive && generation ? { generation } : {}),
-    ...(!allowMissingActive && routeAliases ? { routeAliases } : {}),
+    ...(!allowMissingActive && typeof legacyLinkedCharacterId === 'string' ? { legacyLinkedCharacterId } : {}),
+    ...(!allowMissingActive && typeof generation === 'string' ? { generation } : {}),
+    ...(!allowMissingActive && isRouteAliases(routeAliases) ? { routeAliases } : {}),
   };
 }
 
@@ -243,7 +247,7 @@ export function initializeCollection(): Promise<CharacterCollection> {
     }
     const migrated = addCharacter(emptyCollection(), data);
     try {
-      return writeCollection({ ...migrated, legacyLinkedCharacterId: migrated.activeCharacterId });
+      return writeCollection({ ...migrated, legacyLinkedCharacterId: migrated.activeCharacterId ?? undefined });
     } catch (error) {
       // The original payload remains available for download and another migration attempt.
       throw new InvalidCollection(legacy, { cause: error });

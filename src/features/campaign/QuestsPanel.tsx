@@ -1,6 +1,9 @@
+import type { SectionRevealRequest } from '@/shared/sheet/requests';
+import { fieldText } from '@/shared/sheet/fieldText';
 import { useEffect } from 'react';
 import AddRowButton from '@/shared/ui/fields/AddRowButton';
 import Panel from '@/shared/ui/common/SheetPanel';
+import SortableList from '@/shared/ui/lists/SortableList';
 import { QUESTS } from '@/shared/sheet/sheetLists';
 import { useListRows } from '@/shared/hooks/useListRows';
 import { range } from '@/shared/utils/range';
@@ -8,12 +11,12 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 import { t } from '@/shared/i18n';
 import QuestCard from './QuestCard';
 
-export default function QuestsPanel({ sectionRevealRequest }) {
+export default function QuestsPanel({ sectionRevealRequest }: { sectionRevealRequest: SectionRevealRequest }) {
   const {
     rowCount, removable, isRowEmpty, addRow, removeRow,
   } = useListRows(QUESTS);
   const { data, update } = useSheet();
-  const statusFilter = data.quest_status_filter || 'all';
+  const statusFilter = fieldText(data.quest_status_filter) || 'all';
   useEffect(() => {
     if (sectionRevealRequest.id > 0 && sectionRevealRequest.section === 'quetes') {
       update('quest_status_filter', 'all');
@@ -45,17 +48,9 @@ export default function QuestsPanel({ sectionRevealRequest }) {
           {rowCount}
         </span>
       </div>
-      <div className="quest-list">
-        {quests.map((index) => (
-          <QuestCard
-            key={index}
-            index={index}
-            removable={removable}
-            isRowEmpty={isRowEmpty}
-            removeRow={removeRow}
-          />
-        ))}
-      </div>
+      <SortableList list={QUESTS} rows={quests} titleOf={(row) => fieldText(data[QUESTS.field(row, 'titre')])} className="quest-list" as="div">
+        {(index) => <QuestCard key={index} index={index} removable={removable} isRowEmpty={isRowEmpty} removeRow={removeRow} />}
+      </SortableList>
       {quests.length === 0 && <p className="filter-empty">{t('noQuestsMatchThisFilter')}</p>}
       <AddRowButton label={t('addQuest')} onClick={() => { addRow(); update('quest_status_filter', 'all'); }} />
     </Panel>

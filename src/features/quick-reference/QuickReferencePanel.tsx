@@ -13,18 +13,18 @@ import {
 } from '@/features/character/model';
 import SkillSortSelect from '@/shared/sheet/SkillSortSelect';
 
-import { t } from '@/shared/i18n';
+import { t, type TranslationKey } from '@/shared/i18n';
 
-const ABILITY_SHORT_KEYS = {
+const ABILITY_SHORT_KEYS: Record<string, TranslationKey> = {
   force: 'strengthShort',
   dexterite: 'dexterityShort',
   constitution: 'constitutionShort',
   intelligence: 'intelligenceShort',
   sagesse: 'wisdomShort',
   charisme: 'charismaShort',
-} as const;
+};
 
-export default function QuickReferencePanel({ open, onToggle }) {
+export default function QuickReferencePanel({ open, onToggle }: { 'open': boolean; onToggle: () => void }) {
   const { data } = useSheet();
   const profBonus = proficiencyBonus(data);
   const initiative = initiativeBonus(data);

@@ -35,7 +35,7 @@ const SHEET_STEPS: TourStep[] = [
 const SUMMARY_STEPS: TourStep[] = [
   { target: '#toolbar', title: 'quickTourCharactersTitle', description: 'quickTourSummaryCharactersDescription' },
   { target: '.summary-stat-strip', title: 'quickTourSummaryStatsTitle', description: 'quickTourSummaryStatsDescription' },
-  { target: '.summary-columns .summary-column', title: 'quickTourSummaryDetailsTitle', description: 'quickTourSummaryDetailsDescription' },
+  { target: '.summary-board .summary-card', title: 'quickTourSummaryDetailsTitle', description: 'quickTourSummaryDetailsDescription' },
   { target: '#toolbar-menu-toggle, #btn-combat', title: 'quickTourSummaryTitle', description: 'quickTourSummaryDescription' },
   { target: '.sheet-tools', title: 'quickTourToolsTitle', description: 'quickTourSummaryToolsDescription' },
   { target: '#toolbar-menu-toggle, #btn-history', title: 'quickTourHistoryTitle', description: 'quickTourHistoryDescription' },

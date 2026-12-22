@@ -1,3 +1,4 @@
+import type { RestRequest, SectionRevealRequest } from '@/shared/sheet/requests';
 import type { TileId } from '@/shared/sheet/tileLayout';
 import { sectionAnchor } from '@/shared/sheet/sections';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
@@ -11,7 +12,14 @@ import { SpellSlotsPanel, SpellsPanel } from '@/features/magic';
 
 import { t } from '@/shared/i18n';
 
-const TILE_COMPONENTS = {
+/** What a tile may need beyond the sheet context. Each one picks its own. */
+interface TileProps {
+  onOpenAppearance: () => void;
+  restRequest: RestRequest;
+  sectionRevealRequest: SectionRevealRequest;
+}
+
+const TILE_COMPONENTS: Record<TileId, React.ComponentType<TileProps>> = {
   header: HeaderPanel,
   combat: CombatPanel,
   caracteristiques: AbilitiesPanel,
@@ -24,31 +32,18 @@ const TILE_COMPONENTS = {
   maitrises: ProficienciesPanel,
   notes: NotesPanel,
   quetes: QuestsPanel,
-} satisfies Record<TileId, React.ComponentType<any>>;
-
-/** Props a tile needs beyond the sheet context. */
-type TileProps = {
-  onOpenAppearance?: () => void;
-  restRequest?: unknown;
-  sectionRevealRequest?: unknown;
 };
 
 export default function CharacterSheet({
   onOpenAppearance, restRequest, sectionRevealRequest,
-}: {
-  onOpenAppearance: () => void;
-  restRequest: unknown;
-  sectionRevealRequest: unknown;
-}) {
+}: TileProps) {
   const layout = useTileLayout();
 
   const renderTile = (id: TileId) => {
-    const Tile = TILE_COMPONENTS[id] as React.ComponentType<TileProps>;
-    const tileProps = {
-      ...(id === 'header' ? { onOpenAppearance, restRequest } : {}),
-      ...(id === 'sorts' || id === 'quetes' ? { sectionRevealRequest } : {}),
-    };
-    return <Tile key={id} {...tileProps} />;
+    const Tile = TILE_COMPONENTS[id];
+    return (
+      <Tile key={id} onOpenAppearance={onOpenAppearance} restRequest={restRequest} sectionRevealRequest={sectionRevealRequest} />
+    );
   };
 
   return (
@@ -75,7 +70,7 @@ export default function CharacterSheet({
         </div>
       )}
       {layout.bottom.map((id) => <div key={id} className="tile-frame tile-frame-wide">{renderTile(id)}</div>)}
-      <div className="ornament">✦ ⚔ ✦</div>
+      <div className="ornament" aria-hidden="true">✦ ✦ ✦</div>
       <SheetFooter />
     </div>
   );

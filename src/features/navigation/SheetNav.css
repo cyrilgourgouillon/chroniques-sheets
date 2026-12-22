@@ -56,7 +56,7 @@
 }
 
 .sheet-nav-link[aria-current] {
-  color: var(--red);
+  color: color-mix(in srgb, var(--red) 82%, black);
   border-color: color-mix(in srgb, var(--red) 40%, var(--border));
   background: color-mix(in srgb, var(--red) 15%, var(--parch));
 }
@@ -169,7 +169,7 @@
 
   .sheet-workspace .sheet-tools :is(.sheet-tools-launcher, .dice-launcher)[aria-expanded='true'] {
     border-color: color-mix(in srgb, var(--red) 40%, var(--border));
-    color: var(--red);
+    color: color-mix(in srgb, var(--red) 82%, black);
     background: color-mix(in srgb, var(--red) 15%, var(--parch));
   }
 
@@ -316,7 +316,7 @@
     background: transparent;
     box-shadow: none;
     color: var(--ink);
-    font: 700 clamp(10px, 3.125vw, 11px)/1.15 var(--ui-font);
+    font: 700 11px/1.15 var(--ui-font);
     text-align: center;
     transform: none;
   }
@@ -425,4 +425,19 @@ main[data-view] .sheet-tools .dice-launcher:is(:hover, [aria-expanded='true']) {
 
 @media print {
   .sheet-workspace .sheet-rail { display: none; }
+}
+
+/* Rolling is the main action, not the current section: it is filled, where a selection is only tinted. */
+@media screen and (width > 700px) {
+  .sheet-workspace .sheet-tools .dice-launcher:not([aria-expanded='true']) { color: #fffaf0; background: var(--red); }
+  .sheet-workspace .sheet-tools .dice-launcher:not([aria-expanded='true']) > :is(span, .die-icon) { color: inherit; }
+  .sheet-workspace .sheet-tools .dice-launcher:not([aria-expanded='true']):hover { color: #fffaf0; background: color-mix(in srgb, var(--red) 86%, black); }
+}
+/* A tooltip repeats the label when the rail already shows it. */
+@media screen and (min-width: 1400px) {
+  main:not([data-json-drawer-open]) .sheet-rail:has(.sheet-nav:not([data-compact='true'])) [data-tooltip]::after { display: none; }
+}
+@media screen and (width <= 700px) {
+  .sheet-workspace .sheet-tools .dice-launcher,
+  .sheet-workspace .sheet-tools .dice-launcher:is(:hover, [aria-expanded='true']) { color: color-mix(in srgb, var(--red) 82%, black); }
 }

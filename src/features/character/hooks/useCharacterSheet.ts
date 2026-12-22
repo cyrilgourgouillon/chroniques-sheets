@@ -1,3 +1,4 @@
+import { fieldText } from '@/shared/sheet/fieldText';
 import { t } from '@/shared/i18n';
 import {
   useCallback, useEffect, useRef, useState,
@@ -40,7 +41,7 @@ export function useCharacterSheet({
   entry, generation, save, notify, editing, onMissing,
 }: UseCharacterSheetOptions) {
   const [data, setData] = useState<SheetData>(() => entry?.data ?? {});
-  const theme = data.theme || DEFAULT_THEME;
+  const theme = fieldText(data.theme) || DEFAULT_THEME;
   const latest = useRef(data);
   const base = useRef(entry);
   const baseGeneration = useRef(generation);

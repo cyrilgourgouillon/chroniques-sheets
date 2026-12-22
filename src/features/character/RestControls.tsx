@@ -1,3 +1,7 @@
+import Icon from '@/shared/ui/common/Icon';
+import type { RestRequest } from '@/shared/sheet/requests';
+import { fieldInteger, fieldText } from '@/shared/sheet/fieldText';
+import type { SheetData } from '@/shared/sheet/types';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Modal from '@/shared/ui/common/Modal';
@@ -10,38 +14,40 @@ import { range } from '@/shared/utils/range';
 import { spellSlotRows, usesPactMagic } from '@/features/magic/model';
 
 import { t } from '@/shared/i18n';
+import HitDiceSpend from './HitDiceSpend';
 
 const RESTS = [
   {
     rest: 'court',
-    icon: '☕',
+    icon: 'shortRest',
     nameKey: 'shortRest',
     effectKey: 'shortRestEffect',
     transform: afterShortRest,
   },
   {
     rest: 'long',
-    icon: '🌙',
+    icon: 'longRest',
     nameKey: 'longRest',
     effectKey: 'longRestEffect',
     transform: afterLongRest,
   },
 ] as const;
+type Rest = typeof RESTS[number];
 
-const marked = (value) => value === true || value === 'true';
-const displayValue = (value) => (value === undefined || value === '' ? '—' : value);
+const marked = (value: unknown) => value === true || value === 'true';
+const displayValue = (value: unknown) => fieldText(value) || '—';
 
 const spentSlots = (spent: number, total: number) => t(spent > 1 ? 'slotsSpent' : 'slotSpent', { spent, total });
 
-function restChanges(data, nextData) {
-  const changes = [];
+function restChanges(data: SheetData, nextData: SheetData) {
+  const changes: { label: string; before: string | number; after: string | number }[] = [];
   const deathSaves = [
     { key: 'mort_succes', label: t('restSaveSuccesses') },
     { key: 'mort_echecs', label: t('restSaveFailures') },
   ];
 
   deathSaves.forEach(({ key, label }) => {
-    const count = (source) => [1, 2, 3].filter((index) => marked(source[`${key}_${index}`])).length;
+    const count = (source: SheetData) => [1, 2, 3].filter((index) => marked(source[`${key}_${index}`])).length;
     const before = count(data);
     const after = count(nextData);
     if (before !== after) changes.push({ label, before, after });
@@ -65,8 +71,8 @@ function restChanges(data, nextData) {
     changes.push({ label: t('currentHitPoints'), before: beforeHp, after: `${afterHp}${afterHp !== '—' ? ` / ${maxHp}` : ''}` });
   }
 
-  const beforeTempHp = Number.parseInt(data.points_vie_temp, 10) || 0;
-  const afterTempHp = Number.parseInt(nextData.points_vie_temp, 10) || 0;
+  const beforeTempHp = fieldInteger(data.points_vie_temp) || 0;
+  const afterTempHp = fieldInteger(nextData.points_vie_temp) || 0;
   if (beforeTempHp !== afterTempHp) changes.push({ label: t('temporaryHitPoints'), before: beforeTempHp, after: afterTempHp });
 
   const beforeHitDice = displayValue(data.des_vie);
@@ -84,7 +90,7 @@ function restChanges(data, nextData) {
   const afterSlots = spellSlotRows(nextData);
   beforeSlots.forEach(({ spellLevel, total, spent }) => {
     const after = afterSlots.find((row) => row.spellLevel === spellLevel);
-    if (spent !== after.spent) {
+    if (after && spent !== after.spent) {
       changes.push({
         label: t('restSpellSlots', { level: spellLevel }),
         before: spentSlots(spent, total),
@@ -96,16 +102,22 @@ function restChanges(data, nextData) {
   return changes;
 }
 
-export default function RestControls({ restRequest }) {
+const NO_REQUEST: RestRequest = { id: 0, rest: null };
+
+/** `dialogOnly` leaves the buttons out where only the palette can ask for a rest. */
+export default function RestControls({ restRequest = NO_REQUEST, dialogOnly = false }: { restRequest?: RestRequest; dialogOnly?: boolean }) {
   const { data, apply } = useSheet();
-  const [selectedRest, setSelectedRest] = useState(null);
-  const [completedRest, setCompletedRest] = useState(null);
-  const statusTimerRef = useRef(null);
+  const [selectedRest, setSelectedRest] = useState<Rest | null>(null);
+  const [completedRest, setCompletedRest] = useState<Rest | null>(null);
+  const statusTimerRef = useRef<number | undefined>(undefined);
+  // The shell keeps the last order: coming back to the sheet must not obey it twice.
+  const handledRequest = useRef(restRequest.id);
 
   useEffect(() => () => window.clearTimeout(statusTimerRef.current), []);
 
   useEffect(() => {
-    if (restRequest.id === 0) return;
+    if (restRequest.id === handledRequest.current) return;
+    handledRequest.current = restRequest.id;
     const rest = RESTS.find((option) => option.rest === restRequest.rest);
     if (rest) setSelectedRest(rest);
   }, [restRequest]);
@@ -122,6 +134,7 @@ export default function RestControls({ restRequest }) {
 
   return (
     <>
+      {!dialogOnly && (
       <div className="rest-row">
         {RESTS.map((option) => (
           <button
@@ -131,12 +144,12 @@ export default function RestControls({ restRequest }) {
             title={t('restDescription', { name: t(option.nameKey), effect: t(option.effectKey) })}
             onClick={() => setSelectedRest(option)}
           >
-            {option.icon}
-            {' '}
+            <Icon name={option.icon} />
             {t(option.nameKey)}
           </button>
         ))}
       </div>
+      )}
       {completedRest && createPortal(
         <div
           className="rest-success-overlay"
@@ -144,16 +157,16 @@ export default function RestControls({ restRequest }) {
           aria-label={t('restCompleted', { name: t(completedRest.nameKey) })}
         >
           <div className="rest-success-content">
-            <span className="rest-success-emoji" aria-hidden="true">{completedRest.icon}</span>
+            <Icon name={completedRest.icon} />
             <span className="rest-success-label">{t('restComplete')}</span>
           </div>
         </div>,
-        document.querySelector('main'),
+        document.querySelector('main') ?? document.body,
       )}
       <Modal
         isOpen={Boolean(selectedRest)}
         onClose={() => setSelectedRest(null)}
-        title={selectedRest ? `${selectedRest.icon} ${t(selectedRest.nameKey)}` : ''}
+        title={selectedRest ? t(selectedRest.nameKey) : ''}
         eyebrow={t('confirmation')}
         closeLabel={t('closeRestConfirmation')}
         className="app-modal--rest"
@@ -164,6 +177,7 @@ export default function RestControls({ restRequest }) {
             {selectedRest.rest === 'court' && usesPactMagic(data) && (
               <p className="rest-dialog-note">{t('shortRestPactMagicHint')}</p>
             )}
+            {selectedRest.rest === 'court' && <HitDiceSpend />}
             <h3>{t('changesPreview')}</h3>
             {preview.length ? (
               <ul className="rest-change-list">

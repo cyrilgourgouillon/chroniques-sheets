@@ -1,87 +1,117 @@
 /** Dice rolling. Everything here is a plain value — no React, no storage. */
 
+import { hasSheetReference } from './sheetReferences';
+
 const D20 = 20;
 /** More dice than this is a typo, not a roll — an expression asking for more is rejected. */
 export const MAX_DICE_PER_ROLL = 20;
 
-/** Uniform in 1..sides. */
-export const rollDie = (sides) => Math.floor(Math.random() * sides) + 1;
+export type RollMode = 'normal' | 'avantage' | 'desavantage';
+export type Critical = 'reussite' | 'echec';
 
-const sum = (numbers) => numbers.reduce((total, value) => total + value, 0);
-
-const total = (dice, modifier) => sum(dice) + modifier;
-
-/**
- * A plain roll of `count` dice, e.g. the tray's buttons.
- * Returns the shape every roll shares: `{ label, dice, kept, modifier, total }`.
- */
-export const rollDice = (sides: number, count = 1, { label }: { label?: string } = {}) => {
-  const dice = Array.from({ length: Math.min(count, MAX_DICE_PER_ROLL) }, () => rollDie(sides));
-  return {
-    label: label || `${dice.length}d${sides}`,
-    sides,
-    dice,
-    kept: dice,
-    modifier: 0,
-    total: sum(dice),
-  };
-};
-
-/**
- * A d20 check against a bonus, honouring advantage: both dice are kept in
- * `dice` so the log can show the one that was dropped.
- */
-export const rollCheck = ({ label, bonus = 0, mode = 'normal' }) => {
-  const twice = mode === 'avantage' || mode === 'desavantage';
-  const dice = twice ? [rollDie(D20), rollDie(D20)] : [rollDie(D20)];
-  const kept = [mode === 'desavantage' ? Math.min(...dice) : Math.max(...dice)];
-
-  return {
-    label, sides: D20, mode, dice, kept, modifier: bonus, total: total(kept, bonus),
-  };
-};
-
-/** A tied check keeps the first die, so exactly one die is discarded. */
-export function isDieDropped(roll: { dice: number[]; kept: number[] }, index: number) {
-  return roll.dice.length > roll.kept.length && index !== roll.dice.indexOf(roll.kept[0]);
+export interface DiceGroup {
+  count: number;
+  sides: number;
+  /** Only the highest or lowest dice of the group count, as in `4d6kh3`. */
+  keep?: { rank: 'highest' | 'lowest'; count: number };
 }
 
-const DICE_GROUP = /^(\d*)\s*d\s*(\d+)$/i;
-const DICE_START = /^(?:\d*\s*d\s*\d|\d+\s*d\b)/i;
+export interface DiceExpression {
+  groups: DiceGroup[];
+  modifier: number;
+}
 
-type DiceGroup = { count: number; sides: number };
-type DiceExpression = { groups: DiceGroup[]; modifier: number };
-type DiceExpressionResult = { expression: DiceExpression } | { error: 'other' | 'invalid' | 'limit' };
+export interface RolledDie {
+  sides: number;
+  value: number;
+  dropped: boolean;
+}
 
-/** Read additive dice groups and signed modifiers. The dice limit applies before critical doubling. */
-export function readDiceExpression(input: string, { doubleDice = false } = {}): DiceExpressionResult {
+export interface RolledDice {
+  dice: RolledDie[];
+  modifier: number;
+  total: number;
+}
+
+/** Everything needed to roll, and to roll again. */
+export interface RollRequest {
+  /** Identifies the roll in the history and for screen readers. */
+  label: string;
+  /** Title of the result, shown before `formula`. Empty when the formula says it all. */
+  'name': string;
+  formula: string;
+  expression: DiceExpression;
+  mode?: RollMode;
+  /** The damage of an attack: thrown with it, or offered once the attack has landed. */
+  damage?: AttackDamage;
+}
+
+export interface AttackDamage {
+  normal: RollRequest;
+  critical: RollRequest;
+  withAttack: boolean;
+}
+
+export interface Roll extends RolledDice {
+  request: RollRequest;
+  critical: Critical | null;
+  /** Damage dice thrown together with the attack. */
+  damage?: RolledDice & { label: string };
+  /** The roll that completes this one, for the player to throw or not. */
+  followUp?: RollRequest;
+}
+
+/** Uniform in 1..sides. */
+export const rollDie = (sides: number) => Math.floor(Math.random() * sides) + 1;
+
+const DICE_GROUP = /^(\d*)\s*d\s*(\d+)(?:\s*k([hl]?)\s*(\d*))?$/i;
+/** The dice can come after numbers, as in `3+1d8`. */
+const DICE_START = /^(?:-?\d+\s*[+-]\s*(?:\d+\s*[+-]\s*)*)?(?:\d*\s*d\s*\d|\d+\s*d\b)/i;
+
+/** `other` is not an expression at all, `reference` names something the sheet does not have. */
+export type DiceExpressionError = 'other' | 'invalid' | 'limit' | 'reference';
+
+type DiceExpressionResult = { expression: DiceExpression } | { error: DiceExpressionError };
+
+function readDiceGroup(term: string): DiceGroup | null {
+  const match = DICE_GROUP.exec(term);
+  if (!match) return null;
+  const [, count, sides, rank, kept] = match;
+  const group: DiceGroup = { count: Number(count || 1), sides: Number(sides) };
+  if (rank !== undefined) group.keep = { rank: rank.toLowerCase() === 'l' ? 'lowest' : 'highest', count: Number(kept || 1) };
+  return group;
+}
+
+const isValidGroup = ({ count, sides, keep }: DiceGroup) => count >= 1 && sides >= 1 && Number.isSafeInteger(sides)
+  && (!keep || (keep.count >= 1 && keep.count <= count));
+
+/**
+ * Read additive dice groups and signed modifiers, such as `2d6+1d8+3` or `4d6kh3`. References to
+ * the sheet are replaced beforehand by `withSheetValues`: one left here is unknown.
+ */
+export function readDiceExpression(input: string): DiceExpressionResult {
   const value = input.trim();
+  if (hasSheetReference(value)) return { error: 'reference' };
   if (!DICE_START.test(value)) return { error: 'other' };
 
   const groups: DiceGroup[] = [];
   let modifier = 0;
-  let diceCount = 0;
-  let maximum = 0;
   for (const [index, term] of value.split(/(?=[+-])/).entries()) {
-    const group = DICE_GROUP.exec(term.trim().replace(/^\+\s*/, ''));
+    const group = readDiceGroup(term.trim().replace(/^\+\s*/, ''));
     if (group) {
-      const count = Number(group[1] || 1);
-      const sides = Number(group[2]);
-      if (count < 1 || sides < 1 || !Number.isSafeInteger(sides)) return { error: 'invalid' };
-      const rolledCount = doubleDice ? count * 2 : count;
-      groups.push({ count: rolledCount, sides });
-      diceCount += count;
-      maximum += rolledCount * sides;
+      if (!isValidGroup(group)) return { error: 'invalid' };
+      groups.push(group);
     } else {
-      const flat = /^([+-])\s*(\d+)$/.exec(term.trim());
-      if (!flat || index === 0 || !Number.isSafeInteger(Number(flat[2]))) return { error: 'invalid' };
+      const flat = /^([+-]?)\s*(\d+)$/.exec(term.trim());
+      if (!flat || (index > 0 && !flat[1]) || !Number.isSafeInteger(Number(flat[2]))) return { error: 'invalid' };
       modifier += (flat[1] === '-' ? -1 : 1) * Number(flat[2]);
       if (!Number.isSafeInteger(modifier)) return { error: 'invalid' };
     }
   }
-  if (diceCount > MAX_DICE_PER_ROLL) return { error: 'limit' };
-  if (!Number.isSafeInteger(maximum + Math.max(0, modifier))) return { error: 'invalid' };
-  return { expression: { groups, modifier } };
+  if (groups.reduce((sum, { count }) => sum + count, 0) > MAX_DICE_PER_ROLL) return { error: 'limit' };
+  // Critical damage doubles the dice, and its total has to stay exact.
+  const maximum = groups.reduce((sum, { count, sides }) => sum + 2 * count * sides, Math.max(0, modifier));
+  return Number.isSafeInteger(maximum) ? { expression: { groups, modifier } } : { error: 'invalid' };
 }
 
 export function parseDiceExpression(input: string): DiceExpression | null {
@@ -89,29 +119,126 @@ export function parseDiceExpression(input: string): DiceExpression | null {
   return 'expression' in result ? result.expression : null;
 }
 
-/** Rolls a typed expression such as the damage line of a weapon. */
-export const rollExpression = (input: string, label = input.trim(), { doubleDice = false } = {}) => {
-  const parsed = readDiceExpression(input, { doubleDice });
-  if ('error' in parsed) return null;
+const writeKeep = ({ keep }: DiceGroup) => (keep ? `k${keep.rank === 'highest' ? 'h' : 'l'}${keep.count}` : '');
 
-  const { groups, modifier } = parsed.expression;
-  const dieSides = groups.flatMap(({ count, sides }) => Array<number>(count).fill(sides));
-  const dice = dieSides.map(rollDie);
+/** The expression as a player types it: `2d6+1d8-1`. */
+export function writeDiceExpression({ groups, modifier }: DiceExpression) {
+  const dice = groups.map((group) => `${group.count}d${group.sides}${writeKeep(group)}`).join('+');
+  if (!modifier) return dice;
+  return `${dice}${modifier > 0 ? '+' : ''}${modifier}`;
+}
+
+const signed = (modifier: number, space = '') => `${modifier < 0 ? '−' : '+'}${space}${Math.abs(modifier)}`;
+
+/** The expression as it reads on a result: `2d6 + d8 − 1`. */
+export function formatDiceExpression({ groups, modifier }: DiceExpression) {
+  const dice = groups.map((group) => `${group.count === 1 ? '' : group.count}d${group.sides}${writeKeep(group)}`);
+  return `${dice.join(' + ')}${modifier ? ` ${signed(modifier, ' ')}` : ''}`;
+}
+
+/** Critical damage doubles the dice, never the modifier. */
+export const doubleDice = ({ groups, modifier }: DiceExpression): DiceExpression => ({
+  groups: groups.map(({ count, sides, keep }) => ({
+    count: count * 2, sides, ...(keep ? { keep: { ...keep, count: keep.count * 2 } } : {}),
+  })),
+  modifier,
+});
+
+const isSingleD20 = ({ count, sides, keep }: DiceGroup) => count === 1 && sides === D20 && !keep;
+
+/** Advantage applies to a check: a roll with one d20, whatever is added to it. */
+export const allowsAdvantage = ({ groups }: DiceExpression) => groups.filter(isSingleD20).length === 1;
+
+/** Advantage throws the d20 twice and keeps one of them. */
+function applyMode(expression: DiceExpression, mode: RollMode): DiceExpression {
+  if (mode === 'normal' || !allowsAdvantage(expression)) return expression;
+  const rank = mode === 'avantage' ? 'highest' : 'lowest';
   return {
-    label,
-    sides: groups.length === 1 ? groups[0].sides : undefined,
-    ...(groups.length > 1 ? { dieSides } : {}),
-    dice,
-    kept: dice,
-    modifier,
-    total: total(dice, modifier),
+    ...expression,
+    groups: expression.groups.map((group) => (isSingleD20(group) ? { count: 2, sides: D20, keep: { rank, count: 1 } } : group)),
   };
-};
+}
+
+/** On a tie the first dice are kept, so the right number is always discarded. */
+function rollGroup({ count, sides, keep }: DiceGroup): RolledDie[] {
+  const values = Array.from({ length: count }, () => rollDie(sides));
+  if (!keep) return values.map((value) => ({ sides, value, dropped: false }));
+  const direction = keep.rank === 'highest' ? -1 : 1;
+  const kept = new Set(values
+    .map((value, index) => ({ value, index }))
+    .sort((a, b) => direction * (a.value - b.value) || a.index - b.index)
+    .slice(0, keep.count)
+    .map(({ index }) => index));
+  return values.map((value, index) => ({ sides, value, dropped: !kept.has(index) }));
+}
+
+function rollDice({ groups, modifier }: DiceExpression): RolledDice {
+  const dice = groups.flatMap(rollGroup);
+  return { dice, modifier, total: dice.reduce((sum, { value, dropped }) => sum + (dropped ? 0 : value), modifier) };
+}
 
 /** A natural 20 or a natural 1 on a d20 — worth showing differently. */
-export const criticalOf = (roll) => {
-  if (roll.sides !== D20 || roll.kept.length !== 1) return null;
-  if (roll.kept[0] === D20) return 'reussite';
-  if (roll.kept[0] === 1) return 'echec';
+export function criticalOf({ dice }: Pick<RolledDice, 'dice'>): Critical | null {
+  const kept = dice.filter(({ dropped }) => !dropped);
+  if (kept.length !== 1 || kept[0].sides !== D20) return null;
+  if (kept[0].value === D20) return 'reussite';
+  if (kept[0].value === 1) return 'echec';
   return null;
-};
+}
+
+/**
+ * A critical hit completes damage already thrown: the same dice again, on top of
+ * what they gave.
+ */
+function completeCritical({ normal, critical }: AttackDamage, thrown: RolledDice): RollRequest {
+  const expression = { groups: normal.expression.groups, modifier: thrown.total };
+  return { ...critical, expression, formula: formatDiceExpression(expression) };
+}
+
+export function performRoll(request: RollRequest): Roll {
+  const attack = rollDice(applyMode(request.expression, request.mode ?? 'normal'));
+  const roll: Roll = { ...attack, request, critical: criticalOf(attack) };
+  const { damage } = request;
+  if (!damage) return roll;
+
+  if (damage.withAttack) {
+    const thrown = rollDice(damage.normal.expression);
+    return {
+      ...roll,
+      damage: { ...thrown, label: damage.normal.label },
+      ...(roll.critical === 'reussite' ? { followUp: completeCritical(damage, thrown) } : {}),
+    };
+  }
+  // A natural 1 misses: there is no damage to roll.
+  if (roll.critical === 'echec') return roll;
+  return { ...roll, followUp: roll.critical === 'reussite' ? damage.critical : damage.normal };
+}
+
+/** A d20 check against a bonus. */
+export const checkRequest = (label: string, bonus = 0, mode: RollMode = 'normal'): RollRequest => ({
+  label,
+  name: label,
+  formula: bonus ? signed(bonus) : '',
+  expression: { groups: [{ count: 1, sides: D20 }], modifier: bonus },
+  mode,
+});
+
+export interface ExpressionOptions {
+  'name'?: string;
+  /** Defaults to the name, or to the expression without one. */
+  label?: string;
+  mode?: RollMode;
+  critical?: boolean;
+}
+
+/** A typed expression such as the damage line of a weapon, or `null` when it cannot be read. */
+export function expressionRequest(input: string, {
+  name = '', label = name || input.trim(), mode = 'normal', critical = false,
+}: ExpressionOptions = {}): RollRequest | null {
+  const parsed = parseDiceExpression(input);
+  if (!parsed) return null;
+  const expression = critical ? doubleDice(parsed) : parsed;
+  return {
+    label, name, formula: formatDiceExpression(applyMode(expression, mode)), expression, mode,
+  };
+}

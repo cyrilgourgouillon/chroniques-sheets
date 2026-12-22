@@ -4,13 +4,13 @@ import { hasWritePermission, readFile, writeFile } from './linkedFile';
 
 describe('linkedFile', () => {
   test('should query or request read-write permission when the corresponding method is selected', async () => {
-    const calls = [];
+    const calls: unknown[] = [];
     const handle = {
-      queryPermission: async (options) => {
+      queryPermission: async (options?: unknown) => {
         calls.push(['query', options]);
         return 'granted';
       },
-      requestPermission: async (options) => {
+      requestPermission: async (options?: unknown) => {
         calls.push(['request', options]);
         return 'denied';
       },
@@ -47,10 +47,10 @@ describe('linkedFile', () => {
   });
 
   test('should write and close a file when writing succeeds', async () => {
-    const calls = [];
+    const calls: unknown[] = [];
     const handle = {
       createWritable: async () => ({
-        write: async (text) => calls.push(['write', text]),
+        write: async (text: string) => calls.push(['write', text]),
         close: async () => calls.push(['close']),
         abort: async () => calls.push(['abort']),
       }),
@@ -62,7 +62,7 @@ describe('linkedFile', () => {
 
   test('should abort and rethrow the original error when writing a file fails', async () => {
     const writeError = new Error('disk full');
-    const calls = [];
+    const calls: unknown[] = [];
     const handle = {
       createWritable: async () => ({
         write: async () => {

@@ -65,7 +65,7 @@ function readDrafts(storage: Storage): CharacterDraft[] {
       if (isRecord(parsed) && typeof parsed.id === 'string'
         && typeof parsed.createdAt === 'string' && typeof parsed.updatedAt === 'string'
         && isRecord(parsed.data) && sameJson(parsed.data, coerceFieldValues(parsed.data))) {
-        payload = parsed as DraftPayload;
+        payload = parsed as unknown as DraftPayload;
       }
     } catch {
       // Keep malformed data downloadable.

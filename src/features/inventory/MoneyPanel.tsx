@@ -1,3 +1,4 @@
+import { fieldInteger } from '@/shared/sheet/fieldText';
 import { useState } from 'react';
 import Panel from '@/shared/ui/common/SheetPanel';
 import TextField from '@/shared/ui/fields/TextField';
@@ -11,12 +12,12 @@ export default function MoneyPanel() {
   const [amount, setAmount] = useState('1');
   const [coin, setCoin] = useState('po');
 
-  const adjust = (direction) => {
+  const adjust = (direction: 'add' | 'remove') => {
     const quantity = Number.parseInt(amount, 10);
     if (!Number.isSafeInteger(quantity) || quantity < 1) return;
 
     apply((data) => {
-      const stored = Number.parseInt(data[coin], 10);
+      const stored = fieldInteger(data[coin]);
       const current = Number.isSafeInteger(stored) && stored >= 0 ? stored : 0;
       const next = direction === 'add' ? current + quantity : Math.max(0, current - quantity);
       if (!Number.isSafeInteger(next)) return data;

@@ -1,3 +1,5 @@
+import { fieldText } from '@/shared/sheet/fieldText';
+import type { SheetData } from '@/shared/sheet/types';
 import { useState } from 'react';
 import LabeledField from '@/shared/ui/fields/LabeledField';
 import TextAreaField from '@/shared/ui/fields/TextAreaField';
@@ -23,15 +25,15 @@ const PERSONALITY_FIELDS = [
 ] as const;
 
 /** "Elfe · Magicien / Évocation", dropping the separators of whatever is missing. */
-const identitySummary = (data) => {
-  const parts = [data.classe, data.sous_classe].map((part) => part?.trim()).filter(Boolean);
-  return [data.espece?.trim(), parts.join(' / ')].filter(Boolean).join(' · ');
+const identitySummary = (data: SheetData) => {
+  const parts = [data.classe, data.sous_classe].map((part) => fieldText(part).trim()).filter(Boolean);
+  return [fieldText(data.espece).trim(), parts.join(' / ')].filter(Boolean).join(' · ');
 };
 
-export default function IdentityBlock({ onOpenAppearance }) {
+export default function IdentityBlock({ onOpenAppearance }: { onOpenAppearance: () => void }) {
   const { data } = useSheet();
   const [personalityExpanded, setPersonalityExpanded] = useState(true);
-  const characterName = data.nom_personnage?.trim();
+  const characterName = fieldText(data.nom_personnage).trim();
   const summary = identitySummary(data);
 
   return (
