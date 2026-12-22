@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { t } from '@/shared/i18n';
+import Icon from './Icon';
 
 interface ModalProps {
   isOpen: boolean;
@@ -9,10 +10,8 @@ interface ModalProps {
   title: string;
   eyebrow?: string;
   closeLabel?: string;
-  headerActions?: React.ReactNode;
   initialFocus?: string;
   scrollToInitialFocus?: boolean;
-  presentation?: 'modal' | 'popup';
   className?: string;
   id?: string;
   /** False for mandatory decisions: hides the close button, Escape and backdrop dismissal. */
@@ -26,10 +25,8 @@ export default function Modal({
   title,
   eyebrow,
   closeLabel = t('closeWindow'),
-  headerActions,
   initialFocus,
   scrollToInitialFocus = false,
-  presentation = 'modal',
   className = '',
   id,
   dismissible = true,
@@ -39,7 +36,6 @@ export default function Modal({
   const titleId = useId();
 
   useEffect(() => {
-    if (presentation !== 'modal') return;
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (isOpen && !dialog.open) {
@@ -51,40 +47,7 @@ export default function Modal({
       }
     }
     if (!isOpen && dialog.open) dialog.close();
-  }, [isOpen, initialFocus, presentation, scrollToInitialFocus]);
-
-  const content = (
-    <div className="app-modal-content">
-      <header className="app-modal-heading">
-        <div>
-          {eyebrow && <p className="app-modal-eyebrow">{eyebrow}</p>}
-          <h2 id={titleId}>{title}</h2>
-        </div>
-        <div className="app-modal-actions">
-          {headerActions}
-          {dismissible && (
-            <button type="button" className="app-modal-close" aria-label={closeLabel} onClick={onClose}>×</button>
-          )}
-        </div>
-      </header>
-      {children}
-    </div>
-  );
-
-  if (presentation === 'popup') {
-    if (!isOpen) return null;
-    return (
-      <section
-        id={id}
-        className={`app-modal-popup ${className}`.trim()}
-        role="dialog"
-        aria-modal="false"
-        aria-labelledby={titleId}
-      >
-        {content}
-      </section>
-    );
-  }
+  }, [isOpen, initialFocus, scrollToInitialFocus]);
 
   return createPortal(
     // The native dialog handles Escape; backdrop clicks are an additional dismissal method.
@@ -97,7 +60,18 @@ export default function Modal({
       onCancel={(event) => { event.preventDefault(); if (dismissible) onClose(); }}
       onClick={(event) => { if (dismissible && event.target === event.currentTarget) onClose(); }}
     >
-      {content}
+      <div className="app-modal-content">
+        <header className="app-modal-heading">
+          <div>
+            {eyebrow && <p className="app-modal-eyebrow">{eyebrow}</p>}
+            <h2 id={titleId}>{title}</h2>
+          </div>
+          {dismissible && (
+            <button type="button" className="app-modal-close" aria-label={closeLabel} onClick={onClose}><Icon name="close" /></button>
+          )}
+        </header>
+        <div className="app-modal-body">{children}</div>
+      </div>
     </dialog>,
     document.body,
   );

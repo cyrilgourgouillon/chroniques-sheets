@@ -8,15 +8,49 @@ en français et en anglais.
 
 ## Fonctionnalités
 
-- Fiche complète : stats, compétences, armes (maîtrise et jets d’attaque/dégâts), sorts, capacités de classe, équipement, quêtes et notes. Les sorts, capacités et armes acceptent des expressions de dés personnalisées.
+- Toute la fiche sur une seule page : points de vie, défenses, caractéristiques, compétences, attaques, capacités, sorts avec leurs emplacements, sac, quêtes et notes. Chaque jet est à un clic, et chaque chose se modifie là où elle se lit.
+- Expressions de dés personnalisées pour les armes, les sorts, les capacités et les objets.
 - Portrait pixel-art personnalisable.
 - Calculs automatiques pour bonus et emplacements de sorts, y compris la magie de pacte de l’occultiste.
 - Dés 3D, jets et historique des derniers lancers, avec avantage et dés à garder (`4d6kh3`).
-- Recherche et navigation rapide par sections.
-- Tour rapide guidé des blocs de la fiche et des principaux outils, accessible depuis l’aide des raccourcis clavier et proposé à la création ou à l’import du premier personnage.
-- Paramètres de mise en page, thèmes, affichage des zones de texte et réduction des animations.
+- Une recherche qui trouve et qui agit : un nom, un nombre signé, des dés ou une commande.
+- Sur téléphone, la fiche se lit par chapitres, avec les PV et la CA toujours en vue.
+- Tour rapide guidé, accessible depuis l’aide et proposé à la création ou à l’import du premier personnage.
+- Thèmes, place des blocs et réduction des animations.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
+
+### Nouveautés de la 6.0.0
+
+La fiche a été redessinée. Les fichiers JSON ne changent pas : ceux des versions précédentes s’ouvrent tels quels, et ceux de la 6.0.0 restent lisibles par la 5.2.0.
+
+- Une seule page remplace la fiche et le résumé de combat. En haut, un bandeau donne les PV, la CA, l’initiative, l’inspiration et les repos ; il reste résumé dans la barre du haut quand la page défile. Viennent ensuite les caractéristiques et les compétences, séparées, puis un bloc par arme, capacité, sort et quête. Les anciens liens vers le résumé de combat ouvrent la fiche.
+- Trois signes à retenir : une forme de dé se lance, un rond se dépense, un nom s’ouvre. Un hexagone plein signale une maîtrise, un anneau une expertise.
+- Les compétences se lisent d’un coup d’œil : le bonus d’abord, dans la couleur vive de sa caractéristique, puis le nom. Toute la ligne lance le dé.
+- Les champs laissent la place à des volets, un par sujet, ouverts depuis ce qu’on veut modifier. Les réponses courantes se choisissent en un clic, le résultat s’affiche en direct et « Annuler » rend la fiche comme elle était à l’ouverture. Quand un volet mène à un autre, un lien en haut ramène au précédent.
+- « Ranger » replie une arme, une capacité ou un sort à la fin de son bloc. C’est l’ancienne case « Résumé combat ».
+- Une barre de dés reste en bas de la page : avantage ou désavantage pour le prochain d20, dés seuls, jets favoris et dernier jet. « Dés » ouvre les jets libres, les favoris et l’historique.
+- La recherche est dans la barre du haut (`Ctrl`/`⌘` + `K` ou `/`). Elle ouvre aussi le volet de n’importe quelle ligne. `+inspiration` et `-inspiration` donnent ou retirent l’inspiration, comme la touche `I`.
+- La recherche comprend aussi ce qu’on dit à la table :
+  - des dégâts typés ou résistés (`-12 feu`, `-12/2`), et les PV à remettre d’aplomb (`pv 35`) ;
+  - ce qui se dépense et se rend (`+1 emplacement 2`, `+1 second souffle`) ;
+  - un jet avec sa cible (`athlétisme dd 15`, `rapière ca 14`), une série d’attaques (`rapière x3`), le dernier jet (`encore`) et un dé de vie (`dé de vie`) ;
+  - une ligne de notes (`note Brok nous a trahis`) ou le statut d’une quête (`quête luth terminée`).
+- Sur téléphone, cinq chapitres (Tests, Combat, Magie, Sac, Histoire) remplacent le défilement, avec les dés au centre.
+- Le portrait, toujours en pixels, se tient dans un décor choisi selon la classe ou dans l’atelier (`A`), avec la lumière du lieu. Il suit la fiche : blessé à la moitié des PV, éteint à 0, doré avec l’inspiration, il cligne des yeux et saute de joie sur un 20 naturel. Son cadre change aux niveaux 5, 11 et 17. En petit, seul le visage est montré.
+- L’atelier d’avatar gagne 8 coiffures et des barbes pour toutes les espèces, montrées sur votre personnage, 17 couleurs de peau ou d’écailles, le bâton de mage et une vraie tête de drakéide.
+- Les états (empoisonné, à terre, épuisement…) s’affichent sous les PV, chacun avec le rappel de son effet. Ils se prennent dans leur volet (`E`) ou depuis la recherche : `+empoisonné`, `-empoisonné`, ou `+état` et `-état` pour choisir dans la liste. L’avatar en montre les plus visibles.
+- Un sort à concentration occupe le personnage dès qu’il est lancé. Des dégâts proposent aussitôt la sauvegarde de Constitution, avec le bon DD.
+- « Monter de niveau » propose les PV à gagner (moyenne ou jet), montre tout ce qui change, puis rappelle ce qu’il reste à choisir. Le bandeau prévient quand l’expérience suffit.
+- Une arme peut consommer un objet du sac : chaque attaque retire une flèche ou un carreau. Les objets liés se comptent sur 3.
+- Les repos annoncent tout ce qu’ils rendent avant d’être pris. Des soins à 0 PV effacent les sauvegardes contre la mort.
+- Les paramètres, l’historique et les personnages suivent la même présentation. Chaque thème se choisit sur un aperçu de ses couleurs, chaque personnage porte les siennes, et l’historique nomme ce qui a changé (« Rapière, dés de dégâts : 1d8 → 2d6 »).
+- « Ordonner » range une liste à la souris, au doigt ou au clavier. Les blocs se placent dans deux colonnes, depuis les paramètres ou avec `B`.
+- Lancer plusieurs dés à la main : ils se rassemblent autour de celui que vous saisissez, se poussent, suivent le geste et retournent à leur place si vous les relâchez sans les lancer.
+- À la main, la force et la rotation viennent entièrement du geste : doucement, le dé tombe sur place ; en cercle, il part en toupie. Les réglages de force et de rotation ne servent plus qu’aux lancers automatiques, et n’apparaissent que pour eux.
+- Un dé se balance et retombe de lui-même. Seul un dé coincé contre un bord ou un autre dé est couché, sur la face qu’il montre, au lieu d’être bousculé.
+- Le résultat s’affiche comme un petit bloc de la fiche : le total en grand, et dessous les dés et le bonus qui le composent.
+- Disparaissent avec l’ancienne fiche : le résumé de combat et ses réglages, la référence rapide, le sommaire, l’affichage compact, le repli des blocs, le filtre des sorts et celui des quêtes. La recherche et la nouvelle page font leur travail. Les raccourcis `R`, `N` et `C` ne servent plus.
 
 ### Nouveautés de la 5.2.0
 
@@ -112,7 +146,8 @@ et React, et `npm run typecheck` vérifie les types avec `tsc` (la CI lance les 
 utilisent le runner natif de Node.js. Les polices sont embarquées via Fontsource, sans appel
 réseau, pour que l’application fonctionne hors ligne dès le premier lancement.
 
-Les tests E2E utilisent Playwright sur Chromium bureau et mobile émulé. `npm run test:e2e`
+Les tests E2E utilisent Playwright sur Chromium bureau et mobile émulé. Ils se limitent à ce que les tests
+unitaires ne peuvent pas prouver : parcours complets, gestes, téléphone et sécurité des données. `npm run test:e2e`
 construit l’application et la sert en local pour vérifier aussi le chemin de production et le mode hors ligne.
 Installez le navigateur une fois avec `npx playwright install chromium`.
 
@@ -122,15 +157,16 @@ Le code suit une organisation par fonctionnalité, inspirée de Bulletproof Reac
 fonctionnalité vit ensemble, tandis que l’application et le code réellement partagé ont leurs propres
 espaces.
 
-- `src/app/` assemble l’application : écran principal, barre d’outils, fournisseurs React, gestion
+- `src/app/` assemble l’application : la page (`SheetPage`), la barre du haut, fournisseurs React, gestion
   globale des raccourcis, limite d’erreur et intégrations navigateur comme le service worker.
-- `src/features/` contient les domaines fonctionnels (`character`, `campaign`, `combat`, `inventory`,
-  `magic`, `appearance`, `navigation`, `quick-reference`, `search`, `file-actions`, `history`,
-  `settings`, `shortcuts` et `dice`). Les modèles, hooks, données et API propres à un domaine restent
+- `src/features/` contient les domaines fonctionnels : ceux qui remplissent la page (`character`, `combat`,
+  `campaign`, `magic`, `inventory`), ceux qui la modifient ou l’arrangent (`editing` pour les volets,
+  `layout`, `appearance`, `settings`, `history`), et le reste (`dice`, `search`, `shortcuts`,
+  `navigation`, `file-actions`). Les modèles, hooks, données et API propres à un domaine restent
   dans son dossier. Les composants publics sont exposés par `index.ts`, et les opérations métier pures
   par `model/index.ts` quand le domaine en a besoin.
 - `src/shared/` contient le code utilisé par plusieurs fonctionnalités. `shared/ui/` regroupe les
-  éléments d’interface, `shared/sheet/` le modèle et l’état de fiche partagés, `shared/preferences/` les
+  éléments d’interface (dont `blocks/`, les blocs et cartes de la page), `shared/sheet/` le modèle et l’état de fiche partagés, `shared/preferences/` les
   réglages propres au navigateur, `shared/hooks/` les hooks
   communs et `shared/utils/` les utilitaires indépendants du domaine.
 - Une fonctionnalité peut utiliser les exports publics d’une autre fonctionnalité ou les modules de
@@ -138,7 +174,7 @@ espaces.
   plusieurs domaines, déplacez-le vers `shared/` ou exposez-le depuis l’index du domaine propriétaire.
 - Les fichiers `*.test.ts` restent près des modules qu’ils couvrent. `npm test` les exécute avec le
   runner natif de Node.js.
-- `src/styles/foundations/` contient les styles globaux. Les styles associés aux fonctionnalités
+- `src/styles/` contient les styles globaux et les contrôles communs. Les styles associés aux fonctionnalités
   vivent dans leur dossier. `style.css` reste le manifeste CSS : son ordre d’import définit la cascade.
 - `public/` contient les ressources statiques copiées telles quelles dans la sortie de production.
   Les fichiers de `dist/` sont générés par Vite et ne doivent pas être modifiés à la main.
@@ -168,7 +204,7 @@ l’application avec une fiche remplie, importez
 
 ```json
 {
-  "metadata": { "version": "5.2.0", "formatVersion": "2.0" },
+  "metadata": { "version": "6.0.0", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]

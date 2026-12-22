@@ -7,13 +7,16 @@ import { character } from './messages/character';
 import { characters } from './messages/characters';
 import { combat } from './messages/combat';
 import { common } from './messages/common';
+import { conditions } from './messages/conditions';
 import { dice } from './messages/dice';
+import { editing } from './messages/editing';
 import { fileActions } from './messages/fileActions';
 import { history } from './messages/history';
 import { inventory } from './messages/inventory';
+import { levelUp } from './messages/levelUp';
 import { magic } from './messages/magic';
 import { navigation } from './messages/navigation';
-import { quickReference } from './messages/quickReference';
+import { page } from './messages/page';
 import { search } from './messages/search';
 import { settings } from './messages/settings';
 import { shortcuts } from './messages/shortcuts';
@@ -41,13 +44,16 @@ const messages = {
   ...characters,
   ...combat,
   ...common,
+  ...conditions,
   ...dice,
+  ...editing,
   ...fileActions,
   ...history,
   ...inventory,
+  ...levelUp,
   ...magic,
   ...navigation,
-  ...quickReference,
+  ...page,
   ...search,
   ...settings,
   ...shortcuts,

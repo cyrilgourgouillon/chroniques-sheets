@@ -18,19 +18,6 @@ const CRITICAL_HOLD_MS = 4200;
 /** Leaves time to read the attack and roll its damage. */
 const FOLLOW_UP_HOLD_MS = 6000;
 
-/** Read by screen readers, invisible on screen. */
-const VISUALLY_HIDDEN = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const;
-
 interface ThrowSettings {
   dismissOnClick: boolean;
   /** The player throws the dice by hand. */
@@ -184,7 +171,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
           />
         )}
         {(!roll.inTray || manual) && (
-          <p role="status" style={VISUALLY_HIDDEN}>{settled ? announceRoll(roll) : ''}</p>
+          <p role="status" className="visually-hidden">{settled ? announceRoll(roll) : ''}</p>
         )}
       </div>
       {manual && !grabbed && !settled && (

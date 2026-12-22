@@ -26,7 +26,6 @@ export default function App() {
   const route = useMatches().at(-1);
   const { routeAliases } = roster.collection;
   const characterId = characterIdFromRoute(route?.params.characterId, routeAliases);
-  const showCombatSummary = route?.id === 'combat' || route?.id === 'legacy-combat';
   const [lastCharacterId, setLastCharacterId] = useState<string | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [rosterDraft, setRosterDraft] = useState<SheetData | null>(null);
@@ -42,9 +41,7 @@ export default function App() {
     setLastCharacterId(activeId);
     setRosterDraft(null);
   }
-  const canonicalPath = activeId
-    ? characterPath(activeId, routeAliases, showCombatSummary)
-    : characterPath(roster.collection.activeCharacterId, routeAliases);
+  const canonicalPath = characterPath(activeId ?? roster.collection.activeCharacterId, routeAliases);
   const choose = useCallback((next: CharacterCollection, replace = false) => {
     const path = characterPath(next.activeCharacterId, next.routeAliases);
     if (path !== pathname) navigate(path, { replace });
@@ -148,7 +145,6 @@ export default function App() {
         <CharacterWorkspace
           key={activeId ?? 'empty'}
           activeId={activeId}
-          showCombatSummary={showCombatSummary}
           choose={choose}
           roster={roster}
           rosterOpen={rosterOpen}

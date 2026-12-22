@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Vec3 } from 'cannon-es';
+import { Quaternion, Vec3 } from 'cannon-es';
 import { dot, getDieMesh } from './dieMesh';
-import { simulateThrow } from './throwPhysics';
+import { MAX_THROW_SPEED, simulateThrow, type DiePose } from './throwPhysics';
 
 const DICE = [4, 6, 8, 10, 12, 20];
 
@@ -48,7 +48,7 @@ test('doubled critical rolls stay finite and inside tables scaled to the number 
   ]) {
     const { poses: frames } = simulateThrow(sizes, width, height, { random: seededRandom(24) });
 
-    assert.ok(frames.length <= 440);
+    assert.ok(frames.length <= 500);
     assert.equal(frames.at(-1)!.length, sizes.length);
     frames.forEach((frame) => frame.forEach(({ position: [x, y, z], rotation }) => {
       assert.ok(Number.isFinite(z) && z > 0);
@@ -59,33 +59,49 @@ test('doubled critical rolls stay finite and inside tables scaled to the number 
   }
 });
 
-test('throw power and spin change the initial motion independently', () => {
-  const start = (power: number, spin: number) => simulateThrow([20], 18, 24, {
-    power, spin, random: seededRandom(7),
-  }).poses;
-  const normal = start(1, 1);
-  const strong = start(3, 1);
-  const fastSpin = start(1, 3);
-  const drop = start(0, 0);
-  const firstStep = (frames: ReturnType<typeof start>) => {
-    const [[{ position: before }], [{ position: after }]] = frames;
-    return Math.hypot(after[0] - before[0], after[1] - before[1]);
+test('the gesture alone gives a throw its speed and its spin', () => {
+  const start = (speed: number, turn: { x: number; y: number; z: number }) => {
+    const [[before], [after]] = simulateThrow([20], 40, 40, {
+      random: seededRandom(7),
+      gesture: {
+        heading: 0,
+        speed,
+        origins: [{
+          x: 0, y: 0, height: 4, rotation: new Quaternion(), turn,
+        }],
+      },
+    }).poses;
+    const { w } = after.rotation.mult(before.rotation.conjugate());
+    return { travel: after.position[0] - before.position[0], turned: 2 * Math.acos(Math.min(1, Math.abs(w))) * 120 };
   };
-  assert.ok(firstStep(strong) > firstStep(normal) * 2.9);
-  assert.equal(firstStep(fastSpin), firstStep(normal));
-  assert.equal(firstStep(drop), 0);
-  assert.deepEqual(strong[1][0].rotation.toArray(), normal[1][0].rotation.toArray());
-  assert.notDeepEqual(fastSpin[1][0].rotation.toArray(), normal[1][0].rotation.toArray());
-  const initialRotation = drop[0][0].rotation.toArray();
-  assert.ok(drop[1][0].rotation.toArray().every((component, index) => Math.abs(component - initialRotation[index]) < 1e-10));
+  const still = { x: 0, y: 0, z: 0 };
+  const [gentle, strong] = [start(4, still), start(40, still)];
+  assert.ok(strong.travel > gentle.travel * 9);
+  assert.ok(gentle.turned < 1);
+  assert.ok(start(4, { x: 0, y: 0, z: 14 }).turned > 12);
 });
 
-test('maximum launch power respects the visible walls on a narrow display', () => {
-  const { poses: frames } = simulateThrow([6, 10, 12, 20], 10, 24, {
-    power: 3, spin: 3, random: seededRandom(7),
-  });
-  for (const frame of frames) {
-    for (const { position: [x, y, z] } of frame) {
+test('without a gesture, strength and spin are set apart from each other', () => {
+  const start = (power: number, spin: number) => simulateThrow([20], 18, 24, { power, spin, random: seededRandom(7) }).poses;
+  const travel = ([[{ position: before }], [{ position: after }]]: DiePose[][]) => Math.hypot(after[0] - before[0], after[1] - before[1]);
+  const pose = (frames: DiePose[][]) => frames[1][0].rotation.toArray();
+  const [normal, strong, spinning, dropped] = [start(1, 1), start(3, 1), start(1, 3), start(0, 0)];
+  assert.ok(travel(strong) > travel(normal) * 2.9);
+  assert.deepEqual(pose(strong), pose(normal));
+  assert.equal(travel(spinning), travel(normal));
+  assert.notDeepEqual(pose(spinning), pose(normal));
+  assert.equal(travel(dropped), 0);
+  const held = dropped[0][0].rotation.toArray();
+  assert.ok(pose(dropped).every((component, axis) => Math.abs(component - held[axis]) < 1e-10));
+});
+
+test('the strongest throw stays within the visible walls of a narrow display', () => {
+  const origins = [-3, -1, 1, 3].map((x) => ({
+    x, y: 0, turn: { x: 20, y: 20, z: 14 },
+  }));
+  for (const motion of [{ gesture: { heading: 1, speed: MAX_THROW_SPEED, origins } }, { power: 3, spin: 3 }]) {
+    const { poses: frames } = simulateThrow([6, 10, 12, 20], 10, 24, { random: seededRandom(7), ...motion });
+    for (const { position: [x, y, z] } of frames.flat()) {
       assert.ok(Math.abs(x) < 5 && Math.abs(y) < 12);
       assert.ok(Number.isFinite(z) && z > 0);
     }
@@ -144,4 +160,70 @@ test('a die released without speed drops where it was held', () => {
   });
   const [x, y] = poses.at(-1)![0].position;
   assert.ok(Math.hypot(x - 2, y - 3) < 3);
+});
+
+/** How far a die travels and turns between two steps, per second. */
+function pace(before: DiePose, after: DiePose) {
+  const travel = Math.hypot(...after.position.map((value, axis) => value - before.position[axis])) * 120;
+  const turn = 2 * Math.acos(Math.min(1, Math.abs(after.rotation.mult(before.rotation.conjugate()).w))) * 120;
+  return { travel, turn };
+}
+
+/** Long enough for a player to read a die. One that teeters on an edge pauses for less. */
+const READING_STEPS = 36;
+
+/** The face a player reads on a die that has stopped, or nothing if it never does. */
+function firstFaceSeen(sides: number, track: DiePose[]) {
+  const { faces } = getDieMesh(sides, 1);
+  let calm = 0;
+  for (let step = 1; step < track.length; step += 1) {
+    const after = track[step];
+    const { travel, turn } = pace(track[step - 1], after);
+    calm = travel < 1 && turn < 1.3 ? calm + 1 : 0;
+    if (calm === READING_STEPS) {
+      const heights = faces.map(({ normal }) => after.rotation.vmult(new Vec3(...normal)).z * (sides === 4 ? -1 : 1));
+      return heights.indexOf(Math.max(...heights));
+    }
+  }
+  return undefined;
+}
+
+test('a die that has stopped keeps the face it shows, even against an edge or another die', () => {
+  // Toward a corner of a phone: this is where dice end up leaning.
+  for (const [sizes, throws] of [[[20], 60], [[20, 20], 25], [[6, 6, 6, 6, 6, 6], 8]] as const) {
+    for (let seed = 1; seed <= throws; seed += 1) {
+      const random = seededRandom(seed * 7919);
+      const origins = sizes.map((_, index) => ({ x: ((index % 3) - 1) * 1.9, y: Math.floor(index / 3) * 1.9, height: 2.6 }));
+      const { poses, landingFaces } = simulateThrow([...sizes], 8, 19.6, {
+        random, gesture: { heading: 1.18 + (random() - 0.5) * 0.4, speed: 20 + random() * 25, origins },
+      });
+      sizes.forEach((size, index) => {
+        const seen = firstFaceSeen(size, poses.map((frame) => frame[index]));
+        assert.ok(seen === undefined || seen === landingFaces[index], `d${size} among ${sizes.length}, seed ${seed}, changed its mind`);
+      });
+    }
+  }
+});
+
+test('a die that nothing blocks rocks to a stop by itself', () => {
+  // It only ever loses energy. Straightening it by hand would give it some.
+  const energy = (before: DiePose, after: DiePose) => {
+    const { travel, turn } = pace(before, after);
+    return travel ** 2 / 2 + 0.3 * turn ** 2 + 65 * ((before.position[2] + after.position[2]) / 2);
+  };
+  for (const size of [12, 20]) {
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const random = seededRandom(seed * 7919);
+      const { poses } = simulateThrow([size], 90, 90, {
+        random, gesture: { heading: random() * 6, speed: 12 + random() * 14, origins: [{ x: 0, y: 0, height: 2.5 }] },
+      });
+      // The last steps only take away the lean the solver leaves.
+      const track = poses.slice(0, -15).map(([die]) => die);
+      for (let step = 2; step < track.length; step += 1) {
+        const { travel, turn } = pace(track[step - 1], track[step]);
+        const gain = energy(track[step - 1], track[step]) - energy(track[step - 2], track[step - 1]);
+        assert.ok(travel > 3 || turn > 4 || gain < 0.6, `d${size}, seed ${seed}, was straightened at step ${step}`);
+      }
+    }
+  }
 });

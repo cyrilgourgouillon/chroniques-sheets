@@ -3,7 +3,6 @@ import test, { describe } from 'node:test';
 import type { SheetData } from '../types';
 import { version as appVersion } from '../../../../package.json';
 import { coerceFieldValues, parseSheet, serializeSheet } from './sheetSerializer';
-import { readStoredSheet, writeStoredSheet } from './sheetStorage';
 import { classFeatureRecovery, classFeatureUsage, recoverClassFeatureUses } from './classFeatureUsage';
 
 const sampleSheet = {
@@ -290,31 +289,13 @@ describe('sheetSerializer', () => {
     assert.equal(parsed.trait1, 'Robuste');
   });
 
-  test('should read legacy and v2 storage and write v2 when persisting sheet data', () => {
-    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-    const storage = new Map([
-      ['perso_sheet', JSON.stringify({ metadata: { version: '1.1' }, data: sampleSheet })],
-    ]);
-    Object.defineProperty(globalThis, 'localStorage', {
-      configurable: true,
-      value: {
-        getItem: (key: string) => storage.get(key) ?? null,
-        setItem: (key: string, value: string) => storage.set(key, value),
-      },
-    });
-
-    try {
-      assert.deepEqual(readStoredSheet(), sampleSheet);
-      storage.set('perso_sheet', serializeSheet(sampleSheet));
-      assert.deepEqual(readStoredSheet(), sampleSheet);
-      assert.equal(writeStoredSheet(sampleSheet), true);
-      const saved = JSON.parse(storage.get('perso_sheet')!);
-      assert.equal(saved.metadata.version, appVersion);
-      assert.ok(Array.isArray(saved.weapons));
-    } finally {
-      if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
-      else Reflect.deleteProperty(globalThis, 'localStorage');
-    }
+  test('should read the 1.1 and 2.0 formats and write 2.0', () => {
+    assert.deepEqual(parseSheet(JSON.stringify({ metadata: { version: '1.1' }, data: sampleSheet })), sampleSheet);
+    const saved = serializeSheet(sampleSheet);
+    assert.deepEqual(parseSheet(saved), sampleSheet);
+    const { metadata, weapons } = JSON.parse(saved);
+    assert.equal(metadata.version, appVersion);
+    assert.ok(Array.isArray(weapons));
   });
 
   test('should preserve rows beyond defaults when legacy row counts are missing', () => {

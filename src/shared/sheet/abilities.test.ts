@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { t } from '@/shared/i18n';
 import { SKILLS, sortSkills } from './abilities';
 
 test('sorts skills alphabetically by name by default', () => {
   assert.deepEqual(
-    sortSkills(SKILLS).map(({ label }) => label),
-    [...SKILLS].map(({ label }) => label).sort((left, right) => left.localeCompare(right, 'fr', { sensitivity: 'base' })),
+    sortSkills(SKILLS).map(({ labelKey }) => t(labelKey)),
+    [...SKILLS].map(({ labelKey }) => t(labelKey)).sort((left, right) => left.localeCompare(right, 'fr', { sensitivity: 'base' })),
   );
 });
 

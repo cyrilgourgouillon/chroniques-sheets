@@ -1,5 +1,5 @@
 import {
-  expect, field, openApp, test,
+  characterName, expect, finishPanel, openApp, openChapter, panel, test,
 } from './fixtures.js';
 
 test('serves the app shell and lazy markdown preview offline', async ({ page, context }) => {
@@ -18,10 +18,11 @@ test('serves the app shell and lazy markdown preview offline', async ({ page, co
 
   await context.setOffline(true);
   await page.reload();
-  await expect(field(page, 'nom_personnage')).toHaveValue('Kaela');
+  await expect(characterName(page)).toHaveText('Kaela');
 
-  const notes = page.locator('#section-notes textarea');
-  await notes.fill('**Modifiée hors ligne**');
-  await page.locator('#section-notes .markdown-toggle').click();
-  await expect(page.locator('#section-notes .markdown-preview strong')).toHaveText('Modifiée hors ligne');
+  await openChapter(page, 'Histoire');
+  await page.getByRole('button', { name: 'Modifier : Notes' }).click();
+  await panel(page).getByRole('textbox', { name: 'Notes' }).fill('**Modifiée hors ligne**');
+  await finishPanel(page);
+  await expect(page.locator('#section-notes .prose strong')).toHaveText('Modifiée hors ligne');
 });

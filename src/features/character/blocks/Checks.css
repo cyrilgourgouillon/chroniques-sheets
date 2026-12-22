@@ -1,0 +1,73 @@
+/*
+ * Each ability has its colour, on its tile as beside the skills that depend on it. All six have the
+ * same depth, and white reads on them at 4.5:1 or more.
+ */
+[data-ability='force'] { --ability: #cf3310; }
+[data-ability='dexterite'] { --ability: #0a6fc8; }
+[data-ability='constitution'] { --ability: #067e47; }
+[data-ability='intelligence'] { --ability: #7638d4; }
+[data-ability='sagesse'] { --ability: #a95f00; }
+[data-ability='charisme'] { --ability: #c61760; }
+/* A shade darker, for small words on the cream of the blocks. */
+[data-ability] { --ability-text: color-mix(in oklab, var(--ability) 86%, #000); }
+
+.ability { position: relative; }
+.abilities { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.ability { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 13px 14px 12px; }
+.ability::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--ability); }
+.ability-name { display: flex; grid-column: 1 / -1; align-items: baseline; justify-content: space-between; gap: 8px; text-align: start; }
+.ability-name strong { font-size: 16px; font-weight: 700; }
+.ability-name span { min-width: 34px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--paper); font-size: 15px; font-weight: 600; text-align: center; }
+.ability-name:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.ability .check { --size: 62px; }
+.ability .check--l .shape { --die: var(--ability); }
+.ability .check--l b { font-size: 25px; }
+.save { display: grid; justify-items: end; gap: 3px; color: var(--ink-light); font-size: 13px; line-height: 1.2; text-align: end; }
+.save > span:first-child { display: grid; min-height: 2.4em; align-items: end; }
+.save .check { --size: 38px; }
+.save .check .shape { --die: var(--ability); }
+.save .check[data-quiet] .shape { fill: color-mix(in oklab, var(--ability) 9%, var(--paper)); stroke: color-mix(in oklab, var(--ability) 42%, var(--paper)); }
+.save .check b { font-size: 15px; }
+.save[data-proficient] { color: var(--ink); font-weight: 600; }
+
+/*
+ * What is rolled the most: the bonus first, in the colour of its ability, and the whole line rolls.
+ * Full for a proficiency, ringed for an expertise.
+ */
+.skills { position: sticky; top: var(--stop, 72px); }
+.skills .block-head { margin-bottom: 8px; }
+.skills li { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 11px; height: 36px; margin-inline: -8px; padding-inline: 8px; border-radius: 9px; }
+.skills li:hover { background: color-mix(in oklab, var(--ability) 11%, transparent); }
+.skill-name { overflow: hidden; color: #4b564f; font-size: 15.5px; text-overflow: ellipsis; white-space: nowrap; }
+.skill-name small { margin-left: 7px; color: var(--ability-text); font-size: 12.5px; font-weight: 700; }
+.skills li:not([data-mastery='0']) .skill-name { color: var(--ink); font-weight: 700; }
+.skill-ability { color: var(--ability-text); font-size: 12.5px; font-weight: 800; letter-spacing: .02em; }
+.skills .check { --size: 31px; position: static; grid-template: 100% / 100%; justify-self: center; }
+.skills .check::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.skills .check .shape { --die: var(--ability); position: relative; }
+.skills .check b { position: relative; font-size: 13.5px; }
+.skills .check[data-quiet] { color: var(--ability-text); }
+.skills .check[data-quiet] .shape { fill: var(--paper); stroke: var(--ability); }
+.skills li:hover .check[data-quiet] { color: #fff; }
+.skills li:hover .check[data-quiet] .shape { fill: var(--ability); }
+.skills li[data-mastery='2'] .check::before { content: ''; width: calc(var(--size) + 4px); height: calc(var(--size) + 4px); grid-area: 1 / 1; place-self: center; background: var(--ability); clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+.skills li[data-mastery='2'] .check .shape { width: 90%; height: 90%; place-self: center; stroke: var(--parch); stroke-width: 2.4; }
+.skills li[data-mastery='2'] .check b { font-size: 12.5px; }
+.skills footer { display: flex; justify-content: space-between; margin: 6px -6px -8px; }
+
+@media (max-width: 1240px) {
+  .abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .abilities { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ability { padding: 12px; }
+  .ability .check { --size: 58px; }
+  .save .check { --size: 44px; }
+  .skills { position: relative; top: 0; }
+  .skills li { grid-template-columns: 44px minmax(0, 1fr) auto; height: 48px; }
+  .skills .check { --size: 40px; }
+  .skills .check b, .skills li[data-mastery='2'] .check b { font-size: 15.5px; }
+  .skill-name { font-size: 17px; }
+  .skill-ability { font-size: 13.5px; }
+}

@@ -19,12 +19,13 @@ export const SHEET_FIXTURE = {
   bonus_maitrise: '3',
   perception: 'true',
   save_force: 'true',
-  mort_succes_1: 'true',
-  mort_echecs_1: 'true',
   armes_lignes: '1',
   arme1_nom: 'Épée longue',
   arme1_degats_de: '1d8',
   arme1_type_degats: 'tranchant',
+  arme1_caracteristique: 'force',
+  arme1_maitrise: 'true',
+  arme1_notes: 'Polyvalente **(1d10)**.',
   arme1_combat: 'true',
   sorts_lignes: '1',
   sort1_nom: 'Bouclier',
@@ -67,11 +68,20 @@ export const test = base.extend({
 
 export { expect };
 
+/** The name of the character, on the band. */
+export const characterName = (page) => page.locator('#sheet-band h1');
+
 export async function openApp(page) {
   await page.goto('./');
-  await expect(page.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela');
+  await expect(characterName(page)).toHaveText('Kaela');
 }
 
+export async function openEmptyApp(page) {
+  await page.goto('./?emptyCollection=1');
+  await expect(page.locator('#empty-roster')).toBeVisible();
+}
+
+/** The commands of the top bar, behind a menu on a phone. */
 export async function revealToolbarActions(page) {
   const toggle = page.locator('#toolbar-menu-toggle');
   // Right after a reload neither is there yet, and an absent toggle would look like an open menu.
@@ -84,35 +94,47 @@ export async function clickToolbarAction(page, name) {
   await page.locator('#toolbar-actions').getByRole('button', { name, exact: typeof name === 'string' }).click();
 }
 
-export async function clickSheetTool(page, name) {
-  const tool = page.locator('#sheet-tools').getByRole('button', { name });
-  const toggle = page.locator('#sheet-mobile-tools-toggle[aria-expanded="false"]');
-  if (!(await tool.isVisible()) && await toggle.isVisible()) await toggle.click();
-  await tool.click();
+/** On a phone, the sheet shows one chapter at a time. */
+export async function openChapter(page, name) {
+  const chapter = page.getByRole('navigation', { name: 'Chapitres de la fiche' }).getByRole('button', { name, exact: true });
+  if (await chapter.isVisible()) await chapter.click();
 }
 
-export async function openEmptyApp(page) {
-  await page.goto('./?emptyCollection=1');
-  await expect(page.locator('#empty-roster')).toBeVisible();
+/** Where it stands once it has finished coming in: a panel or a window rises from the bottom of a phone. */
+export async function restingBox(locator) {
+  await locator.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  return locator.boundingBox();
 }
 
-export function field(page, name) {
-  return page.locator(`[data-field="${name}"]`);
+/** The panel that changes the sheet. */
+export const panel = (page) => page.locator('#edit-drawer');
+
+export async function finishPanel(page, button = 'Terminé') {
+  await panel(page).getByRole('button', { name: button, exact: true }).click();
+  await expect(panel(page)).toHaveCount(0);
 }
 
-/** A tap on the sheet opens the choice of a mode. On the combat summary, the mode of a d20 is chosen beforehand. */
-export async function rollNormally(page, target) {
-  const rollsAtOnce = await target.evaluate((element) => {
-    const button = element.closest('button');
-    return Boolean(button.closest('.combat-summary')) && !button.matches('.roll-chip--damage');
-  });
-  await target.click();
-  if (!rollsAtOnce && await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)) {
-    const menu = page.getByRole('menu', { name: /Choisir le mode pour/ });
-    await expect(menu).toBeVisible();
-    await menu.getByRole('menuitem', { name: 'Normal', exact: true }).click();
-  }
+/** Opens the card of a weapon, a spell, a feature or a quest, then its panel. */
+export async function editCard(page, name) {
+  const card = page.locator('.card').filter({ has: page.locator('.card-name', { hasText: name }) });
+  await card.locator('.card-name').click();
+  await card.getByRole('button', { name: `Modifier : ${name}` }).click();
 }
+
+export async function rename(page, name) {
+  await characterName(page).getByRole('button').click();
+  await panel(page).getByRole('textbox', { name: 'Nom du personnage' }).fill(name);
+  await finishPanel(page);
+}
+
+/** The dice panel: typed rolls, favorites and history. */
+export async function openDice(page) {
+  await page.locator('#dice-launcher, .chapters-die').filter({ visible: true }).click();
+  return page.getByRole('dialog', { name: 'Lancer de dés', exact: true });
+}
+
+/** The sheet is written a moment after the last change. */
+export const expectSaved = (page, fields) => expect.poll(() => readActiveCharacter(page)).toMatchObject(fields);
 
 export function readActiveCharacter(page) {
   return page.evaluate(() => {

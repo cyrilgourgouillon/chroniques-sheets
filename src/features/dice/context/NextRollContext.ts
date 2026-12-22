@@ -9,5 +9,8 @@ export interface NextRoll {
 
 export const NextRollContext = createContext<NextRoll | null>(null);
 
-/** Null in the views that do not offer the choice, such as the sheet. */
-export const useNextRoll = () => useContext(NextRollContext);
+export function useNextRoll() {
+  const nextRoll = useContext(NextRollContext);
+  if (!nextRoll) throw new Error('useNextRoll must be used within a DiceProvider');
+  return nextRoll;
+}

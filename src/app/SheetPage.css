@@ -1,0 +1,37 @@
+/* The skills beside two columns of blocks, under the band and the six abilities. */
+.sheet { display: grid; grid-template-columns: clamp(250px, 20vw, 286px) minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 18px; max-width: var(--page-width); margin: auto; padding: 4px 28px 24px; }
+.sheet:not([data-checks]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.column { display: grid; min-width: 0; gap: 18px; }
+.phone-only { display: none; }
+
+/* What the search has just found. */
+[data-found] { outline: 3px solid var(--gold); outline-offset: 1px; }
+
+.sheet-footer { padding: 6px 28px 80px; color: rgba(255, 250, 240, .78); font-size: 13px; text-align: center; }
+.sheet-footer a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+
+@media (max-width: 1240px) {
+  .sheet[data-checks] { grid-template-columns: 270px minmax(0, 1fr); }
+  .sheet[data-checks] .column { grid-column: 2; }
+  .sheet[data-checks] .skills { grid-row: 2 / span 2; }
+}
+
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .phone-only { display: block; }
+  /* The whole band goes with the fight. Elsewhere, the top bar keeps the hit points and the armor class in sight. */
+  .band-place:not([data-current='combat']) { display: none; }
+  .sheet, .sheet:not([data-checks]) { display: block; padding: 12px 10px 8px; }
+  .column { display: contents; }
+  .sheet > *, .column > * { margin-bottom: 14px; }
+  .sheet [data-chapter] { display: none; }
+  .sheet[data-current='tests'] [data-chapter='tests'], .sheet[data-current='combat'] [data-chapter='combat'], .sheet[data-current='magie'] [data-chapter='magie'],
+  .sheet[data-current='sac'] [data-chapter='sac'], .sheet[data-current='histoire'] [data-chapter='histoire'] { display: block; }
+  .sheet[data-current='tests'] .abilities[data-chapter] { display: grid; }
+  .sheet-footer { padding-bottom: 96px; }
+}
+
+@media print {
+  body::before { display: none; }
+  .sheet-footer { display: none; }
+}

@@ -1,13 +1,13 @@
 .app-modal--shortcuts { width: min(900px, calc(100vw - 24px)); max-height: min(86dvh, calc(100dvh - 24px)); }
-.app-modal--shortcuts .app-modal-content { max-height: inherit; padding: 20px 24px 24px; }
 .shortcuts-tour { display: inline-flex; min-height: 40px; grid-column: 1 / -1; align-items: center; justify-content: center; gap: 8px; }
 
-.shortcuts-help { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 8px 32px; padding-top: 14px; font-family: var(--ui-font); }
+.shortcuts-help { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 8px 32px; }
 .shortcuts-help h3 { margin: 0 0 6px; color: var(--gold-text); font: 700 14px var(--ui-font); }
 .shortcuts-help ul, .shortcuts-help dl { margin: 0; padding: 0; list-style: none; }
 .shortcuts-examples > p { margin: 0 0 8px; color: var(--ink-light); font: 13px/1.45 var(--ui-font); }
 .shortcuts-examples li { border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
-.shortcuts-examples button { display: grid; grid-template-columns: minmax(120px, auto) minmax(0, 1fr); padding: 5px 4px; }
+.shortcuts-examples button { display: grid; grid-template-columns: 146px minmax(0, 1fr); padding: 5px 4px; }
+.shortcuts-examples h4 { margin: 16px 0 3px; font: 700 14px/1.3 var(--ui-font); }
 .shortcuts-examples code { justify-self: start; }
 
 .shortcuts-groups { display: grid; align-content: start; gap: 16px; }
@@ -17,7 +17,6 @@
 
 @media (max-width: 760px) {
   .shortcuts-help { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  .app-modal--shortcuts .app-modal-content { padding: 16px; }
 }
 /* A phone has no keys to press: what can be typed is all that matters there. */
 @media (hover: none) and (pointer: coarse) {

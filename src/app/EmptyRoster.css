@@ -90,7 +90,6 @@
 .paste-character-form {
   display: grid;
   gap: 10px;
-  padding-top: 12px;
 }
 
 .paste-character-form > p {

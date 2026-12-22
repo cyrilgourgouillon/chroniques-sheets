@@ -1,2 +1,2 @@
-export { default as SheetNav } from './SheetNav';
+export { default as Chapters } from './Chapters';
 export { default as QuickTour } from './QuickTour';

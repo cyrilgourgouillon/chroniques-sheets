@@ -1,2 +1,3 @@
-export { default as AppearancePanel } from './AppearancePanel';
-export { default as PixelAvatar, AVATAR_RACES, avatarRaceFor } from './PixelAvatar';
+export { default as AvatarEditor } from './AvatarEditor';
+export { default as PixelAvatar } from './PixelAvatar';
+export { AT_REST, type Pose } from './pixels/portrait';

@@ -1,6 +1,8 @@
+import { endConcentration } from '@/shared/sheet/model/concentration';
 import type { SheetData } from '@/shared/sheet/types';
 import { recoverClassFeatureUses } from '../../../shared/sheet/model/classFeatureUsage';
 import { usesPactMagic } from '../../magic/model/spellSlots';
+import { exhaustionLevel, withExhaustion } from './conditions';
 import { DEATH_SAVE_FIELDS } from './deathSaves';
 
 const clearFields = (data: SheetData, keys: string[]): SheetData => {
@@ -23,9 +25,13 @@ export const afterShortRest = (data: SheetData) => clearFields(recoverClassFeatu
 /**
  * Long rest: restore hit dice and spell slots, with full hit points and no temporary ones.
  * Every hit die comes back, as in the 2024 rules (the 2014 rules only gave back half).
+ * One level of exhaustion goes, and nobody concentrates while asleep.
  */
 export const afterLongRest = (data: SheetData): SheetData => ({
-  ...clearFields(recoverClassFeatureUses(data, 'long'), [...DEATH_SAVE_FIELDS, ...spellSlotFields(data), 'points_vie_temp']),
+  ...clearFields(
+    recoverClassFeatureUses(endConcentration(withExhaustion(data, exhaustionLevel(data) - 1)), 'long'),
+    [...DEATH_SAVE_FIELDS, ...spellSlotFields(data), 'points_vie_temp'],
+  ),
   points_vie_actuel: data.points_vie_max || '',
   des_vie: data.des_vie_max || '',
 });

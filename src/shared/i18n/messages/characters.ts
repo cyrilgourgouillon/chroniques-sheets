@@ -2,7 +2,6 @@ export const characters = {
   characterRoster: { fr: 'Personnages', en: 'Characters' },
   activeCharacter: { fr: 'Personnage actif', en: 'Active character' },
   switchCharacter: { fr: 'Changer de personnage', en: 'Switch character' },
-  rosterLevel: { fr: 'Niveau {level}', en: 'Level {level}' },
   newCharacterShort: { fr: 'Nouveau', en: 'New' },
   importCharacterShort: { fr: 'Importer', en: 'Import' },
   duplicateCharacterShort: { fr: 'Dupliquer', en: 'Duplicate' },

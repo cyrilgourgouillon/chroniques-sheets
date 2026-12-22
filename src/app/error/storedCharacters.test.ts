@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { beforeEach } from 'node:test';
-import { COLLECTION_KEY, parseCollectionFile, STORAGE_KEY } from '@/shared/sheet/model';
+import { COLLECTION_KEY, parseCollectionFile, LEGACY_SHEET_KEY } from '@/shared/sheet/model';
 import { backupFile, storedCharacters } from './storedCharacters';
 
 const KAELA = '11111111-1111-4111-8111-111111111111';
@@ -36,7 +36,7 @@ test('lists the characters, and tells the one the address points to', () => {
   values.set(COLLECTION_KEY, JSON.stringify(collection));
   const open = (hash: string) => storedCharacters(hash).filter(({ isOpen }) => isOpen).map(({ label }) => label);
   assert.deepEqual(storedCharacters('').map(({ label, detail, path }) => [label, detail, path]), [
-    ['Kaela', 'Guerrière · Niveau 5', '/characters/kaela'],
+    ['Kaela', 'Guerrière de niveau 5', '/characters/kaela'],
     ['Orin', '', '/characters/kaela2'],
   ]);
   assert.deepEqual(open('#/characters/kaela2/combat'), ['Orin']);
@@ -65,7 +65,7 @@ test('never fails on what the browser holds', () => {
   assert.deepEqual(storedCharacters('#/characters/').map(({ id }) => id), ['c']);
 
   values.delete(COLLECTION_KEY);
-  values.set(STORAGE_KEY, '{"nom_personnage":"Kaela"}');
+  values.set(LEGACY_SHEET_KEY, '{"nom_personnage":"Kaela"}');
   assert.equal(backupFile()?.contents, '{"nom_personnage":"Kaela"}');
 
   blocked = true;

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { CLASS_FEATURES, INVENTORY, WEAPONS } from '../sheetLists';
 import {
-  isRowEmpty,
   listRowCount,
   orderAfterMove,
   rowCountField,
@@ -25,27 +24,6 @@ describe('sheetRows', () => {
     assert.equal(listRowCount({ armes_lignes: '201' }, WEAPONS), 6);
     assert.equal(listRowCount({ armes_lignes: '200' }, WEAPONS), 200);
     assert.equal(listRowCount({ armes_lignes: 200 }, WEAPONS), 200);
-  });
-
-  test('should recognize rows as empty when fields are blank or checkboxes are unchecked', () => {
-    assert.equal(isRowEmpty({
-      inventaire1_nom: '',
-      inventaire1_quantite: '',
-    }, INVENTORY, 0), true);
-
-    assert.equal(isRowEmpty({
-      arme1_nom: '',
-      arme1_bonus: 'false',
-      arme1_degats: '',
-      arme1_notes: '',
-      arme1_combat: 'false',
-    }, WEAPONS, 0), true);
-    assert.equal(isRowEmpty({
-      arme1_nom: '',
-      arme1_bonus: 'false',
-      arme1_degats: '1d8',
-    }, WEAPONS, 0), false);
-    assert.equal(isRowEmpty({ arme1_combat: 'true' }, WEAPONS, 0), false);
   });
 
   test('should add a row without mutation when a list row is added', () => {

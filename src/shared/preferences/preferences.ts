@@ -11,7 +11,7 @@ export interface Preferences {
   reduceMotion: boolean;
   dismissDiceOnClick: boolean;
   manualDiceThrow: boolean;
-  /** Percentages. */
+  /** Percentages. The first two only matter when no hand throws the dice. */
   diceThrowPower: number;
   diceSpinPower: number;
   diceSize: number;

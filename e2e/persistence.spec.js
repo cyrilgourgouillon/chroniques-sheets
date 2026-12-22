@@ -1,66 +1,7 @@
 import {
-  clickToolbarAction, expect, field, openApp, readActiveCharacter, test,
+  characterName, clickToolbarAction, expect, openApp, readActiveCharacter, rename, test,
 } from './fixtures.js';
 import { installLinkedFileFake } from './helpers/files.js';
-
-test('imports a JSON sheet, exports it, and reports invalid JSON', async ({ page }) => {
-  await openApp(page);
-  await clickToolbarAction(page, 'Fichier');
-  const fileDialog = page.getByRole('dialog', { name: 'Fichier' });
-  const fileInput = page.locator('input[type="file"]');
-  await fileInput.setInputFiles({
-    name: 'nouvelle-fiche.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ nom_personnage: 'Mira', niveau: '3' })),
-  });
-  await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
-  await expect(page.getByRole('status')).toContainText('Fichier chargé');
-
-  await clickToolbarAction(page, 'Fichier');
-  const downloadPromise = page.waitForEvent('download');
-  await fileDialog.getByRole('button', { name: 'Sauvegarder' }).click();
-  await fileDialog.getByRole('button', { name: 'Exporter le personnage', exact: true }).click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('Mira.json');
-
-  await fileInput.setInputFiles({
-    name: 'invalide.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from('{ nope'),
-  });
-  await expect(page.getByRole('status')).toContainText('Fichier de personnage invalide');
-});
-
-test('imports spent, short-rest and innate class features from an older JSON file', async ({ page }) => {
-  await openApp(page);
-  await clickToolbarAction(page, 'Fichier');
-  await page.locator('input[type="file"]').setInputFiles({
-    name: 'fiche-4.1.4.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({
-      metadata: { version: '4.1.4', formatVersion: '2.0' },
-      character: { identity: { characterName: 'Mira' } },
-      classFeatures: [
-        { titre: 'Fougue', description: 'Action bonus', utilisee: 'true', repos_court: 'true', combat: 'true' },
-        { titre: 'Évasion', innee: 'true' },
-      ],
-    })),
-  });
-
-  await expect(field(page, 'nom_personnage')).toHaveValue('Mira');
-  const counter = page.getByRole('group', { name: 'Usages · Fougue' });
-  await expect(counter).toContainText('0 / 1');
-  await expect(counter.getByRole('button', { name: 'Utiliser Fougue' })).toBeDisabled();
-  await expect(page.getByRole('textbox', { name: 'Description de la capacité 1' })).toHaveValue('Action bonus');
-  await expect(page.getByRole('combobox', { name: 'Type de capacité 2' })).toHaveValue('true');
-  await expect(page.getByRole('group', { name: 'Usages · Évasion' })).toHaveCount(0);
-
-  await page.getByRole('button', { name: /Repos long/ }).click();
-  await page.getByRole('dialog', { name: /Repos long/ }).getByRole('button', { name: 'Confirmer le repos' }).click();
-  await expect(counter).toContainText('1 / 1');
-  await page.reload();
-  await expect(counter).toContainText('1 / 1');
-});
 
 test('preserves corrupt storage and asks before replacing it', async ({ page }) => {
   await openApp(page);
@@ -89,7 +30,7 @@ test('preserves corrupt storage and asks before replacing it', async ({ page }) 
   page.once('dialog', (dialog) => dialog.accept());
   await recovery.getByRole('button', { name: 'Repartir sur une fiche vierge' }).click();
   await expect(recovery).toHaveCount(0);
-  await expect(page.locator('[data-view="sheet"]')).toBeVisible();
+  await expect(characterName(page)).toHaveText('Sans nom');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('perso_sheet_corrompu'))).toBe('{invalid json');
 });
 
@@ -105,7 +46,7 @@ test('shows a persistent retry action and recovers when storage becomes writable
   });
   await openApp(page);
   await page.evaluate(() => window.__setQuotaFailure(true));
-  await field(page, 'nom_personnage').fill('Kaela hors quota');
+  await rename(page, 'Kaela hors quota');
 
   const alert = page.getByRole('alert').filter({ hasText: 'Sauvegarde impossible' });
   await expect(alert).toBeVisible();
@@ -121,10 +62,10 @@ test('updates the open sheet when another tab saves a change', async ({ page, co
   await openApp(page);
   const otherTab = await context.newPage();
   await otherTab.goto('./');
-  await expect(otherTab.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela');
+  await expect(characterName(otherTab)).toHaveText('Kaela');
 
-  await field(page, 'nom_personnage').fill('Kaela synchronisée');
-  await expect(otherTab.locator('[data-field="nom_personnage"]')).toHaveValue('Kaela synchronisée', { timeout: 5_000 });
+  await rename(page, 'Kaela synchronisée');
+  await expect(characterName(otherTab)).toHaveText('Kaela synchronisée', { timeout: 5_000 });
   await otherTab.close();
 });
 
@@ -152,7 +93,7 @@ test('links a file, then keeps the browser version on conflict', async ({ page }
 
   await page.keyboard.press('Escape');
   await expect(fileDialog).toHaveCount(0);
-  await field(page, 'nom_personnage').fill('Navigateur local');
+  await rename(page, 'Navigateur local');
   // Diverge the file after the local edit, before the 300 ms sync check.
   await page.evaluate(() => window.__simulateExternalEdit());
   await clickToolbarAction(page, 'Fichier');
@@ -188,7 +129,7 @@ test('loads the external version when a linked file conflict is resolved from th
 
   await page.keyboard.press('Escape');
   await expect(fileDialog).toHaveCount(0);
-  await field(page, 'nom_personnage').fill('Navigateur local');
+  await rename(page, 'Navigateur local');
   // The write effect compares the file and local edits after its debounce.
   await page.evaluate(() => window.__simulateExternalEdit());
   await clickToolbarAction(page, 'Fichier');
@@ -196,5 +137,5 @@ test('loads the external version when a linked file conflict is resolved from th
 
   await fileDialog.getByRole('button', { name: 'Charger le fichier' }).click();
   await expect(fileDialog.getByRole('alert')).toHaveCount(0);
-  await expect(field(page, 'nom_personnage')).toHaveValue('Fichier externe');
+  await expect(characterName(page)).toHaveText('Fichier externe');
 });

@@ -1,51 +1,16 @@
-/* One field, one list. The palette stays put while its results change. */
-.app-modal.app-modal--palette {
-  top: min(10dvh, 90px);
-  width: min(720px, calc(100vw - 24px));
-  max-height: min(78dvh, 720px);
-  transform: translateX(-50%);
-}
+/* One field in the top bar, and its list below. */
+.search { position: relative; display: flex; height: 38px; max-width: 480px; flex: 1 1 400px; align-items: center; gap: 9px; padding: 0 10px 0 12px; border-radius: 10px; background: rgba(255, 255, 255, .11); }
+.search:focus-within { outline: 2px solid #fff; background: #fff; color: var(--ink); }
+.search > label { display: flex; cursor: text; }
+.search input { width: 100%; height: 100%; min-width: 0; flex: 1; border: 0; outline: 0; background: none; }
+.search input::placeholder { color: inherit; opacity: .75; }
+.search > kbd { border-color: rgba(255, 255, 255, .4); background: none; color: inherit; }
+.search:focus-within > kbd { border-color: var(--border); }
 
-.app-modal--palette .app-modal-content {
-  display: flex;
-  max-height: inherit;
-  flex-direction: column;
-  padding: 0;
-  overflow: hidden;
-}
+.palette { position: absolute; inset: calc(100% + 9px) -40px auto; display: flex; max-height: min(620px, calc(100dvh - 150px)); flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--parch); box-shadow: 0 22px 60px rgba(20, 8, 18, .45); color: var(--ink); }
+.palette :focus-visible { outline-color: var(--red); }
 
-/* The question is asked by the field itself; its title is for screen readers. */
-.app-modal--palette .app-modal-heading { position: absolute; z-index: 1; inset: 0 12px auto auto; height: 62px; padding: 0; border: 0; }
-.app-modal--palette .app-modal-heading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-.palette { display: flex; min-height: 0; flex-direction: column; font-family: var(--ui-font); }
-
-.palette-field {
-  display: flex;
-  height: 62px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 12px;
-  padding: 0 118px 0 18px;
-  border-bottom: 1px solid var(--border);
-}
-.palette-field .line-icon { width: 22px; height: 22px; color: var(--red); }
-.palette-field input {
-  min-width: 0;
-  height: 100%;
-  flex: 1;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--ink);
-  font: 500 19px var(--ui-font);
-}
-.palette-field input::placeholder { color: var(--ink-light); opacity: .8; }
-.palette-field input::-webkit-search-cancel-button { display: none; }
-
-.palette-body { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
-.palette-results { padding: 6px 8px; }
+.palette-body { min-height: 0; flex: 1; padding: 6px; overflow-y: auto; overscroll-behavior: contain; }
 .palette-body h3 { margin: 0; padding: 8px 10px 4px; color: var(--gold-text); font: 700 12px var(--ui-font); }
 
 .palette-row { border-radius: 10px; }
@@ -156,7 +121,6 @@
 @media (hover: none) and (pointer: coarse) {
   .palette-hints { display: none; }
   .palette-footer { justify-content: flex-end; }
-  .palette-field { padding-right: 62px; }
   .palette-main { min-height: 52px; }
   /* Without arrows, every action is in reach at once. */
   .palette-others { display: flex; padding-left: 48px; }
@@ -164,11 +128,16 @@
   :is(.palette-examples, .shortcuts-examples) button { min-height: 42px; }
 }
 
-@media (max-width: 700px) {
-  .app-modal.app-modal--palette { top: 8px; max-height: calc(100dvh - 16px); }
-  .palette-field, .app-modal--palette .app-modal-heading { height: 58px; }
-  .palette-field { gap: 9px; padding-left: 14px; }
-  .palette-field input { font-size: 17px; }
+@media (max-width: 760px) {
   .palette-examples ul { grid-template-columns: minmax(0, 1fr); }
-  .palette-main .shortcut-keys { display: none; }
+  .palette-main .shortcut-keys, .search > kbd { display: none; }
+  .search { max-width: none; flex: 1 1 0; }
+  /* Beside the hit points there is only room for its icon, until it is used. */
+  .bar[data-brief] .search { flex: 0 1 42px; justify-content: center; padding: 0 11px; }
+  .bar[data-brief] .search input { width: 0; flex: 0 1 0; }
+  .bar[data-brief] .search:focus-within { flex: 1 0 200px; }
+  .bar[data-brief] .search:focus-within input { flex: 1; }
+  .bar[data-brief]:has(.search:focus-within) .bar-who { display: none; }
+  .search input { font-size: 16px; }
+  .palette { position: fixed; inset: 62px 8px auto; max-height: calc(100dvh - 80px); }
 }

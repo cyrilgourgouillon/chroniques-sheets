@@ -131,15 +131,16 @@ L’ancienne clé `character.background.storyFlag` partage un champ interne avec
 
 ### Configurer l’avatar
 
-L’**Atelier d’avatar** permet de composer un portrait en pixel art indépendant de la fiche de jeu. Pour l’ouvrir, cliquez sur le portrait à côté du nom du personnage ou ouvrez le panneau **Apparence**. L’aperçu reste visible au-dessus des réglages et se met à jour à chaque choix.
+L’**Atelier d’avatar** permet de composer un portrait en pixel art indépendant de la fiche de jeu. Pour l’ouvrir, cliquez sur le portrait à côté du nom du personnage ou appuyez sur `A`. L’aperçu reste visible au-dessus des réglages et se met à jour à chaque choix.
 
-L’atelier comporte trois onglets :
+L’atelier comporte quatre onglets :
 
 | Onglet | Personnalisation disponible |
 | --- | --- |
-| **Portrait** | Modèle d’espèce, genre et couleur des cheveux (16 teintes et un choix automatique). |
+| **Portrait** | Modèle d’espèce, genre, couleur de peau (17 teintes), couleur des cheveux (16 teintes), coiffure (8 coupes) et barbe (8 choix), chacun avec un choix automatique. |
 | **Tenue** | 9 styles de hauts, 9 styles de bas et une palette de 18 couleurs pour chaque pièce. |
-| **Accessoires** | 7 types de couvre-chefs ou aucun, 18 couleurs de couvre-chef et 6 représentations d’armes ou aucune. |
+| **Accessoires** | 7 types de couvre-chefs ou aucun, 18 couleurs de couvre-chef et 7 représentations d’armes ou aucune. |
+| **Décor** | 6 lieux, ou celui de la classe. |
 
 #### Structure JSON et valeurs par défaut
 
@@ -149,6 +150,9 @@ Tous les réglages visuels se trouvent dans `character.appearance.avatar`. Les v
 | --- | --- | --- |
 | `race` | Modèle du sprite | `auto` |
 | `gender` | Genre du sprite | `male` |
+| `skinColor` | Couleur de peau ou d’écailles (depuis la 6.0.0) | `default` |
+| `hairStyle` | Coiffure (depuis la 6.0.0) | `default` |
+| `beardStyle` | Barbe (depuis la 6.0.0) | `default` |
 | `hairColor` | Couleur des cheveux, sourcils et barbe | `default` |
 | `shirtStyle` | Style du haut | `tunic` |
 | `shirtColor` | Couleur du haut | `teal` |
@@ -157,6 +161,7 @@ Tous les réglages visuels se trouvent dans `character.appearance.avatar`. Les v
 | `hatStyle` | Style du couvre-chef | `none` |
 | `hatColor` | Couleur du couvre-chef | `gold` |
 | `weapon` | Arme représentée sur le sprite | `none` |
+| `scene` | Lieu où se tient le personnage (depuis la 6.0.0) | `auto` |
 
 Toutes les clés sont facultatives. Il est possible de ne personnaliser qu’une partie du portrait : les autres réglages retrouvent leurs valeurs par défaut lorsqu’ils sont omis. À l’export, les choix enregistrés figurent dans ce bloc ; à l’import, l’application redessine le sprite à partir de ces valeurs.
 
@@ -176,8 +181,50 @@ Toutes les clés sont facultatives. Il est possible de ne personnaliser qu’une
 | `race` | Gnome | `gnome` |
 | `race` | Orc | `orc` |
 | `race` | Tieffelin | `tiefling` |
+| `race` | Drakéide (depuis la 6.0.0) | `dragonborn` |
 | `gender` | Masculin | `male` |
 | `gender` | Féminin | `female` |
+
+**Couleurs de peau — `skinColor`**
+
+| Libellé | Code JSON | Libellé | Code JSON |
+| --- | --- | --- | --- |
+| Selon l’espèce | `default` | Améthyste | `plum` |
+| Porcelaine | `porcelain` | Rose | `rose` |
+| Clair | `fair` | Écarlate | `crimson` |
+| Hâlé | `tan` | Cuivré | `copper` |
+| Ambré | `amber` | Doré | `gold` |
+| Brun | `brown` | Argenté | `silver` |
+| Ébène | `ebony` | Ardoise | `charcoal` |
+| Vert mousse | `moss` | Blanc | `white` |
+| Émeraude | `teal` | | |
+| Azur | `ocean` | | |
+
+Chaque teinte convient à toutes les espèces. Pour un drakéide, elle colore les écailles et peut rappeler son ascendance draconique.
+
+**Coiffures — `hairStyle`**
+
+| Libellé | Code JSON | Libellé | Code JSON |
+| --- | --- | --- | --- |
+| Selon le modèle | `default` | Chignon | `bun` |
+| Courts | `short` | Queue-de-cheval | `ponytail` |
+| Longs | `long` | Crête | `mohawk` |
+| Bouclés | `curly` | Crâne rasé | `shaved` |
+| Tresses | `braids` | | |
+
+Avec `default`, les cheveux sont courts, ou longs pour le genre féminin. Un chapeau couvrant cache le chignon et la crête. Un drakéide n’a pas de cheveux : `hairStyle` est conservé, mais sans effet.
+
+**Barbes — `beardStyle`**
+
+| Libellé | Code JSON | Libellé | Code JSON |
+| --- | --- | --- | --- |
+| Selon le modèle | `default` | Courte | `short` |
+| Sans barbe | `none` | Fournie | `full` |
+| De trois jours | `stubble` | Longue | `long` |
+| Moustache | `mustache` | Tressée | `braided` |
+| Bouc | `goatee` | | |
+
+Toutes les espèces et tous les genres peuvent en porter une. Avec `default`, seuls les nains (`full`) et les gnomes (`short`) de genre masculin sont barbus. La barbe prend la couleur `hairColor`. Celle d’un drakéide s’adapte à son museau : `stubble` donne des pointes le long de la mâchoire, `mustache` de longues moustaches de dragon.
 
 **Couleurs de cheveux — `hairColor`**
 
@@ -264,6 +311,23 @@ Ce fragment est à placer **dans** `character.appearance.avatar`.
 | Arc | `bow` |
 | Épée et bouclier | `sword_shield` |
 | Boxe (gants) | `boxing` |
+| Bâton de mage (depuis la 6.0.0) | `staff` |
+
+**Décor — `scene`**
+
+| Libellé | Code JSON | Classes concernées par `auto` |
+| --- | --- | --- |
+| Selon la classe | `auto` | |
+| Tour de mage | `tower` | Magicien, Ensorceleur, Occultiste |
+| Forêt, la nuit | `forest` | Rôdeur, Druide, Roublard |
+| Forge naine | `forge` | Guerrier, Artificier |
+| Taverne | `tavern` | Barde |
+| Steppe au couchant | `steppe` | Barbare, Moine |
+| Route de campagne | `road` | Toutes les autres |
+
+Avec `auto`, l’application lit `character.identity.class`, en français ou en anglais. Si plusieurs classes sont saisies, la première reconnue l’emporte. Une version antérieure à la 6.0.0 ignore cette clé.
+
+Le reste du portrait ne se règle pas, il suit la fiche : blessures à la moitié des PV ou moins, couleurs éteintes à 0 PV, lumière dorée avec l’inspiration, et un cadre qui passe du bronze à l’argent au niveau 5, à l’or au niveau 11 et au violet au niveau 17.
 
 Pour afficher un béret couleur miel et des gants de boxe, par exemple, utilisez :
 
@@ -306,7 +370,7 @@ Les couleurs sont présentées ci-dessous dans l’ordre visuel de la grille (de
 
 #### 5. Traits du visage et choix automatique du modèle
 
-Le modèle fixe la couleur de peau, la couleur de cheveux par défaut et les attributs comme les oreilles pointues, les cornes ou les défenses. Le genre féminin allonge les cheveux sur les côtés. Les modèles Nain et Gnome affichent une barbe pour le genre masculin. `hairColor` teinte les cheveux, les sourcils et la barbe. Si le champ est absent, inconnu ou à `"default"`, le portrait reprend la couleur du modèle. Pour décrire des détails supplémentaires tels que la couleur des yeux ou une cicatrice, utilisez `character.appearance.description`.
+Le modèle fixe les couleurs de peau et de cheveux par défaut, et les attributs comme les oreilles pointues, les cornes, les défenses ou le museau. Le genre féminin allonge les cheveux par défaut. Les modèles Nain et Gnome affichent une barbe par défaut pour le genre masculin. `hairColor` teinte les cheveux, les sourcils et la barbe. Si le champ est absent, inconnu ou à `"default"`, le portrait reprend la couleur du modèle. Pour décrire des détails supplémentaires tels que la couleur des yeux ou une cicatrice, utilisez `character.appearance.description`.
 
 Chaque réglage est facultatif. Retirez une clé pour retrouver sa valeur par défaut. Un modèle sélectionné explicitement reste affiché si l’espèce du personnage change. Les anciennes valeurs `half-elf` et `half-orc` affichent respectivement les modèles `elf` et `orc`. Le libellé d’espèce de la fiche est indépendant de ce choix.
 
@@ -320,7 +384,10 @@ Si `avatar.race` vaut `auto`, est absent ou est inconnu, l’application essaie 
 | `halfling` | `halfelin`, `halfling` |
 | `gnome` | `gnome` |
 | `orc` | `orc`, `demi-orc`, `half-orc` |
-| `tiefling` | `tieffelin`, `tiefling`, `drakeide`, `dragonborn` |
+| `tiefling` | `tieffelin`, `tiefling` |
+| `dragonborn` | `drakeide`, `dragonborn` |
+
+Avant la 6.0.0, un drakéide prenait le modèle `tiefling`. Une version antérieure ignore les codes ajoutés par la 6.0.0 et affiche ses valeurs par défaut.
 
 Une espèce absente ou sans correspondance affiche le modèle `human`. Pour conserver un libellé personnalisé comme `"Elfe des bois"` tout en choisissant son portrait, renseignez explicitement `avatar.race`.
 
@@ -328,7 +395,7 @@ Une espèce absente ou sans correspondance affiche le modèle `human`. Pour cons
 
 **Exemple A — Elfe aventurière**
 
-Manteau bleu nuit, cheveux lavande, bottes hautes sable, béret rose et arc. Cet exemple peut être importé directement comme fiche individuelle minimale.
+Manteau bleu nuit, tresses lavande, bottes hautes sable, béret rose et arc. Cet exemple peut être importé directement comme fiche individuelle minimale.
 
 ```json
 {
@@ -339,6 +406,8 @@ Manteau bleu nuit, cheveux lavande, bottes hautes sable, béret rose et arc. Cet
       "avatar": {
         "race": "elf",
         "gender": "female",
+        "skinColor": "porcelain",
+        "hairStyle": "braids",
         "hairColor": "lavender",
         "shirtStyle": "coat",
         "shirtColor": "navy",
@@ -346,7 +415,8 @@ Manteau bleu nuit, cheveux lavande, bottes hautes sable, béret rose et arc. Cet
         "trousersColor": "sand",
         "hatStyle": "beret",
         "hatColor": "rose",
-        "weapon": "bow"
+        "weapon": "bow",
+        "scene": "forest"
       }
     }
   }
@@ -387,9 +457,9 @@ Cheveux roses, cotte de mailles vert mousse, bottes hautes miel, béret miel et 
 Pour construire un avatar cohérent à partir d’une description ou d’un questionnaire de personnage :
 
 1. Choisissez le modèle à partir de l’espèce. Conservez `auto` si la correspondance automatique convient, ou choisissez explicitement le sprite pour une espèce personnalisée.
-2. Sélectionnez le genre et la couleur des cheveux conformément aux informations fournies. N’inventez pas de choix imposé par la classe ; si une préférence n’est pas renseignée, utilisez une valeur par défaut ou proposez un choix esthétique.
+2. Sélectionnez le genre, la couleur de peau, la coiffure, la barbe et la couleur des cheveux conformément aux informations fournies. N’inventez pas de choix imposé par la classe ; si une préférence n’est pas renseignée, utilisez une valeur par défaut ou proposez un choix esthétique.
 3. Composez une tenue adaptée au style du personnage, avec un haut, un bas et leurs couleurs respectives. Les vêtements peuvent refléter son historique, son environnement et sa personnalité, sans modifier ses statistiques.
-4. Choisissez le couvre-chef et l’arme décorative si ces accessoires correspondent au concept. Utilisez `none` si aucun accessoire n’est souhaité.
+4. Choisissez le couvre-chef et l’arme décorative si ces accessoires correspondent au concept. Utilisez `none` si aucun accessoire n’est souhaité. Pour le décor, gardez `auto` sauf si le personnage a un lieu à lui.
 5. Vérifiez chaque code dans les tableaux de cette section. Ne remplacez pas les codes par des libellés traduits, des couleurs hexadécimales ou des valeurs inventées. Si un détail n’est pas configurable (par exemple une cicatrice ou une couleur d’yeux), écrivez-le dans `character.appearance.description`.
 6. Conservez les valeurs existantes lors d’une modification partielle d’un avatar. Pour une fiche neuve, les clés non nécessaires peuvent être omises.
 7. Vérifiez séparément la cohérence de l’équipement réel et des statistiques de combat avec les règles de la table.
@@ -445,6 +515,31 @@ Les six clés de caractéristique sont `force`, `dexterite`, `constitution`, `in
 | `size` | Catégorie de taille saisie, par exemple `"M"` ou `"Moyenne"`. |
 | `passivePerception` | Surcharge affichée. Vide ou absente, la fiche affiche `10 + bonus de la compétence perception`, expertise comprise. |
 
+### États, épuisement et concentration
+
+Ces clés datent de la 6.0.0. Une version antérieure les ignore et ne les réexporte pas.
+
+| Clé dans `combat` | Saisie ou calcul |
+| --- | --- |
+| `conditions` | Tableau des codes d’états en cours, par exemple `["poisoned", "prone"]`. Un code inconnu est ignoré. Absent quand il n’y en a aucun. |
+| `exhaustion` | Niveau d’épuisement de `"1"` à `"6"`. Absent sans épuisement. Un repos long en retire un. |
+| `concentration` | Nom du sort sur lequel le personnage se concentre. Absent sans concentration. |
+| `concentrationSave` | DD d’une sauvegarde de Constitution que des dégâts viennent de demander, tant qu’elle n’est pas jouée. L’application l’écrit et l’efface elle-même. |
+
+| État | Code JSON | État | Code JSON |
+| --- | --- | --- | --- |
+| À terre | `prone` | Entravé | `restrained` |
+| Agrippé | `grappled` | Étourdi | `stunned` |
+| Assourdi | `deafened` | Incapable d’agir | `incapacitated` |
+| Aveuglé | `blinded` | Inconscient | `unconscious` |
+| Charmé | `charmed` | Invisible | `invisible` |
+| Effrayé | `frightened` | Paralysé | `paralyzed` |
+| Empoisonné | `poisoned` | Pétrifié | `petrified` |
+
+L’application rappelle l’effet de chaque état, mais ne modifie aucun jet à votre place. Elle met fin à la concentration à 0 PV, après un repos long, ou avec un état qui empêche d’agir (`incapacitated`, `paralyzed`, `petrified`, `stunned`, `unconscious`).
+
+### Armes
+
 `weapons` contient un objet par arme ou mode d’attaque.
 
 | Clé dans `weapons[]` | Saisie ou calcul |
@@ -457,10 +552,11 @@ Les six clés de caractéristique sont `force`, `dexterite`, `constitution`, `in
 | `degats_de` | Expression des dés de dégâts, par exemple `"1d8"` ou `"1d8+1d6"`. |
 | `type_degats` | Type de dégâts saisi, par exemple `"tranchant"`. |
 | `degats` | Ancienne représentation combinée, par exemple `"1d8 tranchant"`. Sert à compléter `degats_de` ou `type_degats` s’ils sont absents. Utilisez les deux champs séparés pour une nouvelle arme. |
-| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["1d6", "2d8+3"]`. Chacune a son bouton à côté de l’arme dans le résumé de combat; elles ne remplacent ni le jet d’attaque ni celui des dégâts. |
+| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["1d6", "2d8+3"]`. Chacune a son bouton sur la carte de l’arme; elles ne remplacent ni le jet d’attaque ni celui des dégâts. |
 | `notes` | Propriétés, portée ou règles particulières renseignées en texte libre. |
-| `combat` | Case d’inclusion dans le résumé de combat. Par défaut, une arme nommée est incluse. |
-| `replie` | Case d’affichage. `"true"` replie la ligne. |
+| `munition` | Nom d’un objet de l’inventaire que l’arme consomme, par exemple `"Flèches"`. Chaque attaque lancée en retire un (depuis la 6.0.0). |
+| `combat` | `"false"` range l’arme à la fin de son bloc, repliée. Par défaut, une arme nommée reste en vue. |
+| `replie` | Case d’affichage des versions précédentes. Conservée, sans effet depuis la 6.0.0. |
 
 Les tableaux `jets` des armes, capacités de classe et sorts acceptent des chaînes (ancien format) ou des objets contenant deux chaînes, `expression` et `name`. Exemple : `["1d6", {"expression": "2d6+3", "name": "Feu"}]`. Un nom vide est accepté ; les anciennes expressions restent compatibles.
 
@@ -479,12 +575,12 @@ Chaque ligne de `classFeatures` décrit une capacité accordée par votre classe
 | `usages_depenses` | Nombre d’usages consommés, de 0 au maximum. La fiche borne un entier valide au maximum. Si la valeur est absente ou invalide, elle lit l’ancienne case `utilisee`. |
 | `recup_court`, `recup_long` | Mode saisi pour le repos court et le repos long, respectivement. `"none"` conserve tous les usages dépensés, `"all"` remet le compteur des dépenses à 0 et `"partial"` retire la quantité prévue des dépenses, jusqu’à un minimum de 0. Chaque mode explicite s’applique indépendamment. |
 | `recup_court_quantite`, `recup_long_quantite` | Nombre d’usages restitués par le repos correspondant en mode `"partial"`. Entrez un entier positif. Une valeur absente, invalide ou égale à 0 donne 1. |
-| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["2d6+3"]`. Chacune a son bouton à côté de la capacité dans le résumé de combat. |
+| `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["2d6+3"]`. Chacune a son bouton sur la carte de la capacité. |
 | `utilisee` | Ancienne case d’usage. `"true"` compte comme un usage dépensé, sinon 0. Elle sert de valeur de repli pour `usages_depenses`. |
 | `repos_court` | Ancienne case de récupération. `"true"` donne une récupération totale au repos court et au repos long si le mode explicite du repos correspondant est absent ou invalide. |
 | `repos_long` | Ancienne case de récupération. `"true"` donne une récupération totale au repos long si `recup_long` est absent ou invalide. Avec les deux anciennes cases décochées, la récupération par défaut est `"none"`. |
-| `combat` | Case d’inclusion dans le résumé de combat. Par défaut, une capacité avec un titre est incluse. |
-| `replie` | Case d’affichage. `"true"` replie la ligne. |
+| `combat` | `"false"` range la capacité à la fin de son bloc, repliée. Par défaut, une capacité avec un titre reste en vue. |
+| `replie` | Case d’affichage des versions précédentes. Conservée, sans effet depuis la 6.0.0. |
 
 **Usages disponibles** = `usages_max − usages_depenses`, après application des valeurs de repli et des bornes. Par exemple, avec un maximum de 3 et 2 usages dépensés, il reste 1 usage. Une récupération partielle de 1 fait passer les usages dépensés à 1 et les usages disponibles à 2.
 
@@ -511,8 +607,8 @@ Ce bloc sert à une seule source d’incantation. Pour une autre source, inscriv
 | `materiel` | Case indiquant une composante matérielle. Détaillez-la dans les notes si utile. |
 | `notes` | Effet, durée, composantes et autres détails saisis. |
 | `jets` | Tableau de chaînes telles que `["2d6+3", "1d20+5"]`. Le jet additionne les dés et les constantes de l’expression. Inscrivez le bonus d’attaque ou les dés supplémentaires dans l’expression si le sort en utilise. |
-| `combat` | Case d’inclusion dans le résumé de combat. Par défaut, un sort nommé est inclus. |
-| `replie` | Case d’affichage. `"true"` replie la ligne. |
+| `combat` | `"false"` range le sort à la fin de son bloc, replié. Par défaut, un sort nommé reste en vue. |
+| `replie` | Case d’affichage des versions précédentes. Conservée, sans effet depuis la 6.0.0. |
 
 Une expression de dés contient au moins un groupe `NdF`, avec `N` dés et `F` faces. Un nombre de dés omis vaut 1, comme dans `d20`. On peut ajouter d’autres groupes et ajouter ou soustraire des constantes entières, comme dans `2d6+1d4-1`. La limite est de 20 dés par jet. Cette syntaxe vaut aussi pour `weapons[].degats_de` et les champs `jets` des sorts, capacités, armes et objets.
 
@@ -574,9 +670,9 @@ Dans la colonne « Lanceur complet », les nombres indiquent le total de chaque 
 | `equipment.currency.platinum` | Nombre saisi de pièces de platine (pp). |
 | `equipment.inventory[].nom` | Nom saisi de l’objet. |
 | `equipment.inventory[].quantite` | Quantité saisie, par exemple `"2"`. Les commandes d’inventaire lisent un entier et traitent une valeur vide, illisible ou négative comme 0. |
-| `equipment.inventory[].jets` | Tableau facultatif d’expressions de dés, par exemple `["2d4+2"]` pour une potion. Chacune a son bouton dans le résumé de combat. |
-| `equipment.inventory[].combat` | Case d’inclusion dans le résumé de combat. Par défaut, seul un objet qui a au moins un jet est inclus. |
-| `equipment.magicItems` | Tableau de chaînes décrivant les objets liés magiquement. |
+| `equipment.inventory[].jets` | Tableau facultatif d’expressions de dés, par exemple `["2d4+2"]` pour une potion. Chacune a son bouton à côté de l’objet. |
+| `equipment.inventory[].combat` | `"true"` garde l’objet sous la main : en tête du sac et, sur téléphone, à côté des attaques. Par défaut, seul un objet qui a au moins un jet y est. |
+| `equipment.magicItems` | Tableau de chaînes décrivant les objets liés magiquement (harmonisés). L’application les compte sur 3, ou davantage pour un artificier à partir du niveau 10. Les autres objets magiques vont dans l’inventaire. |
 | `equipment.notes` | Détails d’équipement, en texte libre. |
 | `notes.notes` | Notes générales ou récit du personnage, en texte libre. |
 | `favoriteRolls` | Jets favoris du lanceur de dés, par exemple `[{ "name": "Potion de soins", "expression": "2d4+2" }]`. |
@@ -592,13 +688,15 @@ Chaque ligne de `quests` est un objet.
 | `recompense` | Récompense décrite en texte libre. Reportez les gains dans l’inventaire ou les pièces au besoin. |
 | `description` | Objectif ou description de la quête, en texte libre. |
 | `notes` | Suivi de la quête, en texte libre. |
-| `replie` | Case d’affichage. `"true"` replie la ligne. |
+| `replie` | Case d’affichage des versions précédentes. Conservée, sans effet depuis la 6.0.0. |
 
 ## Réglages facultatifs
 
 Vous pouvez omettre le bloc `settings` entier. Il contient des préférences propres à cette fiche.
 
 Depuis la 5.2.0, la réduction des animations et les réglages des dés appartiennent au navigateur. Les clés `reduceMotion`, `dismissDiceOnClick`, `manualDiceThrow`, `diceThrowPower`, `diceSpinPower` et `diceSize` des anciens fichiers sont acceptées, sans effet, et ne sont plus exportées.
+
+Depuis la 6.0.0, la fiche tient sur une seule page, sans repli ni affichage compact. `textAreaMode`, `compactWeapons`, `compactSpells`, `questStatusFilter`, `sections` et `combatSummaryLayout` ne changent plus rien à l’écran. La fiche les conserve et les exporte pour que le fichier s’ouvre comme avant dans une version plus ancienne.
 
 | Clé dans `settings` | Valeur et défaut |
 | --- | --- |
@@ -624,9 +722,17 @@ Disposition par défaut de `settings.tileLayout`, avec une liste ordonnée d’i
 }
 ```
 
-Pour une disposition personnalisée, donnez les quatre tableaux. Un identifiant omis masque sa tuile. L’en-tête `header` revient toujours au début de `top`. `caracteristiques` appartient à une zone pleine largeur (`top` ou `bottom`). La normalisation ignore les doublons et les identifiants inconnus. L’ancienne zone `wide` reste lisible et se répartit entre `top` et `bottom`.
+Pour une disposition personnalisée, donnez les quatre tableaux. La normalisation ignore les doublons et les identifiants inconnus. L’ancienne zone `wide` reste lisible et se répartit entre `top` et `bottom`.
 
-Dans `settings.combatSummaryLayout`, les clés `statistics`, `savingThrows`, `skills`, `classFeatures`, `items`, `attacks`, `spellcasting`, `spellSlots` et `spells` valent `true` par défaut. `coins` et `appearance` valent `false` par défaut. Par exemple, `{"coins": true}` demande d’afficher les pièces et garde les autres valeurs par défaut. `savingThrows` regroupe les tests de caractéristique, les sauvegardes et les sauvegardes contre la mort. Les trois blocs de magie ne s’affichent que si la fiche contient un sort, une valeur d’incantation ou un emplacement modifié.
+Depuis la 6.0.0, la page place ses blocs dans deux colonnes, sous les caractéristiques :
+
+- `left` et `right` donnent le contenu de chaque colonne, dans l’ordre. Les blocs inscrits dans `top` ou `bottom` rejoignent la colonne où il reste le plus de place.
+- `header` est le bloc « Personnage » (apparence et personnalité). Il peut aller dans `left` ou `right`. Sinon, il revient au début de `top`. Il ne se masque pas.
+- `caracteristiques` reste en haut de la page. L’omettre masque les caractéristiques et les compétences.
+- `combat` et `emplacements_sorts` n’ont plus de bloc à eux : leurs valeurs sont dans le bandeau du haut et avec les sorts. `pieces` s’affiche dans le sac ; l’omettre masque les pièces.
+- Tout autre identifiant omis masque son bloc.
+
+Dans `settings.combatSummaryLayout`, lu par les versions 5.x, les clés `statistics`, `savingThrows`, `skills`, `classFeatures`, `items`, `attacks`, `spellcasting`, `spellSlots` et `spells` valent `true` par défaut. `coins` et `appearance` valent `false` par défaut. Par exemple, `{"coins": true}` demande d’afficher les pièces et garde les autres valeurs par défaut. `savingThrows` regroupe les tests de caractéristique, les sauvegardes et les sauvegardes contre la mort. Les trois blocs de magie ne s’affichent que si la fiche contient un sort, une valeur d’incantation ou un emplacement modifié.
 
 ## Cases de sauvegarde contre la mort et champs hérités
 

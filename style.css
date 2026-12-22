@@ -1,76 +1,39 @@
 /*
  * Entry point of the stylesheet: nothing but imports, in cascade order.
  *
- * Foundations and shared components load first, followed by responsive rules
- * and feature styles. Later files override earlier ones at equal
- * specificity, so keep the import sequence intentional.
+ * The foundations come first, then what every part shares, the blocks of the page, the panels and
+ * the windows. Later files override earlier ones at equal specificity.
  */
-/*
- * Fonts, bundled locally from @fontsource (offline-capable, no render-blocking
- * request). Only the latin and latin-ext subsets: enough for French and every
- * Latin-script name; other scripts fall back to the next font in the stack.
- */
-@import './src/styles/foundations/fonts.css';
 
-/* foundations */
+/* foundations: fonts are bundled from @fontsource, latin and latin-ext subsets only */
+@import './src/styles/foundations/fonts.css';
 @import './src/styles/foundations/tokens.css';
 @import './src/styles/foundations/themes.css';
-
-/* application shell */
 @import './src/styles/foundations/base.css';
-@import './src/features/character/SheetSurface.css';
-@import './src/features/character/SheetLayout.css';
-@import './src/shared/ui/common/Buttons.css';
+@import './src/styles/controls.css';
 @import './src/shared/ui/fields/Fields.css';
+@import './src/shared/ui/common/Modal.css';
 
-/* character sheet components */
-@import './src/features/character/HeaderPanel.css';
-@import './src/features/character/VitalsBlock.css';
-@import './src/features/character/DeathSaves.css';
-@import './src/features/character/RestControls.css';
-@import './src/features/combat/CombatPanel.css';
-@import './src/features/character/AbilitiesPanel.css';
-@import './src/features/character/Inspiration.css';
+/* the page */
+@import './src/features/dice/components/Rolls.css';
+@import './src/shared/ui/blocks/Blocks.css';
+@import './src/features/character/blocks/Band.css';
+@import './src/features/character/blocks/Checks.css';
+@import './src/features/inventory/Bag.css';
+@import './src/app/SheetPage.css';
 
-@import './src/features/character/SkillList.css';
-@import './src/features/campaign/ClassFeaturesPanel.css';
-@import './src/features/magic/SpellsPanel.css';
-@import './src/features/inventory/EquipmentPanel.css';
-@import './src/features/campaign/QuestsPanel.css';
-
-/* dice component and shared interactions */
-@import './src/features/dice/components/Dice.css';
-@import './src/shared/ui/common/Controls.css';
-@import './src/features/character/SheetFooter.css';
-
-/* shell responsive rules, followed by sheet refinements */
-@import './src/features/character/SheetResponsive.css';
-/* character sheet styles: preserve this cascade order. */
-@import './src/app/CharacterSheet.css';
-@import './src/features/character/CharacterVitals.css';
-@import './src/features/combat/CombatAbilities.css';
-@import './src/features/magic/FeaturePanels.css';
-@import './src/features/inventory/CampaignDetails.css';
-@import './src/features/character/SheetResponsiveLayout.css';
-@import './src/features/navigation/NavigationDock.css';
-@import './src/features/appearance/AppearanceInventory.css';
-@import './src/features/magic/SpellsWeapons.css';
-@import './src/features/quick-reference/QuickReferencePanel.css';
-@import './src/app/ToolLaunchers.css';
-@import './src/app/ToolPopups.css';
-@import './src/features/combat/CombatSummary.css';
+/* around it */
+@import './src/app/Toolbar.css';
+@import './src/features/search/CommandPalette.css';
+@import './src/features/dice/components/Dock.css';
+@import './src/features/dice/components/Flash.css';
+@import './src/features/navigation/Chapters.css';
+@import './src/features/editing/Drawer.css';
+@import './src/shared/ui/lists/SortableList.css';
 @import './src/features/appearance/Avatar.css';
 
-@import './src/features/character/QuickControls.css';
-@import './src/app/ScrollToolbar.css';
-@import './src/features/navigation/SheetNav.css';
-@import './src/app/Toolbar.css';
-
-/* commands */
-@import './src/shared/ui/common/ShortcutKeys.css';
-@import './src/features/search/CommandPalette.css';
+/* the windows: each of the others comes with its component */
 @import './src/features/shortcuts/ShortcutsHelp.css';
-@import './src/features/settings/layout/LayoutModal.css';
-
-/* lists */
-@import './src/shared/ui/lists/SortableList.css';
+@import './src/features/settings/Settings.css';
+@import './src/features/history/History.css';
+@import './src/features/layout/LayoutModal.css';

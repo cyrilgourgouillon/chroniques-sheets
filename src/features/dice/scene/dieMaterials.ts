@@ -6,9 +6,8 @@ import {
 } from '../model/dieMesh';
 import { createDieGeometry } from './dieGeometry';
 import { CELL_SIZE, faceAtlas } from './faceAtlas';
-import {
-  createGemShader, pickGem, SMOKE, type Gem,
-} from './gems';
+import { SMOKE, type Gem } from '../model/gems';
+import { createGemShader, pickGem } from './gems';
 
 /** The resin has no fine detail: it is computed small, then smoothed up to the size of the cell. */
 const RESIN_SIZE = 40;

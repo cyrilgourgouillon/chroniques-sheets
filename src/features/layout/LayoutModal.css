@@ -1,0 +1,115 @@
+/* Its top does not move when a column gets shorter: the blocks would slip from under the pointer. */
+.app-modal--layout { width: min(760px, calc(100vw - 20px)); max-height: calc(92dvh - 12px); margin-top: 8dvh; }
+
+.layout-editor { display: flex; flex-direction: column; gap: 12px; }
+.layout-editor[data-dragging] { cursor: grabbing; user-select: none; }
+
+/* The page: two columns, as on the sheet. */
+.layout-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, var(--page-a), var(--page-b));
+}
+.layout-zone { position: relative; min-width: 0; min-height: 62px; border-radius: 10px; }
+.layout-page > .layout-zone { padding: 6px; outline: 1px dashed rgba(255, 255, 255, .28); outline-offset: -1px; }
+.layout-page h3 { margin: 0 0 5px 4px; color: rgba(255, 250, 240, .82); font: 600 12px var(--ui-font); }
+.layout-zone :is(ol, ul) { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+
+.layout-tile {
+  display: flex;
+  min-width: 0;
+  min-height: 40px;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--parch);
+  color: var(--ink);
+  font: 600 13px var(--ui-font);
+  cursor: grab;
+}
+.layout-tile:hover { border-color: var(--red); }
+.layout-tile[data-selected] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+/* The place kept for the block in the hand. */
+.layout-tile[data-dragged] { border-style: dashed; border-color: var(--red); background: color-mix(in srgb, var(--red) 22%, var(--parch)); opacity: .55; }
+.layout-tile .line-icon { width: 17px; height: 17px; }
+
+.layout-tile button { border: 0; background: none; color: inherit; font: inherit; cursor: inherit; }
+.layout-grip { display: grid; width: 30px; height: 38px; flex: 0 0 auto; place-items: center; padding: 0; color: var(--ink-light) !important; touch-action: none; }
+.layout-grip .line-icon { stroke-width: 2.6; }
+button.layout-tile-name { display: flex; min-width: 0; min-height: 38px; flex: 1; align-items: center; gap: 8px; padding: 2px 0; overflow-wrap: anywhere; text-align: start; }
+.layout-tile-name .line-icon { color: var(--gold-text); }
+.layout-tile .layout-toggle { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; padding: 0; color: var(--ink-light); cursor: pointer; }
+.layout-tile .layout-toggle:hover { color: var(--red); }
+.layout-tile button:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; border-radius: 7px; }
+
+.layout-steps { display: flex; flex: 1 0 100%; gap: 4px; padding: 0 6px 6px; }
+.layout-tile .layout-steps button { min-height: 32px; flex: 1; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--red) 6%, var(--parch)); color: var(--red); font: 700 14px var(--ui-font); cursor: pointer; }
+.layout-tile .layout-steps button:hover:not(:disabled) { border-color: var(--red); }
+.layout-tile .layout-steps button:disabled { opacity: .35; cursor: default; }
+
+.layout-zone[data-refused] { outline-color: var(--red-light); background: color-mix(in srgb, var(--red) 34%, transparent); }
+.layout-empty { margin: 0; padding: 9px; color: inherit; font: 12.5px var(--ui-font); text-align: center; }
+.layout-page .layout-empty { color: rgba(255, 250, 240, .72); }
+
+.layout-hidden { padding: 8px 10px 10px; border: 1px dashed var(--border); color: var(--ink-light); }
+.layout-hidden h3 { margin: 0 0 6px; color: var(--gold-text); font: 700 13px var(--ui-font); }
+.layout-hidden ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.layout-hidden .layout-tile { background: transparent; color: var(--ink-light); }
+
+.layout-ghost {
+  position: fixed;
+  z-index: 10;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 7px;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  background: var(--parch);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .38);
+  color: var(--ink);
+  font: 600 13px var(--ui-font);
+  pointer-events: none;
+  rotate: 1.2deg;
+}
+.layout-ghost .line-icon { width: 17px; height: 17px; }
+.layout-fixed { display: flex; flex-wrap: wrap; gap: 6px 22px; border: 0; }
+.layout-fixed legend { margin-bottom: 4px; font-size: 14px; font-weight: 700; }
+.layout-fixed label { display: flex; min-height: 32px; align-items: center; gap: 8px; cursor: pointer; }
+.layout-fixed input { width: 18px; height: 18px; accent-color: var(--red); }
+.layout-reset { display: inline-flex; align-items: center; gap: 7px; }
+.layout-reset .line-icon { width: 16px; height: 16px; }
+
+/* The thumbnail opens the board from the settings. */
+.layout-open { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; text-align: start; }
+.layout-open:hover { border-color: var(--red); }
+.layout-open > span:last-child { display: grid; gap: 2px; }
+.layout-open strong { font-size: 15.5px; font-weight: 700; }
+.layout-open small { color: var(--ink-light); font-size: 13.5px; }
+.layout-thumbnail { display: grid; width: 96px; flex: 0 0 auto; grid-template-columns: 1fr 1fr; gap: 3px; padding: 5px; border-radius: 7px; background: linear-gradient(160deg, var(--page-a), var(--page-b)); }
+.layout-thumbnail > span { display: grid; align-content: start; gap: 2px; }
+.layout-thumbnail > span > span { display: grid; height: 11px; place-items: center; border-radius: 2px; background: var(--parch); color: var(--gold-text); }
+.layout-thumbnail .line-icon { width: 8px; height: 8px; stroke-width: 2.4; }
+
+@media (max-width: 760px) {
+  dialog.app-modal--layout { height: 92dvh; }
+  .app-modal--layout .app-modal-content { height: 100%; }
+  .app-modal--layout .app-modal-body { flex: 1; }
+  .app-modal--layout .layout-editor { min-height: 100%; }
+  .app-modal--layout .app-modal-foot { margin-top: auto; }
+  .layout-page { padding: 7px; gap: 6px; }
+  .layout-page > .layout-zone { padding: 5px; }
+  .layout-tile { min-height: 46px; font-size: 12px; }
+  .layout-grip { width: 26px; height: 44px; }
+  .layout-tile .layout-toggle { width: 30px; height: 44px; }
+  .layout-page .layout-tile-name .line-icon { display: none; }
+  .layout-tile .layout-steps button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .layout-ghost { rotate: none; } }

@@ -19,6 +19,9 @@
       "avatar": {
         "race": "tiefling",
         "gender": "female",
+        "skinColor": "copper",
+        "hairStyle": "curly",
+        "beardStyle": "none",
         "hairColor": "burgundy",
         "shirtStyle": "coat",
         "shirtColor": "plum",
@@ -26,7 +29,8 @@
         "trousersColor": "charcoal",
         "hatStyle": "circlet",
         "hatColor": "gold",
-        "weapon": "sword_one"
+        "weapon": "sword_one",
+        "scene": "tavern"
       }
     }
   },
@@ -63,7 +67,10 @@
     "shield": "false",
     "initiative": "3",
     "speed": "9 m",
-    "size": "M"
+    "size": "M",
+    "conditions": ["charmed"],
+    "exhaustion": "1",
+    "concentration": "Lueurs féeriques"
   },
   "weapons": [
     {
@@ -91,6 +98,7 @@
       "maitrise": "true",
       "degats_de": "1d6",
       "type_degats": "perforant",
+      "munition": "Carreaux d’arbalète",
       "notes": "Légère, munitions (9 m / 36 m), rechargement."
     },
     {
@@ -339,10 +347,11 @@
       { "nom": "Armure de cuir clouté", "quantite": "1" },
       { "nom": "Corde de soie (15 m)", "quantite": "1" },
       { "nom": "Dés pipés", "quantite": "2" },
+      { "nom": "Sac sans fond", "quantite": "1" },
       { "nom": "Rations", "quantite": "5" },
       { "nom": "Fiole d’eau bénite", "quantite": "0" }
     ],
-    "magicItems": ["Luth de la Muse (harmonisé) : focaliseur, +1 aux DD de charme", "Sac sans fond"],
+    "magicItems": ["Luth de la Muse : focaliseur, +1 aux DD de charme"],
     "notes": "Sac à dos, tente et lanterne chez l’aubergiste du **Chat qui boite**.\n\nCostume de comtesse dans le double fond du coffre."
   },
   "quests": [

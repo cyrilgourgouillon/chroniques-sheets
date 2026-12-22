@@ -58,6 +58,18 @@ function spendOne(data: SheetData) {
   return String(remainingHitDice(data) - 1);
 }
 
+/** The dice of one more level, in the notation the player uses. Left empty, they already follow the level. */
+export function withOneMoreDie(data: SheetData, sides: number): SheetData {
+  const grown = (value: unknown) => {
+    const written = plain(value);
+    const groups = readGroups(written);
+    const group = groups.find((candidate) => candidate.sides === sides);
+    if (group) return written.replace(group.text, `${group.count + 1}d${sides}`);
+    return groups.length ? `${written}+1d${sides}` : String((readCount(value) ?? 0) + 1);
+  };
+  return Object.fromEntries(['des_vie', 'des_vie_max'].filter((field) => plain(data[field])).map((field) => [field, grown(data[field])]));
+}
+
 /** Spends one die and heals at least 1 hit point, never above the maximum. */
 export function afterHitDie(data: SheetData, rolled: number): SheetData {
   if (!remainingHitDice(data)) return data;

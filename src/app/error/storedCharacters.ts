@@ -1,5 +1,5 @@
 import {
-  COLLECTION_KEY, isRecord, serializeCollectionFile, STORAGE_KEY, type CharacterCollection,
+  COLLECTION_KEY, isRecord, serializeCollectionFile, LEGACY_SHEET_KEY, type CharacterCollection,
 } from '@/shared/sheet/model';
 import { characterDetail, characterName } from '../characterLabels';
 import { characterIdFromRoute, characterPath } from '../characterRoutes';
@@ -53,6 +53,6 @@ export function storedCharacters(hash: string): StoredCharacter[] {
 export function backupFile(): { contents: string; name: string } | null {
   const collection = readCollection();
   if (collection && Object.keys(collection.characters).length) return { contents: serializeCollectionFile(collection), name: 'chroniques-sauvegarde.json' };
-  const raw = read(COLLECTION_KEY) ?? read(STORAGE_KEY);
+  const raw = read(COLLECTION_KEY) ?? read(LEGACY_SHEET_KEY);
   return raw === null ? null : { contents: raw, name: 'fiche-secours.json' };
 }

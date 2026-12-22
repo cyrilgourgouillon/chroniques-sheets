@@ -39,7 +39,7 @@ const SHEET: SheetData = {
 const VISIBLE = new Set<string>(SECTIONS.map(({ id }) => id));
 
 const context = (overrides: Partial<PaletteContext> = {}): PaletteContext => ({
-  data: SHEET, visible: VISIBLE, combatView: false, lastChange: null, characters: [], themes: [{ value: 'wizard', labelKey: 'wizard' }], ...overrides,
+  data: SHEET, visible: VISIBLE, lastChange: null, characters: [], themes: [{ value: 'wizard', labelKey: 'wizard' }], ...overrides,
 });
 const search = (query: string, overrides?: Partial<PaletteContext>) => paletteResults(query, context(overrides)).entries;
 const summary = ({ title, actions: [first] }: PaletteEntry) => [title, first.label, first.value].filter(Boolean).join(' | ');
@@ -50,11 +50,32 @@ function run(query: string, data = SHEET) {
   return effect.change(data);
 }
 
+describe('inspiration', () => {
+  test('a sign gives it or takes it away, and its name does whichever is possible', () => {
+    const inspired = { ...SHEET, inspiration: 'true' };
+    assert.equal(run('+inspiration').inspiration, 'true');
+    assert.equal(run('ajouter l’inspiration').inspiration, 'true');
+    assert.equal(run('-inspiration', inspired).inspiration, 'false');
+    assert.equal(run('retirer inspiration', inspired).inspiration, 'false');
+    assert.equal(run('inspiration').inspiration, 'true');
+    assert.equal(run('inspiration', inspired).inspiration, 'false');
+  });
+
+  test('what would change nothing says why', () => {
+    const [entry, ...others] = search('-inspiration');
+    assert.deepEqual([entry.detail, entry.actions[0].disabled, others.length], ['Vous ne l’avez pas', true, 0]);
+  });
+
+  test('its first letters still leave room for an item', () => {
+    assert.deepEqual(search('+insp').slice(0, 2).map(({ key }) => key), ['command-inspiration', 'add-inventaire']);
+  });
+});
+
 describe('names', () => {
   test('a weapon attacks first, and offers everything else it can do', () => {
     const [sword] = search('épée');
     assert.equal(summary(sword), 'Épée longue | Attaquer | +6');
-    assert.deepEqual(sword.actions.map(({ id }) => id), ['attack', 'damage', 'both', 'show']);
+    assert.deepEqual(sword.actions.map(({ id }) => id), ['attack', 'damage', 'both', 'show', 'edit']);
   });
 
   test('naming the action brings it forward', () => {
@@ -76,7 +97,7 @@ describe('names', () => {
     assert.equal(search('save strength')[0].key, 'save-force');
   });
 
-  test('spells left out of the combat summary are found, with their dice or the lowest slot left', () => {
+  test('spells put away are found, with their dice or the lowest slot left', () => {
     assert.equal(summary(search('boule')[0]), 'Boule de feu | Lancer | 8d6');
     const strong = { ...SHEET, sort2_jets: ['8d6+{{for}}', '1d6+{{vit}}'] };
     assert.deepEqual(search('boule', { data: strong })[0].actions.filter(({ id }) => id.startsWith('roll')).map(({ value }) => value), ['8d6+3']);
@@ -93,8 +114,8 @@ describe('names', () => {
 
   test('a hidden block has no row to show, but its things still work', () => {
     const visible = new Set(['header']);
-    assert.deepEqual(search('épée', { visible })[0].actions.map(({ id }) => id), ['attack', 'damage', 'both']);
-    assert.equal(search('sorts', { visible }).some(({ key }) => key === 'section-sorts'), false);
+    assert.deepEqual(search('épée', { visible })[0].actions.map(({ id }) => id), ['attack', 'damage', 'both', 'edit']);
+    assert.equal(search('magie', { visible }).some(({ key }) => key === 'section-sorts'), false);
   });
 
   test('says so when nothing matches', () => {
@@ -142,7 +163,7 @@ describe('numbers', () => {
 
 describe('additions', () => {
   const added = (query: string) => search(query).flatMap(({ actions: [{ effect }] }) => (
-    effect.type === 'add' ? [[effect.listKey, effect.title, effect.quantity]] : []));
+    effect.type === 'add' ? [[effect.list, effect.title, effect.quantity]] : []));
 
   test('goes to the list named first', () => {
     assert.deepEqual(added('+ sort Mur de feu'), [['sorts', 'Mur de feu', undefined]]);
@@ -170,6 +191,12 @@ describe('commands', () => {
     assert.equal(search('thème magicien')[0].key, 'theme-wizard');
   });
 
+  test('open the panel of what is named', () => {
+    const { effect } = search('modifier corde')[0].actions[0];
+    assert.deepEqual(effect, { type: 'edit', target: { kind: 'row', list: 'inventaire', row: 1 } });
+    assert.deepEqual(search('armure')[0].actions[0].effect, { type: 'edit', target: { kind: 'defense' } });
+  });
+
   test('are listed alone after >', () => {
     const results = search('>');
     assert.ok(results.length > 8);
@@ -177,9 +204,7 @@ describe('commands', () => {
     assert.ok(search('> épée').every(({ key }) => !key.startsWith('weapon-')));
   });
 
-  test('fit the current page', () => {
-    assert.equal(search('résumé')[0].title, 'Ouvrir le résumé de combat');
-    assert.equal(search('fiche', { combatView: true })[0].title, 'Ouvrir la fiche complète');
+  test('fit the moment', () => {
     assert.equal(search('annuler').some(({ key }) => key === 'command-undo'), false);
     assert.equal(search('annuler', { lastChange: 'PV modifiés' })[0].detail, 'PV modifiés');
     assert.equal(search('Orin', { characters: [{ id: 'a', label: 'Orin', detail: 'Niveau 7' }] })[0].key, 'character-a');
@@ -202,5 +227,143 @@ describe('home', () => {
   test('suggests the death save to a fallen character first', () => {
     const [suggestions] = paletteHome(context({ data: { ...SHEET, points_vie_actuel: '0' } }), []);
     assert.equal(suggestions.entries[0].key, 'death-save');
+  });
+});
+
+describe('the conditions', () => {
+  const titles = (query: string, data: SheetData = SHEET) => paletteResults(query, context({ data })).entries.map(({ title }) => title);
+  const POISONED = { ...SHEET, etats: ['poisoned'] };
+
+  test('are taken with + and let go with −, by their name or its first letters', () => {
+    assert.equal(titles('+empoisonné')[0], '+ Empoisonné');
+    assert.equal(titles('+empoi')[0], '+ Empoisonné');
+    assert.equal(titles('ajouter à terre')[0], '+ À terre');
+    assert.equal(titles('-empoisonné', POISONED)[0], '− Empoisonné');
+    assert.equal(titles('retirer empoisonné', POISONED)[0], '− Empoisonné');
+    assert.equal(titles('-épuisement')[0], '−1 épuisement');
+  });
+
+  test('are listed by +état and −état, which only offer what can change', () => {
+    assert.equal(titles('+état').length, 15);
+    assert.equal(titles('+état', POISONED).length, 14);
+    assert.deepEqual(titles('-état', POISONED), ['− Empoisonné']);
+    assert.deepEqual(titles('+état aveuglé'), ['+ Aveuglé']);
+    assert.deepEqual(paletteResults('-état', context({ data: SHEET })), { entries: [], message: 'Aucun état à retirer' });
+  });
+
+  test('say why nothing would change', () => {
+    const [entry] = paletteResults('+empoisonné', context({ data: POISONED })).entries;
+    assert.equal(entry.actions[0].disabled, true);
+  });
+
+  test('damage tells the saving throw it calls for', () => {
+    const [entry] = paletteResults('-26', context({ data: { ...SHEET, points_vie_actuel: '40', concentration: 'Vol' } })).entries;
+    assert.match(entry.detail ?? '', /Concentration, DD 13$/);
+  });
+});
+
+describe('what is counted', () => {
+  const RICH = {
+    ...SHEET, points_vie_temp: '0', emplacement_sort_2_1: 'true', capacite1_usages_max: '3', capacite1_usages_depenses: '1', inventaire_lignes: '3', inventaire3_nom: 'Feu grégeois', inventaire3_quantite: '20',
+  };
+  const results = (query: string, data: SheetData = RICH) => paletteResults(query, context({ data })).entries;
+  const first = (query: string, data: SheetData = RICH) => results(query, data)[0]?.title;
+  const after = (query: string, data: SheetData = RICH) => {
+    const { effect } = results(query, data)[0].actions[0];
+    assert.equal(effect.type, 'change');
+    return effect.type === 'change' ? effect.change(data) : data;
+  };
+
+  test('damage can say its type, and be halved or doubled', () => {
+    assert.equal(first('-12 feu'), 'Perdre 12 PV (feu)');
+    assert.equal(first('-13/2'), 'Perdre 6 PV (moitié de 13)');
+    assert.equal(first('-12 de froid x2'), 'Perdre 24 PV (froid, double de 12)');
+    assert.equal(after('-12 feu /2').points_vie_actuel, '14');
+  });
+
+  test('damage never takes the place of what the bag holds', () => {
+    // One flask is more likely than one point of damage.
+    assert.deepEqual(results('-1 feu').map(({ title }) => title), ['−1 × Feu grégeois', 'Perdre 1 PV (feu)']);
+    assert.equal(first('-2 poison', { ...RICH, inventaire3_nom: 'Poison' }), '−2 × Poison');
+    assert.equal(first('-1 corde'), '−1 × Corde');
+  });
+
+  test('hit points can be put right, which is neither damage nor healing', () => {
+    const held = { ...RICH, concentration: 'Vol', points_vie_temp: '5' };
+    const {
+      points_vie_actuel: current, points_vie_temp: temporary, concentration_dd: save, concentration,
+    } = after('pv 12', held);
+    assert.deepEqual([current, temporary, save, concentration], ['12', '5', undefined, 'Vol']);
+    assert.equal(after('pv 0', held).concentration, undefined);
+  });
+
+  test('slots and uses are taken and given back, no further than what is left', () => {
+    assert.equal(first('+1 emplacement 2'), '+1 · Emplacements de niveau 2');
+    assert.equal(after('+1 emplacement 2').emplacement_sort_2_1, 'false');
+    assert.equal(first('-9 emplacements de niveau 2'), '−2 · Emplacements de niveau 2');
+    assert.equal(results('+1 emplacement 1')[0].actions[0].disabled, true);
+    assert.deepEqual(results('+emplacement').map(({ title }) => title), ['+1 · Emplacements de niveau 2']);
+    assert.equal(after('+1 second souffle').capacite1_usages_depenses, undefined);
+    assert.equal(first('-1 souffle'), '−1 · Second souffle');
+  });
+});
+
+describe('what follows a roll', () => {
+  const action = (query: string, overrides: Partial<PaletteContext> = {}) => paletteResults(query, context(overrides)).entries[0]?.actions[0];
+  const request = (query: string, overrides?: Partial<PaletteContext>) => {
+    const effect = action(query, overrides)?.effect;
+    return effect?.type === 'roll' ? effect.request : null;
+  };
+
+  test('a difficulty or an armor class goes with a single d20', () => {
+    assert.deepEqual(request('athlétisme dd 15')?.target, { kind: 'difficulty', value: 15 });
+    assert.deepEqual(request('épée ca 14')?.target, { kind: 'armor', value: 14 });
+    assert.equal(paletteResults('2d6 dd 12', context()).message, 'Un DD ou une CA se compare au jet d’un seul d20.');
+  });
+
+  test('a series throws the attacks with their damage, and its arrows', () => {
+    assert.equal(action('épée x3')?.label, 'Attaquer × 3');
+    assert.deepEqual([request('épée x3')?.repeat, request('épée x3')?.damage?.withAttack], [3, true]);
+    const archer = { ...SHEET, arme1_munition: 'Corde', inventaire2_quantite: '2' };
+    const effect = action('épée x3', { data: archer })?.effect;
+    assert.equal(effect?.type === 'roll' && effect.afterRoll?.(archer, 0).inventaire2_quantite, '0');
+    assert.equal(paletteResults('20d6 x9', context()).entries.length, 0);
+  });
+
+  test('the last roll can be made again', () => {
+    assert.equal(paletteResults('encore', context()).entries.length, 0);
+    const lastRoll = request('athlétisme dd 15');
+    assert.equal(request('encore', { lastRoll }), lastRoll);
+  });
+
+  test('a hit die heals once it has landed', () => {
+    const data = { ...SHEET, des_vie: '2', des_vie_max: '5' };
+    const effect = action('dé de vie', { data })?.effect;
+    const { des_vie: left, points_vie_actuel: current } = (effect?.type === 'roll' && effect.afterRoll?.(data, 7)) || {};
+    assert.deepEqual([left, current], ['1', '27']);
+    assert.equal(action('dé de vie', { data: { ...data, des_vie: '0' } })?.disabled, true);
+  });
+});
+
+describe('what is written down', () => {
+  const change = (query: string, data: SheetData) => {
+    const effect = paletteResults(query, context({ data })).entries[0]?.actions[0]?.effect;
+    return effect?.type === 'change' ? effect.change(data) : null;
+  };
+
+  test('a note joins the others', () => {
+    assert.equal(change('note Brok nous a trahis', SHEET)?.notes, '- Brok nous a trahis');
+    assert.equal(change('note : et deux', { ...SHEET, notes: 'Un début.\n' })?.notes, 'Un début.\n\n- et deux');
+    assert.equal(change('noter trois', { ...SHEET, notes: '- et deux' })?.notes, '- et deux\n- trois');
+    assert.notEqual(paletteResults('notes', context()).entries[0]?.key, 'note');
+  });
+
+  test('a quest changes status when it is named with it', () => {
+    const data = {
+      ...SHEET, quetes_lignes: '1', quete1_titre: 'Le luth de Maraline', quete1_statut: 'en_cours',
+    };
+    assert.equal(change('quête luth terminée', data)?.quete1_statut, 'terminee');
+    assert.equal(change('luth abandonnée', data)?.quete1_statut, 'abandonnee');
+    assert.equal(paletteResults('luth', context({ data })).entries[0].actions[0].id, 'show');
   });
 });

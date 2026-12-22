@@ -1,3 +1,3 @@
-export { default as ClassFeaturesPanel } from './ClassFeaturesPanel';
-export { default as NotesPanel } from './NotesPanel';
-export { default as QuestsPanel } from './QuestsPanel';
+export { default as Features } from './Features';
+export { default as Notes } from './Notes';
+export { default as Quests } from './Quests';

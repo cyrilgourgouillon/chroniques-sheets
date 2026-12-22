@@ -1,23 +1,34 @@
 import {
   getLanguage, inBothLanguages, t, type TranslationKey,
 } from '@/shared/i18n';
+import type { EditTarget } from '@/shared/sheet/editing';
 import type { SheetData } from '@/shared/sheet/types';
 import type { IconName } from '@/shared/ui/common/Icon';
+import { hasInspiration, nextLevel } from '@/features/character/model';
+import { afterAttack } from '@/features/combat/model';
+import type { RollRequest } from '@/features/dice/model';
+import { inspirationEntry } from './paletteAmounts';
 import type { PaletteEffect, PaletteEntry, ShellCommand } from './paletteTypes';
+
+/** The panels that need nothing but their name. */
+type PanelKind = Exclude<EditTarget['kind'], 'row' | 'order' | 'ability' | 'levelGained'>;
 
 export interface PaletteContext {
   data: SheetData;
   /** The blocks shown on the sheet. */
   visible: ReadonlySet<string>;
-  combatView: boolean;
   /** What undoing would take back, when there is something. */
   lastChange: string | null;
+  /** What was rolled last, to be rolled again. */
+  lastRoll?: RollRequest | null;
   characters: { id: string; label: string; detail: string }[];
   themes: readonly { value: string; labelKey: TranslationKey }[];
 }
 
 interface CommandOptions {
   titleKey: TranslationKey;
+  /** When the name of the command says more than its usual title. */
+  title?: string;
   /** Other ways to ask for it, in either language. */
   words?: string;
   detail?: string;
@@ -27,12 +38,12 @@ interface CommandOptions {
 }
 
 const command = (id: string, icon: IconName, {
-  titleKey, words = '', detail, shortcut, effect, rank = 11,
+  titleKey, title = t(titleKey), words = '', detail, shortcut, effect, rank = 11,
 }: CommandOptions): PaletteEntry => ({
   key: `command-${id}`,
   icon,
   kind: t('paletteCommand'),
-  title: t(titleKey),
+  title,
   detail,
   words: `${inBothLanguages(titleKey)} ${words}`,
   shortcut,
@@ -42,37 +53,40 @@ const command = (id: string, icon: IconName, {
 
 const shell = (name: ShellCommand, value?: string): PaletteEffect => ({ type: 'shell', command: name, value });
 
+const panel = (kind: PanelKind): PaletteEffect => ({ type: 'edit', target: { kind } });
+
 export function commandEntries({
-  data, combatView, lastChange, characters, themes,
+  data, lastChange, lastRoll, characters, themes,
 }: PaletteContext): PaletteEntry[] {
-  const inspired = data.inspiration === 'true';
   const nextLanguage = getLanguage() === 'fr' ? 'en' : 'fr';
   return [
-    command('combat', combatView ? 'sheet' : 'combat', {
-      titleKey: combatView ? 'paletteOpenSheet' : 'paletteOpenCombat', words: 'resume fiche combat summary sheet', shortcut: ['R'], effect: shell('toggle-combat'), rank: 7,
-    }),
     ...(lastChange ? [command('undo', 'undo', {
       titleKey: 'paletteUndo', words: 'defaire revenir ctrl z revert', detail: lastChange, shortcut: ['Ctrl', 'Z'], effect: shell('undo'), rank: 7,
     })] : []),
+    ...(lastRoll ? [command('again', 'reroll', {
+      titleKey: 'diceReroll', title: t('paletteRollAgain', { label: lastRoll.label }), words: 'encore relancer refaire rejouer again repeat reroll', effect: { type: 'roll', request: lastRoll, afterRoll: afterAttack(data, lastRoll) }, rank: 7,
+    })] : []),
     command('rest-court', 'shortRest', {
-      titleKey: 'shortRest', words: 'repos rest dormir', effect: shell('rest', 'court'), rank: 7,
+      titleKey: 'shortRest', words: 'repos rest dormir', effect: panel('shortRest'), rank: 7,
     }),
     command('rest-long', 'longRest', {
-      titleKey: 'longRest', words: 'repos rest dormir nuit', effect: shell('rest', 'long'), rank: 7,
+      titleKey: 'longRest', words: 'repos rest dormir nuit', effect: panel('longRest'), rank: 7,
     }),
-    command('inspiration', 'star', {
-      titleKey: inspired ? 'paletteSpendInspiration' : 'paletteGainInspiration',
-      words: 'inspiration',
-      effect: { type: 'change', change: (current) => ({ ...current, inspiration: inspired ? 'false' : 'true' }), message: t(inspired ? 'paletteInspirationSpent' : 'paletteInspirationGained') },
+    { ...inspirationEntry(data, !hasInspiration(data)), rank: 11, shortcut: ['I'] },
+    command('identity', 'character', { titleKey: 'editIdentity', words: 'nom classe niveau espece historique name class level species background', effect: panel('identity') }),
+    command('hit-points', 'heart', { titleKey: 'editHitPoints', words: 'pv maximum des de vie hp hit dice', effect: panel('hitPoints') }),
+    command('states', 'heart', {
+      titleKey: 'editStates', words: 'etat condition empoisonne concentration epuisement', shortcut: ['E'], effect: panel('states'),
     }),
+    ...(nextLevel(data) ? [command('level-up', 'star', { titleKey: 'levelUp', words: 'niveau progression level xp', effect: panel('levelUp') })] : []),
+    command('defense', 'maitrises', { titleKey: 'editDefense', words: 'ca armure bouclier vitesse initiative ac armor shield speed', effect: panel('defense') }),
+    command('casting', 'sorts', { titleKey: 'editCasting', words: 'dd emplacements pacte magie dc slots pact magic', effect: panel('casting') }),
+    command('notes', 'notes', { titleKey: 'editNotes', words: 'journal carnet diary', effect: panel('notes') }),
     command('dice', 'die', {
       titleKey: 'openDice', words: 'lancer jet plateau roll tray', shortcut: ['D'], effect: shell('open-tool', 'dice'),
     }),
-    command('reference', 'caracteristiques', {
-      titleKey: 'openReference', words: 'aide rappel competences caracteristiques skills', shortcut: ['C'], effect: shell('open-tool', 'quick-reference'),
-    }),
     command('appearance', 'character', {
-      titleKey: 'openAppearance', words: 'portrait avatar', shortcut: ['A'], effect: shell('open-tool', 'appearance'),
+      titleKey: 'editAppearance', words: 'portrait avatar', shortcut: ['A'], effect: panel('portrait'),
     }),
     command('layout', 'emplacements_sorts', {
       titleKey: 'paletteLayout', words: 'disposition ordre colonnes masquer afficher blocs layout panels move hide', shortcut: ['B'], effect: shell('open-tool', 'layout'),
@@ -86,10 +100,6 @@ export function commandEntries({
     command('shortcuts', 'info', {
       titleKey: 'openKeyboardShortcuts', words: 'aide clavier syntaxe help keyboard', shortcut: ['?'], effect: shell('open-tool', 'shortcuts'),
     }),
-    ...(combatView ? [] : [
-      command('fold', 'notes', { titleKey: 'paletteFoldAll', words: 'replier reduire collapse', effect: shell('fold-all') }),
-      command('unfold', 'notes', { titleKey: 'paletteUnfoldAll', words: 'deplier ouvrir expand', effect: shell('unfold-all') }),
-    ]),
     command('export', 'file', { titleKey: 'paletteExport', words: 'sauvegarder telecharger json download backup save', effect: shell('export') }),
     command('language', 'tour', { titleKey: 'paletteLanguage', words: 'langue francais anglais english french language', effect: { type: 'preference', language: nextLanguage } }),
     ...characters.map(({ id, label, detail }): PaletteEntry => ({

@@ -1,12 +1,7 @@
 import { CLASS_FEATURES, CLASS_FEATURES_USED } from '../sheetLists';
 import type { SheetData } from '../types';
 
-export const CLASS_FEATURE_RESTS = [
-  { rest: 'court', labelKey: 'shortRest' },
-  { rest: 'long', labelKey: 'longRest' },
-] as const;
-
-type Rest = typeof CLASS_FEATURE_RESTS[number]['rest'];
+type Rest = 'court' | 'long';
 
 function wholeNumber(value: unknown) {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/u.test(value))) return undefined;

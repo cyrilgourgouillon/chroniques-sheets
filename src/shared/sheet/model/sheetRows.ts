@@ -27,13 +27,6 @@ export const listRowCount = (data: SheetData, list: Pick<SheetList, 'key' | 'def
     : list.defaultRows;
 };
 
-/** A row counts as empty when every field is blank (an unticked box included). */
-export const isRowEmpty = (data: SheetData, list: SheetList, row: number) => list.rowFields(row).every((key) => {
-  const value = data[key];
-  if (Array.isArray(value)) return value.every((item) => typeof item === 'string' && !item.trim());
-  return !value || value === 'false';
-});
-
 export const withRowAdded = (data: SheetData, list: SheetList): SheetData => ({
   ...data,
   [rowCountField(list)]: String(listRowCount(data, list) + 1),

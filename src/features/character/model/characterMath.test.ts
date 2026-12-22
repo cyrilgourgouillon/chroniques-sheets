@@ -24,7 +24,7 @@ describe('characterMath', () => {
     assert.equal(abilityModifier('20'), 5);
     assert.equal(abilityModifier('9'), -1);
     assert.equal(formatModifier(0), '+0');
-    assert.equal(formatModifier(-2), '-2');
+    assert.equal(formatModifier(-2), '−2');
   });
 
   test('should bound character level and derive proficiency when a level is supplied', () => {

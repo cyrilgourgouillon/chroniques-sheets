@@ -5,22 +5,41 @@ import { getDieMesh, isStandardDie, type Vector } from './dieMesh';
 
 export const THROW_STEP_MS = 1000 / 120;
 /** A hand throw keeps the speed of the gesture, within what the table can contain. */
-export const MAX_THROW_SPEED = 42;
+export const MAX_THROW_SPEED = 64;
 const MIN_THROW_STEPS = 108;
-const MAX_THROW_STEPS = 300;
-const BOOST_SETTLE_STEPS = 90;
+const MAX_THROW_STEPS = 330;
 const FLATTEN_STEPS = 14;
 /** The felt slows round dice down: without it a d20 rolls on for seconds. */
 const FELT_STEPS = 150;
 const FELT_DAMPING = 0.9;
-/** A throw that ends with dice jammed together is played again, within this budget. */
-const MAX_ATTEMPTS = 4;
+/**
+ * A die that has stopped against an edge or another die may be cocked. The player already reads it:
+ * it must not change its mind. The throw is first played again out of sight, until no die ends that
+ * way or the time is up. What is left lies down gently, on the face that was in view. A die that
+ * nothing blocks is left alone: it rocks, and gravity lays it down.
+ */
+const MAX_ATTEMPTS = 12;
 const RETRY_BUDGET_MS = 40;
-/** A die leaning more than this, or lying on another, is cocked: it gets knocked over, as at the table. */
 const COCKED_ALIGNMENT = Math.cos((4 * Math.PI) / 180);
 const COCKED_HEIGHT = 0.08;
-const MAX_NUDGES = 6;
-const NUDGE_SETTLE_STEPS = 120;
+/** Slower than this for a moment, in radii and radians per second, a die has stopped to the eye. */
+const STILL_SPEED = 1;
+const STILL_TURN = 1.35;
+const STILL_STEPS = 6;
+/** How fast a cocked die lies down: the share of the lean lost each second, and its limit. */
+const LAY_RATE = 11;
+const MAX_LAY_TURN = 5;
+/** It slips away from what it leans on, and faster off the top of others. */
+const SLIP_SPEED = 2.4;
+const FALL_OFF_SPEED = 4;
+const LAY_EASE_STEPS = 12;
+const LAID_ALIGNMENT = Math.cos((0.6 * Math.PI) / 180);
+const LAY_STEPS = 150;
+const EDGE_REACH = 1.15;
+const STACKED_PENALTY = 100;
+/** The pace of a throw no hand has given, and what a hand cannot control in its own. */
+const AVERAGE_THROW_SPEED = 26;
+const STRAY_TURN = 3;
 const LAUNCH_CELL = 2.25;
 /** High enough for a die released at once, in any position, not to start inside the table. */
 const MIN_LAUNCH_HEIGHT = 1.1;
@@ -40,18 +59,21 @@ export interface TablePoint {
   y: number;
 }
 
-/** Where a die leaves the hand. Without a pose of its own, it starts from any. */
+/** Where a die leaves the hand. Without a pose or a turn of its own, it starts from any. */
 export interface LaunchPoint extends TablePoint {
   height?: number;
   rotation?: { x: number; y: number; z: number; w: number };
+  /** How the hand was turning it, in radians per second. */
+  turn?: TablePoint & { z: number };
 }
 
 export interface ThrowMotion {
-  power?: number;
-  spin?: number;
   random?: () => number;
   /** A throw by hand: where each die leaves from, and the direction and speed they share. */
   gesture?: { origins: LaunchPoint[]; heading: number; speed: number };
+  /** How strong the throw is and how much the dice tumble, 1 being normal. A gesture decides both by itself. */
+  power?: number;
+  spin?: number;
 }
 
 export interface SimulatedThrow {
@@ -69,8 +91,15 @@ interface ThrownDie {
   readFromBottom: boolean;
 }
 
+/** A die being laid down, on the face it has already shown. */
+interface Laying {
+  face: number;
+  steps: number;
+}
+
 interface Attempt extends SimulatedThrow {
-  clean: boolean;
+  /** Dice an edge or another die has propped up. Those that stay on top of others count for many. */
+  propped: number;
 }
 
 function getShape(sides: number) {
@@ -144,8 +173,10 @@ function readLanding({ body, normals, readFromBottom }: ThrownDie) {
   return { face, alignment };
 }
 
+const isHeldUp = ({ body, restingHeight }: ThrownDie) => body.position.z > restingHeight + COCKED_HEIGHT;
+
 const isCocked = (die: ThrownDie) => (
-  die.body.position.z > die.restingHeight + COCKED_HEIGHT || readLanding(die).alignment < COCKED_ALIGNMENT
+  isHeldUp(die) || readLanding(die).alignment < COCKED_ALIGNMENT
 );
 
 /** Finish exactly on the landing face: the solver stops within a few degrees of it. */
@@ -166,16 +197,52 @@ function flatten(die: ThrownDie, face: number) {
   });
 }
 
-/** Push a cocked die away from what it leans on: the closest die, or the edge of the table. */
-function escapeHeading({ body }: ThrownDie, dice: ThrownDie[]) {
+/** Away from the dice within reach, and from the edges of the table. No length when the die stands clear. */
+function wayOut({ body }: ThrownDie, dice: ThrownDie[], width: number, height: number) {
   const { x, y } = body.position;
-  const [support] = dice
-    .filter((other) => other.body !== body)
-    .map((other) => ({ other, distance: other.body.position.distanceTo(body.position) }))
-    .filter(({ distance }) => distance < 2.1)
-    .sort((a, b) => a.distance - b.distance);
-  if (!support) return Math.atan2(-y, -x);
-  return Math.atan2(y - support.other.body.position.y, x - support.other.body.position.x);
+  const way = new Vec3();
+  for (const other of dice) {
+    const distance = other.body.position.distanceTo(body.position);
+    if (other.body !== body && distance < 2.1) {
+      way.x += (x - other.body.position.x) / distance ** 2;
+      way.y += (y - other.body.position.y) / distance ** 2;
+    }
+  }
+  if (Math.abs(x) > width / 2 - EDGE_REACH) way.x -= Math.sign(x);
+  if (Math.abs(y) > height / 2 - EDGE_REACH) way.y -= Math.sign(y);
+  return way;
+}
+
+/** Turns a die toward one of its faces, by the shortest way. Returns how far it leans from it. */
+function turnToFace({ body, normals, readFromBottom }: ThrownDie, face: number, share = 1) {
+  const normal = body.quaternion.vmult(normals[face]);
+  const target = new Vec3(0, 0, readFromBottom ? -1 : 1);
+  const lean = Math.acos(Math.min(1, Math.max(-1, normal.dot(target))));
+  const axis = normal.cross(target);
+  if (axis.length() > 1e-6) axis.normalize();
+  axis.scale(Math.min(MAX_LAY_TURN, lean * LAY_RATE) * share, body.angularVelocity);
+  return lean;
+}
+
+/** A cocked die lies down on the face it already shows, while it slips off what holds it up. */
+function layDown(die: ThrownDie, { face, steps }: Laying, way: Vec3) {
+  const { body } = die;
+  body.wakeUp();
+  // Without a jolt: it was still a moment ago.
+  const share = Math.min(1, (steps + 1) / LAY_EASE_STEPS);
+  const lean = turnToFace(die, face, share);
+  const heldUp = isHeldUp(die);
+  // Caught between two dice or on top of a pile, it goes toward the middle of the table.
+  if (heldUp || way.length() < 0.05) {
+    const toMiddle = new Vec3(-body.position.x, -body.position.y, 0);
+    toMiddle.normalize();
+    way.normalize();
+    way.vadd(toMiddle, way);
+  }
+  way.normalize();
+  const slip = (heldUp ? FALL_OFF_SPEED : SLIP_SPEED * Math.min(1, lean * 2)) * share;
+  // It lies down, it does not hop.
+  body.velocity.set(slip * way.x, slip * way.y, Math.min(0, body.velocity.z));
 }
 
 const defaultRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000;
@@ -185,7 +252,7 @@ function attemptThrow(
   width: number,
   height: number,
   {
-    power = 1, spin = 1, gesture, random = defaultRandom,
+    gesture, power = 1, spin = 1, random = defaultRandom,
   }: ThrowMotion,
 ): Attempt {
   const world = createTable(width, height);
@@ -195,19 +262,26 @@ function attemptThrow(
 
   const dice = sides.map((size, index): ThrownDie => {
     const {
-      x, y, layer, height: heldAt, rotation,
+      x, y, layer, height: heldAt, rotation, turn,
     }: LaunchPoint & { layer: number } = { ...launchPoints[index], ...gesture?.origins[index] };
     const heading = gesture
       ? gesture.heading + (grouped ? between(-0.2, 0.2) : 0)
       : Math.atan2(-y, -x) + between(-1.35, 1.35);
-    const speed = (gesture?.speed ?? between(21, 31)) * power * (grouped ? between(0.85, 1.15) : 1);
+    const speed = gesture ? gesture.speed * (grouped ? between(0.85, 1.15) : 1) : between(21, 31) * power;
+    // Everything comes from the gesture: a die let go gently neither jumps nor spins.
+    const vigor = gesture ? Math.min(1, speed / AVERAGE_THROW_SPEED) : power;
+    const tumble = gesture ? 1 : spin;
+    const [turnX, turnY, turnZ] = turn
+      ? [turn.x, turn.y, turn.z]
+      : [between(-13, 13) * tumble, between(-13, 13) * tumble, between(-8, 8) * tumble];
+    const stray = turn ? between(-STRAY_TURN, STRAY_TURN) * vigor : 0;
     const shape = getShape(size);
     const body = new Body({
       shape,
       mass: 1,
       position: new Vec3(x, y, heldAt === undefined ? between(2.1, 4.3) + layer * 4.5 : Math.max(MIN_LAUNCH_HEIGHT, heldAt)),
-      velocity: new Vec3(speed * Math.cos(heading), speed * Math.sin(heading), between(0.5, 4) * power),
-      angularVelocity: new Vec3(between(-13, 13) * spin, between(-13, 13) * spin, between(-8, 8) * spin),
+      velocity: new Vec3(speed * Math.cos(heading), speed * Math.sin(heading), between(0.5, 4) * vigor),
+      angularVelocity: new Vec3(turnX + stray, turnY - stray, turnZ + stray / 2),
       linearDamping: 0.55,
       angularDamping: 0.57,
       sleepSpeedLimit: 0.3,
@@ -225,15 +299,34 @@ function attemptThrow(
     };
   });
 
-  const nudges = new Map<ThrownDie, number>();
-  const nudgeCount = (die: ThrownDie) => nudges.get(die) ?? 0;
-  const knockOver = (die: ThrownDie) => {
+  const laying = new Map<ThrownDie, Laying>();
+  const propped = new Set<ThrownDie>();
+  /** Dice at rest, with the face they show. One that lies down may push them aside, not turn them over. */
+  const atRest = new Map<ThrownDie, number>();
+  const stillSteps = new Map<ThrownDie, number>();
+  /** Dice held by an edge or by another die, and not only by the table. */
+  const touching = new Set<ThrownDie>();
+  const readContacts = () => {
+    const held = new Set<Body>();
+    for (const { bi, bj } of world.contacts) {
+      if (bi.material !== TABLE_SURFACE && bj.material !== TABLE_SURFACE) held.add(bi).add(bj);
+    }
+    // A die asleep has no contact left to read: it keeps those it fell asleep with.
+    for (const die of dice) {
+      if (held.has(die.body)) touching.add(die);
+      else if (die.body.sleepState !== Body.SLEEPING) touching.delete(die);
+    }
+  };
+  const hasStopped = (die: ThrownDie) => {
     const { body } = die;
-    const heading = escapeHeading(die, dice) + between(-0.7, 0.7);
-    nudges.set(die, nudgeCount(die) + 1);
-    body.wakeUp();
-    body.velocity.set(5 * Math.cos(heading), 5 * Math.sin(heading), between(5, 8));
-    body.angularVelocity.set(between(-7, 7), between(-7, 7), between(-3, 3));
+    const isStill = body.velocity.length() < STILL_SPEED && body.angularVelocity.length() < STILL_TURN;
+    const steps = isStill ? (stillSteps.get(die) ?? 0) + 1 : 0;
+    stillSteps.set(die, steps);
+    return steps >= STILL_STEPS || body.sleepState === Body.SLEEPING;
+  };
+  const isLaid = (die: ThrownDie, face: number) => {
+    const landing = readLanding(die);
+    return landing.face === face && landing.alignment > LAID_ALIGNMENT && die.body.position.z < die.restingHeight + COCKED_HEIGHT / 2;
   };
 
   const snapshot = () => dice.map(({ body }): DiePose => ({
@@ -241,43 +334,58 @@ function attemptThrow(
     rotation: body.quaternion.clone(),
   }));
   const poses = [snapshot()];
-  let lastStep = MAX_THROW_STEPS + Math.ceil(Math.max(0, power - 1, spin - 1) * BOOST_SETTLE_STEPS);
-  const hardLimit = lastStep + NUDGE_SETTLE_STEPS;
-  for (let step = 1; step <= lastStep; step += 1) {
+  for (let step = 1; step <= MAX_THROW_STEPS + LAY_STEPS; step += 1) {
     if (step === FELT_STEPS) {
       for (const { body } of dice) {
         body.linearDamping = FELT_DAMPING;
         body.angularDamping = FELT_DAMPING;
       }
     }
+    for (const [die, lying] of laying) layDown(die, lying, wayOut(die, dice, width, height));
+    if (laying.size) for (const [die, face] of atRest) turnToFace(die, face);
     world.step(THROW_STEP_MS / 1000);
+    readContacts();
     poses.push(snapshot());
-    let resting = true;
     for (const die of dice) {
-      const asleep = die.body.sleepState === Body.SLEEPING;
-      if ((asleep || step === lastStep) && step < hardLimit && nudgeCount(die) < MAX_NUDGES && isCocked(die)) {
-        knockOver(die);
-        lastStep = Math.min(hardLimit, Math.max(lastStep, step + NUDGE_SETTLE_STEPS));
-        resting = false;
-      } else if (!asleep) resting = false;
+      const lying = laying.get(die);
+      const stopped = hasStopped(die);
+      if (lying) {
+        lying.steps += 1;
+        if (isLaid(die, lying.face) || lying.steps > LAY_STEPS) {
+          laying.delete(die);
+          atRest.set(die, lying.face);
+          die.body.velocity.setZero();
+          die.body.angularVelocity.setZero();
+        }
+      } else if (!laying.size && !stopped) atRest.delete(die);
+      else if ((stopped || step >= MAX_THROW_STEPS) && !atRest.has(die)) {
+        const { face } = readLanding(die);
+        if (!isCocked(die)) atRest.set(die, face);
+        else if (touching.has(die) || step >= MAX_THROW_STEPS) {
+          laying.set(die, { face, steps: 0 });
+          propped.add(die);
+        } else die.body.wakeUp(); // Balanced on an edge in the open: it falls by itself.
+      }
     }
-    if (resting && step >= MIN_THROW_STEPS) break;
+    const resting = !laying.size && dice.every(({ body }) => body.sleepState === Body.SLEEPING);
+    if ((resting && step >= MIN_THROW_STEPS) || (step >= MAX_THROW_STEPS && !laying.size)) break;
   }
 
-  const clean = !dice.some(isCocked);
-  const landingFaces = dice.map((die) => readLanding(die).face);
+  const landingFaces = dice.map((die) => laying.get(die)?.face ?? readLanding(die).face);
+  const stacked = dice.filter(isHeldUp).length;
   const endings = dice.map((die, index) => flatten(die, landingFaces[index]));
   for (let step = 0; step < FLATTEN_STEPS; step += 1) poses.push(endings.map((ending) => ending[step]));
-  return { poses, landingFaces, clean };
+  return { poses, landingFaces, propped: propped.size + stacked * STACKED_PENALTY };
 }
 
 /** Simulate in units of one die radius, with Z pointing up from the table. */
 export function simulateThrow(sides: number[], width: number, height: number, motion: ThrowMotion = {}): SimulatedThrow {
   const start = performance.now();
-  let attempt = attemptThrow(sides, width, height, motion);
-  for (let count = 1; !attempt.clean && count < MAX_ATTEMPTS && performance.now() - start < RETRY_BUDGET_MS; count += 1) {
-    attempt = attemptThrow(sides, width, height, motion);
+  let best = attemptThrow(sides, width, height, motion);
+  for (let count = 1; best.propped && count < MAX_ATTEMPTS && performance.now() - start < RETRY_BUDGET_MS; count += 1) {
+    const attempt = attemptThrow(sides, width, height, motion);
+    if (attempt.propped < best.propped) best = attempt;
   }
-  const { poses, landingFaces } = attempt;
+  const { poses, landingFaces } = best;
   return { poses, landingFaces };
 }

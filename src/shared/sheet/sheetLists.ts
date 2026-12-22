@@ -39,6 +39,7 @@ export const WEAPONS = multiFieldList('armes', 6, 'arme', [
   'type_degats',
   'maitrise',
   'caracteristique',
+  'munition',
   'jets',
   'notes',
   'combat',

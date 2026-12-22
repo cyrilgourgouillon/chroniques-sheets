@@ -1,15 +1,13 @@
-import {
-  getLanguage, inBothLanguages, t, type TranslationKey,
-} from '@/shared/i18n';
+import { getLanguage, inBothLanguages, t } from '@/shared/i18n';
 import { normalized } from '@/shared/utils/normalized';
 
 export const ABILITIES = [
-  { key: 'force', label: 'Force', labelKey: 'strengthLabel' as const },
-  { key: 'dexterite', label: 'Dextérité', labelKey: 'dexterity' as const },
-  { key: 'constitution', label: 'Constitution', labelKey: 'constitution' as const },
-  { key: 'intelligence', label: 'Intelligence', labelKey: 'intelligence' as const },
-  { key: 'sagesse', label: 'Sagesse', labelKey: 'wisdom' as const },
-  { key: 'charisme', label: 'Charisme', labelKey: 'charisma' as const },
+  { key: 'force', labelKey: 'strengthLabel' as const, shortKey: 'strengthShort' as const },
+  { key: 'dexterite', labelKey: 'dexterity' as const, shortKey: 'dexterityShort' as const },
+  { key: 'constitution', labelKey: 'constitution' as const, shortKey: 'constitutionShort' as const },
+  { key: 'intelligence', labelKey: 'intelligence' as const, shortKey: 'intelligenceShort' as const },
+  { key: 'sagesse', labelKey: 'wisdom' as const, shortKey: 'wisdomShort' as const },
+  { key: 'charisme', labelKey: 'charisma' as const, shortKey: 'charismaShort' as const },
 ];
 
 const SHORTEST_ABILITY_NAME = 3;
@@ -23,67 +21,62 @@ export function findAbility(name: string) {
 
 export const SKILLS = [
   {
-    key: 'athletisme', label: 'Athlétisme', labelKey: 'athletics' as const, ability: 'force',
+    key: 'athletisme', labelKey: 'athletics' as const, ability: 'force',
   },
   {
-    key: 'acrobaties', label: 'Acrobaties', labelKey: 'acrobaticsSkill' as const, ability: 'dexterite',
+    key: 'acrobaties', labelKey: 'acrobaticsSkill' as const, ability: 'dexterite',
   },
   {
-    key: 'discretion', label: 'Discrétion', labelKey: 'stealth' as const, ability: 'dexterite',
+    key: 'discretion', labelKey: 'stealth' as const, ability: 'dexterite',
   },
   {
-    key: 'escamotage', label: 'Escamotage', labelKey: 'sleightOfHand' as const, ability: 'dexterite',
+    key: 'escamotage', labelKey: 'sleightOfHand' as const, ability: 'dexterite',
   },
   {
-    key: 'arcanes', label: 'Arcanes', labelKey: 'arcana' as const, ability: 'intelligence',
+    key: 'arcanes', labelKey: 'arcana' as const, ability: 'intelligence',
   },
   {
-    key: 'histoire', label: 'Histoire', labelKey: 'historySkill' as const, ability: 'intelligence',
+    key: 'histoire', labelKey: 'historySkill' as const, ability: 'intelligence',
   },
   {
-    key: 'investigation', label: 'Investigation', labelKey: 'investigation' as const, ability: 'intelligence',
+    key: 'investigation', labelKey: 'investigation' as const, ability: 'intelligence',
   },
   {
-    key: 'nature', label: 'Nature', labelKey: 'nature' as const, ability: 'intelligence',
+    key: 'nature', labelKey: 'nature' as const, ability: 'intelligence',
   },
   {
-    key: 'religion', label: 'Religion', labelKey: 'religion' as const, ability: 'intelligence',
+    key: 'religion', labelKey: 'religion' as const, ability: 'intelligence',
   },
   {
-    key: 'dressage', label: 'Dressage', labelKey: 'animalHandling' as const, ability: 'sagesse',
+    key: 'dressage', labelKey: 'animalHandling' as const, ability: 'sagesse',
   },
   {
-    key: 'intuition', label: 'Intuition', labelKey: 'insight' as const, ability: 'sagesse',
+    key: 'intuition', labelKey: 'insight' as const, ability: 'sagesse',
   },
   {
-    key: 'medecine', label: 'Médecine', labelKey: 'medicine' as const, ability: 'sagesse',
+    key: 'medecine', labelKey: 'medicine' as const, ability: 'sagesse',
   },
   {
-    key: 'perception', label: 'Perception', labelKey: 'perception' as const, ability: 'sagesse',
+    key: 'perception', labelKey: 'perception' as const, ability: 'sagesse',
   },
   {
-    key: 'survie', label: 'Survie', labelKey: 'survival' as const, ability: 'sagesse',
+    key: 'survie', labelKey: 'survival' as const, ability: 'sagesse',
   },
   {
-    key: 'intimidation', label: 'Intimidation', labelKey: 'intimidation' as const, ability: 'charisme',
+    key: 'intimidation', labelKey: 'intimidation' as const, ability: 'charisme',
   },
   {
-    key: 'persuasion', label: 'Persuasion', labelKey: 'persuasion' as const, ability: 'charisme',
+    key: 'persuasion', labelKey: 'persuasion' as const, ability: 'charisme',
   },
   {
-    key: 'representation', label: 'Représentation', labelKey: 'performance' as const, ability: 'charisme',
+    key: 'representation', labelKey: 'performance' as const, ability: 'charisme',
   },
   {
-    key: 'tromperie', label: 'Tromperie', labelKey: 'deception' as const, ability: 'charisme',
+    key: 'tromperie', labelKey: 'deception' as const, ability: 'charisme',
   },
 ];
 
 export type SkillSortOrder = 'name' | 'ability';
-
-export const SKILL_SORT_OPTIONS: { value: SkillSortOrder; label: string; labelKey: TranslationKey }[] = [
-  { value: 'name', label: 'Nom', labelKey: 'name' as const },
-  { value: 'ability', label: 'Caractéristique puis nom', labelKey: 'abilityThenName' as const },
-];
 
 export const sortSkills = (skills: typeof SKILLS, order: SkillSortOrder = 'name') => {
   const language = getLanguage();

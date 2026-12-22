@@ -1,14 +1,17 @@
+import { hasInspiration, withInspiration } from '@/features/character/model';
 import { inBothLanguages, t, type TranslationKey } from '@/shared/i18n';
 import { COIN_TYPES } from '@/shared/sheet/currency';
 import { fieldInteger } from '@/shared/sheet/fieldText';
 import {
-  changeHitPoints, inventoryQuantity, readHitPoints, withStockChanged, type HitPointChange,
+  changeHitPoints, concentrationSpell, inventoryQuantity, pendingConcentrationSave, readHitPoints, setHitPoints, withStockChanged, type HitPointChange,
 } from '@/shared/sheet/model';
+import { filledRows, ROW_LISTS, type RowList } from '@/shared/sheet/rowLists';
 import type { SheetData } from '@/shared/sheet/types';
-import { ADD_TARGETS, LIST_TARGETS, type ListTarget } from './listTargets';
+import { readDamageWords } from './damageWords';
+import { featureUseEntries, namesSlots, slotEntries } from './paletteReserves';
+import { namedStateEntries, namesStateList } from './paletteStates';
 import type { PaletteEntry } from './paletteTypes';
 import { fuzzyScore, normalized } from './search';
-import { inventoryItems } from './inventoryItems';
 
 type Coin = (typeof COIN_TYPES)[number];
 
@@ -40,14 +43,26 @@ const applied = (key: string, icon: PaletteEntry['icon'], kindKey: TranslationKe
 /** Shown with its reason, but nothing runs. */
 const refused = (entry: PaletteEntry, reason: string): PaletteEntry => ({ ...entry, detail: reason, actions: entry.actions.map((action) => ({ ...action, disabled: true })) });
 
-function hitPointEntry(data: SheetData, kind: HitPointChange, amount: number): PaletteEntry {
+/** Hit points put right: `pv 35`. */
+export function exactHitPointEntry(data: SheetData, points: number): PaletteEntry {
+  const { current } = readHitPoints(data);
+  return applied('hp-exact', 'heart', 'hitPointsLabel', t('paletteSetHitPoints', { points }), change(current, points), (sheet) => setHitPoints(sheet, points));
+}
+
+function hitPointEntry(data: SheetData, kind: HitPointChange, amount: number, precision = ''): PaletteEntry {
   const before = readHitPoints(data);
   const after = readHitPoints(changeHitPoints(data, kind, amount));
   const titles: Record<HitPointChange, TranslationKey> = { damage: 'paletteLoseHitPoints', heal: 'paletteHeal', temp: 'paletteTemporary' };
   const current = change(before.current, after.current);
+  const hurt = changeHitPoints(data, kind, amount);
+  const difficulty = kind === 'damage' ? pendingConcentrationSave(hurt) : null;
+  const isLost = concentrationSpell(data) !== concentrationSpell(hurt);
+  let concentration = '';
+  if (difficulty) concentration = t('concentrationSave', { difficulty });
+  if (isLost) concentration = t('paletteConcentrationStopped', { spell: concentrationSpell(data) });
   const temporary = before.temporary !== after.temporary ? t('paletteTemporaryChange', { change: change(before.temporary, after.temporary) }) : '';
-  const detail = kind === 'temp' ? change(before.temporary, after.temporary) : [current, temporary].filter(Boolean).join(' · ');
-  return applied(`hp-${kind}`, 'heart', 'hitPointsLabel', t(titles[kind], { amount }), detail, (sheet) => changeHitPoints(sheet, kind, amount));
+  const detail = kind === 'temp' ? change(before.temporary, after.temporary) : [current, temporary, concentration].filter(Boolean).join(' · ');
+  return applied(`hp-${kind}`, 'heart', 'hitPointsLabel', [t(titles[kind], { amount }), precision && `(${precision})`].filter(Boolean).join(' '), detail, (sheet) => changeHitPoints(sheet, kind, amount));
 }
 
 function coinEntry(data: SheetData, coin: Coin, amount: number): PaletteEntry {
@@ -62,27 +77,84 @@ function stockEntry(data: SheetData, row: number, name: string, amount: number):
   return before + amount < 0 ? refused(entry, t('paletteOnly', { count: before })) : entry;
 }
 
-const matchingItems = (data: SheetData, name: string) => inventoryItems(data)
-  .map((item) => ({ ...item, score: fuzzyScore(name, item.itemName) }))
+/** Gives the inspiration or takes it away. There is only one to have. */
+export function inspirationEntry(data: SheetData, gained: boolean): PaletteEntry {
+  const titleKey = gained ? 'paletteGainInspiration' : 'paletteSpendInspiration';
+  const entry: PaletteEntry = {
+    key: 'command-inspiration',
+    icon: 'star',
+    kind: t('paletteCommand'),
+    title: t(titleKey),
+    words: `${inBothLanguages(titleKey)} ${inBothLanguages('inspiration')}`,
+    rank: 0,
+    actions: [{
+      id: 'apply',
+      label: t('paletteApply'),
+      effect: {
+        type: 'change', change: (sheet) => withInspiration(sheet, gained), message: t(gained ? 'paletteInspirationGained' : 'paletteInspirationSpent'),
+      },
+    }],
+  };
+  if (hasInspiration(data) !== gained) return entry;
+  return refused(entry, t(gained ? 'paletteAlreadyInspired' : 'paletteNotInspired'));
+}
+
+/** `+inspiration`, `-l’inspiration`, or its first letters. */
+function namesInspiration(name: string) {
+  const wanted = normalized(name).trim().replace(/^(?:l['’]\s*|the )/, '');
+  if (wanted === 'inspiration') return 'exactly';
+  return wanted.length >= 3 && 'inspiration'.startsWith(wanted) ? 'maybe' : false;
+}
+
+/** The inspiration and the conditions come before what the same words could also mean. */
+function withStatesFirst(data: SheetData, name: string, gained: boolean, others: () => PaletteEntry[]): PaletteEntry[] {
+  const named = namesInspiration(name);
+  // A bard also spends their own.
+  if (named === 'exactly') return [inspirationEntry(data, gained), ...featureUseEntries(data, name, gained ? 1 : -1)];
+  const states = namedStateEntries(data, name, gained);
+  // Asked for by the word itself, the list stands alone.
+  if (namesStateList(name)) return states;
+  return [...(named ? [inspirationEntry(data, gained)] : []), ...states, ...others()];
+}
+
+const matchingItems = (data: SheetData, name: string) => filledRows(data, 'inventaire')
+  .map((item) => ({ ...item, score: fuzzyScore(name, item.title) }))
   .filter(({ score }) => Number.isFinite(score))
   .sort((left, right) => left.score - right.score);
 
-const newRowEntry = ({ key, section, titleKey }: ListTarget, title: string, quantity?: number): PaletteEntry => ({
+const newRowEntry = ({ key, section, addKey }: RowList, title: string, quantity?: number): PaletteEntry => ({
   key: `add-${key}`,
   icon: section,
   kind: t('paletteNewRow'),
-  title: title ? t('paletteAddNamed', { action: t(titleKey), name: title }) : t(titleKey),
+  title: title ? t('paletteAddNamed', { action: t(addKey), name: title }) : t(addKey),
   detail: quantity ? `× ${quantity}` : undefined,
-  words: inBothLanguages(titleKey),
+  words: inBothLanguages(addKey),
   rank: 10,
   actions: [{
     id: 'add',
     label: t('add'),
     effect: {
-      type: 'add', listKey: key, title, quantity,
+      type: 'add', list: key, title, quantity,
     },
   }],
 });
+
+/** Things of the bag, counted up or down, and a new one when none has that name. */
+function itemAmountEntries(data: SheetData, sign: 1 | -1, amount: number, name: string): PaletteEntry[] {
+  const wanted = normalized(name).trim();
+  const items = matchingItems(data, name).slice(0, 5).map(({ row, title }) => stockEntry(data, row, title, sign * amount));
+  const known = filledRows(data, 'inventaire').some(({ title }) => normalized(title) === wanted);
+  return sign > 0 && !known ? [...items, newRowEntry(ROW_LISTS.inventaire, name, amount)] : items;
+}
+
+/** `-12 feu`, `-12/2`: damage, with its type or its share. */
+function damageEntry(data: SheetData, amount: number, name: string): PaletteEntry | null {
+  const words = readDamageWords(name);
+  if (!words) return null;
+  const { type, factor } = words;
+  const factorText = { 0.5: t('paletteHalfOf', { amount }), 1: '', 2: t('paletteTwice', { amount }) }[factor];
+  return hitPointEntry(data, 'damage', Math.floor(amount * factor), [type, factorText].filter(Boolean).join(', '));
+}
 
 /** `-12`, `+10 po`, `-1 potion`: a sign and a number always change something already counted on the sheet. */
 export function amountEntries(data: SheetData, sign: 1 | -1, amount: number, name: string): PaletteEntry[] {
@@ -100,15 +172,20 @@ export function amountEntries(data: SheetData, sign: 1 | -1, amount: number, nam
   }
   const coin = COIN_TYPES.find((type) => COIN_NAMES[type].includes(wanted));
   if (coin) return [coinEntry(data, coin, sign * amount)];
-  const items = matchingItems(data, name).slice(0, 5).map(({ row, itemName }) => stockEntry(data, row, itemName, sign * amount));
-  const known = inventoryItems(data).some(({ itemName }) => normalized(itemName) === wanted);
-  return sign > 0 && !known ? [...items, newRowEntry(LIST_TARGETS.inventaire, name, amount)] : items;
+  if (namesSlots(name)) return slotEntries(data, name, sign * amount);
+  // The very name of a thing in the bag means that thing, whatever else it could say.
+  if (filledRows(data, 'inventaire').some(({ title }) => normalized(title).trim() === wanted)) return itemAmountEntries(data, sign, amount, name);
+  const damage = sign < 0 ? damageEntry(data, amount, name) : null;
+  const others = withStatesFirst(data, name, sign > 0, () => [...featureUseEntries(data, name, sign * amount), ...itemAmountEntries(data, sign, amount, name)]);
+  if (!damage) return others;
+  // One flask is thrown more often than one point of damage is taken.
+  return amount === 1 ? [...others, damage] : [damage, ...others];
 }
 
 /** `sort boule de feu` → the list named first, and what follows. The longest name wins. */
 function readTarget(name: string) {
   const text = normalized(name);
-  return ADD_TARGETS.flatMap((target) => target.names.map((keyword) => ({ target, keyword })))
+  return Object.values(ROW_LISTS).flatMap((target) => target.names.map((keyword) => ({ target, keyword })))
     .sort((left, right) => right.keyword.length - left.keyword.length)
     .filter(({ keyword }) => text === keyword || text.startsWith(`${keyword} `))
     .map(({ target, keyword }) => ({ target, title: name.slice(keyword.length).trim() }))[0];
@@ -120,18 +197,24 @@ function readQuantity(name: string) {
   return match && Number(match[2]) > 0 ? { title: match[1], quantity: Number(match[2]) } : { title: name, quantity: 1 };
 }
 
-/** `+ sort boule de feu`, or `+ potion 3` when the kind is left for the player to choose. */
-export function additionEntries(data: SheetData, name: string): PaletteEntry[] {
+/** A row of the list that is named, or of any list. */
+function newEntries(data: SheetData, name: string): PaletteEntry[] {
   const named = readTarget(name);
   const wanted = named?.title ?? name;
   const { title, quantity } = readQuantity(wanted);
-  const carried = !named || named.target === LIST_TARGETS.inventaire
-    ? matchingItems(data, title).filter(() => title).slice(0, 3).map(({ row, itemName }) => stockEntry(data, row, itemName, quantity)) : [];
+  const carried = !named || named.target === ROW_LISTS.inventaire
+    ? matchingItems(data, title).filter(() => title).slice(0, 3).map((item) => stockEntry(data, item.row, item.title, quantity)) : [];
   if (named) {
-    return named.target === LIST_TARGETS.inventaire
+    return named.target === ROW_LISTS.inventaire
       ? [...carried, newRowEntry(named.target, title, title ? quantity : undefined)]
       : [newRowEntry(named.target, wanted)];
   }
-  const targets = [...ADD_TARGETS].sort((left, right) => Number(right.key === 'inventaire') - Number(left.key === 'inventaire'));
+  const targets = Object.values(ROW_LISTS).sort((left, right) => Number(right.key === 'inventaire') - Number(left.key === 'inventaire'));
   return [...carried, ...targets.map((target) => (target.key === 'inventaire' ? newRowEntry(target, title, title ? quantity : undefined) : newRowEntry(target, name)))];
+}
+
+/** `+ sort boule de feu`, or `+ potion 3` when the kind is left for the player to choose. */
+export function additionEntries(data: SheetData, name: string): PaletteEntry[] {
+  if (namesSlots(name)) return slotEntries(data, name, 1);
+  return withStatesFirst(data, name, true, () => [...featureUseEntries(data, name, 1), ...newEntries(data, name)]);
 }
