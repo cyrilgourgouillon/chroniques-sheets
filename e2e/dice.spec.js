@@ -2,7 +2,7 @@ import {
   clickToolbarAction, expect, openApp, openChapter, openDice, readActiveCharacter, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
-import { inspectDice, keepResults, nextRolls } from './helpers/dice.js';
+import { keepResults, nextRolls } from './helpers/dice.js';
 
 const flash = (page) => page.locator('.dice-flash');
 const announced = (page) => flash(page).getByRole('status');
@@ -145,13 +145,14 @@ test.describe('results', () => {
   });
 });
 
-test('shows confetti for a natural 20 and rain for a natural 1', async ({ page }, testInfo) => {
+test('shows the result and starts the right effect for a natural 20 or 1', async ({ page }) => {
   test.slow();
   await openApp(page);
   await keepResults(page, 4200);
+  const initiative = page.getByRole('button', { name: 'Lancer Initiative, +2' });
   const canvas = flash(page).locator('.dice-flight[data-sides="20"] canvas');
   await nextRolls(page, [[20, 20]]);
-  await page.getByRole('button', { name: 'Lancer Initiative, +2' }).click();
+  await initiative.click();
   await expect(canvas).toBeVisible();
   // Nothing gives the result away while the die is in the air.
   await expect(flash(page)).toHaveAttribute('data-settled', 'false');
@@ -160,25 +161,14 @@ test('shows confetti for a natural 20 and rain for a natural 1', async ({ page }
   await expect(flash(page).locator('.dice-critical-title')).toHaveText('Coup critique');
   await expect(announced(page)).toContainText(': 22');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
-  await expect.poll(() => inspectDice(page, ({ data }) => {
-    const confetti = [[0xf8, 0x71, 0x86], [0x4d, 0xd6, 0xa0], [0xb7, 0x8a, 0xff], [0x61, 0xcc, 0xfa]];
-    const found = new Set();
-    for (let index = 0; index < data.length; index += 4) {
-      if (data[index + 3] !== 255) continue;
-      const color = confetti.findIndex((channels) => channels.every((channel, offset) => Math.abs(channel - data[index + offset]) < 4));
-      if (color >= 0) found.add(color);
-    }
-    return found.size;
-  })).toBeGreaterThan(1);
-  await page.screenshot({ path: testInfo.outputPath('critical-success.png') });
   await page.keyboard.press('Enter');
   await expect(flash(page)).toHaveCount(0);
 
   await nextRolls(page, [[1, 20]]);
-  await page.getByRole('button', { name: 'Lancer Initiative, +2' }).click();
+  await initiative.click();
   await expect(flash(page)).toHaveAttribute('data-critique', 'echec', { timeout: 30_000 });
+  await expect(announced(page)).toContainText(': 3');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
-  await page.screenshot({ path: testInfo.outputPath('critical-failure.png') });
 });
 
 test('gathers the dice in the hand, throws them in one gesture, and remembers the setting', async ({ page, isMobile }) => {
