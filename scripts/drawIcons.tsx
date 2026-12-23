@@ -48,7 +48,7 @@ const drawTile = ({ size, logo, isCut }: Tile) => renderToStaticMarkup(
   </svg>,
 );
 
-await writeFile(new URL('favicon.svg', FOLDER), `${renderToStaticMarkup(<Logo xmlns="http://www.w3.org/2000/svg" isTiny gradientId="resin" />)}\n`);
+await writeFile(new URL('../src/shared/ui/common/favicon.svg', import.meta.url), `${renderToStaticMarkup(<Logo xmlns="http://www.w3.org/2000/svg" isTiny gradientId="resin" />)}\n`);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE });
 try {
   const page = await browser.newPage();

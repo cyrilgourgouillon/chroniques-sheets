@@ -7,6 +7,7 @@ interface Manifest {
 }
 
 const read = (file: string) => readFileSync(new URL(`../../public/${file}`, import.meta.url));
+const pageUrl = new URL('../../index.html', import.meta.url);
 
 /** What the header of a PNG tells: its size, and whether anything in it can be transparent. */
 const describePng = (file: string) => {
@@ -21,9 +22,15 @@ test('every icon the phone is told about exists, at the size it is announced', (
 });
 
 test('the iPhone gets a full square, which it cuts itself', () => {
-  const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const page = readFileSync(pageUrl, 'utf8');
   const [, sizes, file] = /rel="apple-touch-icon" sizes="(\S+)" href="\.\/(\S+)"/.exec(page) ?? [];
   // Whatever is transparent would turn black.
   assert.deepEqual(describePng(file), { size: sizes, hasAlpha: false });
-  assert.ok(read('favicon.svg').toString().includes('viewBox="0 0 32 32"'));
+});
+
+test('the favicon is a bundled SVG so its URL changes with the icon', () => {
+  const page = readFileSync(pageUrl, 'utf8');
+  const [, href] = /rel="icon" type="image\/svg\+xml" href="(\.\/src\/[^"]+\.svg\?no-inline)"/.exec(page) ?? [];
+  assert.ok(href);
+  assert.match(readFileSync(new URL(href, pageUrl), 'utf8'), /viewBox="0 0 32 32"/);
 });
