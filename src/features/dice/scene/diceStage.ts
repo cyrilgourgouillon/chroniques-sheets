@@ -21,6 +21,8 @@ function getRenderer() {
     sharedRenderer.toneMapping = NeutralToneMapping;
     sharedRenderer.toneMappingExposure = 1.05;
     sharedRenderer.domElement.setAttribute('aria-hidden', 'true');
+    // Reading the errors of a shader waits for the end of its compilation.
+    sharedRenderer.debug.checkShaderErrors = import.meta.env.DEV;
   }
   return sharedRenderer;
 }
@@ -61,12 +63,17 @@ export function createDiceStage(host: HTMLElement) {
       camera.far = camera.position.z + 1;
       camera.updateProjectionMatrix();
     },
-    /** Moves the view sideways, in die radii. */
-    shake(x: number, y: number) {
-      camera.position.x = x;
-      camera.position.y = y;
-    },
     render() {
+      renderer.render(scene, camera);
+    },
+    /** Compiles and loads what the scene holds, out of sight. The shaders compile without holding the page. */
+    async prepare() {
+      camera.position.z = CAMERA_HEIGHT * 4;
+      camera.updateProjectionMatrix();
+      await renderer.compileAsync(scene, camera);
+      // A throw has taken the canvas in the meantime.
+      if (canvas.isConnected) return;
+      renderer.setSize(1, 1);
       renderer.render(scene, camera);
     },
     destroy() {

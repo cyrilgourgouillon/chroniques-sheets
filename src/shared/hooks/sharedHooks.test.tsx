@@ -10,6 +10,7 @@ const { act, cleanup, renderHook } = await import('@testing-library/react');
 const { createElement } = await import('react');
 const { SheetContext } = await import('@/shared/sheet/SheetContext');
 const { useArmedAction } = await import('./useArmedAction');
+const { useOutsideClick } = await import('./useOutsideClick');
 const { useTileLayout } = await import('./useTileLayout');
 
 function wrapperFor(data: SheetData) {
@@ -41,6 +42,33 @@ describe('useArmedAction', () => {
     assert.equal(armed.result.current.armed, true);
     await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 25); }); });
     assert.equal(armed.result.current.armed, false);
+  });
+});
+
+describe('useOutsideClick', () => {
+  test('hears a click on the page, not one that began in the box, over the page, or from the keyboard', () => {
+    const { document } = window;
+    document.body.innerHTML = '<main><button>Page</button></main><aside><p>Panneau</p></aside><div popover="manual"><button>Dés</button></div>';
+    const [page, inside, over] = ['main button', 'aside p', 'div button'].map((selector) => document.querySelector(selector) as HTMLElement);
+    const box = { current: document.querySelector('aside') as HTMLElement };
+    let heard = 0;
+    const onOutside = () => { heard += 1; };
+    const press = (from: HTMLElement, to = from) => {
+      from.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+      to.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    };
+    const { rerender } = renderHook(({ enabled }) => useOutsideClick(box, onOutside, enabled), { initialProps: { enabled: true } });
+    press(inside);
+    press(over);
+    // Text selected in the box, up to the page.
+    press(inside, page);
+    page.click();
+    assert.equal(heard, 0);
+    press(page);
+    assert.equal(heard, 1);
+    rerender({ enabled: false });
+    press(page);
+    assert.equal(heard, 1);
   });
 });
 

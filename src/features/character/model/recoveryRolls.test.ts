@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
-import { afterDeathSave, areDeathSavesOver } from './deathSaves';
+import {
+  afterDeathSave, areDeathSavesOver, isDead, revived, withDeathSaveMarks, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS,
+} from './deathSaves';
 import {
   afterHitDie, hitDieExpression, hitDieSides, remainingHitDice,
 } from './hitDice';
@@ -75,4 +77,15 @@ describe('hit dice', () => {
   test('never lower hit points already above the maximum', () => {
     assert.equal(afterHitDie({ des_vie: '1', points_vie_actuel: '50', points_vie_max: '42' }, 5).points_vie_actuel, '50');
   });
+});
+
+test('three failures at 0 hit points are a death, from which one comes back with 1 HP and a clean slate', () => {
+  const down = { nom_personnage: 'Kaela', points_vie_actuel: '0', points_vie_max: '42' };
+  const fallen = withDeathSaveMarks(withDeathSaveMarks(down, DEATH_SAVE_SUCCESS, 2), DEATH_SAVE_FAILURE, 3);
+  assert.equal(isDead(withDeathSaveMarks(down, DEATH_SAVE_FAILURE, 2)), false);
+  assert.equal(isDead(withDeathSaveMarks(down, DEATH_SAVE_SUCCESS, 3)), false);
+  assert.equal(isDead(fallen), true);
+  // Healed since: the boxes left ticked no longer mean anything.
+  assert.equal(isDead({ ...fallen, points_vie_actuel: '7' }), false);
+  assert.deepEqual(revived(fallen), { ...down, points_vie_actuel: '1' });
 });

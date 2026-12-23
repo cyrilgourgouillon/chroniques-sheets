@@ -7,6 +7,7 @@ import {
   type CharacterDraft,
 } from '@/shared/sheet/model';
 import { adoptSheetPreferences } from '@/shared/preferences';
+import { protectStorage } from '@/shared/utils/persist';
 
 const asError = (failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure)));
 
@@ -56,6 +57,7 @@ export function useCharacterCollection() {
     try {
       const next = await changeCollection(operation);
       accept(next);
+      protectStorage();
       return next;
     } catch (failure) {
       if (failure instanceof InvalidCollection) setError(asError(failure));

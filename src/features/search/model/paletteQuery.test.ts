@@ -12,7 +12,7 @@ test('reads dice, with advantage when asked', () => {
   assert.deepEqual(readPaletteQuery('d20 dis'), { type: 'dice', expression: 'd20', options: { mode: 'desavantage' } });
   assert.deepEqual(readPaletteQuery('d20+{{dex}} av', { dexterite: '16' }), { type: 'dice', expression: 'd20+3', options: { mode: 'avantage' } });
   assert.deepEqual(readPaletteQuery('d20+{{xyz}}'), { type: 'invalid-dice', reason: 'reference' });
-  assert.deepEqual(readPaletteQuery('40d6'), { type: 'invalid-dice', reason: 'limit' });
+  assert.deepEqual(readPaletteQuery('41d6'), { type: 'invalid-dice', reason: 'limit' });
   assert.deepEqual(readPaletteQuery('0d6'), { type: 'invalid-dice', reason: 'invalid' });
 });
 
@@ -22,6 +22,20 @@ test('reads signed numbers as a change', () => {
   assert.deepEqual(readPaletteQuery('+10po'), amount(1, 10, 'po'));
   assert.deepEqual(readPaletteQuery('-1 potion de soin'), amount(-1, 1, 'potion de soin'));
   assert.deepEqual(readPaletteQuery('-potion'), amount(-1, 1, 'potion'));
+});
+
+test('reads coins to compare', () => {
+  assert.deepEqual(readPaletteQuery('20 po en pp'), {
+    type: 'exchange', amount: 20, from: 'po', to: 'pp',
+  });
+  assert.deepEqual(readPaletteQuery('3pp = pa'), {
+    type: 'exchange', amount: 3, from: 'pp', to: 'pa',
+  });
+  assert.deepEqual(readPaletteQuery('15 silver'), {
+    type: 'exchange', amount: 15, from: 'pa', to: null,
+  });
+  assert.equal(readPaletteQuery('3 potions').type, 'text');
+  assert.equal(readPaletteQuery('20 po en or massif').type, 'text');
 });
 
 test('reads verbs in both languages', () => {

@@ -2,12 +2,13 @@ import {
   useEffect, useRef, useState, type ReactNode,
 } from 'react';
 import {
-  afterLevelUp, afterLongRest, afterShortRest, averageHitDie, characterLevel, hitDieSides, levelHitPoints, nextLevel,
+  afterLevelUp, afterLongRest, afterShortRest, averageHitDie, characterLevel, hitDieSides, levelHitPoints, nextLevel, restAction,
 } from '@/features/character/model';
+import { useThrowShown } from '@/features/dice';
 import { attunementLimit } from '@/features/inventory';
+import { useOutsideClick } from '@/shared/hooks/useOutsideClick';
 import { t, type TranslationKey } from '@/shared/i18n';
 import { ABILITIES } from '@/shared/sheet/abilities';
-import { COIN_TYPES } from '@/shared/sheet/currency';
 import type { EditTarget } from '@/shared/sheet/editing';
 import { withRowRemoved } from '@/shared/sheet/model';
 import {
@@ -17,11 +18,13 @@ import { useSheet, useSheetField } from '@/shared/sheet/SheetContext';
 import type { SheetData } from '@/shared/sheet/types';
 import Icon from '@/shared/ui/common/Icon';
 import { encyclopediaLink } from '@/shared/utils/encyclopediaLink';
-import { NumberLine, Section, Write } from './fields';
+import { Section, Write } from './fields';
 import CastingPanel from './panels/CastingPanel';
+import CatPanel from './panels/CatPanel';
 import {
   AbilityPanel, DefensePanel, HitPointsPanel, IdentityPanel, PortraitPanel, ProficienciesPanel, SkillsPanel, StoryPanel,
 } from './panels/CharacterPanels';
+import CoinsPanel from './panels/CoinsPanel';
 import FeaturePanel from './panels/FeaturePanel';
 import ItemPanel from './panels/ItemPanel';
 import {
@@ -30,6 +33,7 @@ import {
 import OrderPanel from './panels/OrderPanel';
 import QuestPanel from './panels/QuestPanel';
 import RestPanel from './panels/RestPanel';
+import SlotsPanel from './panels/SlotsPanel';
 import SpellPanel from './panels/SpellPanel';
 import StatesPanel from './panels/StatesPanel';
 import WeaponPanel from './panels/WeaponPanel';
@@ -60,6 +64,7 @@ const TITLES: Partial<Record<EditTarget['kind'], TranslationKey>> = {
   defense: 'defenseAndSpeed',
   skills: 'skills',
   casting: 'spellcasting',
+  slots: 'spellSlots',
   coins: 'coins',
   bagNotes: 'bagNotes',
   story: 'personality',
@@ -67,6 +72,7 @@ const TITLES: Partial<Record<EditTarget['kind'], TranslationKey>> = {
   proficiencies: 'proficiencies',
   shortRest: 'shortRest',
   longRest: 'longRest',
+  cat: 'theCat',
   states: 'editStates',
   levelUp: 'levelUp',
 };
@@ -85,6 +91,7 @@ function LinkedItemPanel({ row }: { row: number }) {
 
 interface PanelOptions {
   isNew: boolean;
+  isBack: boolean;
   goTo: (target: EditTarget) => void;
   onAddRow: (list: RowListKey) => void;
   levelDraft: LevelDraft;
@@ -92,7 +99,7 @@ interface PanelOptions {
 }
 
 function panelOf(target: EditTarget, {
-  isNew, goTo, onAddRow, levelDraft, setLevelDraft,
+  isNew, isBack, goTo, onAddRow, levelDraft, setLevelDraft,
 }: PanelOptions): ReactNode {
   switch (target.kind) {
     case 'row': {
@@ -113,16 +120,18 @@ function panelOf(target: EditTarget, {
     case 'hitPoints': return <HitPointsPanel />;
     case 'defense': return <DefensePanel />;
     case 'skills': return <SkillsPanel />;
-    case 'casting': return <CastingPanel />;
-    case 'coins': return <Section>{[...COIN_TYPES].reverse().map((coin) => <NumberLine key={coin} label={t(coin)} field={coin} mark={<i className="coin" data-coin={coin} aria-hidden="true" />} />)}</Section>;
+    case 'casting': return <CastingPanel goTo={goTo} />;
+    case 'slots': return <SlotsPanel />;
+    case 'coins': return <CoinsPanel />;
     case 'bagNotes': return <Section><Write tall label={t('bagNotes')} field="equipement" placeholder={t('bagNotesHint')} /></Section>;
     case 'proficiencies': return <ProficienciesPanel />;
     case 'notes': return <Section><Write tall label={t('notes')} field="notes" placeholder={t('notesHint')} /></Section>;
     case 'story': return <StoryPanel />;
+    case 'cat': return <CatPanel />;
     case 'states': return <StatesPanel />;
     case 'levelUp': return <LevelUpPanel draft={levelDraft} onChange={setLevelDraft} />;
-    case 'levelGained': return <LevelGainedPanel goTo={goTo} onAddRow={onAddRow} />;
-    default: return <RestPanel long={target.kind === 'longRest'} />;
+    case 'levelGained': return <LevelGainedPanel isNew={!isBack} goTo={goTo} onAddRow={onAddRow} />;
+    default: return <RestPanel long={target.kind === 'longRest'} onCat={() => goTo({ kind: 'cat' })} />;
   }
 }
 
@@ -174,6 +183,8 @@ export default function EditDrawer({
   const usualDie = hitDieSides(data);
   const levelDraft = typedLevel ?? { sides: usualDie, hitPoints: String(levelHitPoints(data, averageHitDie(usualDie))) };
   const isRest = target.kind === 'shortRest' || target.kind === 'longRest';
+  // A click that clears the dice off the table is not meant for the page behind them.
+  useOutsideClick(panel, onClose, !useThrowShown());
   // The six abilities share a panel: going from one to the next keeps the focus where it is.
   const key = target.kind === 'row' ? `${target.list}-${target.row}` : target.kind;
   let name: { field: string; label: string } | null = null;
@@ -193,12 +204,13 @@ export default function EditDrawer({
   const previous = trail.at(-1);
   const next = nextLevel(data);
   const finish = () => {
-    if (isRest) apply(target.kind === 'longRest' ? afterLongRest : afterShortRest);
+    if (target.kind === 'longRest') apply(afterLongRest, restAction('long'));
+    if (target.kind === 'shortRest') apply(afterShortRest, restAction('short'));
     if (target.kind === 'levelUp' && next) {
       apply((sheet) => afterLevelUp(sheet, { sides: levelDraft.sides, hitPoints: levelDraftHitPoints(levelDraft) }));
       setTypedLevel(null);
       onGoTo({ kind: 'levelGained' });
-    } else if (isNew && previous) onGoBack();
+    } else if ((isNew || target.kind === 'cat') && previous) onGoBack();
     else onClose();
   };
   let done = t(isNew ? 'add' : 'done');
@@ -227,13 +239,13 @@ export default function EditDrawer({
       </header>
       <div className="drawer-body" key={key}>
         {panelOf(target, {
-          isNew, goTo: onGoTo, onAddRow, levelDraft, setLevelDraft: setTypedLevel,
+          isNew, isBack: Boolean(backFrom), goTo: onGoTo, onAddRow, levelDraft, setLevelDraft: setTypedLevel,
         })}
         {target.kind === 'row' && !isNew && <RemoveRow target={target} onRemoved={onClose} />}
       </div>
       <footer>
-        {/* The level is already taken: undoing it is one step back in the history. */}
-        {target.kind !== 'levelGained' && <button type="button" className="secondary" onClick={onCancel}>{t('cancel')}</button>}
+        {/* The level is already taken: undoing it is one step back in the history. The cat is not part of the sheet. */}
+        {target.kind !== 'levelGained' && target.kind !== 'cat' && <button type="button" className="secondary" onClick={onCancel}>{t('cancel')}</button>}
         <button type="button" className="primary" onClick={finish}>{done}</button>
       </footer>
     </section>

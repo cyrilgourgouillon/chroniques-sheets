@@ -26,6 +26,7 @@
 @import './src/app/Toolbar.css';
 @import './src/features/search/CommandPalette.css';
 @import './src/features/dice/components/Dock.css';
+@import './src/features/combat/Turn.css';
 @import './src/features/dice/components/Flash.css';
 @import './src/features/navigation/Chapters.css';
 @import './src/features/editing/Drawer.css';
@@ -36,4 +37,6 @@
 @import './src/features/shortcuts/ShortcutsHelp.css';
 @import './src/features/settings/Settings.css';
 @import './src/features/history/History.css';
+@import './src/features/session/Session.css';
+@import './src/features/collection/Collection.css';
 @import './src/features/layout/LayoutModal.css';

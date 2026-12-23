@@ -1,0 +1,114 @@
+/* Dice nobody was told about: a card that rises once the table is clear. */
+.dice-gift { position: fixed; inset: auto 0 84px; display: grid; width: min(400px, calc(100vw - 24px)); margin: auto auto 0; justify-items: center; gap: 4px; padding: 20px 22px 16px; overflow: hidden; border: 1px solid var(--gold); border-radius: 18px; background: var(--toolbar-end) radial-gradient(120% 90% at 50% 0, color-mix(in srgb, var(--red) 70%, var(--toolbar-start)), var(--toolbar-end) 75%); box-shadow: 0 24px 80px rgba(5, 2, 8, .6), 0 0 60px color-mix(in srgb, var(--gold) 30%, transparent); color: #fff; text-align: center; animation: gift-rise 520ms cubic-bezier(.2, 1.2, .3, 1); }
+@keyframes gift-rise { from { opacity: 0; transform: translateY(60px) scale(.94); } }
+/* A gleam crosses it once. It stays within the card, which would otherwise have more to scroll. */
+.dice-gift::before { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgba(255, 244, 210, .34) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat; animation: gift-gleam 1100ms 380ms ease-in-out both; pointer-events: none; }
+@keyframes gift-gleam { from { background-position-x: 100%; } to { background-position-x: 0%; } }
+.dice-gift .set-photo { width: 252px; height: 92px; }
+.dice-gift p { color: rgba(255, 255, 255, .82); font-size: 15px; }
+.dice-gift h2 { margin: 1px 0 5px; color: var(--yellow); font: 400 31px/1.15 var(--display-font); }
+.dice-gift footer { display: flex; width: 100%; gap: 8px; margin-top: 14px; }
+.dice-gift footer button { min-height: 44px; flex: 1; padding: 6px 14px; border-radius: 10px; background: rgba(255, 255, 255, .14); font-weight: 700; }
+.dice-gift footer button:hover { background: rgba(255, 255, 255, .24); }
+.dice-gift footer .dice-gift-take { background: var(--yellow); color: #2b1b10; }
+.dice-gift footer .dice-gift-take:hover { background: #fff1be; }
+.dice-gift :focus-visible { outline-color: #fff; }
+
+/* The whole box: each set is taken from where it lies. */
+.dice-gift[data-box] { width: min(800px, calc(100vw - 24px)); max-height: calc(100dvh - 100px); grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 16px; }
+/* Only the sets scroll, when they have to: the title and the way out stay in sight. */
+.dice-gift[data-box] ul { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .4) transparent; }
+.dice-gift ul { --columns: 5; display: flex; width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.dice-gift li { width: calc((100% - (var(--columns) - 1) * 8px) / var(--columns)); animation: gift-lift 420ms calc(260ms + var(--rank, 0) * 70ms) cubic-bezier(.2, 1.2, .3, 1) both; }
+.dice-gift li:nth-child(2) { --rank: 1; }
+.dice-gift li:nth-child(3) { --rank: 2; }
+.dice-gift li:nth-child(4) { --rank: 3; }
+.dice-gift li:nth-child(5) { --rank: 4; }
+.dice-gift li:nth-child(6) { --rank: 5; }
+.dice-gift li:nth-child(7) { --rank: 6; }
+.dice-gift li:nth-child(8) { --rank: 7; }
+.dice-gift li:nth-child(9) { --rank: 8; }
+.dice-gift li:nth-child(10) { --rank: 9; }
+.dice-gift li:nth-child(n + 11) { --rank: 10; }
+@keyframes gift-lift { from { opacity: 0; transform: translateY(18px); } }
+.dice-gift li button { display: grid; width: 100%; justify-items: center; gap: 2px; padding: 8px 6px 9px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px; background: rgba(0, 0, 0, .22); }
+.dice-gift li button:hover { border-color: var(--yellow); background: rgba(255, 255, 255, .1); }
+.dice-gift li .set-photo { width: 100%; height: 56px; }
+.dice-gift li b { font-size: 14.5px; font-weight: 600; }
+
+/* One row of the sheet of the theme. */
+.set-photo { display: grid; place-items: center; }
+.set-photo i { width: 100%; aspect-ratio: 210 / 76; background: var(--dice-photos) 0 calc(var(--row) * 100%) / 100% auto no-repeat; }
+
+/* Among the settings: the dice lie on the page of the theme. */
+.dice-sets h4 { margin-bottom: 8px; font-size: 15px; font-weight: 400; }
+.dice-sets > [role='radiogroup'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px 10px; }
+.dice-sets label { position: relative; display: grid; gap: 5px; justify-items: center; cursor: pointer; }
+.dice-sets input { position: absolute; z-index: 1; inset: 0; opacity: 0; cursor: pointer; }
+.dice-sets .set-photo { width: 100%; height: 62px; padding: 5px 6px; border-radius: 10px; background: linear-gradient(120deg, var(--page-a), var(--page-b)); box-shadow: inset 0 -2px 0 var(--gold); }
+.dice-sets b { font-size: 14px; font-weight: 500; }
+.dice-sets input:checked + .set-photo { outline: 3px solid var(--red); outline-offset: 2px; }
+.dice-sets input:checked ~ b { color: var(--red); font-weight: 700; }
+.dice-sets input:focus-visible + .set-photo { outline: 3px solid var(--ink); outline-offset: 2px; }
+.dice-sets .hint { margin-top: 10px; }
+.dice-sets .hint + .hint { margin-top: 2px; }
+.dice-sets-actions { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 2px 0 0 -6px; }
+.dice-sets-actions .quiet[data-armed] { background: #a3271f; color: #fff; }
+
+@media (max-width: 760px) {
+  .dice-gift ul { --columns: 2; }
+  .dice-gift { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body:has(.turn) .dice-gift { bottom: calc(136px + env(safe-area-inset-bottom)); }
+}
+@media print { .dice-gift { display: none; } }
+
+/* The notebook: what was seen, the dice, then what was never announced. */
+.app-modal--notebook { width: min(720px, calc(100vw - 28px)); }
+.app-modal--notebook section + section { margin-top: 26px; }
+.app-modal--notebook h3 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; font: 400 22px/1.2 var(--display-font); }
+.app-modal--notebook h3 small { color: var(--ink-light); font: 600 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
+.postcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 12px; }
+.postcards :is(button, p, li > div) { display: grid; width: 100%; height: 100%; align-content: start; gap: 1px; padding: 7px 7px 9px; border-radius: 8px; text-align: start; }
+.postcards :is(button, li > div) { background: #fffdf8; box-shadow: 0 1px 2px rgba(40, 20, 30, .2), 0 6px 16px rgba(40, 20, 30, .12); color: #35282e; }
+.postcards li:nth-child(odd) :is(button, div) { rotate: -.6deg; }
+.postcards li:nth-child(even) :is(button, div) { rotate: .7deg; }
+@media (hover: hover) { .postcards button:hover { rotate: 0deg; translate: 0 -2px; } }
+.postcards :is(.pixel-picture, .postcard-cat, .postcard-icon, p > i) { width: 100%; margin-bottom: 6px; overflow: hidden; border-radius: 4px; }
+.postcards .postcard-cat { display: grid; aspect-ratio: 132 / 64; align-items: end; justify-items: center; background: linear-gradient(#f4c98a, #e8a868 74%, #8a5a42 74%); }
+.postcards .postcard-cat .pixel-picture { width: 42px; margin-bottom: 9%; }
+.postcards .postcard-icon { display: grid; aspect-ratio: 132 / 84; place-items: center; background: radial-gradient(#4a3d78, #2a2148 78%); }
+.postcards .postcard-icon .pixel-picture { width: 64px; margin: 0; border-radius: 0; }
+.postcards--secrets { margin: 8px 0 18px; }
+.postcards.postcards--secrets p { align-content: stretch; }
+.postcards.postcards--secrets p > i { aspect-ratio: auto; min-height: 88px; margin: 0; }
+.postcards--secrets li > div > span:not(.postcard-icon) { padding-inline: 3px; font-size: 13.5px; line-height: 1.35; }
+.postcards--secrets small { margin-top: 2px; }
+.postcards b { padding-inline: 3px; font-size: 15px; }
+.postcards small { padding-inline: 3px; color: #6a5a62; font-size: 13px; line-height: 1.35; }
+.postcards p { border: 1px dashed var(--border); }
+.postcards p > i, .notebook-unknown { display: grid; place-items: center; background: color-mix(in oklab, var(--ink) 7%, transparent); color: var(--ink-light); font: 400 26px/1 var(--display-font); }
+.postcards p > i { aspect-ratio: 132 / 64; }
+.postcards p small { color: var(--ink-light); }
+.notebook-dice { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px 16px; }
+.notebook-dice li { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 12px; }
+.notebook-dice .set-photo { height: 48px; padding: 4px 5px; border-radius: 8px; background: linear-gradient(120deg, var(--page-a), var(--page-b)); }
+.notebook-unknown { height: 48px; border-radius: 8px; }
+.notebook-dice b { font-size: 15px; }
+.notebook-dice p { color: var(--ink-light); font-size: 14px; line-height: 1.35; }
+.notebook-dice [data-missing] p { color: var(--ink); font-style: italic; }
+.notebook-replay { display: grid; justify-items: start; gap: 8px; }
+.notebook-replay .rest-stage { width: 100%; }
+.notebook-replay .quiet { display: inline-flex; align-items: center; gap: 4px; }
+.notebook-replay .quiet .line-icon { width: 18px; height: 18px; }
+.notebook-replay h3 { margin: 4px 0 0; }
+.notebook-replay p { color: var(--ink-light); }
+
+/* A cat on the edge of the bar, clear of the turn tracker and of the results. */
+.cat-visit { position: absolute; right: clamp(16px, 16vw, 300px); bottom: 100%; width: 72px; height: 102px; pointer-events: none; }
+.cat-visit canvas { display: block; width: 100%; height: 100%; }
+.cat-visit button { position: absolute; inset: auto 6px 0; height: 54px; cursor: pointer; pointer-events: auto; }
+
+@media (max-width: 760px) {
+  .cat-visit { bottom: calc(60px + max(0px, env(safe-area-inset-bottom) - 4px)); }
+}
+@media print { .cat-visit { display: none; } }

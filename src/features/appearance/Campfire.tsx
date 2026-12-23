@@ -1,0 +1,69 @@
+import { useMemo, useRef } from 'react';
+import { t } from '@/shared/i18n';
+import type { SheetData } from '@/shared/sheet/types';
+import { readLook } from './avatarLook';
+import MovingPicture from './MovingPicture';
+import { POKES, setUpCamp } from './pixels/camp';
+import { CURLS_UP, STRAY, type CatLook } from './pixels/cat';
+import type { NightSight } from './pixels/sights';
+
+/** The eyelids drop twice before they stay shut. */
+const DROWSY: readonly (readonly [from: number, to: number])[] = [[10, 12], [18, 22]];
+const ASLEEP = 27;
+
+const SIGHT_KEYS = { shootingStars: 'sightShootingStars', fullMoon: 'sightFullMoon', northernLights: 'sightNorthernLights' } as const;
+
+interface CampfireProps {
+  data: SheetData;
+  cat?: CatLook | null;
+  /** The cat was touched. */
+  onCat?: () => void;
+  /** The fire was poked often enough for a marshmallow. */
+  onTreat?: () => void;
+  /** How close the cat has come, from 0 to 1, as long as it only watches. */
+  watcher?: number;
+  sight?: NightSight | null;
+}
+
+/** The character settles by the fire while the player reads what the night gives back. A cat may come too. */
+export default function Campfire({
+  data, cat = null, onCat, onTreat, watcher, sight = null,
+}: CampfireProps) {
+  const fire = useRef({ pokes: 0, pokedAt: -Infinity });
+  const clock = useRef(0);
+  const draw = useMemo(() => {
+    const camp = setUpCamp(readLook(data));
+    return (tick: number) => {
+      clock.current = tick;
+      const { pokes, pokedAt } = fire.current;
+      return camp({
+        tick,
+        asleep: tick >= ASLEEP,
+        drowsy: DROWSY.some(([from, to]) => tick >= from && tick < to),
+        cat: cat ? 'fire' : undefined,
+        catLook: cat ?? STRAY,
+        watcher,
+        sight,
+        pokes,
+        sincePoke: tick - pokedAt,
+      });
+    };
+  }, [data, cat, watcher, sight]);
+  const label = [
+    t(cat ? 'campfireWithCat' : 'campfireDescription'),
+    ...(!cat && watcher !== undefined ? [t('campfireWatched')] : []),
+    ...(sight ? [t(SIGHT_KEYS[sight])] : []),
+  ].join('. ');
+  const poke = () => {
+    fire.current = { pokes: fire.current.pokes + 1, pokedAt: clock.current };
+    if (fire.current.pokes === POKES.offered) onTreat?.();
+  };
+  return (
+    <div className="rest-stage">
+      {/* Shown still, everybody is asleep already. */}
+      <MovingPicture className="rest-scene" label={label} draw={draw} stillAt={CURLS_UP} />
+      {onTreat && <button type="button" className="spot-fire" tabIndex={-1} aria-label={t('pokeFire')} onClick={poke} />}
+      {cat && onCat && <button type="button" className="spot-cat" aria-label={t('meetCat')} title={t('meetCat')} onClick={onCat} />}
+    </div>
+  );
+}

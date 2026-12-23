@@ -12,14 +12,23 @@ async function openBoard(page) {
   await expect(board(page)).toBeVisible();
 }
 
+/** The hue of the band, from its dark side: blue for a wizard, red for a fighter. */
+const bandIsBlue = (page) => page.locator('#sheet-band > canvas').evaluate((canvas) => {
+  const [red, , blue] = canvas.getContext('2d').getImageData(canvas.width * 0.7, canvas.height / 2, 1, 1).data;
+  return blue > red;
+});
+
 test('keeps the theme with the character and reduced motion with the browser', async ({ page }) => {
   await openApp(page);
+  expect(await bandIsBlue(page)).toBe(false);
   await clickToolbarAction(page, 'Paramètres');
   await settings(page).getByRole('radio', { name: 'Magicien' }).check();
+  expect(await bandIsBlue(page)).toBe(true);
   await settings(page).getByRole('switch', { name: 'Réduire les animations' }).check();
   await settings(page).getByRole('button', { name: 'Terminé' }).click();
   await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'wizard');
+  expect(await bandIsBlue(page)).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
   await expectSaved(page, { theme: 'wizard' });
 });

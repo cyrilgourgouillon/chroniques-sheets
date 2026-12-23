@@ -2,6 +2,7 @@ import type { SheetData } from '@/shared/sheet/types';
 import {
   useCallback, useEffect, useLayoutEffect, useRef, useState,
 } from 'react';
+import { LINKED_FILE, recordDeeds } from '@/features/collection';
 import { isFormerSheetField } from '@/shared/preferences/formerSheetFields';
 import { parseSheet, sameJson, serializeSheet } from '@/shared/sheet/model';
 import {
@@ -369,9 +370,8 @@ export function useLinkedFile({
       };
       const claimed = navigator.locks ? await navigator.locks.request('perso_linked_files', claim) : await claim();
       if (!claimed || !isCurrent()) return;
-      if (!(await connect(picked)) && isCurrent()) {
-        await forget(scope);
-      }
+      if (await connect(picked)) recordDeeds(LINKED_FILE);
+      else if (isCurrent()) await forget(scope);
     } catch (error) {
       log.error(`liaison de ${picked.name} impossible`, error);
       notify(t('fileLinkFailed', { name: picked.name }), 'error');

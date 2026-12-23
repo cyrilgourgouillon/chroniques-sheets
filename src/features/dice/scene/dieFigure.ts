@@ -5,9 +5,11 @@ import {
   add, cross, dot, getDieMesh, mountDieFace, scale, subtract, tetrahedronVertexLabels, type DieFace, type Vector,
 } from '../model/dieMesh';
 import type { DiePose } from '../model/throwPhysics';
-import type { DieFinish, DieMaterials, FaceMark } from './dieMaterials';
+import type { DieFinish, DieMaterials } from './dieMaterials';
+import type { FaceMark } from './numerals';
 
 const VERTICAL = new Vector3(0, 0, 1);
+const D20 = 20;
 
 export interface DieResult {
   sides: number;
@@ -40,7 +42,11 @@ function markFaces({ sides, value, percentile }: DieResult, faces: DieFace[], la
     const label = labels[index] ?? (index === drawnFace ? String(value) : '');
     if (!label) return [];
     return [{
-      text: percentile === 'tens' ? `${label}0` : label, center: face.center, up: face.up, size: face.radius * (faces.length === 6 || faces.length === 12 ? 1.18 : 1.36),
+      text: percentile === 'tens' ? `${label}0` : label,
+      center: face.center,
+      up: face.up,
+      size: face.radius * (faces.length === 6 || faces.length === 12 ? 1.18 : 1.36),
+      isEmblem: sides === D20 && label === String(D20),
     }];
   });
 }

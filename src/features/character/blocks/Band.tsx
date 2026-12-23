@@ -19,9 +19,9 @@ export default function Band({ theme }: { theme: string }) {
   const { data } = useSheet();
   const { edit } = useEditing();
   const resin = useRef<HTMLCanvasElement>(null);
-  // The theme lives in the styles of the page: it is applied just before this runs.
+  // Read on the band itself: the page only takes its new theme afterwards.
   useLayoutEffect(() => {
-    if (resin.current) paintResin(resin.current, getComputedStyle(document.body).getPropertyValue('--red').trim());
+    if (resin.current) paintResin(resin.current, getComputedStyle(resin.current).getPropertyValue('--red').trim());
   }, [theme]);
 
   const read = (field: string) => fieldText(data[field]).trim();
@@ -35,7 +35,7 @@ export default function Band({ theme }: { theme: string }) {
     [t('hitDice'), `${remainingHitDice(data)} / ${maxHitDice(data)}`],
   ];
   return (
-    <header className="band" id="sheet-band">
+    <header className="band" id="sheet-band" data-theme={theme}>
       <canvas ref={resin} aria-hidden="true" />
       <div className="band-in">
         <div className="who">

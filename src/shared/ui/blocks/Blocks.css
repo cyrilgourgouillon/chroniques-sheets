@@ -1,7 +1,7 @@
 /* The pale blocks of the sheet, under a title cut in the band of the theme. */
 .block, .ability { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg)); box-shadow: 0 10px 26px rgba(0, 0, 0, .2); }
 .block { --side: 16px; padding: 0 var(--side) 16px; }
-.block-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 52px; margin: 0 calc(-1 * var(--side)) 14px; padding: 7px var(--side); border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; }
+.block-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 52px; margin: 0 calc(-1 * var(--side)) 14px; padding: 7px var(--side); border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; }
 .block-head h2 { margin-right: auto; font: 400 26px/1.2 var(--display-font); }
 .block-head :focus-visible { outline-color: #fff; }
 .block-head .quiet { color: inherit; }
@@ -9,9 +9,9 @@
 .block-head .check { color: var(--deep); }
 .block-head .check .shape { --die: #fff; }
 .block-head .check:hover .shape { fill: #ffe9c4; stroke: #ffe9c4; }
-.block-aside { display: flex; align-items: center; gap: 14px; font-weight: 600; }
+.block-aside { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 /* Kept together, on a line of their own when the title leaves no room. */
-.block-tools { display: flex; gap: 14px; margin-left: auto; }
+.block-tools { display: flex; gap: 8px; margin-left: auto; }
 .fact-button { padding: 3px 6px; border-radius: 6px; font-weight: 600; }
 .fact-button b { margin-left: 6px; font-size: 17px; }
 .fact-button:hover { background: var(--tint); }
@@ -72,9 +72,15 @@
 .away summary:hover { color: var(--ink); }
 .away .cards { margin-top: 6px; }
 
+.slot-advice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 14px; padding: 9px 10px 9px 13px; border-radius: 10px; background: color-mix(in oklab, var(--gold) 16%, var(--parch)); }
+.slot-advice p { flex: 1 1 260px; font-size: 14.5px; line-height: 1.4; }
+.slot-advice .secondary { min-height: 36px; padding: 5px 14px; border-radius: 8px; background: var(--red); color: #fff; font-weight: 700; }
 .level + .level { margin-top: 16px; }
 .level > header { display: flex; align-items: center; gap: 10px; min-height: 38px; margin-bottom: 9px; padding: 2px 8px 2px 13px; border-radius: 9px; background: color-mix(in oklab, var(--red) 13%, var(--parch)); }
 .level > header h3 { margin-right: auto; font-size: 16px; font-weight: 700; }
+.level > header h3 button { display: inline-flex; align-items: center; gap: 8px; font: inherit; }
+.level > header h3 .line-icon { width: 17px; height: 17px; color: var(--red); }
+.level > header h3 button:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
 
 .facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 8px; font-size: 14px; }
 .facts dt { display: inline; margin-right: 6px; color: var(--ink-light); }
@@ -113,9 +119,9 @@
 
 @media (max-width: 760px) {
   .block { --side: 13px; padding-bottom: 14px; }
-  .block-aside { order: 3; width: 100%; }
   .cards { grid-template-columns: minmax(0, 1fr); }
   .act { min-height: 50px; }
+  .level > header h3 button { min-height: 42px; }
   .act-both { min-height: 44px; }
   .bead { width: 32px; height: 42px; }
   .bead::before { width: 18px; height: 18px; }
@@ -123,8 +129,26 @@
   .passive .card { padding: 10px 14px; }
   .card-links :is(button, a) { display: inline-flex; min-height: 42px; align-items: center; }
 }
+/* The title, what it is worth and its tools stay on one line. */
+.block-tools .line-icon { display: none; }
+@media (max-width: 760px) {
+  .block-head { gap: 2px 4px; }
+  .block-head h2 { font-size: 24px; }
+  .block-aside { gap: 4px; }
+  .block-tools { gap: 0; margin-left: 0; }
+  .block-tools .quiet { display: grid; width: 38px; min-height: 40px; place-items: center; padding: 0; }
+  .block-tools .line-icon { display: block; width: 20px; height: 20px; }
+  .block-tools .line-icon + span { display: none; }
+}
+@media (max-width: 389px) {
+  .block-head { gap: 2px; }
+  .block-head h2 { font-size: 22px; }
+  .block-head :is(.fact-button, .fact-inline) { padding-inline: 2px; font-size: 14.5px; }
+  .block-tools .quiet { width: 33px; }
+}
+
 @media print {
   .block, .ability { break-inside: avoid; box-shadow: none; }
   .block-head { background: none; color: inherit; }
-  .block-head button, .card-links, .first-spell { display: none; }
+  .block-head button, .card-links, .first-spell, .slot-advice { display: none; }
 }

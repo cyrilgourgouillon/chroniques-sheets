@@ -73,6 +73,8 @@ export const search = {
   exampleHeal: { fr: 'Rend 8 PV', en: 'Heals 8 HP' },
   exampleTemporary: { fr: 'Donne 5 PV temporaires', en: 'Gives 5 temporary HP' },
   exampleCoins: { fr: 'Ajoute 10 pièces d’or', en: 'Adds 10 gold pieces' },
+  examplePay: { fr: 'Paie 5 pièces d’or, en faisant la monnaie', en: 'Pays 5 gold pieces, making change' },
+  exampleExchange: { fr: 'Donne l’équivalence, et fait l’échange', en: 'Tells what it is worth, and makes the exchange' },
   exampleStock: { fr: 'Retire une potion de l’inventaire', en: 'Takes a potion out of the inventory' },
   exampleExperience: { fr: 'Ajoute de l’expérience', en: 'Adds experience' },
   paletteAddNote: { fr: 'Ajouter aux notes', en: 'Add to the notes' },

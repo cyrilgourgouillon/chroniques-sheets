@@ -4,7 +4,7 @@ import type { CardSide, ThrowOptions } from '../scene/diceThrow';
 
 /** Throws the dice of a roll in `scene`. Without WebGL the roll lands at once, on its textual result. */
 export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Roll, {
-  active, reducedMotion, manual, power, spin, size, onLand, onGrab,
+  active, reducedMotion, manual, power, spin, size, set, onLand, onGrab,
 }: Omit<ThrowOptions, 'critical'> & { active: boolean; onLand: (cardSide: CardSide) => void; onGrab: () => void }) {
   useEffect(() => {
     const host = scene.current;
@@ -17,7 +17,7 @@ export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Ro
       .then(({ createDiceThrow }) => {
         if (cancelled) return;
         animation = createDiceThrow(host, [...roll.dice, ...(roll.damage?.dice ?? [])], {
-          critical: roll.critical, reducedMotion, manual, power, spin, size,
+          critical: roll.critical, reducedMotion, manual, power, spin, size, set,
         });
         animation.play(land, onGrab);
       })
@@ -30,5 +30,5 @@ export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Ro
       cancelled = true;
       animation?.destroy();
     };
-  }, [scene, roll, active, reducedMotion, manual, power, spin, size, onLand, onGrab]);
+  }, [scene, roll, active, reducedMotion, manual, power, spin, size, set, onLand, onGrab]);
 }

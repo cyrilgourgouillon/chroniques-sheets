@@ -1,8 +1,9 @@
 import { readyRollExpressions, RollChip } from '@/features/dice';
+import { Moth } from '@/features/surprises';
 import { t } from '@/shared/i18n';
-import { COIN_TYPES } from '@/shared/sheet/currency';
+import { purseValue, readPurse } from '@/shared/sheet/currency';
 import { useEditing } from '@/shared/sheet/editing';
-import { fieldInteger, fieldText } from '@/shared/sheet/fieldText';
+import { fieldText } from '@/shared/sheet/fieldText';
 import { inventoryQuantity, isItemInCombat, withStockChanged } from '@/shared/sheet/model';
 import { filledRows, rowTitleField, type NamedRow } from '@/shared/sheet/rowLists';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -10,6 +11,7 @@ import { INVENTORY } from '@/shared/sheet/sheetLists';
 import Block from '@/shared/ui/blocks/Block';
 import { Prose } from '@/shared/ui/blocks/Card';
 import { attunementLimit } from './model/attunement';
+import { COINS_SHOWN, purseWorth } from './model/purseText';
 
 function ItemRow({ row, title }: NamedRow) {
   const { data, apply } = useSheet();
@@ -45,22 +47,27 @@ export function HandyItems() {
   );
 }
 
-/** From the most precious to the least. */
-const COINS = [...COIN_TYPES].reverse();
-
 function Purse() {
   const { data } = useSheet();
   const { edit } = useEditing();
-  const amount = (coin: string) => fieldInteger(data[coin]) || 0;
+  const purse = readPurse(data);
+  // Gold alone already says what it is worth.
+  const isMixed = purseValue(purse) !== purseValue({
+    ...purse, pp: 0, pe: 0, pa: 0, pc: 0,
+  });
   return (
-    <button type="button" className="coins" aria-label={t('editCoins', { coins: COINS.map((coin) => `${amount(coin)} ${t(coin)}`).join(', ') })} onClick={() => edit({ kind: 'coins' })}>
-      {COINS.map((coin) => (
-        <span key={coin} data-coin={coin} data-none={!amount(coin) || undefined}>
-          <b>{amount(coin)}</b>
-          {t(coin).toLowerCase()}
-        </span>
-      ))}
-    </button>
+    <div className="purse">
+      <button type="button" className="coins" aria-label={t('editCoins', { coins: COINS_SHOWN.map((coin) => `${purse[coin]} ${t(coin)}`).join(', ') })} onClick={() => edit({ kind: 'coins' })}>
+        {COINS_SHOWN.map((coin) => (
+          <span key={coin} data-coin={coin} data-none={!purse[coin] || undefined}>
+            <b>{purse[coin]}</b>
+            {t(coin).toLowerCase()}
+          </span>
+        ))}
+        {isMixed && <small>{t('worthNamed', { worth: purseWorth(purse).toLowerCase() })}</small>}
+      </button>
+      <Moth coins={purseValue(purse)} who={fieldText(data.nom_personnage)} />
+    </div>
   );
 }
 

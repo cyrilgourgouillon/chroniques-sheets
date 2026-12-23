@@ -1,6 +1,7 @@
 import { useId, type CSSProperties } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { Choice, Section, Switch } from '@/shared/ui/fields/Fields';
+import { DiceSetPicker } from '@/features/collection';
 import { LayoutThumbnail, type PageColumns } from '@/features/layout';
 import { DieShape } from '@/features/dice';
 import { PREFERENCE_LIMITS, updatePreferences, usePreferences } from '@/shared/preferences';
@@ -99,6 +100,7 @@ export default function SettingsModal({
       </Section>
 
       <Section id="settings-dice" title={t('diceRoller')}>
+        {isOpen && <DiceSetPicker />}
         <PercentSlider preference="diceSize" />
         <Switch label={t('manualDiceThrow')} hint={t('manualDiceThrowHint')} checked={preferences.manualDiceThrow} onChange={(manualDiceThrow) => updatePreferences({ manualDiceThrow })} />
         {!preferences.manualDiceThrow && (

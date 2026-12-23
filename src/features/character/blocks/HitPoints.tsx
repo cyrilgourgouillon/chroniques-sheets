@@ -1,10 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react';
 import {
-  afterDeathSave, areDeathSavesOver, DEATH_SAVE_BOXES, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, isDying, withDeathSaveMarks,
+  afterDeathSave, areDeathSavesOver, DEATH_SAVE_BOXES, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, isDead, isDying, withDeathSaveMarks,
 } from '@/features/character/model';
+import { readDamage } from '@/features/combat/model';
 import {
   DieShape, RollModeButton, ROLL_MODES, useDice,
 } from '@/features/dice';
+import { setMourning } from '@/features/surprises';
 import { t } from '@/shared/i18n';
 import { useEditing } from '@/shared/sheet/editing';
 import { changeHitPoints, readHitPoints, type HitPointChange } from '@/shared/sheet/model';
@@ -64,6 +66,7 @@ function DeathSaves() {
         <DieShape sides={20} facets />
         {t('rollTheSave')}
       </RollModeButton>
+      {isDead(data) && <button type="button" className="quiet" onClick={() => setMourning(true)}>{t('gravePayRespects')}</button>}
     </div>
   );
 }
@@ -74,7 +77,7 @@ export default function HitPoints() {
   const { edit } = useEditing();
   const [typed, setTyped] = useState('');
   const field = useRef<HTMLInputElement>(null);
-  const amount = Number(/\d+/.exec(typed)?.[0] ?? 0);
+  const amount = readDamage(typed);
   const change = (kind: HitPointChange) => {
     if (amount) apply((sheet) => changeHitPoints(sheet, kind, amount));
     else field.current?.focus();

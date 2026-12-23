@@ -1,8 +1,9 @@
 import {
   characterLevel, derivedSpellSaveDC, formatModifier, maxHitDice, proficiencyBonus,
 } from '@/features/character/model';
-import { castsSpells, spellSlotRows } from '@/features/magic/model';
+import { castsSpells, spellSlotOverrideField, spellSlotRows } from '@/features/magic/model';
 import { t } from '@/shared/i18n';
+import { fieldText } from '@/shared/sheet/fieldText';
 import { readHitPoints } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import { compareSheets, type SheetComparison } from './compareSheets';
@@ -25,4 +26,4 @@ export function levelChanges(data: SheetData, grown: SheetData): SheetComparison
 
 /** Slots typed by hand no longer follow the level. */
 export const hasOwnSlots = (data: SheetData) => castsSpells(data)
-  && spellSlotRows(data).some(({ spellLevel }) => String(data[`emplacements_sorts_niveau_${spellLevel}`] ?? '').trim() !== '');
+  && spellSlotRows(data).some(({ spellLevel }) => fieldText(data[spellSlotOverrideField(spellLevel)]).trim() !== '');

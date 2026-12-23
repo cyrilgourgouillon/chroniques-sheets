@@ -3,8 +3,8 @@ import { serializeSheet, sheetFileName } from './sheetSerializer';
 
 const JSON_MIME_TYPE = 'application/json;charset=utf-8';
 
-const download = (contents: string, fileName: string) => {
-  const url = URL.createObjectURL(new Blob([contents], { type: JSON_MIME_TYPE }));
+export const downloadBlob = (contents: Blob, fileName: string) => {
+  const url = URL.createObjectURL(contents);
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
@@ -14,6 +14,8 @@ const download = (contents: string, fileName: string) => {
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
   return fileName;
 };
+
+const download = (contents: string, fileName: string) => downloadBlob(new Blob([contents], { type: JSON_MIME_TYPE }), fileName);
 
 /** Downloads a raw text payload, used for recovery of unreadable saved data. */
 export const downloadRawFile = (contents: string, fileName: string) => download(contents, fileName);

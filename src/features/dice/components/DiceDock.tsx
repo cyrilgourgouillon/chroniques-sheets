@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { usePageKeys } from '@/shared/hooks/usePageKeys';
 import { t } from '@/shared/i18n';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -10,7 +11,7 @@ import { followUpLabel, successText } from '../model/rollText';
 import { withSheetValues } from '../model/sheetReferences';
 import BareDice from './BareDice';
 import DiceTray from './DiceTray';
-import DieShape from './DieShape';
+import LauncherDie from './LauncherDie';
 import NextRollPicker from './NextRollPicker';
 import { RollChip } from './RollActions';
 
@@ -44,10 +45,14 @@ interface DiceDockProps {
   trayOpen: boolean;
   onToggleTray: () => void;
   onOpenSettings: () => void;
+  /** What may sit on its edge. */
+  children?: ReactNode;
 }
 
 /** Always at hand while the page scrolls: how the next d20 falls, bare dice, the favorite rolls, and the latest one. */
-export default function DiceDock({ trayOpen, onToggleTray, onOpenSettings }: DiceDockProps) {
+export default function DiceDock({
+  trayOpen, onToggleTray, onOpenSettings, children,
+}: DiceDockProps) {
   const { data } = useSheet();
   const next = useNextRoll();
   usePageKeys(({ key }) => {
@@ -59,6 +64,7 @@ export default function DiceDock({ trayOpen, onToggleTray, onOpenSettings }: Dic
   return (
     <section className="dock" aria-label={t('diceRoller')} data-open={trayOpen || undefined}>
       <DiceTray isOpen={trayOpen} onClose={onToggleTray} onOpenSettings={onOpenSettings} />
+      {children}
       <div className="dock-in">
         <NextRollPicker />
         <BareDice />
@@ -69,7 +75,7 @@ export default function DiceDock({ trayOpen, onToggleTray, onOpenSettings }: Dic
         )}
         <LastRoll />
         <button type="button" id="dice-launcher" className="dock-button" aria-expanded={trayOpen} aria-controls="dice-tray" onClick={onToggleTray}>
-          <DieShape sides={20} facets />
+          <LauncherDie />
           {t('diceMore')}
         </button>
       </div>

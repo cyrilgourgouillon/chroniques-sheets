@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { t } from '@/shared/i18n';
 import { sectionAnchor, type Chapter } from '@/shared/sheet/sections';
 import type { TileId } from '@/shared/sheet/tileLayout';
+import Icon, { type IconName } from '@/shared/ui/common/Icon';
 
 interface BlockProps {
   title: string;
@@ -18,6 +19,18 @@ interface BlockProps {
   children: ReactNode;
 }
 
+/** One word, since the title says of what. A phone only has room for its icon. */
+function Tool({
+  icon, label, name, onClick,
+}: { icon: IconName; label: string; name?: string; onClick: () => void }) {
+  return (
+    <button type="button" className="quiet" aria-label={name} title={name} onClick={onClick}>
+      <Icon name={icon} />
+      <span>{label}</span>
+    </button>
+  );
+}
+
 /** One pale block of the sheet: a title, what can be done to the whole of it, and its content. */
 export default function Block({
   title, id, chapter, aside, addLabel, onAdd, onEdit, onOrder, className = '', children,
@@ -30,9 +43,9 @@ export default function Block({
         {aside && <div className="block-aside">{aside}</div>}
         {(onOrder || onEdit || onAdd) && (
           <div className="block-tools">
-            {onOrder && <button type="button" className="quiet" aria-label={t('orderRowsOf', { title })} onClick={onOrder}>{t('orderRows')}</button>}
+            {onOrder && <Tool icon="order" label={t('orderRows')} name={t('orderRowsOf', { title })} onClick={onOrder} />}
             {onEdit && <button type="button" className="quiet" aria-label={t('editNamed', { name: title })} onClick={onEdit}>{t('modify')}</button>}
-            {onAdd && <button type="button" className="quiet" onClick={onAdd}>{addLabel}</button>}
+            {onAdd && <Tool icon="add" label={t('add')} name={addLabel} onClick={onAdd} />}
           </div>
         )}
       </header>

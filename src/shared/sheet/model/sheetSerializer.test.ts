@@ -23,6 +23,7 @@ const sampleSheet = {
   perception: 'true',
   caracteristique_incantation: 'intelligence',
   magie_pacte: 'true',
+  progression_sorts: 'half',
   emplacements_sorts_niveau_2: '2',
   emplacements_sorts_niveau_3: '',
   emplacement_sort_1_1: 'true',
@@ -126,6 +127,7 @@ describe('sheetSerializer', () => {
     assert.deepEqual(serialized.spells.known, [{ niveau: '1', nom: 'Bouclier', replie: 'false' }]);
     assert.deepEqual(serialized.spellSlots, {
       pactMagic: 'true',
+      progression: 'half',
       levels: [
         { level: 1, slots: [{ number: 1, used: 'true' }, { number: 3, used: 'false' }] },
         { level: 2, override: '2' },

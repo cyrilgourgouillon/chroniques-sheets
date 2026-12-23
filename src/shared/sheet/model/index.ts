@@ -1,6 +1,7 @@
 export * from './characterCollection';
 export * from './characterDrafts';
 export * from './concentration';
+export * from './durations';
 export * from './hitPoints';
 export * from './inventory';
 export * from './sheetFiles';

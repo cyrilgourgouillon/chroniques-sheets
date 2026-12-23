@@ -153,8 +153,20 @@ export const editing = {
   magicSourceQuestion: { fr: 'D’où vient sa magie ?', en: 'Where does their magic come from?' },
   pactMagic: { fr: 'Magie de pacte', en: 'Pact Magic' },
   pactMagicHint: { fr: 'Les emplacements reviennent au repos court', en: 'Slots come back on a short rest' },
-  slotsByLevel: { fr: '{totals}, selon le niveau', en: '{totals}, by level' },
-  slotsChanged: { fr: '{totals}, modifiés', en: '{totals}, changed' },
+  slotsProgression: { fr: 'À quel rythme ?', en: 'How fast do they come?' },
+  slotsFull: { fr: 'Complet', en: 'Full' },
+  slotsFullFor: { fr: 'magicien, clerc…', en: 'wizard, cleric…' },
+  slotsHalf: { fr: 'Demi', en: 'Half' },
+  slotsHalfFor: { fr: 'paladin, rôdeur', en: 'paladin, ranger' },
+  slotsThird: { fr: 'Tiers', en: 'Third' },
+  slotsThirdFor: { fr: 'chevalier occulte…', en: 'eldritch knight…' },
+  slotsPact: { fr: 'Pacte', en: 'Pact' },
+  slotsPactFor: { fr: 'occultiste', en: 'warlock' },
+  slotsByLevel: { fr: 'Emplacements par niveau de sort', en: 'Slots by spell level' },
+  slotsHint: {
+    fr: 'Vides, ces nombres suivent le niveau du personnage. Changez-les pour plusieurs classes ou une règle de la table.',
+    en: 'Left empty, these numbers follow the level of the character. Change them for several classes, or a rule of your table.',
+  },
   slotsBackToLevel: { fr: 'Revenir au nombre prévu par le niveau', en: 'Back to what the level gives' },
 
   // Rests

@@ -39,4 +39,14 @@ export const fileActions = {
   linkedFileReloadedExternally: { fr: '↻ {name} modifié ailleurs, rechargé', en: '↻ {name} changed elsewhere and was reloaded' },
   linkDifferentSheetPrompt: { fr: 'La fiche du navigateur diffère de {name}.\n\nOK : garder la fiche du navigateur et l’écrire dans {name}.\nAnnuler : charger {name} (les modifications du navigateur seront perdues).', en: 'The browser sheet differs from {name}.\n\nOK: keep the browser sheet and write it to {name}.\nCancel: load {name} and discard browser changes.' },
   jsonSheetFileType: { fr: 'Fiche JSON', en: 'JSON character sheet' },
+  copyReminder: {
+    fr: 'Un personnage n’existe que dans ce navigateur, et sa dernière copie remonte à plus d’un mois. Un fichier le mettrait à l’abri.',
+    en: 'One character only exists in this browser, and was last copied over a month ago. A file would keep it safe.',
+  },
+  copiesReminder: {
+    fr: '{count} personnages n’existent que dans ce navigateur, et leur dernière copie remonte à plus d’un mois. Un fichier les mettrait à l’abri.',
+    en: '{count} characters only exist in this browser, and were last copied over a month ago. A file would keep them safe.',
+  },
+  copyNow: { fr: 'Faire une copie', en: 'Make a copy' },
+  copyLater: { fr: 'Plus tard', en: 'Later' },
 } as const;

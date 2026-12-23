@@ -2,6 +2,8 @@ import type { SheetData } from '../../../shared/sheet/types';
 import {
   readDiceExpression, withSheetValues, type DiceExpressionError, type RollMode, type RollTarget,
 } from '../../dice/model/index';
+import type { Coin } from '../../../shared/sheet/currency';
+import { coinNamed } from './paletteCoins';
 import { normalized } from './search';
 
 // `name` keys are quoted: bare, the Babel parser takes them for the global of that name.
@@ -16,6 +18,8 @@ export type PaletteQuery =
   | { type: 'hit-points'; points: number }
   /** `-12`, `-12 feu`, `-12/2`, `+8 pv`, `+10 po`, `-1 potion`, `dégâts 12` */
   | { type: 'amount'; sign: 1 | -1; amount: number; 'name': string }
+  /** `15 pa`, `20 po en pp`: what coins are worth in others. */
+  | { type: 'exchange'; amount: number; from: Coin; to: Coin | null }
   /** `+ sort boule de feu`, `ajouter potion 3` */
   | { type: 'add'; 'name': string }
   /** Anything else, or `>` to look among the commands only. */
@@ -55,7 +59,8 @@ const HIT_POINT_VERBS: Record<string, { sign: 1 | -1; 'name': string }> = {
   temporaires: { sign: 1, name: 'temp' },
 };
 
-const ADD_VERB = /^(?:ajouter|ajoute|nouveau|nouvelle|nouvel|add|new)\s+(.*)$/i;
+/** `nouveau tour` starts one: it is not a thing to add. */
+const ADD_VERB = /^(?!(?:nouveau|new)\s+(?:tour|turn|round)$)(?:ajouter|ajoute|nouveau|nouvelle|nouvel|add|new)\s+(.*)$/i;
 const REMOVE_VERB = /^(?:retirer|retire|enlever|remove)\s+(?:(\d+)\s+)?(\D.*)$/i;
 const SIGNED = /^([+\-−–])\s*(\d+)?\s*(.*)$/;
 
@@ -99,6 +104,17 @@ function readVerb(text: string): PaletteQuery | null {
   };
 }
 
+const COINS = /^(\d{1,6})\s*([^\d\s]+)(?:\s*(?:\s(?:en|vers|in|to)\s|=|→)\s*([^\d\s]+))?$/i;
+
+function readCoins(text: string): PaletteQuery | null {
+  const [, amount, from, to] = COINS.exec(text) ?? [];
+  const [paid, wanted] = [coinNamed(from ?? ''), coinNamed(to ?? '')];
+  if (!paid || !Number(amount) || (to && !wanted)) return null;
+  return {
+    type: 'exchange', amount: Number(amount), from: paid, to: wanted ?? null,
+  };
+}
+
 export function readPaletteQuery(input: string, data: SheetData = {}): PaletteQuery {
   const raw = input.trim();
   if (!raw) return { type: 'empty' };
@@ -111,6 +127,8 @@ export function readPaletteQuery(input: string, data: SheetData = {}): PaletteQu
   // `12 dégâts` starts like a number of dice.
   const verb = readVerb(raw);
   if (verb) return verb;
+  const coins = readCoins(raw);
+  if (coins) return coins;
 
   const { text, options } = takeOptions(raw);
   const expression = withSheetValues(text, data);

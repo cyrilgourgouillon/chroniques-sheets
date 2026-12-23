@@ -72,15 +72,15 @@
 
 .dice-backdrop[data-critique='reussite'] {
   background-image:
-    radial-gradient(ellipse, rgba(255, 198, 84, .36), transparent 62%),
-    radial-gradient(ellipse at 50% 120%, rgba(214, 106, 24, .4), transparent 60%);
+    radial-gradient(ellipse, rgb(var(--triumph) / .3), transparent 62%),
+    radial-gradient(ellipse at 50% 120%, rgb(var(--triumph) / .3), transparent 60%);
 }
 
+/* The sky clouds over. */
 .dice-backdrop[data-critique='echec'] {
-  background: rgba(0, 0, 0, .38);
-  box-shadow: inset 0 0 min(34vw, 340px) rgba(110, 0, 14, .72);
-  -webkit-backdrop-filter: grayscale(1) brightness(.35);
-  backdrop-filter: grayscale(1) brightness(.35);
+  background: linear-gradient(rgba(24, 30, 52, .62), rgba(12, 15, 28, .52));
+  -webkit-backdrop-filter: grayscale(.7) brightness(.6);
+  backdrop-filter: grayscale(.7) brightness(.6);
 }
 
 @keyframes dice-backdrop-enter {
@@ -162,9 +162,9 @@
 .dice-flash[data-critique='reussite'] .result-card > header small { color: inherit; }
 
 .dice-flash[data-critique='echec'] .dice-critical-title {
-  --critical-edge: #c3162c;
-  --critical-ink: linear-gradient(180deg, #ffe1dc, #e2606a 55%, #7c1522);
-  animation: dice-critical-failure 720ms linear both;
+  --critical-edge: #6f86b8;
+  --critical-ink: linear-gradient(180deg, #ffffff, #c3d0ea 60%, #8d9fc6);
+  animation: dice-critical-failure 520ms ease-out both;
 }
 
 .dice-flash[data-critique='echec'] .dice-critical-title > span {
@@ -172,8 +172,8 @@
   animation: none;
 }
 
-.dice-flash[data-critique='echec'] .result-card { border-color: #a3303e; box-shadow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 44px rgba(163, 20, 38, .5); }
-.dice-flash[data-critique='echec'] .result-card > header { border-bottom-color: #a3303e; background: linear-gradient(100deg, #3a0a12, #7a1626); }
+.dice-flash[data-critique='echec'] .result-card { border-color: #7f90b4; box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 34px rgba(110, 134, 184, .35); }
+.dice-flash[data-critique='echec'] .result-card > header { border-bottom-color: #7f90b4; background: linear-gradient(100deg, #232b42, #3b4767); }
 .dice-flash[data-critique='echec'] .dice-flash-total { color: #a3271f; }
 
 .dice-flash[data-still] :is(.dice-critical-title, .dice-critical-title > span) { animation: none; }
@@ -189,14 +189,9 @@
   to { background-position: 0 0; }
 }
 
-/* The title falls, hits the card and shudders with the table. */
+/* The title comes down with the rain. */
 @keyframes dice-critical-failure {
-  from { opacity: 0; transform: translateY(-46px) scale(1.5); }
-  28% { opacity: 1; transform: translateY(3px) scale(.97); }
-  38% { transform: translate(-6px, 1px) rotate(-1.6deg); }
-  48% { transform: translate(5px, -2px) rotate(1.2deg); }
-  60% { transform: translate(-4px, 1px) rotate(-.8deg); }
-  74% { transform: translate(2px, 0) rotate(.4deg); }
+  from { opacity: 0; transform: translateY(-22px); }
   to { opacity: 1; transform: none; }
 }
 

@@ -2,7 +2,7 @@ import {
   useEffect, useRef, useState, type ReactNode,
 } from 'react';
 import { PixelAvatar } from '@/features/appearance';
-import { characterStates, HitPointGauge } from '@/features/character';
+import { characterStates, HitPointGauge, stateLabel } from '@/features/character';
 import { FileActionsPanel, type FileActionsPanelProps } from '@/features/file-actions';
 import { t } from '@/shared/i18n';
 import { useEditing } from '@/shared/sheet/editing';
@@ -10,6 +10,7 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import { pendingConcentrationSave } from '@/shared/sheet/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
+import Logo from '@/shared/ui/common/Logo';
 import { characterName } from './characterLabels';
 
 interface ToolbarProps {
@@ -22,6 +23,9 @@ interface ToolbarProps {
   canUndo: boolean;
   onUndo: () => void;
   onOpenHistory: () => void;
+  onOpenSession: () => void;
+  /** Missing until there is something to read in it. */
+  onOpenNotebook?: () => void;
   onOpenSettings: () => void;
   onOpenHelp: () => void;
 }
@@ -31,7 +35,7 @@ function BriefCharacter() {
   const { edit } = useEditing();
   const states = characterStates(data);
   const difficulty = pendingConcentrationSave(data);
-  const stateNames = [...(difficulty === null ? [] : [t('concentrationSave', { difficulty })]), ...states.map(({ label }) => label)].join(', ');
+  const stateNames = [...(difficulty === null ? [] : [t('concentrationSave', { difficulty })]), ...states.map(stateLabel)].join(', ');
   return (
     <>
       <PixelAvatar data={data} bust />
@@ -42,7 +46,7 @@ function BriefCharacter() {
         <button type="button" className="bar-states" data-urgent={difficulty !== null || undefined} title={stateNames} aria-label={stateNames} onClick={() => edit({ kind: 'states' })}>
           {difficulty === null ? (
             <>
-              <span>{[states[0].label, ...(states.length > 1 ? [`+${states.length - 1}`] : [])].join(' ')}</span>
+              <span>{[stateLabel(states[0]), ...(states.length > 1 ? [`+${states.length - 1}`] : [])].join(' ')}</span>
               {/* A phone has room for a number, no more. */}
               <b>{states.length}</b>
             </>
@@ -55,7 +59,7 @@ function BriefCharacter() {
 
 /** The top bar: who is played, the search, and everything about the sheet itself. */
 export default function Toolbar({
-  hasCharacter, brief, search, roster, fileActions, canUndo, onUndo, onOpenHistory, onOpenSettings, onOpenHelp,
+  hasCharacter, brief, search, roster, fileActions, canUndo, onUndo, onOpenHistory, onOpenSession, onOpenNotebook, onOpenSettings, onOpenHelp,
 }: ToolbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toolbarRef = useRef<HTMLElement>(null);
@@ -84,7 +88,14 @@ export default function Toolbar({
   return (
     <header id="toolbar" className="bar" ref={toolbarRef} data-brief={brief || undefined} data-menu-open={menuOpen || undefined}>
       <div className="bar-in">
-        <div className="bar-who">{brief ? <BriefCharacter /> : <span className="bar-brand">{t('chronicles')}</span>}</div>
+        <div className="bar-who">
+          {brief ? <BriefCharacter /> : (
+            <span className="bar-brand">
+              <Logo />
+              {t('chronicles')}
+            </span>
+          )}
+        </div>
         {search}
         {hasCharacter && (
           <button type="button" id="btn-undo" className="bar-button" disabled={!canUndo} aria-label={t('undo')} title={t('undo')} onClick={onUndo}>
@@ -124,6 +135,16 @@ export default function Toolbar({
                 <Icon name="history" />
                 <span>{t('history')}</span>
               </button>
+              <button type="button" id="btn-session" className="bar-button" aria-label={t('sessionSummary')} title={t('sessionSummary')} onClick={onOpenSession}>
+                <Icon name="session" />
+                <span>{t('sessionSummary')}</span>
+              </button>
+              {onOpenNotebook && (
+                <button type="button" id="btn-notebook" className="bar-button" aria-label={t('notebook')} title={t('notebook')} onClick={onOpenNotebook}>
+                  <Icon name="notebook" />
+                  <span>{t('notebook')}</span>
+                </button>
+              )}
               <button type="button" id="btn-settings" className="bar-button" aria-label={t('settings')} title={t('settings')} onClick={onOpenSettings}>
                 <Icon name="settings" />
                 <span>{t('settings')}</span>

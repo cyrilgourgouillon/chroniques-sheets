@@ -141,7 +141,42 @@ describe('numbers', () => {
     assert.equal(run('+300 px').px, '300');
     const [tooMuch] = search('-20 po');
     assert.equal(tooMuch.actions[0].disabled, true);
-    assert.equal(tooMuch.detail, 'Il n’y en a que 7');
+    assert.equal(tooMuch.detail, 'La bourse ne suffit pas : 7 PO');
+  });
+
+  test('coins, with the change', () => {
+    const rich = { ...SHEET, po: '3', pp: '2' };
+    const [payment] = search('-5 po', { data: rich });
+    assert.equal(payment.detail, 'PP 2 → 1 · PO 3 → 8');
+    assert.deepEqual([run('-5 po', rich).pp, run('-5 po', rich).po], ['1', '8']);
+    assert.deepEqual(search('20 po en pp', { data: { ...SHEET, po: '20' } }).map(({ title }) => title), ['20 PO = 2 PP']);
+    assert.deepEqual([run('20 po en pp', { ...SHEET, po: '20' }).po, run('20 po en pp', { ...SHEET, po: '20' }).pp], ['0', '2']);
+    // What they are worth can be asked without having them.
+    assert.deepEqual(search('15 pa').map(({ title, actions }) => [title, actions[0].disabled]), [['15 PA = 0,15 PP', true], ['15 PA = 1,5 PO', true], ['15 PA = 150 PC', true]]);
+  });
+
+  test('the turn, only during a fight', () => {
+    assert.equal(search('> nouveau tour')[0]?.key, 'command-fight');
+    const fighting = run('suivre le combat');
+    assert.equal(fighting.tour, '1');
+    assert.equal(run('réaction', fighting).tour_reaction, 'true');
+    assert.equal(run('nouveau tour', { ...fighting, tour_action: 'true' }).tour, '2');
+    assert.equal('tour_action' in run('nouveau tour', { ...fighting, tour_action: 'true' }), false);
+    assert.equal('tour' in run('fin du combat', fighting), false);
+    const [attack] = search('épée', { data: fighting })[0].actions;
+    assert.ok(attack.effect.type === 'roll' && attack.effect.afterRoll?.(fighting, 12).tour_action === 'true');
+    assert.ok(!search('épée')[0].actions.some(({ effect }) => effect.type === 'roll' && effect.afterRoll));
+  });
+
+  test('effects and conditions counted in rounds', () => {
+    const blessed = run('effet bénédiction 10');
+    assert.deepEqual([blessed.effets, blessed.durees], [['Bénédiction'], { 'effect:Bénédiction': 10 }]);
+    assert.equal(run('-bénédiction', blessed).effets, undefined);
+    assert.deepEqual(run('effet Forme sauvage').effets, ['Forme sauvage']);
+    const poisoned = run('+empoisonné 3');
+    assert.deepEqual([poisoned.etats, poisoned.durees], [['poisoned'], { poisoned: 3 }]);
+    assert.deepEqual(run('+empoisonné 5 tours', poisoned).durees, { poisoned: 5 });
+    assert.equal(run('-empoisonné', poisoned).durees, undefined);
   });
 
   test('stock, whatever part of the name is typed', () => {
@@ -155,7 +190,8 @@ describe('numbers', () => {
   test('dice', () => {
     const [dice] = search('2d6+3');
     assert.equal(dice.title, '2d6 + 3');
-    assert.match(paletteResults('30d6', context()).message, /20 dés maximum/);
+    assert.equal(search('40d6')[0].title, '40d6');
+    assert.match(paletteResults('41d6', context()).message, /40 dés maximum/);
     assert.equal(search('1d8+{{for}}')[0].title, 'd8 + 3');
     assert.match(paletteResults('1d8+{{vit}}', context()).message, /Nom non reconnu/);
   });

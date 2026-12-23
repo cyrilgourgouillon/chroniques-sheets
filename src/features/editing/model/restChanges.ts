@@ -1,9 +1,11 @@
 import {
-  DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, exhaustionLevel, maxHitDice, remainingHitDice,
+  characterStates, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, exhaustionLevel, maxHitDice, remainingHitDice,
 } from '@/features/character/model';
 import { spellSlotRows } from '@/features/magic/model';
 import { t } from '@/shared/i18n';
-import { concentrationSpell, listRowCount, readHitPoints } from '@/shared/sheet/model';
+import {
+  CONCENTRATION_STATE, concentrationSpell, listRowCount, readHitPoints,
+} from '@/shared/sheet/model';
 import { classFeatureUsage } from '@/shared/sheet/model/classFeatureUsage';
 import { rowTitleField } from '@/shared/sheet/rowLists';
 import { CLASS_FEATURES } from '@/shared/sheet/sheetLists';
@@ -29,6 +31,7 @@ export function restChanges(data: SheetData, rested: SheetData): SheetComparison
       return usage ? `${usage.remaining} / ${usage.maximum}` : '';
     })),
     ...compare(t('exhaustion'), (sheet) => String(exhaustionLevel(sheet))),
+    ...compare(t('states'), (sheet) => characterStates(sheet).filter(({ id }) => id !== CONCENTRATION_STATE && id !== 'exhaustion').map(({ label }) => label).join(', ') || t('none')),
     ...compare(t('concentration'), (sheet) => concentrationSpell(sheet) || t('none')),
     ...compare(t('restSaveSuccesses'), (sheet) => String(deathSaveMarks(sheet, DEATH_SAVE_SUCCESS))),
     ...compare(t('restSaveFailures'), (sheet) => String(deathSaveMarks(sheet, DEATH_SAVE_FAILURE))),

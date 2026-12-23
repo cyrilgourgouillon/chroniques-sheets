@@ -16,7 +16,7 @@ function hueOf([red, green, blue]: Rgb) {
 }
 
 /** Cuts the band out of the resin of the dice: dark on the left, where the name is read, lighter on the right. */
-export function paintResin(canvas: HTMLCanvasElement, accent: string) {
+export function paintResin(canvas: HTMLCanvasElement, accent: string, size = SIZE) {
   const context = canvas.getContext('2d');
   if (!context || !/^#[\da-f]{6}$/i.test(accent)) return;
   const tint = readColor(accent);
@@ -27,8 +27,8 @@ export function paintResin(canvas: HTMLCanvasElement, accent: string) {
     mix(body, tint, 0.4),
     mix(light, tint, 0.2),
   ];
-  Object.assign(canvas, SIZE);
-  const { width, height } = SIZE;
+  Object.assign(canvas, size);
+  const { width, height } = size;
   const image = context.createImageData(width, height);
   for (let pixel = 0; pixel < width * height; pixel += 1) {
     const across = (pixel % width) / width;

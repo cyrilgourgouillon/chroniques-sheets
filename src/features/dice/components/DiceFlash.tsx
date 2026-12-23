@@ -1,14 +1,19 @@
 import { t } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
+import { useSheet } from '@/shared/sheet/SheetContext';
 import {
   useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useDice } from '../context/DiceContext';
 import type { LoggedRoll } from '../hooks/useDiceTray';
+import { useDiceWarmUp } from '../hooks/useDiceWarmUp';
 import { useThrowAnimation } from '../hooks/useThrowAnimation';
+import { useShowThrow } from '../hooks/useThrowShown';
 import { useVisibleViewport } from '../hooks/useVisibleViewport';
+import { diceSetOf, type DiceSetId } from '../model/diceSets';
 import { announceRoll } from '../model/rollText';
+import { TRIUMPH_LIGHT } from '../model/triumphLight';
 import type { CardSide } from '../scene/diceThrow';
 import ThrowResultCard from './ThrowResultCard';
 
@@ -25,12 +30,16 @@ interface ThrowSettings {
   power: number;
   spin: number;
   size: number;
+  set: DiceSetId;
 }
 
 const isFollowUp = ({ target }: Event) => target instanceof Element && target.closest('.dice-follow-up') !== null;
 
 export default function DiceFlash() {
   const { lastRoll } = useDice();
+  const { data } = useSheet();
+  const set = diceSetOf(data);
+  useDiceWarmUp(data.theme, set);
   const preferences = usePreferences();
   const still = preferences.reduceMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   if (!lastRoll) return null;
@@ -46,6 +55,7 @@ export default function DiceFlash() {
         power: preferences.diceThrowPower / 100,
         spin: preferences.diceSpinPower / 100,
         size: preferences.diceSize / 100,
+        set,
       }}
     />
   );
@@ -59,7 +69,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const [grabbed, setGrabbed] = useState(false);
   // Settings changed during a throw apply to the next one.
   const [{
-    manual, power, spin, size,
+    manual, power, spin, size, set,
   }] = useState(settings);
   const { dismissOnClick } = settings;
   const resultOnly = roll.inTray && reduceMotion && !manual;
@@ -72,10 +82,10 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const critical = settled ? roll.critical ?? undefined : undefined;
 
   const land = useCallback((side: CardSide) => {
-    reveal(roll.id);
+    reveal(roll.id, manual);
     setCardSide(side);
     setLanded(true);
-  }, [reveal, roll.id]);
+  }, [reveal, roll.id, manual]);
   const grab = useCallback(() => setGrabbed(true), []);
   const dismiss = useCallback(() => {
     reveal(roll.id);
@@ -88,8 +98,9 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   }, [settled, cancel, roll.id]);
 
   useVisibleViewport(manual ? dialog : overlay, visible);
+  useShowThrow(visible && !resultOnly);
   useThrowAnimation(scene, roll, {
-    active: visible && !resultOnly, reducedMotion: reduceMotion, manual, power, spin, size, onLand: land, onGrab: grab,
+    active: visible && !resultOnly, reducedMotion: reduceMotion, manual, power, spin, size, set, onLand: land, onGrab: grab,
   });
 
   useLayoutEffect(() => {
@@ -147,7 +158,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const content = (
     <>
       {!resultOnly && (
-        <div className="dice-backdrop" data-settled={settled} data-critique={critical} aria-hidden="true" />
+        <div className="dice-backdrop" data-settled={settled} data-critique={critical} style={{ '--triumph': TRIUMPH_LIGHT[set] } as CSSProperties} aria-hidden="true" />
       )}
       <div
         className="dice-flash"

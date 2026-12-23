@@ -24,7 +24,7 @@ export const character = {
   intimidation: { fr: 'Intimidation', en: 'Intimidation' },
   investigation: { fr: 'Investigation', en: 'Investigation' },
   level: { fr: 'Niveau', en: 'Level' },
-  madeWith: { fr: 'Made with', en: 'Made with' },
+  madeWith: { fr: 'Fait avec', en: 'Made with' },
   medicine: { fr: 'Médecine', en: 'Medicine' },
   name: { fr: 'Nom', en: 'Name' },
   nature: { fr: 'Nature', en: 'Nature' },

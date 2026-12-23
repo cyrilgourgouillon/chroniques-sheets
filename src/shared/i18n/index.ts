@@ -5,6 +5,7 @@ import { appearance } from './messages/appearance';
 import { campaign } from './messages/campaign';
 import { character } from './messages/character';
 import { characters } from './messages/characters';
+import { collection } from './messages/collection';
 import { combat } from './messages/combat';
 import { common } from './messages/common';
 import { conditions } from './messages/conditions';
@@ -18,8 +19,11 @@ import { magic } from './messages/magic';
 import { navigation } from './messages/navigation';
 import { page } from './messages/page';
 import { search } from './messages/search';
+import { secrets } from './messages/secrets';
+import { session } from './messages/session';
 import { settings } from './messages/settings';
 import { shortcuts } from './messages/shortcuts';
+import { turn } from './messages/turn';
 
 export type Language = 'fr' | 'en';
 
@@ -42,6 +46,7 @@ const messages = {
   ...campaign,
   ...character,
   ...characters,
+  ...collection,
   ...combat,
   ...common,
   ...conditions,
@@ -55,8 +60,11 @@ const messages = {
   ...navigation,
   ...page,
   ...search,
+  ...secrets,
+  ...session,
   ...settings,
   ...shortcuts,
+  ...turn,
 };
 
 export type TranslationKey = keyof typeof messages;

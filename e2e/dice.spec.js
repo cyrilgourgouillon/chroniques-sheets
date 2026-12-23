@@ -120,9 +120,15 @@ test.describe('results', () => {
   test('rolls what is typed, with the values of the sheet, and keeps favorites with the character', async ({ page }) => {
     const tray = await openDice(page);
     const expression = tray.getByRole('textbox', { name: 'Jet personnalisé' });
+    const roll = tray.getByRole('button', { name: 'Lancer', exact: true });
+    await expression.fill('41d6');
+    await expect(tray.getByText('Maximum 40 dés par jet.')).toBeVisible();
+    await expect(roll).toBeDisabled();
+    await expression.fill('40d6');
+    await expect(roll).toBeEnabled();
     await expression.fill('1d8+{{vit}}');
     await expect(tray.getByText(/Nom non reconnu/)).toBeVisible();
-    await expect(tray.getByRole('button', { name: 'Lancer', exact: true })).toBeDisabled();
+    await expect(roll).toBeDisabled();
     await expression.fill('4d6kh3+{{dex}}');
     await expect(tray.getByText('Soit 4d6kh3+2 avec la fiche actuelle.')).toBeVisible();
     await nextRolls(page, [[1, 6], [6, 6], [3, 6], [5, 6]]);
@@ -160,7 +166,7 @@ test('shows the result and starts the right effect for a natural 20 or 1', async
   await expect(flash(page)).toHaveAttribute('data-critique', 'reussite', { timeout: 30_000 });
   await expect(flash(page).locator('.dice-critical-title')).toHaveText('Coup critique');
   await expect(announced(page)).toContainText(': 22');
-  await expect(canvas).toHaveAttribute('data-critical-effect', 'confetti');
+  await expect(canvas).toHaveAttribute('data-critical-effect', 'gems');
   await page.keyboard.press('Enter');
   await expect(flash(page)).toHaveCount(0);
 

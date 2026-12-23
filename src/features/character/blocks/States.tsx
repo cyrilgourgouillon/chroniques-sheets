@@ -1,55 +1,19 @@
 import { useEffect, useState } from 'react';
 import {
-  activeConditions, exhaustionLevel, MAX_EXHAUSTION, savingThrowBonus, withCondition, withExhaustion,
+  characterStates, savingThrowBonus, stateLabel, type CharacterState,
 } from '@/features/character/model';
 import { CheckDie } from '@/features/dice';
-import { getLanguage, t } from '@/shared/i18n';
+import { t } from '@/shared/i18n';
 import { useEditing } from '@/shared/sheet/editing';
 import {
-  afterConcentrationSave, concentrationSpell, endConcentration, pendingConcentrationSave,
+  afterConcentrationSave, concentrationSpell, MAX_ROUNDS, pendingConcentrationSave, withRounds,
 } from '@/shared/sheet/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
-import type { SheetData } from '@/shared/sheet/types';
 
 /** Long enough to be read after the dice. */
 const OUTCOME_MS = 9000;
-const METERS_PER_LEVEL = 1.5;
-const FEET_PER_LEVEL = 5;
-
-/** What exhaustion costs, counted for the level reached. */
-export function exhaustionEffect(level: number) {
-  const distance = getLanguage() === 'fr' ? `${(level * METERS_PER_LEVEL).toLocaleString('fr')} m` : `${level * FEET_PER_LEVEL} ft`;
-  return t('exhaustionEffect', { penalty: level * 2, distance });
-}
-
-interface State {
-  id: string;
-  label: string;
-  effect: string;
-  removeLabel: string;
-  remove: (data: SheetData) => SheetData;
-}
-
-/** Everything that weighs on the character right now, the concentration first. */
-export function characterStates(data: SheetData): State[] {
-  const spell = concentrationSpell(data);
-  const exhaustion = exhaustionLevel(data);
-  return [
-    ...(spell ? [{
-      id: 'concentration', label: t('concentratingOn', { spell }), effect: t('concentrationEffect'), removeLabel: t('stopConcentrating'), remove: endConcentration,
-    }] : []),
-    ...activeConditions(data).map(({ value, labelKey, effectKey }) => ({
-      id: value, label: t(labelKey), effect: t(effectKey), removeLabel: t('removeState'), remove: (sheet: SheetData) => withCondition(sheet, value, false),
-    })),
-    ...(exhaustion ? [{
-      id: 'exhaustion',
-      label: t('exhaustionLevel', { level: Math.min(MAX_EXHAUSTION, exhaustion) }),
-      effect: exhaustionEffect(exhaustion),
-      removeLabel: t('removeState'),
-      remove: (sheet: SheetData) => withExhaustion(sheet, 0),
-    }] : []),
-  ];
-}
+/** A minute, what most spells and powers last. */
+const USUAL_ROUNDS = 10;
 
 /** Damage has just put the spell at risk: the saving throw it calls for, one click away. */
 export function ConcentrationSave() {
@@ -86,6 +50,20 @@ export function ConcentrationSave() {
   );
 }
 
+/** How long a state lasts, for those who count. Below one round, nobody counts any more. */
+export function StateRounds({ state: { id, label, rounds } }: { state: CharacterState }) {
+  const { apply } = useSheet();
+  const count = (next: number | null) => apply((sheet) => withRounds(sheet, id, next));
+  if (rounds === null) return <button type="button" className="rounds-start" aria-label={t('countRoundsOf', { name: label })} onClick={() => count(USUAL_ROUNDS)}>{t('countRounds')}</button>;
+  return (
+    <span className="rounds" role="group" aria-label={t('roundsOf', { name: label })}>
+      <button type="button" aria-label={t('oneLess', { name: t('roundsOf', { name: label }) })} onClick={() => count(rounds - 1)}>−</button>
+      <b>{t(rounds === 1 ? 'oneRound' : 'roundCount', { count: rounds })}</b>
+      <button type="button" aria-label={t('oneMore', { name: t('roundsOf', { name: label }) })} disabled={rounds >= MAX_ROUNDS} onClick={() => count(rounds + 1)}>+</button>
+    </span>
+  );
+}
+
 /** What weighs on the character. A click recalls what it does, and lets it go. */
 export default function States() {
   const { data, apply } = useSheet();
@@ -97,18 +75,18 @@ export default function States() {
     <div className="states" role="group" aria-label={t('states')}>
       <ConcentrationSave />
       <div className="state-list">
-        {states.map(({ id, label }) => (
-          <button key={id} type="button" className="state" data-state={id} aria-expanded={id === open?.id} aria-controls="state-effect" onClick={() => setOpenId(id === openId ? '' : id)}>{label}</button>
+        {states.map((state) => (
+          <button key={state.id} type="button" className="state" data-state={state.id} aria-expanded={state.id === open?.id} aria-controls="state-effect" onClick={() => setOpenId(state.id === openId ? '' : state.id)}>{stateLabel(state)}</button>
         ))}
         <button type="button" className="state state--add" aria-label={t('editStates')} title={t('editStates')} onClick={() => edit({ kind: 'states' })}>{t('addState')}</button>
       </div>
       <div id="state-effect">
         {open && (
-          <p className="state-effect">
-            {open.effect}
-            {' '}
-            <button type="button" aria-label={t('removeStateNamed', { name: open.label })} onClick={() => apply(open.remove)}>{open.removeLabel}</button>
-          </p>
+          <div className="state-effect">
+            <p>{open.effect}</p>
+            <button type="button" className="state-remove" aria-label={t('removeStateNamed', { name: open.label })} onClick={() => apply(open.remove)}>{open.removeLabel}</button>
+            {!open.isLasting && <StateRounds state={open} />}
+          </div>
         )}
       </div>
     </div>

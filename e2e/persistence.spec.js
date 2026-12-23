@@ -1,5 +1,5 @@
 import {
-  characterName, clickToolbarAction, expect, openApp, readActiveCharacter, rename, test,
+  characterName, clickToolbarAction, expect, expectSaved, openApp, readActiveCharacter, rename, test,
 } from './fixtures.js';
 import { installLinkedFileFake } from './helpers/files.js';
 
@@ -69,6 +69,11 @@ test('updates the open sheet when another tab saves a change', async ({ page, co
   await otherTab.close();
 });
 
+/** The file changes elsewhere at the very moment of the local edit: always before the app writes it, however slow the machine. */
+const divergeOnNextInput = (page) => page.evaluate(() => {
+  window.addEventListener('input', () => window.__simulateExternalEdit(), { once: true, capture: true });
+});
+
 test('links a file, then keeps the browser version on conflict', async ({ page }) => {
   await page.addInitScript(installLinkedFileFake, {
     fileName: 'kaela.json',
@@ -93,9 +98,8 @@ test('links a file, then keeps the browser version on conflict', async ({ page }
 
   await page.keyboard.press('Escape');
   await expect(fileDialog).toHaveCount(0);
+  await divergeOnNextInput(page);
   await rename(page, 'Navigateur local');
-  // Diverge the file after the local edit, before the 300 ms sync check.
-  await page.evaluate(() => window.__simulateExternalEdit());
   await clickToolbarAction(page, 'Fichier');
   // The sync effect must detect the divergence instead of overwriting it.
   await expect(fileDialog.getByRole('alert')).toContainText('a été modifié ailleurs');
@@ -129,13 +133,40 @@ test('loads the external version when a linked file conflict is resolved from th
 
   await page.keyboard.press('Escape');
   await expect(fileDialog).toHaveCount(0);
+  await divergeOnNextInput(page);
   await rename(page, 'Navigateur local');
-  // The write effect compares the file and local edits after its debounce.
-  await page.evaluate(() => window.__simulateExternalEdit());
   await clickToolbarAction(page, 'Fichier');
   await expect(fileDialog.getByRole('alert')).toContainText('a été modifié ailleurs');
 
   await fileDialog.getByRole('button', { name: 'Charger le fichier' }).click();
   await expect(fileDialog.getByRole('alert')).toHaveCount(0);
   await expect(characterName(page)).toHaveText('Fichier externe');
+});
+
+test('reminds of a copy once the last adventures of a character are a month old', async ({ page }) => {
+  await openApp(page);
+  const reminder = page.locator('.copy-reminder');
+  await expect(reminder).toHaveCount(0);
+  await expectSaved(page, { nom_personnage: 'Kaela' });
+  const age = () => page.evaluate(() => {
+    const collection = JSON.parse(localStorage.getItem('perso_characters'));
+    Object.values(collection.characters).forEach((character) => { character.createdAt = '2025-01-01T00:00:00.000Z'; });
+    localStorage.setItem('perso_characters', JSON.stringify(collection));
+  });
+  await age();
+  await page.reload();
+  await expect(reminder).toContainText('sa dernière copie remonte à plus d’un mois');
+  await reminder.getByRole('button', { name: 'Plus tard' }).click();
+  await expect(reminder).toHaveCount(0);
+  await page.reload();
+  await expect(characterName(page)).toHaveText('Kaela');
+  await expect(reminder).toHaveCount(0);
+
+  await page.evaluate(() => localStorage.removeItem('chroniques-copies'));
+  await page.reload();
+  const [download] = await Promise.all([page.waitForEvent('download'), reminder.getByRole('button', { name: 'Faire une copie' }).click()]);
+  expect(download.suggestedFilename()).toContain('Kaela');
+  await page.reload();
+  await expect(characterName(page)).toHaveText('Kaela');
+  await expect(reminder).toHaveCount(0);
 });

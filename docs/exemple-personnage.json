@@ -70,7 +70,10 @@
     "size": "M",
     "conditions": ["charmed"],
     "exhaustion": "1",
-    "concentration": "Lueurs féeriques"
+    "concentration": "Lueurs féeriques",
+    "effects": ["Faveur de la Muse"],
+    "durations": { "concentration": 8, "charmed": 2 },
+    "turn": { "round": "3", "bonusAction": "true" }
   },
   "weapons": [
     {

@@ -1,4 +1,5 @@
-export const MAX_HISTORY_ENTRIES = 10;
+/** A fight followed turn by turn takes a few of them each round. */
+export const MAX_HISTORY_ENTRIES = 30;
 
 export interface SheetChange {
   field: string;

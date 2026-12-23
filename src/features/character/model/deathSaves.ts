@@ -16,6 +16,9 @@ export const withDeathSaveMarks = (data: SheetData, group: string, count: number
 
 const isComplete = (data: SheetData, group: string) => deathSaveBoxes(group).every((field) => data[field] === 'true');
 
+/** Three failures, and no hit point to say otherwise. */
+export const isDead = (data: SheetData) => isComplete(data, DEATH_SAVE_FAILURE) && !(fieldInteger(data.points_vie_actuel) > 0);
+
 /** Three successes or three failures: there is nothing left to roll. */
 export const areDeathSavesOver = (data: SheetData) => isComplete(data, DEATH_SAVE_SUCCESS) || isComplete(data, DEATH_SAVE_FAILURE);
 
@@ -32,13 +35,16 @@ const mark = (data: SheetData, group: string, count: number): SheetData => ({
   ...Object.fromEntries(deathSaveBoxes(group).filter((field) => data[field] !== 'true').slice(0, count).map((field) => [field, 'true'])),
 });
 
+/** Back on their feet with 1 HP, and nothing left of the saves. */
+export function revived(data: SheetData): SheetData {
+  const next: SheetData = { ...data, points_vie_actuel: '1' };
+  DEATH_SAVE_FIELDS.forEach((field) => delete next[field]);
+  return next;
+}
+
 /** 10 or more is a success. A natural 1 counts as two failures, a natural 20 brings the character back with 1 HP. */
 export function afterDeathSave(data: SheetData, natural: number): SheetData {
-  if (natural === 20) {
-    const next: SheetData = { ...data, points_vie_actuel: '1' };
-    DEATH_SAVE_FIELDS.forEach((field) => delete next[field]);
-    return next;
-  }
+  if (natural === 20) return revived(data);
   if (natural >= DIFFICULTY) return mark(data, DEATH_SAVE_SUCCESS, 1);
   return mark(data, DEATH_SAVE_FAILURE, natural === 1 ? 2 : 1);
 }

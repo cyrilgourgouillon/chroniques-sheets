@@ -1,3 +1,4 @@
+import type { DiceSetId } from '../model/diceSets';
 import { percentileDigits } from '../model/dieMesh';
 import {
   simulateThrow, THROW_STEP_MS, type SimulatedThrow, type ThrowMotion,
@@ -29,6 +30,7 @@ export interface ThrowOptions {
   power: number;
   spin: number;
   size: number;
+  set: DiceSetId;
 }
 
 interface Flight extends SimulatedThrow {
@@ -58,15 +60,16 @@ const splitPercentile = (die: ThrownDie): DieResult[] => {
 
 /** Plays one roll whose result is already known: the dice are numbered to land on it. */
 export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
-  critical, reducedMotion, manual, power, spin, size,
+  critical, reducedMotion, manual, power, spin, size, set,
 }: ThrowOptions) {
   const dice = roll.flatMap(splitPercentile);
   const stage = createDiceStage(host);
-  const materials = createDieMaterials(host);
+  const materials = createDieMaterials(host, set);
   const shadows = createGlow([18, 9, 5], { core: 0.3 });
   const figures = dice.map((die) => createDieFigure(die, materials, shadows.add(stage.scene)));
   stage.scene.add(...figures.map(({ object }) => object));
   stage.canvas.dataset.diceCount = String(dice.length);
+  const kept = figures[dice.findIndex(({ dropped }) => !dropped)];
 
   const readLayout = () => layoutTable(host.clientWidth, host.clientHeight, dice.length, size);
   let layout = readLayout();
@@ -106,16 +109,18 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       && Math.abs(position.x) * unit < CARD_REACH.x
       && position.y * unit * direction > height / 2 - CARD_REACH.y
     )).length;
-    return countHidden(-1) > countHidden(1) ? 'top' : 'bottom';
+    const [below, above] = [countHidden(-1), countHidden(1)];
+    // The die celebrates its 20 all around it: the card takes the other half of the view.
+    if (effect && critical === 'reussite' && below === above) return kept.object.position.y < 0 ? 'top' : 'bottom';
+    return below > above ? 'top' : 'bottom';
   };
 
   const land = () => {
     landed = true;
     figures.forEach((figure, index) => figure.setFinish(dice[index].dropped ? 'dropped' : 'theme'));
     if (critical && !reducedMotion) {
-      const kept = figures[dice.findIndex(({ dropped }) => !dropped)];
-      effect = critical === 'reussite' ? createCriticalSuccess(stage, kept) : createCriticalFailure(stage, kept, readView());
-      stage.canvas.dataset.criticalEffect = critical === 'reussite' ? 'confetti' : 'rain';
+      effect = critical === 'reussite' ? createCriticalSuccess(stage, kept, set) : createCriticalFailure(stage, kept, readView());
+      stage.canvas.dataset.criticalEffect = critical === 'reussite' ? set : 'rain';
     }
     announceLanding(clearSide());
   };

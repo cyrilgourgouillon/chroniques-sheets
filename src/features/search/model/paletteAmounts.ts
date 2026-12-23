@@ -1,47 +1,25 @@
 import { hasInspiration, withInspiration } from '@/features/character/model';
+import { readDamageWords } from '@/features/combat/model';
 import { inBothLanguages, t, type TranslationKey } from '@/shared/i18n';
-import { COIN_TYPES } from '@/shared/sheet/currency';
 import { fieldInteger } from '@/shared/sheet/fieldText';
 import {
   changeHitPoints, concentrationSpell, inventoryQuantity, pendingConcentrationSave, readHitPoints, setHitPoints, withStockChanged, type HitPointChange,
 } from '@/shared/sheet/model';
 import { filledRows, ROW_LISTS, type RowList } from '@/shared/sheet/rowLists';
 import type { SheetData } from '@/shared/sheet/types';
-import { readDamageWords } from './damageWords';
+import {
+  applied, change, refused, signed,
+} from './paletteChange';
+import { coinEntry, coinNamed } from './paletteCoins';
 import { featureUseEntries, namesSlots, slotEntries } from './paletteReserves';
 import { namedStateEntries, namesStateList } from './paletteStates';
 import type { PaletteEntry } from './paletteTypes';
 import { fuzzyScore, normalized } from './search';
 
-type Coin = (typeof COIN_TYPES)[number];
-
 const HIT_POINT_NAMES = new Set(['pv', 'hp', 'point de vie', 'points de vie', 'hit points']);
 const TEMPORARY_NAMES = new Set(['temp', 'temporaire', 'temporaires', 'temporary', 'pv temp', 'pv temporaires', 'temp hp', 'pvt']);
 const EXPERIENCE_NAMES = new Set(['px', 'xp', 'exp', 'experience']);
-const COIN_NAMES: Record<Coin, string[]> = {
-  pc: ['pc', 'cp', 'cuivre', 'copper'],
-  pa: ['pa', 'sp', 'argent', 'silver'],
-  pe: ['pe', 'ep', 'electrum'],
-  po: ['po', 'gp', 'or', 'gold', 'piece', 'pieces', 'coin', 'coins'],
-  pp: ['pp', 'platine', 'platinum'],
-};
-
-const signed = (amount: number) => (amount < 0 ? `−${-amount}` : `+${amount}`);
 const counted = (value: unknown) => Math.max(0, fieldInteger(value) || 0);
-const change = (before: number, after: number) => `${before} → ${after}`;
-
-const applied = (key: string, icon: PaletteEntry['icon'], kindKey: TranslationKey, title: string, detail: string, effect: (data: SheetData) => SheetData): PaletteEntry => ({
-  key,
-  icon,
-  kind: t(kindKey),
-  title,
-  detail,
-  rank: 0,
-  actions: [{ id: 'apply', label: t('paletteApply'), effect: { type: 'change', change: effect, message: `${title} : ${detail}` } }],
-});
-
-/** Shown with its reason, but nothing runs. */
-const refused = (entry: PaletteEntry, reason: string): PaletteEntry => ({ ...entry, detail: reason, actions: entry.actions.map((action) => ({ ...action, disabled: true })) });
 
 /** Hit points put right: `pv 35`. */
 export function exactHitPointEntry(data: SheetData, points: number): PaletteEntry {
@@ -63,12 +41,6 @@ function hitPointEntry(data: SheetData, kind: HitPointChange, amount: number, pr
   const temporary = before.temporary !== after.temporary ? t('paletteTemporaryChange', { change: change(before.temporary, after.temporary) }) : '';
   const detail = kind === 'temp' ? change(before.temporary, after.temporary) : [current, temporary, concentration].filter(Boolean).join(' · ');
   return applied(`hp-${kind}`, 'heart', 'hitPointsLabel', [t(titles[kind], { amount }), precision && `(${precision})`].filter(Boolean).join(' '), detail, (sheet) => changeHitPoints(sheet, kind, amount));
-}
-
-function coinEntry(data: SheetData, coin: Coin, amount: number): PaletteEntry {
-  const before = counted(data[coin]);
-  const entry = applied(`coin-${coin}`, 'pieces', 'coins', `${signed(amount)} ${t(coin)}`, change(before, before + amount), (sheet) => ({ ...sheet, [coin]: String(Math.max(0, counted(sheet[coin]) + amount)) }));
-  return before + amount < 0 ? refused(entry, t('paletteOnly', { count: before })) : entry;
 }
 
 function stockEntry(data: SheetData, row: number, name: string, amount: number): PaletteEntry {
@@ -170,7 +142,7 @@ export function amountEntries(data: SheetData, sign: 1 | -1, amount: number, nam
     const entries = sign < 0 ? [hitPointEntry(data, 'damage', amount)] : [hitPointEntry(data, 'heal', amount), hitPointEntry(data, 'temp', amount)];
     return wanted ? entries.slice(0, 1) : [...entries, coinEntry(data, 'po', sign * amount)];
   }
-  const coin = COIN_TYPES.find((type) => COIN_NAMES[type].includes(wanted));
+  const coin = coinNamed(name);
   if (coin) return [coinEntry(data, coin, sign * amount)];
   if (namesSlots(name)) return slotEntries(data, name, sign * amount);
   // The very name of a thing in the bag means that thing, whatever else it could say.

@@ -11,16 +11,10 @@
 }
 
 .empty-roster-mark {
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
+  display: block;
+  width: 5.5rem;
+  height: 5.5rem;
   margin: 0 auto 0.875rem;
-  border: 1px solid var(--border);
-  border-radius: 0.875rem;
-  color: var(--gold-text);
-  background: color-mix(in srgb, var(--gold) 10%, var(--parch));
-  font: 1.75rem/1 var(--display-font);
 }
 
 .empty-roster h2 {

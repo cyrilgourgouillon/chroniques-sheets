@@ -1,3 +1,4 @@
+import { currentRound, spendPart } from '@/features/character/model';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { inventoryQuantity, withStockChanged } from '@/shared/sheet/model';
 import { filledRows, type NamedRow } from '@/shared/sheet/rowLists';
@@ -24,9 +25,11 @@ export function spendAmmunition(data: SheetData, weapon: number, attacks = 1): S
   return ammunition && ammunition.item !== null && ammunition.left > 0 ? withStockChanged(data, ammunition.item, -Math.min(attacks, ammunition.left)) : data;
 }
 
-/** What an attack costs once thrown, when it shoots something. */
-export const afterAttack = (data: SheetData, { weapon, repeat }: RollRequest) => (weapon !== undefined && ammunitionOf(data, weapon)?.left
-  ? (current: SheetData) => spendAmmunition(current, weapon, repeat) : undefined);
+/** What an attack costs once thrown, when it shoots something or takes the action of a turn. */
+export function afterAttack(data: SheetData, { weapon, repeat }: RollRequest) {
+  if (weapon === undefined || (!ammunitionOf(data, weapon)?.left && currentRound(data) === null)) return undefined;
+  return (current: SheetData) => spendPart(spendAmmunition(current, weapon, repeat), 'action');
+}
 
 const LOOKS_LIKE_AMMUNITION = /fleche|carreau|balle|bille|dard|aiguille|munition|arrow|bolt|bullet|needle|dart|ammo/;
 

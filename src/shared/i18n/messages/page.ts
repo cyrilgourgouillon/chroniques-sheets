@@ -53,6 +53,8 @@ export const page = {
   // Magic
   magicBlock: { fr: 'Magie', en: 'Magic' },
   editCasting: { fr: 'Régler l’incantation', en: 'Set up spellcasting' },
+  editSlots: { fr: 'Régler les emplacements de sorts', en: 'Set up spell slots' },
+  editSlotsOf: { fr: 'Niveau {level}, régler les emplacements de sorts', en: 'Level {level}, set up spell slots' },
   spellSaveDcEdit: { fr: 'DD de sauvegarde {value}, régler l’incantation', en: 'Spell save DC {value}, set up spellcasting' },
   slotsOfLevel: { fr: 'Emplacements de niveau {level}', en: 'Level {level} slots' },
   withoutLevel: { fr: 'Sans niveau', en: 'No level' },

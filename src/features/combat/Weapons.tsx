@@ -15,13 +15,14 @@ import { WEAPONS } from '@/shared/sheet/sheetLists';
 import Block from '@/shared/ui/blocks/Block';
 import { Away, Card } from '@/shared/ui/blocks/Card';
 import { formatModifier } from '@/shared/utils/formatModifier';
+import { FightButton } from './TurnTracker';
 
 const DAMAGE_MODES = [
   { value: 'normal', labelKey: 'normalRoll' },
   { value: 'critical', labelKey: 'criticalDamageMode' },
 ] as const;
 
-/** An attack, and what it shoots: counted once the dice have landed, so that a throw given up costs nothing. */
+/** An attack, and what it costs, an arrow or an action: counted once the dice have landed, so that a throw given up costs nothing. */
 function useAttack() {
   const { data, apply } = useSheet();
   const { roll } = useDice();
@@ -124,6 +125,7 @@ export default function Weapons() {
       title={t('attacks')}
       id="armes"
       chapter="combat"
+      aside={<FightButton />}
       addLabel={t('addWeapon')}
       onAdd={() => add('armes')}
       onOrder={rows.length > 1 ? () => edit({ kind: 'order', list: 'armes' }) : undefined}
