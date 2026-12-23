@@ -1,6 +1,7 @@
 import type { TranslationKey } from '@/shared/i18n';
 import { fieldInteger } from '@/shared/sheet/fieldText';
 import { endConcentration } from '@/shared/sheet/model/concentration';
+import { withRounds } from '@/shared/sheet/model/durations';
 import type { SheetData } from '@/shared/sheet/types';
 
 const CONDITIONS_FIELD = 'etats';
@@ -43,7 +44,7 @@ export function withCondition(data: SheetData, name: ConditionName, isActive: bo
   if (hasCondition(data, name) === isActive) return data;
   const { [CONDITIONS_FIELD]: old, ...others } = data;
   const names = CONDITIONS.map(({ value }) => value).filter((value) => (value === name ? isActive : hasCondition(data, value)));
-  const next = names.length ? { ...data, [CONDITIONS_FIELD]: names } : others;
+  const next = withRounds(names.length ? { ...data, [CONDITIONS_FIELD]: names } : others, name, null);
   return isActive && STOPS_CONCENTRATION.includes(name) ? endConcentration(next) : next;
 }
 

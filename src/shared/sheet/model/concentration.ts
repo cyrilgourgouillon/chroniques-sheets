@@ -1,5 +1,6 @@
 import { fieldInteger, fieldText } from '../fieldText';
 import type { SheetData } from '../types';
+import { CONCENTRATION_STATE, withRounds } from './durations';
 
 const SPELL = 'concentration';
 /** The difficulty of a saving throw still to be rolled. */
@@ -24,12 +25,12 @@ const withoutSave = (data: SheetData): SheetData => {
 
 export function endConcentration(data: SheetData): SheetData {
   const { [SPELL]: spell, ...others } = withoutSave(data);
-  return spell === undefined ? withoutSave(data) : others;
+  return spell === undefined ? withoutSave(data) : withRounds(others, CONCENTRATION_STATE, null);
 }
 
 /** One spell at a time: a new one takes the place of the last. */
 export const concentrateOn = (data: SheetData, spell: string): SheetData => (spell.trim()
-  ? { ...withoutSave(data), [SPELL]: spell.trim() } : endConcentration(data));
+  ? { ...endConcentration(data), [SPELL]: spell.trim() } : endConcentration(data));
 
 /** Half the damage taken, and never less than 10. */
 export const concentrationDifficulty = (damage: number) => Math.min(HARDEST_SAVE, Math.max(EASIEST_SAVE, Math.floor(damage / 2)));

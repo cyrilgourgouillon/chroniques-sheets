@@ -1,16 +1,19 @@
 import {
-  allowsAdvantage, canRepeat, expressionRequest, MAX_DICE_PER_ROLL, targetText, type RollRequest,
+  allowsAdvantage, canRepeat, DICE_SETS, expressionRequest, MAX_DICE_PER_ROLL, targetText, type RollRequest,
 } from '@/features/dice/model';
 import { afterAttack } from '@/features/combat/model';
 import { t } from '@/shared/i18n';
 import { readHitPoints } from '@/shared/sheet/model';
 import { additionEntries, amountEntries, exactHitPointEntry } from './paletteAmounts';
+import { exchangeEntries } from './paletteCoins';
 import { commandEntries, type PaletteContext } from './paletteCommands';
+import { secretEntries } from './paletteDice';
 import { noteEntries } from './paletteNotes';
 import { readPaletteQuery, type RollOptions } from './paletteQuery';
 import { hitDieEntry, namesSlots } from './paletteReserves';
 import { sheetEntries } from './paletteSheet';
 import { namesStateList, stateEntries } from './paletteStates';
+import { effectEntries } from './paletteTurn';
 import type { PaletteAction, PaletteEntry } from './paletteTypes';
 import {
   fuzzyScore, normalized, sentenceContaining, wordsOf,
@@ -110,6 +113,8 @@ export function paletteResults(input: string, context: PaletteContext): { entrie
     }
     case 'hit-points':
       return answer([exactHitPointEntry(data, query.points)]);
+    case 'exchange':
+      return answer(exchangeEntries(data, query.amount, query.from, query.to));
     case 'amount':
       if (namesSlots(query.name)) return answer(amountEntries(data, query.sign, query.amount, query.name), t(query.sign > 0 ? 'paletteNothingSpent' : 'paletteNothingLeft'));
       if (namesStateList(query.name)) return answer(amountEntries(data, query.sign, query.amount, query.name), t('paletteNoState'));
@@ -120,7 +125,7 @@ export function paletteResults(input: string, context: PaletteContext): { entrie
       const commands = commandEntries(context);
       if (!query.text) return answer(query.commandsOnly ? commands.filter(({ rank }) => rank < 12) : []);
       const found = rankEntries(query.commandsOnly ? commands : [...sheetEntries(data, visible, query.options.mode), ...hitDieEntry(data), ...stateEntries(data), ...commands], query.text);
-      return answer([...(query.commandsOnly ? [] : noteEntries(input)), ...optionEntries(found, query.options, data)], found.length ? optionsRefused(query.options) : undefined);
+      return answer([...(query.commandsOnly ? [] : [...noteEntries(input), ...effectEntries(data, input), ...secretEntries(input, context.foundDice?.length === DICE_SETS.length - 1)]), ...optionEntries(found, query.options, data)], found.length ? optionsRefused(query.options) : undefined);
     }
   }
 }
@@ -149,6 +154,7 @@ export function paletteHome(context: PaletteContext, memories: PaletteMemory[]):
   const suggested = [
     // Boxes left ticked after a fight do not make it urgent.
     ...(readHitPoints(context.data).current === 0 ? wanted('death-save') : []),
+    ...wanted('command-turn'),
     ...known.filter(({ key }) => key.startsWith('weapon-')).slice(0, 3),
     ...wanted('initiative'),
     ...wanted('command-rest-court'),

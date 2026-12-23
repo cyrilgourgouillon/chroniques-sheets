@@ -6,8 +6,10 @@ import type { SheetData } from '@/shared/sheet/types';
 import type { IconName } from '@/shared/ui/common/Icon';
 import { hasInspiration, nextLevel } from '@/features/character/model';
 import { afterAttack } from '@/features/combat/model';
-import type { RollRequest } from '@/features/dice/model';
+import type { DiceSetId, RollRequest } from '@/features/dice/model';
 import { inspirationEntry } from './paletteAmounts';
+import { diceSetEntries } from './paletteDice';
+import { turnEntries } from './paletteTurn';
 import type { PaletteEffect, PaletteEntry, ShellCommand } from './paletteTypes';
 
 /** The panels that need nothing but their name. */
@@ -23,6 +25,9 @@ export interface PaletteContext {
   lastRoll?: RollRequest | null;
   characters: { id: string; label: string; detail: string }[];
   themes: readonly { value: string; labelKey: TranslationKey }[];
+  /** The dice sets already found. */
+  foundDice?: readonly DiceSetId[];
+  isNotebookFound?: boolean;
 }
 
 interface CommandOptions {
@@ -56,7 +61,7 @@ const shell = (name: ShellCommand, value?: string): PaletteEffect => ({ type: 's
 const panel = (kind: PanelKind): PaletteEffect => ({ type: 'edit', target: { kind } });
 
 export function commandEntries({
-  data, lastChange, lastRoll, characters, themes,
+  data, lastChange, lastRoll, characters, themes, foundDice = [], isNotebookFound = false,
 }: PaletteContext): PaletteEntry[] {
   const nextLanguage = getLanguage() === 'fr' ? 'en' : 'fr';
   return [
@@ -72,6 +77,7 @@ export function commandEntries({
     command('rest-long', 'longRest', {
       titleKey: 'longRest', words: 'repos rest dormir nuit', effect: panel('longRest'), rank: 7,
     }),
+    ...turnEntries(data),
     { ...inspirationEntry(data, !hasInspiration(data)), rank: 11, shortcut: ['I'] },
     command('identity', 'character', { titleKey: 'editIdentity', words: 'nom classe niveau espece historique name class level species background', effect: panel('identity') }),
     command('hit-points', 'heart', { titleKey: 'editHitPoints', words: 'pv maximum des de vie hp hit dice', effect: panel('hitPoints') }),
@@ -80,7 +86,8 @@ export function commandEntries({
     }),
     ...(nextLevel(data) ? [command('level-up', 'star', { titleKey: 'levelUp', words: 'niveau progression level xp', effect: panel('levelUp') })] : []),
     command('defense', 'maitrises', { titleKey: 'editDefense', words: 'ca armure bouclier vitesse initiative ac armor shield speed', effect: panel('defense') }),
-    command('casting', 'sorts', { titleKey: 'editCasting', words: 'dd emplacements pacte magie dc slots pact magic', effect: panel('casting') }),
+    command('casting', 'sorts', { titleKey: 'editCasting', words: 'dd magie dc magic', effect: panel('casting') }),
+    command('slots', 'emplacements_sorts', { titleKey: 'editSlots', words: 'nombre emplacement niveau magie pacte number slot pact magic', effect: panel('slots') }),
     command('notes', 'notes', { titleKey: 'editNotes', words: 'journal carnet diary', effect: panel('notes') }),
     command('dice', 'die', {
       titleKey: 'openDice', words: 'lancer jet plateau roll tray', shortcut: ['D'], effect: shell('open-tool', 'dice'),
@@ -97,6 +104,10 @@ export function commandEntries({
     command('history', 'history', {
       titleKey: 'paletteHistory', words: 'historique modifications changes', shortcut: ['H'], effect: shell('open-tool', 'history'),
     }),
+    command('session', 'session', {
+      titleKey: 'sessionSummary', words: 'bilan seance statistiques stats resume chance partager image recap share luck', shortcut: ['S'], effect: shell('open-tool', 'session'),
+    }),
+    ...(isNotebookFound ? [command('notebook', 'notebook', { titleKey: 'notebook', words: 'carnet trouvailles souvenirs cartes secrets notebook finds', effect: shell('open-tool', 'notebook') })] : []),
     command('shortcuts', 'info', {
       titleKey: 'openKeyboardShortcuts', words: 'aide clavier syntaxe help keyboard', shortcut: ['?'], effect: shell('open-tool', 'shortcuts'),
     }),
@@ -112,6 +123,7 @@ export function commandEntries({
       rank: 8,
       actions: [{ id: 'open', label: t('paletteOpen'), effect: shell('character', id) }],
     })),
+    ...diceSetEntries(data, foundDice),
     ...themes.filter(({ value }) => value !== (data.theme || 'fighter')).map(({ value, labelKey }): PaletteEntry => ({
       key: `theme-${value}`,
       icon: 'star',

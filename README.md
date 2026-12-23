@@ -16,9 +16,43 @@ en français et en anglais.
 - Une recherche qui trouve et qui agit : un nom, un nombre signé, des dés ou une commande.
 - Sur téléphone, la fiche se lit par chapitres, avec les PV et la CA toujours en vue.
 - Tour rapide guidé, accessible depuis l’aide et proposé à la création ou à l’import du premier personnage.
+- Suivi du combat tour par tour, pour qui le veut, et bilan de séance à partager en image.
 - Thèmes, place des blocs et réduction des animations.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
+
+### Nouveautés de la 6.1.0
+
+Les fichiers JSON des versions précédentes s’ouvrent tels quels. Une version antérieure ignore le suivi du combat et le rythme des emplacements de sorts, et ne les réexporte pas.
+
+- « Suivre le combat », en haut des attaques (ou `T`), ouvre une barre au-dessus des dés : le numéro du tour, l’action, l’action bonus et la réaction qu’il reste, et « Nouveau tour ». Rien ne s’affiche tant qu’on ne l’a pas demandé.
+  - Pendant un combat, une attaque prend l’action. Un sort prend ce que dit son temps d’incantation. Chaque pastille se dépense ou se rend aussi d’un clic.
+  - Un état, une concentration ou un effet peut durer un nombre de tours. Il en perd un à chaque nouveau tour, et prend fin de lui-même. Un repos met fin à tout ce qui se compte en tours.
+  - Les effets se nomment librement dans le volet des états, ou depuis la recherche : `effet bénédiction 10`, `+empoisonné 3`.
+- La bourse fait la monnaie. Payer 5 po avec 3 po et 2 pp casse une pièce de platine et rend la différence ; une bourse trop légère refuse. Le volet des pièces donne les équivalences, casse ou regroupe les pièces, et compte le tout en or. Depuis la recherche : `-5 po`, `20 po en pp`, ou `15 pa` pour savoir ce que cela vaut.
+- Le bilan de séance (`S`, ou la coupe dans la barre du haut) compte tout seul les 20 et les 1 naturels, le plus gros coup, les dégâts, les soins, les sorts et l’or. Il décerne un titre et tient sur une image à copier, télécharger ou partager. Ce qu’on annule n’est plus compté. Une nouvelle séance commence après cinq heures sans jouer. Le bilan reste sur l’appareil : il ne fait partie ni de la fiche, ni de ses exports.
+- Pendant un repos long, le personnage s’endort près d’un feu de camp. Il dort encore un instant dans son portrait une fois le repos fini. À force de nuits dehors, il pourrait ne plus dormir seul : quelque chose le regarde déjà, entre les arbres.
+- Pendant un repos court, il casse la croûte à l’ombre d’un chêne. Chaque dé de vie dépensé est une bouchée. Tous les repos ne se ressemblent pas : gardez un œil sur le ciel, et sur le fromage.
+- Le portrait est plus grand sur la fiche, et il vit ce qu’elle raconte. Il encaisse les dégâts, reprend des couleurs avec les soins et n’est pas très fier d’un 1 naturel. À 0 PV, trois bougies veillent sur le personnage : un échec en souffle une, une réussite ravive les autres.
+- Au troisième échec contre la mort, une petite colline dit au revoir au personnage. Les nuits et les jours y passent. On peut le laisser reposer ou le ramener à 1 PV, et y revenir avec « Se recueillir ».
+- Un nouveau niveau s’affiche avec le portrait du personnage. Aux niveaux 5, 11 et 17, on voit le nouveau métal couler dans son cadre.
+- Les emplacements de sorts ont leur propre volet. Il s’ouvre depuis le titre de chaque niveau de sort, depuis le DD en haut du bloc Magie ou depuis la recherche. On y choisit le rythme de la classe : complet pour un magicien, demi pour un paladin ou un rôdeur, tiers pour un chevalier occulte, ou pacte pour un occultiste. La fiche le propose d’elle-même quand la classe et les emplacements ne vont pas ensemble. Chaque niveau reçoit aussi le nombre qu’on veut, pour un multiclassage ou une règle de la table.
+- Le champ des PV comprend `12/2` pour des dégâts résistés, comme la recherche.
+- Les fiches sont mieux protégées. L’application demande au navigateur de ne pas effacer ce qu’elle enregistre, et rappelle de faire une copie quand un personnage a changé et que la dernière date de plus d’un mois.
+- Les en-têtes des blocs tiennent sur une seule ligne, du plus petit téléphone au grand écran.
+- La face du 20 porte l’emblème du jeu de dés : une étoile pour les gemmes. Les autres sont à découvrir.
+- Les expressions de jet acceptent jusqu’à 40 dés, tous groupes confondus.
+- Chaque jeu de dés fête le 20 naturel à sa façon.
+- Un 1 naturel attire toujours la foudre et la pluie, mais ne fend plus la table.
+- Les compétences se lisent d’un trait : le même hexagone plein et la même graisse sur chaque ligne. Un point signale une maîtrise, deux points une expertise.
+- Un clic en dehors du volet de modification le ferme, comme Échap. Ce qui a été tapé est gardé ; un repos ou un niveau qu’on n’a pas validé n’est pas pris.
+- On raconte que certains exploits laissent des dés sur la table, et qu’une boîte entière s’ouvre à qui connaît le vieux code, ou à qui insiste vraiment sur le d20.
+- La première trouvaille ouvre un carnet, dans le menu du haut. Chaque secret y a sa tuile, avec un dessin, la date et les témoins une fois trouvé, et un « ? » d’ici là.
+- La recherche comprend quelques mots qu’elle ne propose jamais. Le bas de la page a du cœur, et le haut finit par perdre patience.
+- Le premier lancer ne se fait plus attendre : les dés se préparent en arrière-plan dès que la fiche est affichée, tout comme les effets du 20 et du 1 naturels.
+- Nouveau logo : l’étoile d’inspiration sur l’hexagone d’un d20. L’icône remplit enfin toute la forme de celles de l’iPhone et d’Android, sans bord doré. Sous l’icône, l’application s’appelle « Chroniques », un nom assez court pour ne pas être coupé.
+- L’historique garde les 30 dernières modifications au lieu de 10.
+- Correction : le bandeau du haut prend la couleur du thème dès l’ouverture. Il gardait celle du thème précédent, ou du guerrier.
 
 ### Nouveautés de la 6.0.0
 
@@ -139,6 +173,8 @@ npm test
 npm run test:e2e
 npm run build
 npm run preview
+npm run photos   # refait les images des jeux de dés, après un changement de leur matière
+npm run icons    # refait le favicon et les icônes de l’application, après un changement du logo
 ```
 
 Les dépendances principales sont React 19, Vite, three.js pour le rendu des dés et cannon-es pour leur physique. ESLint applique les règles Airbnb adaptées à TypeScript
@@ -162,7 +198,7 @@ espaces.
 - `src/features/` contient les domaines fonctionnels : ceux qui remplissent la page (`character`, `combat`,
   `campaign`, `magic`, `inventory`), ceux qui la modifient ou l’arrangent (`editing` pour les volets,
   `layout`, `appearance`, `settings`, `history`), et le reste (`dice`, `search`, `shortcuts`,
-  `navigation`, `file-actions`). Les modèles, hooks, données et API propres à un domaine restent
+  `navigation`, `file-actions`, `session`, `collection` pour le carnet et `surprises` pour ce qui ne s’annonce pas). Les modèles, hooks, données et API propres à un domaine restent
   dans son dossier. Les composants publics sont exposés par `index.ts`, et les opérations métier pures
   par `model/index.ts` quand le domaine en a besoin.
 - `src/shared/` contient le code utilisé par plusieurs fonctionnalités. `shared/ui/` regroupe les

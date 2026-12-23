@@ -1,13 +1,13 @@
 import { afterAttack, ammunitionOf, weaponRolls } from '@/features/combat/model';
 import {
   abilityModifier, afterDeathSave, areDeathSavesOver, formatModifier, initiativeBonus, needsDeathSaves, savingThrowBonus, skillBonus,
-  spellAttackBonus,
+  spellAttackBonus, spendPart,
 } from '@/features/character/model';
 import {
   allowsAdvantage, checkRequest, expressionRequest, readFavoriteRolls, readyRollExpressions, ROLL_MODES, withSheetValues, type RollMode,
 } from '@/features/dice/model';
 import {
-  castsSpells, castSpell, knownSpells, slotForSpell,
+  castingPart, castsSpells, castSpell, knownSpells, slotForSpell,
 } from '@/features/magic/model';
 import { inBothLanguages, t, type TranslationKey } from '@/shared/i18n';
 import { ABILITIES, SKILLS } from '@/shared/sheet/abilities';
@@ -44,7 +44,7 @@ export function checkActions(label: string, bonus: number, wanted: RollMode): Pa
 }
 
 /** The dice written next to a weapon, a spell, a feature or an item. */
-function expressionActions(data: SheetData, field: string, name: string, mode: RollMode): PaletteAction[] {
+function expressionActions(data: SheetData, field: string, name: string, mode: RollMode, afterRoll?: (data: SheetData) => SheetData): PaletteAction[] {
   return readyRollExpressions(data, field).flatMap(({ expression: formula, name: rollName }, index) => {
     const title = joined(name, rollName.trim());
     const request = expressionRequest(formula, { name: title, label: joined(title, formula), mode });
@@ -53,7 +53,7 @@ function expressionActions(data: SheetData, field: string, name: string, mode: R
       id: `roll-${index}`,
       label: rollName.trim() || t(allowsAdvantage(request.expression) ? MODE_ACTIONS[mode] : 'roll'),
       value: formula,
-      effect: { type: 'roll', request },
+      effect: { type: 'roll', request, afterRoll },
     } as const];
   });
 }
@@ -171,7 +171,8 @@ function spellEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<stri
       text: spell.description,
       rank: 1,
       actions: [
-        ...expressionActions(data, SPELLS.field(spell.row, 'jets'), spell.title, mode),
+        // A cantrip has no slot to spend: rolling its dice is casting it.
+        ...expressionActions(data, SPELLS.field(spell.row, 'jets'), spell.title, mode, spell.level === 0 ? (current) => spendPart(current, castingPart(spell.time)) : undefined),
         ...(slot ? [{
           id: 'spend',
           label: t('paletteSpendSlot', { level: slot.spellLevel }),

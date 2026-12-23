@@ -55,9 +55,18 @@ export function ActionFace({ sides, value, label }: { sides: number; value: stri
   );
 }
 
+interface ExpressionButtonProps {
+  roll: RollExpression;
+  owner: string;
+  className: string;
+  /** Runs once the player has seen the result. */
+  onReveal?: () => void;
+  children: (sides: number) => ReactNode;
+}
+
 function ExpressionButton({
-  roll: { name, expression }, owner, className, children,
-}: { roll: RollExpression; owner: string; className: string; children: (sides: number) => ReactNode }) {
+  roll: { name, expression }, owner, className, onReveal, children,
+}: ExpressionButtonProps) {
   const { rollExpression } = useDice();
   const parsed = parseDiceExpression(expression);
   if (!parsed) return null;
@@ -66,22 +75,22 @@ function ExpressionButton({
   const buttonLabel = t('rollNamed', { label: title, value: readable(expression) });
   if (allowsAdvantage(parsed)) {
     return (
-      <RollModeButton label={title} buttonLabel={buttonLabel} className={className} sides={sides} modes={ROLL_MODES} onRoll={(mode) => rollExpression(expression, { name: title, mode })}>
+      <RollModeButton label={title} buttonLabel={buttonLabel} className={className} sides={sides} modes={ROLL_MODES} onRoll={(mode) => rollExpression(expression, { name: title, mode, onReveal })}>
         {children(sides)}
       </RollModeButton>
     );
   }
   return (
-    <button type="button" className={className} data-sides={sides} aria-label={buttonLabel} onClick={() => rollExpression(expression, { name: title })}>
+    <button type="button" className={className} data-sides={sides} aria-label={buttonLabel} onClick={() => rollExpression(expression, { name: title, onReveal })}>
       {children(sides)}
     </button>
   );
 }
 
 /** The dice of a spell, a feature or a weapon, as an action of its card. */
-export function RollAct({ roll, owner }: { roll: RollExpression; owner: string }) {
+export function RollAct({ roll, owner, onReveal }: { roll: RollExpression; owner: string; onReveal?: () => void }) {
   return (
-    <ExpressionButton roll={roll} owner={owner} className="act">
+    <ExpressionButton roll={roll} owner={owner} className="act" onReveal={onReveal}>
       {(sides) => <ActionFace sides={sides} value={roll.expression} label={roll.name.trim() || t('roll')} />}
     </ExpressionButton>
   );

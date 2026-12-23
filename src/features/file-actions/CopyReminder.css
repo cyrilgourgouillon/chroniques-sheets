@@ -1,0 +1,7 @@
+/* In the page, above the character: it asks for nothing right now. */
+.copy-reminder { display: flex; max-width: calc(var(--page-width) - 56px); flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 12px auto 0; padding: 9px 12px 9px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--parch); color: var(--ink); }
+.copy-reminder p { flex: 1 1 300px; font-size: 15px; line-height: 1.4; }
+.copy-reminder .secondary { min-height: 38px; background: var(--red); color: #fff; font-weight: 700; }
+
+@media (max-width: 760px) { .copy-reminder { margin: 10px 10px 0; } }
+@media print { .copy-reminder { display: none; } }

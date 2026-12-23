@@ -8,6 +8,9 @@
 [data-found] { outline: 3px solid var(--gold); outline-offset: 1px; }
 
 .sheet-footer { padding: 6px 28px 80px; color: rgba(255, 250, 240, .78); font-size: 13px; text-align: center; }
+.footer-heart { display: inline-grid; min-width: 30px; min-height: 30px; margin: -8px; place-items: center; color: inherit; font-size: 15px; line-height: 1; }
+@media (hover: hover) { .footer-heart:hover { color: #ff6f86; animation: heart-beats 900ms ease-in-out infinite; } }
+@keyframes heart-beats { 0%, 40%, 100% { transform: scale(1); } 14%, 54% { transform: scale(1.28); } }
 .sheet-footer a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 
 @media (max-width: 1240px) {

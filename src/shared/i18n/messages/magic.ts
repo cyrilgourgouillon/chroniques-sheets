@@ -19,4 +19,19 @@ export const magic = {
   spellSaveDc: { fr: 'DD de sauvegarde', en: 'Spell save DC' },
   spellAttack: { fr: 'Attaque de sort', en: 'Spell attack' },
   material: { fr: 'Matériel', en: 'Material' },
+  slotsProgressionName: { fr: 'Rythme des emplacements', en: 'Slot progression' },
+  slotsAdviceHalf: {
+    fr: '{className} : la fiche compte comme pour un magicien. D’ordinaire, les emplacements viennent deux fois moins vite.',
+    en: '{className}: the sheet counts as for a wizard. Usually, the slots come half as fast.',
+  },
+  slotsAdviceThird: {
+    fr: '{className} : la fiche compte comme pour un magicien. D’ordinaire, les emplacements viennent trois fois moins vite.',
+    en: '{className}: the sheet counts as for a wizard. Usually, the slots come a third as fast.',
+  },
+  slotsAdvicePact: {
+    fr: '{className} : la fiche compte comme pour un magicien. D’ordinaire, c’est la magie de pacte.',
+    en: '{className}: the sheet counts as for a wizard. Usually, this is Pact Magic.',
+  },
+  slotsAdviceTake: { fr: 'Corriger', en: 'Fix it' },
+  slotsAdviceKeep: { fr: 'Laisser ainsi', en: 'Leave it' },
 } as const;

@@ -56,6 +56,7 @@ export const dice = {
   criticalSuccess: { fr: 'Critique', en: 'Critical hit' },
   criticalFailure: { fr: 'Échec critique', en: 'Critical failure' },
   criticalHitTitle: { fr: 'Coup critique', en: 'Critical hit' },
+  dieInJail: { fr: 'Au cachot jusqu’au prochain lancer', en: 'In jail until the next roll' },
   criticalFailureTitle: { fr: 'Échec critique', en: 'Critical failure' },
   rollAnnouncement: { fr: '{label} : {total}', en: '{label}: {total}' },
   rollNamed: { fr: 'Lancer {label}, {value}', en: 'Roll {label}, {value}' },

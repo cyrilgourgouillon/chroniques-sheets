@@ -1,7 +1,10 @@
-import { derivedSpellSaveDC, spellAttackBonus } from '@/features/character/model';
+import {
+  currentRound, derivedSpellSaveDC, spellAttackBonus, spendPart,
+} from '@/features/character/model';
 import { CheckDie, RollAct } from '@/features/dice';
 import {
-  castsSpells, castSpell, groupSpellsByLevel, knownSpells, restoreSpellSlot, slotForSpell, spellSlotRows, spendSpellSlot, type Spell,
+  advisedProgression, castingPart, castingTimeTag, castsSpells, castSpell, groupSpellsByLevel, knownSpells, restoreSpellSlot, slotForSpell, slotProgression, spellSlotRows, spendSpellSlot,
+  withSlotProgression, type SlotProgression, type Spell,
 } from '@/features/magic/model';
 import { t } from '@/shared/i18n';
 import { useEditing } from '@/shared/sheet/editing';
@@ -12,13 +15,15 @@ import { SPELLS } from '@/shared/sheet/sheetLists';
 import Beads from '@/shared/ui/blocks/Beads';
 import Block from '@/shared/ui/blocks/Block';
 import { Away, Card } from '@/shared/ui/blocks/Card';
-import { castingTimeTag } from './model/castingTime';
+import Icon from '@/shared/ui/common/Icon';
 
 function SpellCard({ spell }: { spell: Spell }) {
   const { data, apply } = useSheet();
   const slot = spell.level ? slotForSpell(data, spell.level) : undefined;
   const awayField = SPELLS.field(spell.row, 'combat');
   const name = spell.title || t('untitled');
+  // A cantrip has no slot to spend: rolling its dice is casting it.
+  const afterRoll = spell.level === 0 && currentRound(data) !== null ? () => apply((current) => spendPart(current, castingPart(spell.time))) : undefined;
   const isHeld = spell.concentration && Boolean(spell.title) && concentrationSpell(data) === spell.title;
   return (
     <Card
@@ -38,7 +43,7 @@ function SpellCard({ spell }: { spell: Spell }) {
     >
       {(spell.rolls.length > 0 || Boolean(spell.level) || spell.concentration) && (
         <div className="acts">
-          {spell.rolls.map((item, index) => <RollAct key={index} roll={item} owner={name} />)}
+          {spell.rolls.map((item, index) => <RollAct key={index} roll={item} owner={name} onReveal={afterRoll} />)}
           {Boolean(spell.level) && (
             <button
               type="button"
@@ -76,11 +81,30 @@ const levelTitle = (level: number | null) => {
   return level ? t('levelNumber', { level }) : t('withoutLevel');
 };
 
+const ADVICE_KEYS = { half: 'slotsAdviceHalf', third: 'slotsAdviceThird', pact: 'slotsAdvicePact' } as const;
+
+/** The class says one thing and the slots another. One answer is enough: the question does not come back. */
+function SlotAdvice() {
+  const { data, apply } = useSheet();
+  const advised = advisedProgression(data);
+  if (!advised) return null;
+  const settle = (progression: SlotProgression) => apply((sheet) => withSlotProgression(sheet, progression));
+  const className = fieldText(advised === 'third' ? data.sous_classe : data.classe).trim();
+  return (
+    <aside className="slot-advice">
+      <p>{t(ADVICE_KEYS[advised], { className })}</p>
+      <button type="button" className="secondary" onClick={() => settle(advised)}>{t('slotsAdviceTake')}</button>
+      <button type="button" className="quiet" onClick={() => settle(slotProgression(data))}>{t('slotsAdviceKeep')}</button>
+    </aside>
+  );
+}
+
 /** The spells next to the slots that cast them. Characters without magic do not see it. */
 export default function Spells() {
   const { data, apply } = useSheet();
   const { edit, add } = useEditing();
   if (!castsSpells(data)) return null;
+  const editSlots = () => edit({ kind: 'slots' });
   const spells = knownSpells(data);
   const groups = groupSpellsByLevel(spells, spellSlotRows(data).filter(({ total }) => total > 0));
   const isAway = ({ row }: Spell) => data[SPELLS.field(row, 'combat')] === 'false';
@@ -106,6 +130,7 @@ export default function Spells() {
         </>
       )}
     >
+      <SlotAdvice />
       {groups.map(({ level, slots, spells: known }) => {
         const handy = known.filter((spell) => !isAway(spell));
         const away = known.filter(isAway);
@@ -115,7 +140,14 @@ export default function Spells() {
         return (
           <section key={String(level)} className="level" aria-label={levelTitle(level)}>
             <header>
-              <h3>{levelTitle(level)}</h3>
+              <h3>
+                {level ? (
+                  <button type="button" title={t('editSlots')} aria-label={t('editSlotsOf', { level })} onClick={editSlots}>
+                    {levelTitle(level)}
+                    <Icon name="settings" />
+                  </button>
+                ) : levelTitle(level)}
+              </h3>
               {slots && (
                 <Beads
                   total={slots.total}

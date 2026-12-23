@@ -4,7 +4,7 @@ import { hasSheetReference } from './sheetReferences';
 
 const D20 = 20;
 /** More dice than this is a typo, not a roll — an expression asking for more is rejected. */
-export const MAX_DICE_PER_ROLL = 20;
+export const MAX_DICE_PER_ROLL = 40;
 
 export type RollMode = 'normal' | 'avantage' | 'desavantage';
 export type Critical = 'reussite' | 'echec';
@@ -50,6 +50,11 @@ export interface RollRequest {
   repeat?: number;
   /** The weapon that attacks, by its row: it may shoot something from the bag. */
   weapon?: number;
+  weaponName?: string;
+  /** The total is damage. */
+  isDamage?: boolean;
+  /** The part of the total that an earlier roll already dealt. */
+  alreadyDealt?: number;
 }
 
 /** The difficulty of a check, or the armor class an attack aims at. */
@@ -216,7 +221,9 @@ export function criticalOf({ dice }: Pick<RolledDice, 'dice'>): Critical | null 
  */
 function completeCritical({ normal, critical }: AttackDamage, thrown: RolledDice): RollRequest {
   const expression = { groups: normal.expression.groups, modifier: thrown.total };
-  return { ...critical, expression, formula: formatDiceExpression(expression) };
+  return {
+    ...critical, expression, formula: formatDiceExpression(expression), alreadyDealt: thrown.total,
+  };
 }
 
 /** A natural 20 always hits and a natural 1 always misses, but only for an attack. */

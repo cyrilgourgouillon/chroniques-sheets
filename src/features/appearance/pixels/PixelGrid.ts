@@ -1,13 +1,9 @@
+import { isWoven } from '@/shared/utils/weave';
 import { mix, rgb, type Rgb } from './color';
 
 type Paint = Rgb | string;
 
 const color = (paint: Paint) => (typeof paint === 'string' ? rgb(paint) : paint);
-
-const THRESHOLDS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((rank) => (rank + 0.5) / 16);
-
-/** An ordered dither: the share of pixels to paint decides which ones, in a regular weave. */
-export const isWoven = (x: number, y: number, share: number) => share > THRESHOLDS[(((y % 4) + 4) % 4) * 4 + (((x % 4) + 4) % 4)];
 
 /** A small picture, painted pixel by pixel. An empty pixel lets what is behind show. */
 export class PixelGrid {
@@ -73,6 +69,12 @@ export class PixelGrid {
 
   map(change: (pixel: Rgb, x: number, y: number) => Rgb) {
     return new PixelGrid(this.width, this.height, this.pixels.map((pixel, index) => pixel && change(pixel, index % this.width, Math.floor(index / this.width))));
+  }
+
+  mirrored() {
+    const picture = new PixelGrid(this.width, this.height);
+    picture.fill(0, 0, this.width, this.height, (x, y) => this.at(this.width - 1 - x, y));
+    return picture;
   }
 
   crop(left: number, top: number, width: number, height: number) {

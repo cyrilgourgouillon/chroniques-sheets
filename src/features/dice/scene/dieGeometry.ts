@@ -5,7 +5,7 @@ import {
   add, cross, dot, scale, subtract, unit, type DieFace, type Vector,
 } from '../model/dieMesh';
 import { faceAtlas } from './faceAtlas';
-import type { Gem } from '../model/gems';
+import type { Gem, Matter } from '../model/gems';
 import { createGemShader } from './gems';
 
 /** Width of the polished edges, in die radii. */
@@ -35,8 +35,8 @@ function addTriangle({ positions, normals, uvs }: Buffers, corners: Corner[], ou
 const middle = (points: Vector[]) => scale(points.reduce(add), 1 / points.length);
 
 /** Tints the edges with the resin around them, a little brighter since they catch the light. */
-function tintEdges(positions: number[], gem: Gem) {
-  const shade = createGemShader(gem);
+function tintEdges(positions: number[], { ramp, edge = ramp, stain }: Gem, matter: Matter) {
+  const shade = createGemShader({ ramp: edge, stain }, matter);
   const tint = new Color();
   return positions.flatMap((_, index) => {
     if (index % 3) return [];
@@ -50,7 +50,7 @@ function tintEdges(positions: number[], gem: Gem) {
  * the normals of the faces they join, so the light rolls over them as on a round.
  * Group 0 holds the faces and group 1 the edges.
  */
-export function createDieGeometry(faces: DieFace[], gem: Gem) {
+export function createDieGeometry(faces: DieFace[], gem: Gem, matter: Matter) {
   const { uv } = faceAtlas(faces);
   const flat: Buffers = { positions: [], normals: [], uvs: [] };
   const polished: Buffers = { positions: [], normals: [], uvs: [] };
@@ -97,7 +97,7 @@ export function createDieGeometry(faces: DieFace[], gem: Gem) {
     .setAttribute('position', new Float32BufferAttribute([...flat.positions, ...polished.positions], 3))
     .setAttribute('normal', new Float32BufferAttribute([...flat.normals, ...polished.normals], 3))
     .setAttribute('uv', new Float32BufferAttribute([...flat.uvs, ...polished.uvs], 2))
-    .setAttribute('color', new Float32BufferAttribute([...flat.positions.map(() => 1), ...tintEdges(polished.positions, gem)], 3));
+    .setAttribute('color', new Float32BufferAttribute([...flat.positions.map(() => 1), ...tintEdges(polished.positions, gem, matter)], 3));
   geometry.addGroup(0, count, 0);
   geometry.addGroup(count, polished.positions.length / 3, 1);
   return geometry;

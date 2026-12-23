@@ -1,16 +1,17 @@
 {
   "name": "Chroniques Sheets — Fiche de personnage",
-  "short_name": "Chroniques Sheets",
+  "short_name": "Chroniques",
   "description": "Fiche de personnage D&D 5e, utilisable hors ligne.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#171e1b",
-  "theme_color": "#241c17",
+  "background_color": "#241620",
+  "theme_color": "#241620",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

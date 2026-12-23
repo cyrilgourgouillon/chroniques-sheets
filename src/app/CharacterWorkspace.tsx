@@ -2,17 +2,25 @@ import {
   useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref,
 } from 'react';
 import { useCharacterSheet } from '@/features/character';
-import { hasInspiration, withInspiration } from '@/features/character/model';
+import {
+  currentRound, endingText, hasInspiration, nextTurn, startFight, withInspiration,
+} from '@/features/character/model';
+import {
+  CatVisit, DiceGift, findEverySet, hasNotebook, Notebook, useCollection,
+} from '@/features/collection';
+import { TurnTracker } from '@/features/combat';
 import { DiceDock, DiceFlash, DiceProvider } from '@/features/dice';
 import { EditDrawer } from '@/features/editing';
 import { LayoutModal, usePageColumns } from '@/features/layout';
 import { castsSpells } from '@/features/magic';
 import { Chapters, QuickTour } from '@/features/navigation';
 import { CommandPalette, type ShellCommand } from '@/features/search';
+import { Surprises } from '@/features/surprises';
 import { SettingsModal, THEMES } from '@/features/settings';
 import { ShortcutsHelp, type ShortcutCommand } from '@/features/shortcuts';
 import { historyTitle, SheetHistoryModal } from '@/features/history';
-import { useLinkedFile, useSheetFile } from '@/features/file-actions';
+import { SessionSummary } from '@/features/session';
+import { CopyReminder, useLinkedFile, useSheetFile } from '@/features/file-actions';
 import {
   characterFileScope, downloadSheet, saveCharacter, type CharacterCollection, type CharacterEntry,
 } from '@/shared/sheet/model';
@@ -133,12 +141,14 @@ export default function CharacterWorkspace({
   const { add } = operations;
   const files = useSheetFile({
     getDraft,
+    characterId: activeId,
     onImport: (imported) => { add(imported, { imported: true }); },
     onCollectionFile: (backup) => { setActiveTool(null); setIncoming(backup); },
     getCollection: operations.getSavedCollection,
     notify,
   });
   const columns = usePageColumns(data);
+  const isNotebookFound = hasNotebook(useCollection());
   const magic = castsSpells(data);
   const currentChapter = chapter === 'magie' && !magic ? 'combat' : chapter;
   const {
@@ -179,6 +189,11 @@ export default function CharacterWorkspace({
       case 'open-tool': tools.openTool(value); break;
       case 'undo': undo(); break;
       case 'export': files.exportFile(); break;
+      case 'unlock-dice':
+        findEverySet();
+        setActiveTool('dice-settings');
+        notify(t('diceUnlocked'), 'success');
+        break;
       default: operations.select(value);
     }
   };
@@ -196,6 +211,12 @@ export default function CharacterWorkspace({
         const gained = !hasInspiration(getDraft());
         apply((current) => withInspiration(current, gained));
         notify(t(gained ? 'paletteInspirationGained' : 'paletteInspirationSpent'), 'success');
+        break;
+      }
+      case 'turn': {
+        const ended = endingText(getDraft());
+        apply(currentRound(getDraft()) === null ? startFight : nextTurn);
+        if (ended) notify(ended, 'info');
         break;
       }
       case 'close':
@@ -263,6 +284,8 @@ export default function CharacterWorkspace({
               canUndo={actionHistory.length > 0}
               onUndo={undo}
               onOpenHistory={() => setActiveTool('history')}
+              onOpenSession={() => setActiveTool('session')}
+              onOpenNotebook={isNotebookFound ? () => setActiveTool('notebook') : undefined}
               onOpenSettings={() => setActiveTool('settings')}
               onOpenHelp={() => setActiveTool('shortcuts')}
             />
@@ -272,8 +295,16 @@ export default function CharacterWorkspace({
             )}
             {activeId && (
               <>
+                <CopyReminder
+                  characters={Object.values(collection.characters)}
+                  linkedId={linkedFile.status === 'none' ? null : activeId}
+                  onCopy={(isAlone) => (isAlone ? files.exportFile() : files.exportAll())}
+                />
                 <SheetPage key={revision} theme={theme} columns={columns} chapter={currentChapter} onBandHidden={setBandHidden} />
-                <DiceDock trayOpen={activeTool === 'dice'} onToggleTray={() => tools.toggleTool('dice')} onOpenSettings={() => setActiveTool('dice-settings')} />
+                <TurnTracker notify={notify} />
+                <DiceDock trayOpen={activeTool === 'dice'} onToggleTray={() => tools.toggleTool('dice')} onOpenSettings={() => setActiveTool('dice-settings')}>
+                  <CatVisit isQuiet={!activeTool && !panel && !rosterOpen && !jsonDrawerOpen && !quickTourOpen && currentRound(data) === null} />
+                </DiceDock>
                 <Chapters
                   current={currentChapter}
                   magic={magic}
@@ -300,9 +331,13 @@ export default function CharacterWorkspace({
                   onClose={() => setActiveTool(activeTool === 'settings-layout' ? 'settings' : null)}
                   columns={columns}
                 />
+                <SessionSummary characterId={activeId} revision={revision} isOpen={activeTool === 'session'} onClose={() => setActiveTool(null)} notify={notify} />
+                <Notebook isOpen={activeTool === 'notebook'} onClose={() => setActiveTool(null)} />
                 <SheetHistoryModal isOpen={activeTool === 'history'} onClose={() => setActiveTool(null)} />
                 <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openQuickTour} onTryExample={tryExample} />
                 <DiceFlash />
+                <DiceGift notify={notify} />
+                <Surprises notify={notify} />
                 <SaveRecovery
                   state={saveState}
                   onRetrySave={flush}

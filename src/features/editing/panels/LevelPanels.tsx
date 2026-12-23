@@ -1,3 +1,4 @@
+import { LevelPortrait } from '@/features/appearance';
 import {
   abilityModifier, afterLevelUp, averageHitDie, characterLevel, formatModifier, HIT_DIE_SIZES, levelChoices, levelHitPoints, nextLevel,
 } from '@/features/character/model';
@@ -67,12 +68,14 @@ export function LevelUpPanel({ draft, onChange }: { draft: LevelDraft; onChange:
 }
 
 interface LevelGainedPanelProps {
+  /** Just taken, not found again on the way back from what it leaves to choose. */
+  isNew: boolean;
   goTo: (target: EditTarget) => void;
   onAddRow: (list: RowListKey) => void;
 }
 
 /** The level is taken. What only the player can decide is one click away, and leads back here. */
-export function LevelGainedPanel({ goTo, onAddRow }: LevelGainedPanelProps) {
+export function LevelGainedPanel({ isNew, goTo, onAddRow }: LevelGainedPanelProps) {
   const { data } = useSheet();
   const level = characterLevel(data);
   const { improvement, hasSeveralClasses, subclass } = levelChoices(data);
@@ -93,23 +96,26 @@ export function LevelGainedPanel({ goTo, onAddRow }: LevelGainedPanelProps) {
       label: t('chooseSpell'), hint: t('chooseSpellHint'), leadsTo: 'sorts', onPick: () => onAddRow('sorts'),
     }] : []),
     ...(hasOwnSlots(data) ? [{
-      label: t('checkSlots'), hint: t('checkSlotsHint'), leadsTo: 'casting', onPick: () => goTo({ kind: 'casting' }),
+      label: t('checkSlots'), hint: t('checkSlotsHint'), leadsTo: 'slots', onPick: () => goTo({ kind: 'slots' }),
     }] : []),
   ];
   return (
-    <Section title={t('stillToChoose')}>
-      <ul className="to-choose">
-        {choices.map(({
-          label, hint, leadsTo, onPick,
-        }) => (
-          <li key={label}>
-            <button type="button" data-leads-to={leadsTo} onClick={onPick}>
-              <b>{label}</b>
-              <small>{hint}</small>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Section>
+    <>
+      <LevelPortrait data={data} level={level} isNew={isNew} />
+      <Section title={t('stillToChoose')}>
+        <ul className="to-choose">
+          {choices.map(({
+            label, hint, leadsTo, onPick,
+          }) => (
+            <li key={label}>
+              <button type="button" data-leads-to={leadsTo} onClick={onPick}>
+                <b>{label}</b>
+                <small>{hint}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </>
   );
 }

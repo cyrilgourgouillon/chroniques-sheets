@@ -24,8 +24,8 @@ export const navigation = {
   },
   quickTourAbilitiesTitle: { fr: 'Une forme de dé se lance', en: 'A die shape rolls' },
   quickTourAbilitiesDescription: {
-    fr: 'Cliquez sur un bonus pour lancer le test ou la sauvegarde. Un hexagone plein signale une maîtrise.',
-    en: 'Click a bonus to roll the check or the save. A filled hexagon marks a proficiency.',
+    fr: 'Cliquez sur un bonus pour lancer le test ou la sauvegarde. Un hexagone plein signale une sauvegarde maîtrisée. À côté des compétences, un point signale une maîtrise, et deux une expertise.',
+    en: 'Click a bonus to roll the check or the save. A filled hexagon marks a proficient save. Beside the skills, one dot marks a proficiency, and two an expertise.',
   },
   quickTourWeaponsTitle: { fr: 'Un nom s’ouvre', en: 'A name opens' },
   quickTourWeaponsDescription: {

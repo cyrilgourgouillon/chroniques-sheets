@@ -2,7 +2,8 @@ import { isDark } from './color';
 import { INK, LIGHT, type Layer } from './layers';
 
 export type FaceShape = 'human' | 'elf' | 'dwarf' | 'gnome' | 'halfling' | 'orc' | 'tiefling' | 'dragonborn';
-export type Eyes = 'open' | 'shut' | 'happy';
+/** Wincing, the character shuts them tight: > <. */
+export type Eyes = 'open' | 'shut' | 'happy' | 'wincing';
 
 const EYES: Record<Eyes, (glint: string, dark: boolean) => Layer[]> = {
   open: (glint, dark) => [
@@ -12,6 +13,7 @@ const EYES: Record<Eyes, (glint: string, dark: boolean) => Layer[]> = {
   ],
   shut: () => [[INK, 'M18 17h3v1h-3ZM27 17h3v1h-3Z']],
   happy: () => [[INK, 'M18 17h1v1h-1ZM19 16h1v1h-1ZM20 17h1v1h-1ZM27 17h1v1h-1ZM28 16h1v1h-1ZM29 17h1v1h-1Z']],
+  wincing: () => [[INK, 'M18 16h2v1h-2ZM20 17h1v1h-1ZM18 18h2v1h-2ZM28 16h2v1h-2ZM27 17h1v1h-1ZM28 18h2v1h-2Z']],
 };
 
 /** Round ears, or the pointed ones of elves and tieflings. */
@@ -47,6 +49,7 @@ const DRAGON_EYES: Record<Eyes, Layer[]> = {
   ],
   shut: EYES.shut('', false),
   happy: EYES.happy('', false),
+  wincing: EYES.wincing('', false),
 };
 
 /** Horns swept back, fins on the cheeks and a broad muzzle. */
@@ -119,6 +122,12 @@ export const BANDAGE: Layer[] = [
 export const WOUNDS: Layer[] = [
   ['#c02a3c', 'M30 19h2v1h-2ZM31 20h1v1h-1ZM32 21h1v1h-1Z'],
   ['#a81f35', 'M14 34h1v1h-1ZM15 35h1v1h-1ZM16 36h1v1h-1ZM31 33h1v1h-1ZM32 34h1v1h-1ZM30 39h1v1h-1ZM31 40h1v1h-1Z'],
+];
+
+/** Taken with a dagger, a long time ago. Something still shines in there. */
+export const LOST_EYE: Layer[] = [
+  [INK, 'M26 15h5v5h-5ZM25 13h1v2h-1ZM31 20h1v2h-1Z'],
+  ['#ff4d5e', 'M28 17h1v1h-1Z'],
 ];
 
 /** Over the eyes, knotted behind the head. */

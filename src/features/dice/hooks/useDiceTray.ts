@@ -29,9 +29,13 @@ interface TrayHistory {
   /** The roll in the air, hidden from the history until it lands. */
   pendingId: number | null;
   displayId: number | null;
+  /** The last roll whose dice left the hand of the player, not kept with the roll: it is only known once it has landed. */
+  thrownByHand: number | null;
 }
 
-const EMPTY_HISTORY: TrayHistory = { log: [], pendingId: null, displayId: null };
+const EMPTY_HISTORY: TrayHistory = {
+  log: [], pendingId: null, displayId: null, thrownByHand: null,
+};
 
 /**
  * The dice tray: the latest roll and a short history.
@@ -40,7 +44,9 @@ const EMPTY_HISTORY: TrayHistory = { log: [], pendingId: null, displayId: null }
  * so they are neither saved nor exported, and a reload starts a fresh table.
  */
 export function useDiceTray() {
-  const [{ log, pendingId, displayId }, setHistory] = useState(EMPTY_HISTORY);
+  const [{
+    log, pendingId, displayId, thrownByHand,
+  }, setHistory] = useState(EMPTY_HISTORY);
   const sequence = useRef(0);
   const awaited = useRef<AwaitedRoll | null>(null);
 
@@ -59,6 +65,7 @@ export function useDiceTray() {
     const entry: LoggedRoll = { ...performRoll(request), id, inTray };
     if (onReveal) awaited.current = { id, notify: () => onReveal(entry) };
     setHistory((current) => ({
+      ...current,
       log: [entry, ...current.log].slice(0, LOG_LENGTH + 1),
       pendingId: id,
       displayId: id,
@@ -74,16 +81,19 @@ export function useDiceTray() {
     if (request) roll(request, { inTray, onReveal });
   }, [roll]);
 
-  const reveal = useCallback((id: number) => {
-    setHistory((current) => (current.pendingId === id
-      ? { ...current, log: current.log.slice(0, LOG_LENGTH), pendingId: null } : current));
+  const reveal = useCallback((id: number, isByHand = false) => {
+    setHistory((current) => (current.pendingId === id ? {
+      ...current, log: current.log.slice(0, LOG_LENGTH), pendingId: null, thrownByHand: isByHand ? id : current.thrownByHand,
+    } : current));
     settle(id);
   }, [settle]);
 
   const cancel = useCallback((id: number) => {
     if (awaited.current?.id === id) awaited.current = null;
     setHistory((current) => (current.pendingId === id
-      ? { log: current.log.slice(1), pendingId: null, displayId: null } : current));
+      ? {
+        ...current, log: current.log.slice(1), pendingId: null, displayId: null,
+      } : current));
   }, []);
 
   const clear = useCallback(() => {
@@ -96,6 +106,7 @@ export function useDiceTray() {
       log: pendingId === null ? log : log.slice(1),
       lastRoll: displayId !== null && displayId === log[0]?.id ? log[0] : null,
       rolling: pendingId !== null,
+      thrownByHand,
       reveal,
       cancel,
       roll,
@@ -103,6 +114,6 @@ export function useDiceTray() {
       rollExpression,
       clear,
     }),
-    [log, pendingId, displayId, reveal, cancel, roll, rollCheck, rollExpression, clear],
+    [log, pendingId, displayId, thrownByHand, reveal, cancel, roll, rollCheck, rollExpression, clear],
   );
 }

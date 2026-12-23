@@ -517,7 +517,7 @@ Les six clés de caractéristique sont `force`, `dexterite`, `constitution`, `in
 
 ### États, épuisement et concentration
 
-Ces clés datent de la 6.0.0. Une version antérieure les ignore et ne les réexporte pas.
+Sauf mention contraire, ces clés datent de la 6.0.0. Une version antérieure les ignore et ne les réexporte pas.
 
 | Clé dans `combat` | Saisie ou calcul |
 | --- | --- |
@@ -525,6 +525,8 @@ Ces clés datent de la 6.0.0. Une version antérieure les ignore et ne les réex
 | `exhaustion` | Niveau d’épuisement de `"1"` à `"6"`. Absent sans épuisement. Un repos long en retire un. |
 | `concentration` | Nom du sort sur lequel le personnage se concentre. Absent sans concentration. |
 | `concentrationSave` | DD d’une sauvegarde de Constitution que des dégâts viennent de demander, tant qu’elle n’est pas jouée. L’application l’écrit et l’efface elle-même. |
+| `effects` | Tableau des effets en cours nommés par le joueur, par exemple `["Bénédiction", "Rage"]` (depuis la 6.1.0). Absent quand il n’y en a aucun. |
+| `durations` | Tours restants, par état (depuis la 6.1.0). La clé est le code de l’état, `concentration`, ou `effect:` suivi du nom exact de l’effet : `{ "poisoned": 3, "concentration": 8, "effect:Bénédiction": 10 }`. Un état sans durée n’y est pas : il reste jusqu’à ce qu’on le retire. |
 
 | État | Code JSON | État | Code JSON |
 | --- | --- | --- | --- |
@@ -537,6 +539,19 @@ Ces clés datent de la 6.0.0. Une version antérieure les ignore et ne les réex
 | Empoisonné | `poisoned` | Pétrifié | `petrified` |
 
 L’application rappelle l’effet de chaque état, mais ne modifie aucun jet à votre place. Elle met fin à la concentration à 0 PV, après un repos long, ou avec un état qui empêche d’agir (`incapacitated`, `paralyzed`, `petrified`, `stunned`, `unconscious`).
+
+### Suivi du combat
+
+`combat.turn` date de la 6.1.0. Il n’existe que pendant un combat suivi ; une fiche au repos n’en a pas besoin.
+
+| Clé dans `combat.turn` | Saisie ou calcul |
+| --- | --- |
+| `round` | Numéro du tour, à partir de `"1"`. C’est lui qui dit qu’un combat est suivi. |
+| `action` | `"true"` quand l’action du tour est dépensée. Absente sinon. |
+| `bonusAction` | `"true"` quand l’action bonus est dépensée. Absente sinon. |
+| `reaction` | `"true"` quand la réaction est dépensée. Absente sinon. |
+
+« Nouveau tour » rend les trois, ajoute 1 à `round` et retire 1 à chaque durée de `combat.durations`. Une durée épuisée met fin à son état. Un repos court ou long efface `turn` et met fin à tout ce qui a une durée.
 
 ### Armes
 
@@ -610,7 +625,7 @@ Ce bloc sert à une seule source d’incantation. Pour une autre source, inscriv
 | `combat` | `"false"` range le sort à la fin de son bloc, replié. Par défaut, un sort nommé reste en vue. |
 | `replie` | Case d’affichage des versions précédentes. Conservée, sans effet depuis la 6.0.0. |
 
-Une expression de dés contient au moins un groupe `NdF`, avec `N` dés et `F` faces. Un nombre de dés omis vaut 1, comme dans `d20`. On peut ajouter d’autres groupes et ajouter ou soustraire des constantes entières, comme dans `2d6+1d4-1`. La limite est de 20 dés par jet. Cette syntaxe vaut aussi pour `weapons[].degats_de` et les champs `jets` des sorts, capacités, armes et objets.
+Une expression de dés contient au moins un groupe `NdF`, avec `N` dés et `F` faces. Un nombre de dés omis vaut 1, comme dans `d20`. On peut ajouter d’autres groupes et ajouter ou soustraire des constantes entières, comme dans `2d6+1d4-1`. Une expression peut contenir jusqu’à 40 dés, tous groupes confondus. Un dégât critique peut doubler ce total. Cette syntaxe vaut aussi pour `weapons[].degats_de` et les champs `jets` des sorts, capacités, armes et objets.
 
 `{{dex}}` ajoute le modificateur actuel d’une caractéristique, comme dans `1d8+{{dex}}` ou `1d20-{{for}}`. Le nom peut être abrégé à partir de trois lettres, en français ou en anglais, avec ou sans accents : `{{dext}}`, `{{dextérité}}`, `{{str}}`. `{{maitrise}}` ajoute le bonus de maîtrise et `{{niveau}}` le niveau, comme dans `1d20+{{cha}}+{{maitrise}}`. Placez-le seul après un `+` ou un `-`, ou au début de l’expression. Le texte est enregistré tel quel : le jet suit donc les scores de la fiche. Dans `degats_de`, n’ajoutez pas la caractéristique déjà choisie pour l’arme, car elle compterait deux fois.
 
@@ -618,7 +633,8 @@ Une expression de dés contient au moins un groupe `NdF`, avec `N` dés et `F` f
 
 | Clé | Saisie ou calcul |
 | --- | --- |
-| `spellSlots.pactMagic` | Case sélectionnant la table de magie de pacte. Si elle est absente ou décochée, la fiche utilise la table de lanceur complet à partir du niveau total. |
+| `spellSlots.pactMagic` | Case sélectionnant la table de magie de pacte. Si elle est absente ou décochée, la fiche suit `progression` à partir du niveau total. |
+| `spellSlots.progression` | Rythme des emplacements (depuis la 6.1.0) : `full` (défaut) pour un lanceur complet, `half` pour un paladin ou un rôdeur, `third` pour un chevalier occulte ou un escroc arcanique. Ignoré si `pactMagic` est coché. Absent ou vide, la fiche compte comme `full` et propose l’autre rythme quand la classe est reconnue. |
 | `spellSlots.levels` | Tableau des niveaux avec une surcharge ou des cases de dépense à enregistrer. `[]` ou une clé absente laisse les totaux par défaut et tous les emplacements disponibles. |
 | `spellSlots.levels[].level` | Niveau d’emplacement. Utilisez un entier JSON de **1 à 9**, sans guillemets. |
 | `spellSlots.levels[].override` | Total manuel pour ce niveau. La fiche lit un entier et le borne entre 0 et 20. Absent ou vide, le total vient de la table. `"0"` retire les emplacements de ce niveau. |
@@ -628,7 +644,9 @@ Une expression de dés contient au moins un groupe `NdF`, avec `N` dés et `F` f
 
 Le nombre disponible est le total du niveau diminué du nombre de cases dépensées dans ce total. Un sort de niveau 1 ou plus peut consommer un emplacement de son niveau ou d’un niveau supérieur, via une action distincte du jet de dés. Le repos long récupère tous les emplacements. Le repos court les récupère si `pactMagic` est coché.
 
-Pour un demi-lanceur, un multiclassé ou un personnage sans incantation, comparez les totaux attendus selon les règles de la table à la ligne du **niveau total** ci-dessous. Saisissez un `override` pour chaque niveau d’emplacement qui diffère, y compris `"0"` quand la table par défaut accorde un emplacement de trop. À un personnage sans incantation de niveau 1, par exemple, attribuez `"spellSlots": {"levels": [{"level": 1, "override": "0"}]}`.
+Un demi-lanceur a les emplacements d’un lanceur complet de la moitié de son niveau, arrondie au supérieur : ceux du niveau 4 pour un paladin de niveau 7. Un tiers de lanceur a ceux du tiers de son niveau, arrondi au supérieur, à partir du niveau 3.
+
+Pour un multiclassé ou un personnage sans incantation, comparez les totaux attendus selon les règles de la table à la ligne du **niveau total** ci-dessous. Saisissez un `override` pour chaque niveau d’emplacement qui diffère, y compris `"0"` quand la table par défaut accorde un emplacement de trop. À un personnage sans incantation de niveau 1, par exemple, attribuez `"spellSlots": {"levels": [{"level": 1, "override": "0"}]}`.
 
 Dans la colonne « Lanceur complet », les nombres indiquent le total de chaque niveau d’emplacement en partant du niveau 1. Les niveaux au-delà de la liste valent 0. La magie de pacte donne tous ses emplacements à un seul niveau.
 
@@ -677,6 +695,8 @@ Dans la colonne « Lanceur complet », les nombres indiquent le total de chaque 
 | `notes.notes` | Notes générales ou récit du personnage, en texte libre. |
 | `favoriteRolls` | Jets favoris du lanceur de dés, par exemple `[{ "name": "Potion de soins", "expression": "2d4+2" }]`. |
 
+Les pièces se convertissent aux taux des règles : 1 pp = 10 po, 1 po = 10 pa, 1 pe = 5 pa, 1 pa = 10 pc. L’application fait la monnaie quand un paiement manque de pièces. Elle garde sinon chaque sorte de pièce telle qu’elle est saisie.
+
 Chaque ligne de `quests` est un objet.
 
 | Clé dans `quests[]` | Saisie ou calcul |
@@ -701,6 +721,7 @@ Depuis la 6.0.0, la fiche tient sur une seule page, sans repli ni affichage comp
 | Clé dans `settings` | Valeur et défaut |
 | --- | --- |
 | `theme` | `fighter` (défaut), `rogue`, `wizard`, `druid`, `paladin`, `necromancer`, `barbarian`, `assassin`, `bard`, `monk`, `warlock`, `ranger`. |
+| `diceSet` | Dés du personnage (depuis la 6.1.0) : `gems` (défaut), `ember`, `dragon`, `obsidian`, `bone`, `frost`, `night`, `steel`, `fate`, `code`, `billiards`, `glass`, `pixels`, `paper`, `phylactery` ou `opal`. Un jeu reçu avec un fichier s’utilise même s’il n’a pas encore été trouvé dans ce navigateur. Un code inconnu donne `gems`. |
 | `textAreaMode` | `edit` (défaut) pour écrire, `visual` pour l’aperçu. |
 | `compactWeapons` | `"true"` pour l’affichage compact des armes. Désactivé par défaut. |
 | `compactSpells` | `"true"` pour l’affichage compact des sorts. Désactivé par défaut. |

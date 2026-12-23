@@ -6,6 +6,8 @@
 .bar:has(.search[data-open]) { z-index: 70; }
 .bar-who { display: flex; min-width: 0; flex: 1 1 0; align-items: center; gap: 12px; white-space: nowrap; }
 .bar-brand, .bar-name { overflow: hidden; font: 400 20px var(--display-font); text-overflow: ellipsis; }
+.bar-brand { display: flex; align-items: center; gap: 10px; cursor: default; -webkit-user-select: none; user-select: none; }
+.bar-brand svg { width: 32px; height: 32px; flex: none; }
 .bar-who .pixel-avatar { width: 32px; }
 .bar-armor { font-weight: 600; }
 .bar-states { min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 3px 11px; border-radius: 14px; background: rgba(255, 255, 255, .16); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
@@ -31,7 +33,7 @@
 
 @media (max-width: 1000px) {
   .bar[data-brief] .bar-name { display: none; }
-  .bar:not([data-brief]) .bar-who { flex: none; }
+  .bar:not([data-brief]):has(.search) .bar-who { flex: none; }
 }
 
 @media (max-width: 760px) {

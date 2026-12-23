@@ -56,6 +56,11 @@ export function createEffectKit(scene: Scene) {
   };
 
   return {
+    /** Anything else, with what it holds of the graphics card. */
+    addObject<T extends Object3D>(object: T, order: number, held: readonly { dispose: () => void }[]) {
+      disposables.push(...held);
+      return place(object, order);
+    },
     /** A flat image lying on the table. */
     addSheet(paint: Paint, order: number) {
       const geometry = new PlaneGeometry(1, 1);

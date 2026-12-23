@@ -1,5 +1,5 @@
 import {
-  activeConditions, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks,
+  activeConditions, characterStates, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, stateLabel,
 } from '@/features/character/model';
 import { spellSlotRows } from '@/features/magic/model';
 import { t, type TranslationKey } from '@/shared/i18n';
@@ -38,6 +38,11 @@ const FIELD_NAMES: Record<string, TranslationKey> = {
   etats: 'states',
   epuisement: 'exhaustion',
   concentration: 'concentration',
+  effets: 'effects',
+  tour: 'round',
+  tour_action: 'action',
+  tour_bonus: 'bonusAction',
+  tour_reaction: 'reaction',
   points_vie_actuel: 'hitPointsLabel',
   points_vie_temp: 'temporaryHitPoints',
   points_vie_max: 'maximumHitPoints',
@@ -54,6 +59,7 @@ const FIELD_NAMES: Record<string, TranslationKey> = {
   dd_sauvegarde: 'spellSaveDc',
   bonus_attaque_sort: 'spellAttack',
   magie_pacte: 'pactMagic',
+  progression_sorts: 'slotsProgressionName',
   armures_legeres: 'lightArmor',
   armures_intermediaires: 'mediumArmor',
   armures_lourdes: 'heavyArmor',
@@ -69,12 +75,13 @@ const FIELD_NAMES: Record<string, TranslationKey> = {
   equipement: 'bagNotes',
   notes: 'notes',
   theme: 'sheetAppearance',
+  jeu_de_des: 'diceSet',
   tile_layout: 'panelLayout',
   jets_favoris: 'diceFavorites',
   tri_competences: 'skills',
 };
 /** Stored in a form that would not be readable. */
-const WITHOUT_VALUE = new Set(['theme', 'tile_layout', 'jets_favoris', 'tri_competences']);
+const WITHOUT_VALUE = new Set(['theme', 'jeu_de_des', 'tile_layout', 'jets_favoris', 'tri_competences']);
 
 /** An empty amount is worth nothing, not unknown. */
 const AMOUNTS = new Set<string>(['epuisement', 'points_vie_actuel', 'points_vie_temp', 'px', 'quantite', ...COIN_TYPES]);
@@ -145,6 +152,7 @@ function nameChange(change: Change, before: SheetData, after: SheetData): NamedC
     });
   }
   if (field.startsWith('avatar_')) return { id: 'avatar', subject: t('portrait') };
+  if (field === 'durees') return counted(field, t('durations'), (sheet) => characterStates(sheet).filter(({ rounds }) => rounds !== null).map(stateLabel).join(', '));
   if (field === 'etats') return counted(field, t('states'), (sheet) => activeConditions(sheet).map(({ labelKey }) => t(labelKey)).join(', '));
 
   const [, prefix, number, column] = ROW_FIELD.exec(field) ?? [];

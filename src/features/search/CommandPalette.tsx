@@ -1,13 +1,19 @@
 import {
   useEffect, useId, useMemo, useRef, useState, type KeyboardEvent,
 } from 'react';
+import {
+  hasNotebook, recordDeeds, useCollection, type WordKeepsake,
+} from '@/features/collection';
 import { useDice } from '@/features/dice';
+import { castWord, readSecretWord, SecretStage } from '@/features/surprises';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { t, useLanguage } from '@/shared/i18n';
+import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { orderedTiles } from '@/shared/sheet/tileLayout';
 import type { NotifyStatus } from '@/shared/types/status';
 import Icon from '@/shared/ui/common/Icon';
+import { normalized } from '@/shared/utils/normalized';
 import {
   paletteHome, paletteResults, STARTER_EXAMPLES, type PaletteAction, type PaletteContext, type PaletteEntry, type PaletteGroup,
   type PaletteMemory, type ShellCommand,
@@ -17,6 +23,11 @@ import { usePaletteEffects } from './usePaletteEffects';
 
 const MAX_MEMORIES = 4;
 const NO_GROUPS: PaletteGroup[] = [];
+
+/** Whether a result holds the very text that was typed, and not merely something spelled alike. */
+const mentions = ({
+  title, detail, words, text,
+}: PaletteEntry, query: string) => normalized([title, detail, words, text].join('\n')).includes(normalized(query).trim());
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -41,6 +52,8 @@ export default function CommandPalette({
   const [query, setQuery] = useState('');
   const [position, setPosition] = useState({ row: 0, cell: 0 });
   const [memories, setMemories] = useState<PaletteMemory[]>([]);
+  /** The secret word that plays, once it was said. */
+  const [spoken, setSpoken] = useState<{ word: WordKeepsake; times: number } | null>(null);
   const baseId = useId();
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -48,18 +61,21 @@ export default function CommandPalette({
   const runEffect = usePaletteEffects({ notify, onReveal, onShellCommand });
   const lastChange = actionHistory[0]?.label ?? null;
   const lastRoll = useDice().log[0]?.request ?? null;
+  const collection = useCollection();
+  const { found: foundDice } = collection;
+  const isNotebookFound = hasNotebook(collection);
   // The component stays mounted: nothing is searched while it is closed.
   const { groups, message } = useMemo(() => {
     if (!isOpen) return { groups: NO_GROUPS, message: '' };
     const context: PaletteContext = {
-      data, visible, lastChange, lastRoll, characters, themes,
+      data, visible, lastChange, lastRoll, characters, themes, foundDice, isNotebookFound,
     };
     if (!query.trim()) return { groups: paletteHome(context, memories), message: '' };
     const results = paletteResults(query, context);
     return { groups: results.entries.length ? [{ entries: results.entries }] : NO_GROUPS, message: results.message };
     // The texts of the entries follow the language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, data, visible, lastChange, lastRoll, characters, themes, query, memories, language]);
+  }, [isOpen, data, visible, lastChange, lastRoll, characters, themes, foundDice, isNotebookFound, query, memories, language]);
   const entries = groups.flatMap((group) => group.entries);
   const row = Math.min(position.row, Math.max(0, entries.length - 1));
   const chosen: PaletteEntry | undefined = entries[row];
@@ -69,6 +85,7 @@ export default function CommandPalette({
 
   const type = (text: string) => {
     setQuery(text);
+    setSpoken(null);
     setPosition({ row: 0, cell: 0 });
   };
 
@@ -112,6 +129,7 @@ export default function CommandPalette({
       complete(effect.query);
       return;
     }
+    recordDeeds({ commands: 1 });
     if (entry.key !== 'command-undo') {
       const memory = { query, entryKey: entry.key, actionId: action.id };
       setMemories((current) => [memory, ...current.filter(({ entryKey }) => entryKey !== entry.key)].slice(0, MAX_MEMORIES));
@@ -123,7 +141,19 @@ export default function CommandPalette({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing || !chosen) return;
+    if (event.nativeEvent.isComposing) return;
+    // Nothing on the screen says that the word means something.
+    const secret = event.key === 'Enter' && !event.repeat && !position.row && !position.cell ? readSecretWord(query) : null;
+    // What the sheet has under that name stays in the list: the word plays above it, and Enter once more carries it out.
+    if (secret && !(chosen && spoken)) {
+      event.preventDefault();
+      const { keepsake: word } = secret;
+      const hasScene = castWord(secret, fieldText(data.nom_personnage), notify) !== null;
+      if (word !== 'race' && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
+      else onClose();
+      return;
+    }
+    if (!chosen) return;
     const { selectionStart, selectionEnd, value } = event.currentTarget;
     const caretAtEnd = selectionStart === value.length && selectionEnd === value.length;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -160,7 +190,11 @@ export default function CommandPalette({
         aria-activedescendant={activeId}
         value={query}
         onFocus={() => { if (!isOpen) onOpen(); }}
-        onChange={(event) => type(event.target.value)}
+        onChange={(event) => {
+          // The field may have kept the focus while the results were closed, as after a throw given up.
+          if (!isOpen) onOpen();
+          type(event.target.value);
+        }}
         onKeyDown={onKeyDown}
         autoComplete="off"
         autoCapitalize="off"
@@ -171,6 +205,8 @@ export default function CommandPalette({
       {isOpen && (
         <div className="palette">
           <div className="palette-body">
+            {spoken && <SecretStage key={spoken.times} word={spoken.word} />}
+            {spoken?.word === 'abracadabra' && <p className="palette-message" role="status">{t('secretFrog')}</p>}
             {entries.length > 0 && (
               <div role="grid" id={`${baseId}-results`} aria-label={t('paletteResults')}>
                 {groups.map((group) => (
@@ -194,7 +230,7 @@ export default function CommandPalette({
                 ))}
               </div>
             )}
-            <p className="palette-message" role="status">{message}</p>
+            {!spoken && <p className="palette-message" role="status">{message}</p>}
             {!query.trim() && (
               <section className="palette-examples" aria-label={t('paletteExamples')}>
                 <h3>{t('paletteExamples')}</h3>

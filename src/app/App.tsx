@@ -10,6 +10,7 @@ import type { SheetData } from '@/shared/sheet/types';
 import Modal from '@/shared/ui/common/Modal';
 import { t, useLanguage } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
+import { forgetSessions } from '@/features/session';
 import CharacterRoster from './CharacterRoster';
 import CharacterWorkspace, { type RosterActions } from './CharacterWorkspace';
 import { characterIdFromRoute, characterPath } from './characterRoutes';
@@ -74,6 +75,10 @@ export default function App() {
     }
     previousCharacterCount.current = characterCount;
   }, [error, roster.collection.characters, roster.collection.routeAliases, roster.loading]);
+
+  useEffect(() => {
+    if (!roster.loading && !error) forgetSessions(Object.keys(roster.collection.characters));
+  }, [error, roster.collection.characters, roster.loading]);
 
   useEffect(() => {
     if (reduceMotion) document.documentElement.dataset.reduceMotion = 'true';

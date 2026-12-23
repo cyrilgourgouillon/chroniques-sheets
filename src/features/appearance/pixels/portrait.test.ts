@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readLook } from '../avatarLook';
 import { BEARD_NAMES } from './beard';
+import { FROG_LASTS } from './frog';
 import { HAIRSTYLE_NAMES } from './hair';
 import { INK } from './layers';
 import { AT_REST, drawPortrait, type Look } from './portrait';
@@ -50,6 +51,34 @@ test('the character changes with the sheet, and stays still at 0 hit points', ()
   assert.equal(difference(calm, picture({}, { pose: AT_REST })), 0);
 });
 
+test('three candles watch over a fallen character: a failure blows one out, a success feeds the others', () => {
+  const saves = (successes: number, failures: number) => picture({ health: 'down', deathSaves: { successes, failures } });
+  const flames = (drawn: ReturnType<typeof picture>) => drawn.pixels.filter((pixel) => String(pixel) === '255,243,184').length;
+  assert.ok(flames(saves(0, 0)) > flames(saves(0, 1)) && flames(saves(0, 1)) > flames(saves(0, 2)));
+  assert.equal(flames(saves(0, 3)), 0);
+  assert.ok(flames(saves(2, 1)) > flames(saves(0, 1)));
+  // They are too small for the bust, and gone with the danger.
+  assert.equal(difference(picture({ health: 'down' }, { bust: true }), picture({ health: 'down', deathSaves: { successes: 1, failures: 2 } }, { bust: true })), 0);
+  assert.equal(difference(picture(), picture({ deathSaves: { successes: 1, failures: 0 } })), 0);
+});
+
+test('a fall drains the colours from the top, and waking up brings them back from the feet', () => {
+  const at = (kind: 'falling' | 'waking', health: 'down' | 'hurt', moment: number) => picture({ health }, { pose: { ...AT_REST, happening: { kind, at: moment } } });
+  const rowsApart = (one: ReturnType<typeof picture>, other: ReturnType<typeof picture>) => one.pixels.flatMap((pixel, index) => (String(pixel) === String(other.pixels[index]) ? [] : [Math.floor(index / one.width)]));
+  const [begins, half] = [at('falling', 'down', 0.01), at('falling', 'down', 0.4)];
+  assert.ok(Math.max(...rowsApart(begins, half)) < 40);
+  assert.ok(Math.min(...rowsApart(at('waking', 'hurt', 0.01), at('waking', 'hurt', 0.4))) > 15);
+  // Once awake, nothing is left of the night.
+  assert.equal(difference(at('waking', 'hurt', 1), picture({ health: 'hurt' }, { pose: { eyes: 'shut', lift: 0 } })), 0);
+});
+
+test('a new metal runs down the frame, and leaves nothing of the old one', () => {
+  const casting = (moment: number) => picture({ metal: 'gold' }, { pose: { ...AT_REST, happening: { kind: 'rising', casting: { from: 'silver', at: moment } } } });
+  assert.equal(difference(casting(0), picture({ metal: 'silver' })), 0);
+  assert.ok(difference(casting(0.5), picture({ metal: 'silver' })) > 60 && difference(casting(0.5), picture({ metal: 'gold' })) > 60);
+  assert.equal(difference(casting(1), picture({ metal: 'gold' })), 0);
+});
+
 test('each hairstyle is a drawing of its own, long by default for a feminine character', () => {
   const drawn = HAIRSTYLE_NAMES.map((hairStyle) => picture({ hairStyle }));
   drawn.forEach((one, index) => drawn.slice(index + 1).forEach((other) => assert.ok(difference(one, other) > 10)));
@@ -78,4 +107,18 @@ test('a code from a damaged file draws nothing more', () => {
   assert.equal(difference(picture({
     weapon: 'toString', hat: garment, hairStyle: 'valueOf', beardStyle: 'toString',
   }), picture({ weapon: 'none' })), 0);
+});
+
+test('a spell gone wrong leaves a frog in the place of the character, who then comes back', () => {
+  const look = readLook({ avatar_race: 'elf' });
+  const at = (frog?: number) => drawPortrait(look, { pose: { ...AT_REST, frog } });
+  const [plain, frog, back] = [at(), at(20), at(FROG_LASTS)];
+  assert.ok(frog.pixels.filter((pixel, index) => String(pixel) !== String(plain.pixels[index])).length > 400);
+  assert.deepEqual(back.pixels, plain.pixels);
+});
+
+test('two famous names have something of their legend, and only as whole words', () => {
+  assert.deepEqual(['Minsc', 'Vecna l’Archiliche', 'Minscarade', ''].map((name) => readLook({ nom_personnage: name }).fame), ['hamster', 'lostEye', null, null]);
+  const drawn = (name: string) => drawPortrait(readLook({ nom_personnage: name })).pixels.map(String).join();
+  assert.equal(new Set(['Minsc', 'Vecna', 'Isolde'].map(drawn)).size, 3);
 });

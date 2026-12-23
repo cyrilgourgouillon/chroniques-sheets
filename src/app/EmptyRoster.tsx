@@ -1,4 +1,5 @@
 import { t } from '@/shared/i18n';
+import Logo from '@/shared/ui/common/Logo';
 import './EmptyRoster.css';
 
 /** Shown until the browser holds a first character. */
@@ -7,7 +8,7 @@ export default function EmptyRoster({ onCreate, onImport, onPaste }: {
 }) {
   return (
     <section className="empty-roster" id="empty-roster" aria-labelledby="empty-roster-title">
-      <span className="empty-roster-mark" aria-hidden="true">✦</span>
+      <Logo className="empty-roster-mark" />
       <h2 id="empty-roster-title">{t('emptyCharacters')}</h2>
       <p>{t('emptyRosterHelp')}</p>
       <div className="empty-roster-actions">

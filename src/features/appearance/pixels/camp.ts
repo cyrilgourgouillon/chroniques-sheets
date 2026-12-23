@@ -1,0 +1,289 @@
+import { isWoven } from '@/shared/utils/weave';
+import {
+  catAt, sittingCat, sleepingCat, STRAY, type CatLook,
+} from './cat';
+import { inLab, mix, rgb } from './color';
+import { drawFrame, drawGem } from './frame';
+import { INK } from './layers';
+import { PixelGrid } from './PixelGrid';
+import { AT_REST, drawCharacter, type Look } from './portrait';
+import { pine } from './scenes';
+import {
+  drawBats, drawFullMoon, drawNorthernLights, drawShootingStars, FULL_MOON,
+} from './nightSky';
+import type { NightSight } from './sights';
+
+const CAMP = { width: 132, height: 64 };
+const GROUND = 43;
+const FIRE = { x: 95, y: 57 };
+/** Where the drawing of the character is laid, and the first row that the blanket hides. */
+const SLEEPER = { left: 19, top: 17, hidden: 37 };
+const FIRELIGHT = '#ffa24a';
+const RINGS = 6;
+
+/** How high the flames rise on each side of the fire, for each picture of its dance. */
+const FLAMES = [
+  [3, 6, 10, 15, 18, 13, 11, 7, 3],
+  [4, 8, 12, 14, 16, 17, 10, 6, 2],
+  [2, 6, 9, 16, 19, 14, 12, 8, 4],
+  [3, 7, 13, 17, 15, 12, 9, 7, 3],
+] as const;
+const FLAME_WIDTH = 2;
+const HEARTS = [[0.24, '#fff6c2'], [0.5, '#ffd45e'], [0.78, '#f9902e'], [1, '#dd4a1f']] as const;
+
+function sky(isMoonFull: boolean) {
+  const picture = new PixelGrid(CAMP.width, CAMP.height);
+  picture.fade(0, GROUND, ['#0a0f2c', '#121944', '#22285e', '#3a3a70']);
+  picture.dots('#cfd8ff', [9, 7], [31, 4], [47, 12], [60, 5], [70, 15], [84, 8], [101, 4], [118, 11], [127, 5], [77, 3], [40, 20], [5, 19]);
+  picture.dots('#7f8ac8', [18, 13], [54, 3], [66, 9], [91, 14], [109, 8], [123, 18], [25, 9], [97, 20]);
+  if (isMoonFull) {
+    drawFullMoon(picture);
+    return picture;
+  }
+  // The moon, a few days old.
+  picture.glow(108, 14, 13, '#a9b8f0', 0.5);
+  picture.fill(102, 8, 13, 13, (x, y) => (Math.hypot(x - 108, y - 14) < 5.4 && Math.hypot(x - 105.4, y - 12.6) > 4.4 ? '#f4efcf' : null));
+  return picture;
+}
+
+/** The full moon lights whatever is turned to the sky, the more so the closer it is. */
+function silver(picture: PixelGrid) {
+  const isLit = picture.pixels.map((pixel, index) => pixel !== null && (index < CAMP.width || !picture.pixels[index - CAMP.width]));
+  picture.fill(0, 0, CAMP.width, GROUND + 9, (x, y) => {
+    const below = picture.at(x, y);
+    if (!below) return null;
+    const near = Math.max(0, 1 - Math.abs(x - FULL_MOON.x) / 90);
+    if (isLit[y * CAMP.width + x]) return mix(below, rgb('#dbe6ff'), 0.2 + near * 0.35);
+    return y >= GROUND && isWoven(x, y, near * (1 - (y - GROUND) / 9)) ? mix(below, rgb('#a9c0f0'), 0.2) : null;
+  });
+}
+
+/** What stands in front of the sky. */
+function clearing(isMoonFull: boolean) {
+  const picture = new PixelGrid(CAMP.width, CAMP.height);
+  for (const [x, height] of [[4, 23], [16, 18], [29, 25], [43, 20], [57, 24], [70, 19], [82, 22], [96, 17], [109, 23], [122, 20]]) pine(picture, x, GROUND + 1, height, '#1a2c4c', '#22395c');
+  for (const [x, height] of [[-2, 34], [10, 29], [121, 32], [133, 36]]) pine(picture, x, GROUND + 3, height, '#0f1c33', '#172a44');
+  picture.fade(GROUND, CAMP.height, ['#27424a', '#1d2f3a', '#141f2b']);
+  if (isMoonFull) silver(picture);
+  for (let x = 2; x < CAMP.width; x += 5) {
+    picture.set(x, GROUND + (x % 3), '#3b6158');
+    picture.set(x + 2, GROUND + 6 + (x % 7), '#2f4f50');
+  }
+  // The log to lean on.
+  picture.rect(13, 50, 60, 7, '#2b1a22');
+  picture.rect(14, 51, 58, 5, '#6d4534');
+  picture.rect(14, 51, 58, 1, '#8f6044');
+  picture.rect(20, 54, 21, 1, '#523126');
+  picture.rect(50, 53, 14, 1, '#523126');
+  picture.rect(69, 51, 3, 5, '#c08d5e');
+  picture.set(70, 53, '#8f6044');
+  return picture;
+}
+
+/** Wrapped up to the chin. It rises and falls with the breath. */
+function drawBlanket(picture: PixelGrid, breath: number) {
+  const top = 48 + breath;
+  const bottom = 61;
+  const center = SLEEPER.left + 24;
+  const reach = (y: number) => Math.round(11 + 11 * Math.sin((Math.min(1, (y - top + 2) / (bottom - top)) * Math.PI) / 2));
+  picture.fill(center - 24, top, 48, bottom - top + 1, (x, y) => {
+    const side = reach(y) - Math.abs(x - center + 0.5);
+    if (side < 0) return null;
+    if (side < 1 || y === top || y === bottom) return INK;
+    const isLit = x > center + reach(y) - 5;
+    if ((y - top) % 5 === 3) return isLit ? '#ffd98a' : '#d59b48';
+    // Folds hang from the shoulders.
+    if ((x - center + 60) % 9 === 0 && y > top + 3) return '#7a2c3a';
+    if (isLit) return '#e8744a';
+    return x < center - 8 ? '#8a3442' : '#a9414a';
+  });
+}
+
+function drawFire(picture: PixelGrid, tick: number) {
+  const { x: center, y: base } = FIRE;
+  const heights = FLAMES[tick % FLAMES.length];
+  const left = center - Math.floor((heights.length * FLAME_WIDTH) / 2);
+  picture.fill(left, base - 20, heights.length * FLAME_WIDTH, 20, (x, y) => {
+    const height = heights[Math.floor((x - left) / FLAME_WIDTH)] - ((x + tick) % 2);
+    const rise = (base - y) / height;
+    // The middle of the fire is the hottest.
+    const heat = Math.hypot(rise, Math.abs(x - center) / 11);
+    return rise > 1 ? null : HEARTS.find(([limit]) => heat <= limit)?.[1] ?? '#c23a22';
+  });
+  picture.rect(center - 10, base - 1, 20, 3, INK);
+  picture.rect(center - 9, base - 1, 18, 2, '#7a4a33');
+  picture.rect(center - 7, base - 2, 6, 1, '#ffb052');
+  picture.rect(center + 2, base - 2, 5, 1, '#e8662a');
+  picture.dots('#b98058', [center - 8, base - 1], [center + 7, base]);
+  for (const x of [-13, -9, -4, 1, 6, 10]) {
+    picture.rect(center + x, base + 2, 4, 2, '#5a5f73');
+    picture.rect(center + x, base + 2, 3, 1, '#9298aa');
+  }
+  // Sparks go up and die out.
+  for (const [x, start] of [[-3, 0], [4, 5], [1, 9]]) {
+    const age = (tick + start) % 13;
+    if (age < 9) picture.set(center + x + (age % 3) - 1, base - 18 - age * 2, age < 5 ? '#ffd45e' : '#d8652c');
+  }
+}
+
+/** Poked, the fire spits sparks for as many pictures. */
+const SPARKS_FOR = 11;
+/** Somebody who cares that much for the fire deserves a marshmallow. More care, and it browns, then burns. */
+export const POKES = { offered: 10, golden: 18, burnt: 26 } as const;
+const TREAT = { x: 107, y: 45 };
+
+function drawSparks(picture: PixelGrid, pokes: number, since: number) {
+  if (since >= SPARKS_FOR) return;
+  for (let spark = 0; spark < 14; spark += 1) {
+    const age = since - (spark % 4);
+    // They leave in every direction, never twice the same.
+    const lean = Math.sin(spark * 2.4 + pokes * 1.7);
+    const speed = 1.6 + ((spark * 7 + pokes * 3) % 5) * 0.38;
+    if (age >= 0) picture.set(Math.round(FIRE.x + lean * age * 1.7), Math.round(FIRE.y - 12 - age * speed + age * age * 0.09), age < 4 ? '#fff1a8' : '#ff9a3c');
+  }
+}
+
+function drawTreat(picture: PixelGrid, tick: number, pokes: number) {
+  if (pokes < POKES.offered) return;
+  const { x, y } = TREAT;
+  // The stick is planted in the ground.
+  for (let step = 0; step < 15; step += 1) picture.set(x + 3 + step, y + 2 + Math.round(step * 0.95), step % 5 ? '#c8935e' : '#8f6044');
+  const isBurnt = pokes >= POKES.burnt;
+  let [plain, lit] = ['#f6ece2', '#ffffff'];
+  if (pokes >= POKES.golden) [plain, lit] = ['#d8954c', '#f3c078'];
+  if (isBurnt) [plain, lit] = ['#2c2024', '#4a363a'];
+  picture.rect(x - 2, y - 2, 6, 5, INK);
+  picture.rect(x - 1, y - 1, 4, 3, plain);
+  picture.rect(x - 1, y - 1, 2, 1, lit);
+  if (isBurnt) {
+    const flame = tick % 3;
+    picture.rect(x, y - 4 - (flame ? 1 : 0), 2, 3, '#f9902e');
+    picture.set(x + (tick % 2), y - 5 - flame, '#ffd45e');
+  }
+}
+
+/** Small letters that drift away from the sleeper. */
+function drawSnore(picture: PixelGrid, tick: number) {
+  for (const [start, size] of [[0, 3], [8, 4], [16, 5]] as const) {
+    const age = (tick + 24 - start) % 24;
+    const x = 58 + Math.floor(age / 2) + (Math.floor(age / 3) % 2);
+    const y = 27 - age;
+    const color = age < 10 ? '#eef2ff' : '#8f9ace';
+    // The three strokes of a z.
+    if (age < 15) picture.fill(x, y, size, size, (column, row) => (row === y || row === y + size - 1 || column - x === size - 1 - (row - y) ? color : null));
+  }
+}
+
+/** The light of the fire, in rings that melt into each other. The sky hardly catches it. */
+function lightAround(picture: PixelGrid, reach: number) {
+  const warm = rgb(FIRELIGHT);
+  picture.fill(0, 0, CAMP.width, CAMP.height, (x, y) => {
+    const below = picture.at(x, y);
+    const distance = Math.hypot(x - FIRE.x, (y - FIRE.y + 3) * 1.25);
+    const strength = Math.max(0, 1 - distance / reach) * (y < GROUND ? 0.62 : 1) * RINGS;
+    const ring = Math.floor(strength) + (isWoven(x, y, strength % 1) ? 1 : 0);
+    return below && ring ? mix(below, warm, ring * 0.085) : null;
+  });
+}
+
+interface CampMoment {
+  tick: number;
+  asleep: boolean;
+  /** The eyelids are heavy: shut for an instant, before sleep. */
+  drowsy?: boolean;
+  /** Who shares the fire: near it, or on the blanket. */
+  cat?: 'fire' | 'blanket';
+  catLook?: CatLook;
+  /** How many times the fire was poked, and for how many pictures the last one has lasted. */
+  pokes?: number;
+  sincePoke?: number;
+  /** How close it has come, from 0 to 1, when it only watches from the woods. */
+  watcher?: number;
+  sight?: NightSight | null;
+}
+
+/** The cat takes the light of the fire, more and more as it comes closer. */
+function drawCat(picture: PixelGrid, tick: number, place: 'fire' | 'blanket', look: CatLook) {
+  const cat = place === 'fire' ? catAt(look, tick) : sleepingCat(look, tick, SLEEPER.left + 23, 61);
+  if (!cat) return;
+  const [warm, ink] = [rgb(FIRELIGHT), String(rgb(INK))];
+  const lit = cat.picture.map((pixel, x, y) => {
+    const strength = 0.34 - Math.hypot(cat.x + x - FIRE.x, cat.y + y - FIRE.y) * 0.008;
+    return String(pixel) === ink ? pixel : mix(pixel, warm, Math.max(0, strength));
+  });
+  picture.stamp(lit, cat.x, cat.y);
+}
+
+/** From here on, the fire draws the whole of it. */
+const SEEN_FROM = 0.7;
+
+/** Two eyes between the trees. They shut from time to time, and are gone when somebody looks for too long. */
+function drawWatcher(picture: PixelGrid, tick: number, nearness: number, look: CatLook) {
+  const now = tick % 96;
+  const isBlinking = [30, 31, 55, 58].includes(now);
+  const isSeen = nearness > SEEN_FROM;
+  // Only the eyes can be seen from afar: shut, nothing is left of it.
+  if (!isSeen && (isBlinking || now < 12 || now > 84)) return;
+  const [left, top] = isSeen ? [118, 38] : [Math.round(125 - nearness * 8), Math.round(31 + nearness * 9)];
+  if (isSeen) {
+    const cat = sittingCat(look, tick, left - 3, top + 16, isBlinking);
+    picture.stamp(cat.picture.map((fur) => mix(fur, rgb('#141a30'), 0.94 - nearness * 0.34)), cat.x, cat.y);
+  }
+  if (!isBlinking) for (const x of [left + 2, left + 6]) picture.dots('#ffe98a', [x, top + 5], [x, top + 6]);
+}
+
+const places = new Map<boolean, { above: PixelGrid; below: PixelGrid }>();
+
+function placeOf(isMoonFull: boolean) {
+  const known = places.get(isMoonFull);
+  if (known) return known;
+  const place = { above: sky(isMoonFull), below: clearing(isMoonFull) };
+  places.set(isMoonFull, place);
+  return place;
+}
+
+/** The character by the fire, at the end of the day. Each picture then comes at the pace of its tick. */
+export function setUpCamp(look: Look) {
+  const sleeper = (eyes: 'open' | 'shut') => drawCharacter(look, { pose: { ...AT_REST, eyes }, isArmed: false, light: FIRELIGHT })
+    // Away from the fire, the night takes the colours.
+    .map((pixel, x) => mix(inLab(pixel, ([lightness, a, b]) => [lightness * 0.94, a, b]), rgb('#1c2350'), Math.max(0, 0.34 - x * 0.011)));
+  const [awake, sleeping] = [sleeper('open'), sleeper('shut')];
+  return ({
+    tick, asleep, drowsy = false, cat, catLook = STRAY, watcher, sight = null, pokes = 0, sincePoke = Infinity,
+  }: CampMoment) => {
+    const { above, below } = placeOf(sight === 'fullMoon');
+    const picture = above.map((pixel) => pixel);
+    if (sight === 'northernLights') drawNorthernLights(picture, tick);
+    if (sight === 'shootingStars') drawShootingStars(picture, tick);
+    if (sight === 'fullMoon') drawBats(picture, tick);
+    picture.stamp(below);
+    lightAround(picture, 62 + [0, 3, 1, 4][tick % 4] + (sincePoke < SPARKS_FOR ? 9 : 0));
+    const breath = asleep && Math.floor(tick / 9) % 2 ? 1 : 0;
+    const character = asleep || drowsy ? sleeping : awake;
+    picture.fill(SLEEPER.left, SLEEPER.top, character.width, SLEEPER.hidden, (x, y) => character.at(x - SLEEPER.left, y - SLEEPER.top - breath));
+    drawBlanket(picture, breath);
+    if (cat) drawCat(picture, tick, cat, catLook);
+    else if (watcher !== undefined) drawWatcher(picture, tick, watcher, catLook);
+    drawFire(picture, tick);
+    drawSparks(picture, pokes, sincePoke);
+    drawTreat(picture, tick, pokes);
+    if (asleep) drawSnore(picture, tick);
+    return picture;
+  };
+}
+
+const camps = new WeakMap<Look, ReturnType<typeof setUpCamp>>();
+/** Over the head, so that a tall hat fits. */
+const NAP = { top: 8, width: 48, height: 56 };
+
+/** The sleeper alone, in the frame of the portrait. */
+export function drawNap(look: Look, tick: number, cat: CatLook | null = null) {
+  const camp = camps.get(look) ?? setUpCamp(look);
+  camps.set(look, camp);
+  const picture = camp({
+    tick, asleep: true, cat: cat ? 'blanket' : undefined, catLook: cat ?? STRAY,
+  }).crop(SLEEPER.left, NAP.top, NAP.width, NAP.height);
+  drawFrame(picture, look.metal);
+  drawGem(picture, look.metal);
+  return picture;
+}

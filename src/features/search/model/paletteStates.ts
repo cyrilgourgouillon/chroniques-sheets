@@ -1,8 +1,8 @@
 import {
-  CONDITIONS, exhaustionLevel, hasCondition, MAX_EXHAUSTION, withCondition, withExhaustion,
+  characterStates, CONDITIONS, effectState, exhaustionLevel, hasCondition, MAX_EXHAUSTION, withCondition, withExhaustion,
 } from '@/features/character/model';
 import { inBothLanguages, t } from '@/shared/i18n';
-import { concentrationSpell, endConcentration } from '@/shared/sheet/model';
+import { concentrationSpell, endConcentration, withRounds } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import type { PaletteEntry } from './paletteTypes';
 import { normalized } from './search';
@@ -21,11 +21,11 @@ const entry = (id: string, title: string, message: string, change: (data: SheetD
 
 const refused = (state: PaletteEntry, detail: string): PaletteEntry => ({ ...state, detail, actions: state.actions.map((action) => ({ ...action, disabled: true })) });
 
-function conditionEntry(data: SheetData, { value, labelKey, effectKey }: (typeof CONDITIONS)[number], isActive: boolean): PaletteEntry {
-  const name = t(labelKey);
+function conditionEntry(data: SheetData, { value, labelKey, effectKey }: (typeof CONDITIONS)[number], isActive: boolean, rounds: number | null = null): PaletteEntry {
+  const name = [t(labelKey), rounds && t(rounds === 1 ? 'oneRound' : 'roundCount', { count: rounds })].filter(Boolean).join(', ');
   const title = t(isActive ? 'paletteAddState' : 'paletteRemoveState', { name });
-  const state = entry(value, title, title, (sheet) => withCondition(sheet, value, isActive), { detail: t(effectKey), words: `${inBothLanguages(labelKey)} ${inBothLanguages('states')}` });
-  return hasCondition(data, value) === isActive ? refused(state, t(isActive ? 'paletteStateAlready' : 'paletteStateNever')) : state;
+  const state = entry(value, title, title, (sheet) => (isActive ? withRounds(withCondition(sheet, value, true), value, rounds) : withCondition(sheet, value, false)), { detail: t(effectKey), words: `${inBothLanguages(labelKey)} ${inBothLanguages('states')}` });
+  return hasCondition(data, value) === isActive && !rounds ? refused(state, t(isActive ? 'paletteStateAlready' : 'paletteStateNever')) : state;
 }
 
 function exhaustionEntry(data: SheetData, change: 1 | -1): PaletteEntry {
@@ -57,14 +57,19 @@ const offeredEntries = (data: SheetData, isActive: boolean): PaletteEntry[] => [
   ...(isActive || exhaustionLevel(data) ? [exhaustionEntry(data, isActive ? 1 : -1)] : []),
 ];
 
-/** `+empoisonné`, `-à terre`, `-épuisement`, or their first letters. `+état` and `-état` list them. */
+const ROUNDS = /\s+(\d{1,3})(?:\s*(?:tours?|rounds?))?$/;
+
+/** `+empoisonné`, `+empoisonné 3`, `-à terre`, `-épuisement`, `-bénédiction`, or their first letters. `+état` and `-état` list them. */
 export function namedStateEntries(data: SheetData, name: string, isActive: boolean): PaletteEntry[] {
   const text = normalized(name).trim();
-  const wanted = text.replace(ANY_STATE, '');
+  const rounds = isActive ? Number(ROUNDS.exec(text)?.[1]) || null : null;
+  const wanted = text.replace(ANY_STATE, '').replace(isActive ? ROUNDS : '', '');
   if (!wanted && text) return offeredEntries(data, isActive);
   if (wanted.length < SHORTEST_NAME) return [];
   const isNamed = (names: string) => names.split(' ').some((_, index, words) => words.slice(index).join(' ').startsWith(wanted));
   const conditions = CONDITIONS.filter(({ labelKey }) => isNamed(normalized(inBothLanguages(labelKey))));
   const exhaustion = isNamed(normalized(inBothLanguages('exhaustion')));
-  return [...conditions.map((condition) => conditionEntry(data, condition, isActive)), ...(exhaustion ? [exhaustionEntry(data, isActive ? 1 : -1)] : [])];
+  const effects = isActive ? [] : characterStates(data).filter(({ id, label }) => id.startsWith(effectState('')) && isNamed(normalized(label)))
+    .map(({ id, label, remove }) => entry(id, t('paletteRemoveState', { name: label }), t('paletteRemoveState', { name: label }), remove));
+  return [...effects, ...conditions.map((condition) => conditionEntry(data, condition, isActive, rounds)), ...(exhaustion ? [exhaustionEntry(data, isActive ? 1 : -1)] : [])];
 }

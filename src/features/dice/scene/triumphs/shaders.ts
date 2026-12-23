@@ -1,0 +1,50 @@
+import {
+  AdditiveBlending, DoubleSide, NormalBlending, ShaderMaterial, type IUniform,
+} from 'three';
+
+/** Clouds at every scale: what fire and smoke are made of. */
+export const CLOUDS = /* glsl */`
+float grain(vec3 p) {
+  p = fract(p * vec3(.1031, .11369, .13787));
+  p += dot(p, p.yzx + 19.19);
+  return fract((p.x + p.y) * p.z);
+}
+float cloud(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  return mix(
+    mix(mix(grain(i), grain(i + vec3(1, 0, 0)), f.x), mix(grain(i + vec3(0, 1, 0)), grain(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(grain(i + vec3(0, 0, 1)), grain(i + vec3(1, 0, 1)), f.x), mix(grain(i + vec3(0, 1, 1)), grain(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z
+  );
+}
+float clouds(vec3 p) {
+  float sum = 0., share = .5;
+  for (int octave = 0; octave < 4; octave++) {
+    sum += share * cloud(p);
+    p = p * 2.03 + vec3(7.1, 3.3, 1.7);
+    share *= .5;
+  }
+  return sum;
+}`;
+
+/** From nothing to embers, then to white: the colour of a heat. */
+export const FIRE = /* glsl */`
+vec4 fire(float heat) {
+  vec3 color = mix(vec3(.55, .03, .0), vec3(1., .24, .02), smoothstep(.0, .34, heat));
+  color = mix(color, vec3(1., .6, .1), smoothstep(.28, .62, heat));
+  color = mix(color, vec3(1., .96, .74), smoothstep(.6, 1., heat));
+  return vec4(color, smoothstep(.0, .3, heat));
+}`;
+
+const VERTEX = /* glsl */`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+}`;
+
+/** A surface computed point by point. Its colours are those of the screen: nothing lights it. */
+export const createPainting = (fragmentShader: string, uniforms: Record<string, IUniform>, { vertexShader = VERTEX, additive = true }: { vertexShader?: string; additive?: boolean } = {}) => new ShaderMaterial({
+  fragmentShader, vertexShader, uniforms, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, blending: additive ? AdditiveBlending : NormalBlending,
+});

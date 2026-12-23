@@ -1,0 +1,27 @@
+import { remember, type WordKeepsake } from '@/features/collection';
+import { t } from '@/shared/i18n';
+import type { NotifyStatus } from '@/shared/types/status';
+import {
+  isNight, launchFireworks, setNight, setRacing, turnIntoFrog,
+} from './magic';
+import type { SpokenWord } from './model';
+import { hasStage } from './SecretStage';
+
+/** Does what the word says. Gives back the word when it has a scene to play in the search. */
+export function castWord({ keepsake, isLumos }: SpokenWord, who: string, notify: NotifyStatus): WordKeepsake | null {
+  if (keepsake === 'race') {
+    // Written in the notebook once it has begun.
+    setRacing(true);
+    return null;
+  }
+  remember(keepsake, who);
+  if (hasStage(keepsake)) return keepsake;
+  if (keepsake === 'abracadabra') turnIntoFrog();
+  if (keepsake === 'yeepee') launchFireworks();
+  if (keepsake === 'nox') {
+    if (isLumos) notify(t(isNight() ? 'secretLumos' : 'secretLumosByDay'), 'info');
+    else notify(t('secretNox'), 'info');
+    setNight(!isLumos);
+  }
+  return null;
+}

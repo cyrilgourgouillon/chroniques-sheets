@@ -1,5 +1,5 @@
 import {
-  activeConditions, characterLevel, hasInspiration, isDying,
+  activeConditions, characterLevel, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, hasInspiration, isDying,
 } from '@/features/character/model';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { concentrationSpell, readHitPoints } from '@/shared/sheet/model';
@@ -167,6 +167,13 @@ function healthOf(data: SheetData): Look['health'] {
   return maximum && fieldText(data.points_vie_actuel).trim() && current <= maximum / 2 ? 'hurt' : 'well';
 }
 
+/** Two names that every table has heard at least once. */
+export function fameOf(name: unknown): Look['fame'] {
+  const words = plain(name).split(/[^a-z]+/);
+  if (words.includes('minsc')) return 'hamster';
+  return words.includes('vecna') ? 'lostEye' : null;
+}
+
 const SPECIES_SHADES: Record<string, string> = { orc: '#34452e', dragonborn: '#6b2f26' };
 
 /** Everything the portrait shows of a sheet: what the player chose, and how the character is doing. */
@@ -191,6 +198,8 @@ export function readLook(data: SheetData): Look {
     inspired: hasInspiration(data),
     focused: Boolean(concentrationSpell(data)),
     conditions: activeConditions(data).map(({ value }) => value),
+    deathSaves: { successes: deathSaveMarks(data, DEATH_SAVE_SUCCESS), failures: deathSaveMarks(data, DEATH_SAVE_FAILURE) },
+    fame: fameOf(data.nom_personnage),
   };
 }
 

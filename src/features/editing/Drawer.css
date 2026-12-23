@@ -39,7 +39,33 @@
 .stepper input::placeholder { color: var(--ink-light); font-weight: 400; }
 .auto { display: flex; align-items: center; gap: 8px; }
 .auto > b { font-size: 17px; }
-.coin { width: 13px; height: 13px; border-radius: 50%; background: var(--metal); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .22); }
+.coin { width: 13px; height: 13px; flex: none; border-radius: 50%; background: var(--metal); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .22); }
+.drawer .rounds { border: 1px solid var(--border); border-radius: 10px; background: var(--parch); }
+.drawer .rounds button { width: 36px; height: 36px; color: var(--red); }
+.drawer .rounds button:hover:not(:disabled) { background: var(--tint); }
+.drawer .rounds-start { justify-self: start; min-height: 32px; color: var(--red); font-size: 14px; font-weight: 600; }
+.running-effect > span:first-child { display: grid; min-width: 0; justify-items: start; }
+.running-effect b { overflow-wrap: anywhere; }
+.running-effect .quiet { margin-left: -6px; }
+.new-effect { display: grid; grid-template-columns: minmax(0, 1fr) 76px auto; gap: 8px; }
+.new-effect .typed { margin: 0; }
+.new-effect .secondary { border: 1px solid var(--border); color: var(--red); }
+.new-effect .secondary:disabled { color: var(--ink-light); opacity: .7; }
+.payment { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: start; gap: 8px; }
+.payment .typed { margin: 0; font-size: 18px; font-weight: 700; text-align: center; }
+.ask .payment .choice { flex-wrap: nowrap; gap: 4px; margin: 0; padding: 0; border: 0; }
+.payment .choice label { flex: 1 1 0; }
+.payment .choice span { min-width: 0; min-height: 40px; gap: 5px; padding: 5px 2px; }
+.payment .choice b { font-size: 14px; }
+.payment .coin { width: 10px; height: 10px; }
+.payment > :is(p, .two-ways) { grid-column: 1 / -1; }
+.payment [data-short] { color: #a3271f; font-weight: 600; }
+.exchanges li { display: flex; min-height: 46px; align-items: center; gap: 4px 6px; }
+.exchanges li + li { border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+.exchanges span { display: flex; flex: 1; align-items: center; gap: 9px; font-weight: 600; white-space: nowrap; }
+.exchanges button { min-height: 34px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--parch); color: var(--red); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.exchanges button:hover:not(:disabled) { border-color: var(--red); }
+.exchanges button:disabled, .two-ways button:disabled { color: var(--ink-light); opacity: .62; }
 
 .folds { border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
 .folds > * + * { border-top: 1px solid color-mix(in oklab, var(--border) 75%, transparent); }
@@ -163,5 +189,9 @@
   .auto .stepper button { width: 40px; }
   .auto .stepper input { width: 48px; }
   .elsewhere button { min-height: 44px; }
+  .payment .choice span { min-height: 44px; }
+  .payment .typed { min-height: 44px; }
+  .exchanges li { min-height: 54px; }
+  .exchanges button { min-height: 42px; }
 }
 @media print { .drawer { display: none; } }

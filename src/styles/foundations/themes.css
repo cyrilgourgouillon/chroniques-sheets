@@ -7,6 +7,7 @@
  *
  * --d4 to --d12 are the gems of the dice, as the 3D scene picks them (see features/dice/scene/gems.ts):
  * the d20 takes the colour of the theme, and the die that had it gets the ruby in exchange.
+ * --dice-photos shows the dice sets with that same gem: only the sheet of the current theme is loaded.
  */
 body {
   --d4: #07905c; --d6: #1f5fe0; --d8: #8c35e0; --d10: #d9560f; --d12: #0a8fae;
@@ -15,66 +16,78 @@ body {
   --red: #a0472f; --red-light: #d17a58; --gold: #a77a32; --yellow: #ecc875;
   --gold-text: #755524; --toolbar-start: #241c17; --toolbar-end: #463024;
   --page-a: #4d3323; --page-b: #171e1b;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
 }
 [data-theme='rogue'] {
   --red: #6953a0; --red-light: #9880cf; --gold: #aa8a4e; --yellow: #e4ca79;
   --gold-text: #685535; --toolbar-start: #191624; --toolbar-end: #332c49;
   --page-a: #342b48; --page-b: #17151e;
   --d8: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amethyst.webp');
 }
 [data-theme='wizard'] {
   --red: #386492; --red-light: #6898c7; --gold: #b28e48; --yellow: #f2d77b;
   --gold-text: #756035; --toolbar-start: #152333; --toolbar-end: #294b6b;
   --page-a: #244966; --page-b: #101a27;
   --d6: #d01f45;
+  --dice-photos: url('../../features/dice/photos/sapphire.webp');
 }
 [data-theme='druid'] {
   --red: #446a3c; --red-light: #7ca66d; --gold: #a58542; --yellow: #e5cc77;
   --gold-text: #665934; --toolbar-start: #19251b; --toolbar-end: #36513a;
   --page-a: #344c35; --page-b: #141d17;
   --d4: #d01f45;
+  --dice-photos: url('../../features/dice/photos/emerald.webp');
 }
 [data-theme='paladin'] {
   --red: #7c5e1c; --red-light: #c3a34e; --gold: #b08a32; --yellow: #f0d479;
   --gold-text: #765d26; --parch: #fffdf7; --parch-dark: #f2eddd; --parch-mid: #faf7ee;
   --toolbar-start: #2e2819; --toolbar-end: #62502a; --page-a: #55492c; --page-b: #1d1b15;
   --d10: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amber.webp');
 }
 [data-theme='necromancer'] {
   --red: #34666a; --red-light: #6eadae; --gold: #aa9a59; --yellow: #d9d27f;
   --gold-text: #6d643d; --toolbar-start: #182223; --toolbar-end: #2b4949;
   --page-a: #294345; --page-b: #12191a;
   --d12: #d01f45;
+  --dice-photos: url('../../features/dice/photos/lagoon.webp');
 }
 [data-theme='barbarian'] {
   --red: #a44127; --red-light: #df7547; --gold: #aa7934; --yellow: #f2c465;
   --gold-text: #73512b; --toolbar-start: #281c17; --toolbar-end: #63341f;
   --page-a: #61351f; --page-b: #1d1714;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
 }
 [data-theme='assassin'] {
   --red: #8d454c; --red-light: #bd6570; --gold: #9b8d64; --yellow: #d8c881;
   --gold-text: #625a43; --toolbar-start: #17191c; --toolbar-end: #343438;
   --page-a: #35383b; --page-b: #121416;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
 }
 [data-theme='bard'] {
   --red: #a44958; --red-light: #cf7180; --gold: #b28b40; --yellow: #f0d17c;
   --gold-text: #795b2e; --toolbar-start: #281a20; --toolbar-end: #58303a;
   --page-a: #54303b; --page-b: #1e171b;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
 }
 [data-theme='monk'] {
   --red: #974940; --red-light: #ca7b69; --gold: #99845b; --yellow: #e4cd8c;
   --gold-text: #665b44; --toolbar-start: #202321; --toolbar-end: #414541;
   --page-a: #414541; --page-b: #171a19;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
 }
 [data-theme='warlock'] {
   --red: #80549a; --red-light: #aa73c7; --gold: #ab8a4a; --yellow: #e5ce79;
   --gold-text: #715a32; --toolbar-start: #211a27; --toolbar-end: #493253;
   --page-a: #49314f; --page-b: #19151d;
   --d8: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amethyst.webp');
 }
 [data-theme='ranger'] {
   --red: #4f6732; --red-light: #8da45b; --gold: #a28a4d; --yellow: #dfd085;
   --gold-text: #655a37; --toolbar-start: #1c241b; --toolbar-end: #3e5033;
   --page-a: #3c4d32; --page-b: #151b16;
   --d4: #d01f45;
+  --dice-photos: url('../../features/dice/photos/emerald.webp');
 }

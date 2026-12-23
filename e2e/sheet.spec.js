@@ -1,6 +1,7 @@
 import {
   characterName, clickToolbarAction, editCard, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, restingBox, test,
 } from './fixtures.js';
+import { runCommand } from './helpers/commands.js';
 import { nextRolls } from './helpers/dice.js';
 
 /** Results without the throw: what is tested here is the sheet. */
@@ -25,6 +26,9 @@ test('edits the character from what is clicked, works out the rest, and keeps it
   await expect(page.getByRole('button', { name: 'Lancer Force · test, +5' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lancer Force · sauvegarde, +8' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lancer Athlétisme, +5' })).toBeVisible();
+  // Only the dots tell what the character is good at.
+  await expect(page.locator('[data-skill="perception"]').getByRole('img', { name: 'Maîtrise' })).toBeVisible();
+  await expect(page.locator('[data-skill="athletisme"]').getByRole('img')).toHaveCount(0);
 
   await expectSaved(page, { force: '20', niveau: '6' });
   await page.reload();
@@ -38,6 +42,10 @@ test('changes hit points during a fight, down to the death saves', async ({ page
   await hitPoints.getByRole('button', { name: 'Dégâts' }).click();
   // The five temporary ones go first.
   await expect(hitPoints.locator('.hp-value b')).toHaveText('13');
+  // Resisted: half of it, as in the search.
+  await amount.fill('5/2');
+  await amount.press('Enter');
+  await expect(hitPoints.locator('.hp-value b')).toHaveText('11');
   await amount.fill('99');
   await amount.press('Enter');
   await expect(hitPoints.locator('.hp-value b')).toHaveText('0');
@@ -48,6 +56,8 @@ test('changes hit points during a fight, down to the death saves', async ({ page
   await expect(saves.getByRole('group', { name: /^Échecs : 2 sur 3/ })).toBeVisible();
   await page.keyboard.press('Enter');
   await saves.getByRole('button', { name: 'Rendre : Échecs' }).click();
+  // The third one: the hill comes first, then the sheet again.
+  await page.getByRole('dialog', { name: 'La tombe de Kaela' }).getByRole('button', { name: 'Laisser reposer' }).click();
   await expect(saves.getByRole('button', { name: /plus de sauvegarde à lancer/ })).toBeDisabled();
 
   await amount.fill('8');
@@ -98,6 +108,28 @@ test('reads a card, puts it away and takes it back', async ({ page }) => {
   await expect(weapons.locator('summary')).toHaveCount(0);
 });
 
+test('a click outside closes the panel, and keeps what was typed', async ({ page }) => {
+  // Above the panel on a phone, beside it on a larger screen.
+  const clickOutside = () => page.mouse.click(8, 70);
+  await characterName(page).getByRole('button').click();
+  await panel(page).getByRole('textbox', { name: 'Nom du personnage' }).fill('Kaela Ventrouge');
+  await clickOutside();
+  await expect(panel(page)).toHaveCount(0);
+  await expectSaved(page, { nom_personnage: 'Kaela Ventrouge' });
+
+  await page.getByRole('button', { name: 'Repos court' }).click();
+  await panel(page).getByRole('button', { name: /Lancer un dé de vie/ }).click();
+  await expect(page.locator('.dice-flash-total')).toBeVisible();
+  // This one clears the dice off the table, no more.
+  await clickOutside();
+  await expect(page.locator('.dice-flash')).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+  await clickOutside();
+  await expect(panel(page)).toHaveCount(0);
+  // The rest was not taken.
+  await expect(page.getByRole('group', { name: 'Second souffle : 0 sur 1' })).toBeVisible();
+});
+
 test('spends a feature, a slot and a hit die, and rests give them back', async ({ page }) => {
   await expect(page.getByRole('group', { name: 'Second souffle : 0 sur 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Repos court' }).click();
@@ -119,10 +151,54 @@ test('spends a feature, a slot and a hit die, and rests give them back', async (
   await openChapter(page, 'Combat');
   await page.getByRole('button', { name: 'Repos long' }).click();
   await expect(panel(page)).toContainText('Emplacements de niveau 1');
+  await expect(panel(page).getByRole('img', { name: 'Votre personnage s’endort près d’un feu de camp' })).toBeVisible();
   await finishPanel(page, 'Finir le repos long');
   await expect(page.locator('#sheet-band .hp-value b')).toHaveText('42');
   await openChapter(page, 'Magie');
   await expect(page.getByRole('group', { name: 'Emplacements de niveau 1 : 2 sur 2' })).toBeVisible();
+});
+
+test('follows a fight turn by turn, and ends what was counted in rounds', async ({ page }) => {
+  const turn = page.getByRole('region', { name: 'Suivi du combat' });
+  await expect(turn).toHaveCount(0);
+  await page.getByRole('button', { name: 'Suivre le combat' }).click();
+  await expect(turn).toContainText('Tour1');
+
+  await nextRolls(page, [[12, 20]]);
+  await page.getByRole('button', { name: /^Lancer Épée longue · attaque, / }).click();
+  await page.keyboard.press('Enter');
+  await expect(turn.getByRole('button', { name: 'Action dépensée' })).toBeVisible();
+  await turn.getByRole('button', { name: 'Réaction disponible' }).click();
+
+  const states = page.locator('#sheet-band').getByRole('group', { name: 'États', exact: true });
+  await runCommand(page, '+empoisonné 1');
+  await runCommand(page, 'effet bénédiction 10');
+  await expect(states).toContainText('Empoisonné · 1');
+  await turn.getByRole('button', { name: 'Nouveau tour' }).click();
+  await expect(page.locator('#save-status')).toHaveText('Prend fin : Empoisonné');
+  await expect(turn).toContainText('Tour2');
+  await expect(turn.getByRole('button', { name: /disponible$/ })).toHaveCount(3);
+  await expect(states).toContainText('Bénédiction · 9');
+  await expect(states).not.toContainText('Empoisonné');
+
+  await page.getByRole('button', { name: 'Fin du combat' }).filter({ visible: true }).first().click();
+  await expect(turn).toHaveCount(0);
+});
+
+test('pays with the change, and exchanges coins of the same worth', async ({ page }) => {
+  await runCommand(page, '+3 po');
+  await runCommand(page, '+2 pp');
+  await openChapter(page, 'Sac');
+  await page.getByRole('button', { name: /^Modifier les pièces/ }).click();
+  await panel(page).getByRole('textbox', { name: 'Montant' }).fill('5');
+  await expect(panel(page).getByRole('status')).toHaveText('PP 2 → 1 · PO 3 → 8');
+  await panel(page).getByRole('button', { name: 'Payer', exact: true }).click();
+  await panel(page).getByRole('button', { name: 'Casser 1 PP en 10 PO' }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'PO', exact: true })).toHaveValue('18');
+  await panel(page).getByRole('textbox', { name: 'Montant' }).fill('19');
+  await expect(panel(page).getByRole('button', { name: 'Payer', exact: true })).toBeDisabled();
+  await finishPanel(page);
+  await expectSaved(page, { po: '18', pp: '0' });
 });
 
 test('counts the bag and puts it in order, by the keyboard or by hand', async ({ page, isMobile }) => {
@@ -227,6 +303,58 @@ test('reads one chapter at a time on a phone, hit points always in sight', async
   expect(sheet.width).toBe(viewport.width);
   expect(sheet.y + sheet.height).toBeLessThanOrEqual(viewport.height + 1);
   await finishPanel(page);
+});
+
+test('follows the pace of the class for the slots, once the player agrees', async ({ page }) => {
+  await characterName(page).getByRole('button').click();
+  await panel(page).getByRole('textbox', { name: 'Classe', exact: true }).fill('Paladin');
+  await finishPanel(page);
+  await openChapter(page, 'Magie');
+  const magic = page.locator('#section-sorts');
+  const advice = magic.getByRole('complementary');
+  // One of the levels was typed by hand: nobody corrects that.
+  await expect(advice).toHaveCount(0);
+  await magic.getByRole('button', { name: 'Niveau 1, régler les emplacements de sorts' }).click();
+  await panel(page).getByRole('button', { name: 'Revenir au nombre prévu par le niveau' }).click();
+  await finishPanel(page);
+  await expect(magic.getByRole('heading', { name: /Niveau 3/ })).toBeVisible();
+  await advice.getByRole('button', { name: 'Corriger' }).click();
+  await expect(advice).toHaveCount(0);
+  await expect(magic.getByRole('group', { name: /^Emplacements de niveau 2 : 2 sur 2/ })).toBeVisible();
+  await expect(magic.getByRole('heading', { name: /Niveau 3/ })).toHaveCount(0);
+  await expectSaved(page, { progression_sorts: 'half' });
+});
+
+test('sets the slots of a character who does not have as many as a wizard', async ({ page }) => {
+  await openChapter(page, 'Magie');
+  const magic = page.locator('#section-sorts');
+  await magic.getByRole('button', { name: 'Niveau 1, régler les emplacements de sorts' }).click();
+  const level = (number) => panel(page).getByRole('textbox', { name: `Niveau ${number}`, exact: true });
+  // Two were set by hand; the others follow the level.
+  await expect(level(1)).toHaveValue('2');
+  await expect(level(2)).toHaveAttribute('placeholder', '3');
+  await level(1).fill('4');
+  await panel(page).getByRole('button', { name: 'Niveau 2 : moins 1' }).click();
+  await level(3).fill('0');
+  await finishPanel(page);
+  await expect(magic.getByRole('group', { name: 'Emplacements de niveau 1 : 3 sur 4' })).toBeVisible();
+  await expect(magic.getByRole('group', { name: 'Emplacements de niveau 2 : 2 sur 2' })).toBeVisible();
+  await expect(magic.getByRole('heading', { name: /Niveau 3/ })).toHaveCount(0);
+
+  // Also from any other level, from the spellcasting and from the search.
+  await magic.getByRole('button', { name: 'Niveau 2, régler les emplacements de sorts' }).click();
+  await panel(page).getByRole('button', { name: 'Revenir au nombre prévu par le niveau' }).click();
+  await expect(level(1)).toHaveValue('');
+  await finishPanel(page);
+  await expect(magic.getByRole('group', { name: 'Emplacements de niveau 1 : 3 sur 4' })).toBeVisible();
+  await expect(magic.getByRole('group', { name: 'Emplacements de niveau 3 : 2 sur 2' })).toBeVisible();
+  await magic.getByRole('button', { name: /^DD de sauvegarde/ }).click();
+  await expect(panel(page)).toContainText('4, 3, 2');
+  await panel(page).getByRole('button', { name: 'Régler les emplacements de sorts', exact: true }).click();
+  await expect(level(1)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await runCommand(page, 'emplacements');
+  await expect(level(1)).toBeVisible();
 });
 
 test('takes a level, then leads to what is left to choose', async ({ page }) => {

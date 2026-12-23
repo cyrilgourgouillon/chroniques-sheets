@@ -143,12 +143,21 @@ addFieldMap(['combat'], {
   epuisement: 'exhaustion',
   concentration: 'concentration',
   concentration_dd: 'concentrationSave',
+  effets: 'effects',
+  durees: 'durations',
   classe_armure: 'armorClass',
   bouclier: 'shield',
   initiative: 'initiative',
   vitesse: 'speed',
   taille: 'size',
   perception_passive: 'passivePerception',
+});
+
+addFieldMap(['combat', 'turn'], {
+  tour: 'round',
+  tour_action: 'action',
+  tour_bonus: 'bonusAction',
+  tour_reaction: 'reaction',
 });
 
 addFieldMap(['spells', 'casting'], {
@@ -158,6 +167,7 @@ addFieldMap(['spells', 'casting'], {
   bonus_attaque_sort: 'attackBonus',
 });
 SCALAR_FIELDS.set('magie_pacte', ['spellSlots', 'pactMagic']);
+SCALAR_FIELDS.set('progression_sorts', ['spellSlots', 'progression']);
 
 addFieldMap(['proficiencies', 'armor'], {
   armures_legeres: 'light',
@@ -183,6 +193,7 @@ addFields(['notes'], ['notes']);
 SCALAR_FIELDS.set('jets_favoris', ['favoriteRolls']);
 addFieldMap(['settings'], {
   theme: 'theme',
+  jeu_de_des: 'diceSet',
   textarea_mode: 'textAreaMode',
   compact_lists: 'compactLists',
   compact_weapons: 'compactWeapons',
@@ -527,6 +538,7 @@ const flattenModules = (modules: JsonRecord) => {
   if (slots !== undefined) {
     if (!isRecord(slots)) throw new TypeError('Expected "spellSlots" to be an object');
     if ('pactMagic' in slots) flattened.magie_pacte = slots.pactMagic;
+    if ('progression' in slots) flattened.progression_sorts = slots.progression;
     if ('levels' in slots) {
       if (!Array.isArray(slots.levels)) throw new TypeError('Expected "spellSlots.levels" to be an array');
       slots.levels.forEach((levelData, index) => {
@@ -558,8 +570,8 @@ const flattenModules = (modules: JsonRecord) => {
   return withoutUndefined(flattened);
 };
 
-/** Stored as JSON structures: the conditions of the character, and layout settings. */
-const STRUCTURED_FIELDS = new Set(['etats', 'tile_layout', 'tile_order', 'tile_sides', 'tile_widths', 'combat_summary_layout', EXTRA_SETTINGS]);
+/** Stored as JSON structures: what weighs on the character, and layout settings. */
+const STRUCTURED_FIELDS = new Set(['etats', 'effets', 'durees', 'tile_layout', 'tile_order', 'tile_sides', 'tile_widths', 'combat_summary_layout', EXTRA_SETTINGS]);
 
 /**
  * The interface reads most fields as text. A hand-edited or foreign file can hold

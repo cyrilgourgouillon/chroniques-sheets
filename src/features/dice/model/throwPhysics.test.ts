@@ -40,11 +40,11 @@ test('mixed dice bounce off the table and change course after midair collisions'
 });
 
 test('doubled critical rolls stay finite and inside tables scaled to the number of dice', () => {
-  const mixed = Array.from({ length: 40 }, (_, index) => [4, 6, 20, 10][index % 4]);
-  const percentilePairs = Array.from({ length: 80 }, () => 10);
+  const mixed = Array.from({ length: 80 }, (_, index) => [4, 6, 20, 10][index % 4]);
+  const percentilePairs = Array.from({ length: 160 }, () => 10);
   for (const { sizes, width, height } of [
-    { sizes: mixed, width: 12.25, height: 22 },
-    { sizes: percentilePairs, width: 26.7, height: 43.5 },
+    { sizes: mixed, width: 26.7, height: 43.5 },
+    { sizes: percentilePairs, width: 38, height: 63 },
   ]) {
     const { poses: frames } = simulateThrow(sizes, width, height, { random: seededRandom(24) });
 

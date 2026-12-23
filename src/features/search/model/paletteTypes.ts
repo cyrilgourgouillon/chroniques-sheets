@@ -5,7 +5,7 @@ import type { RowListKey } from '@/shared/sheet/rowLists';
 import type { SheetData } from '@/shared/sheet/types';
 
 /** What only the shell of the app can do. The palette names it, the shell obeys. */
-export type ShellCommand = 'open-tool' | 'undo' | 'export' | 'character';
+export type ShellCommand = 'open-tool' | 'undo' | 'export' | 'unlock-dice' | 'character';
 
 export type PaletteEffect =
   | { type: 'roll'; request: RollRequest; /** Runs with the total once the dice have landed. */ afterRoll?: (data: SheetData, total: number) => SheetData }

@@ -21,7 +21,7 @@ function planks(picture: PixelGrid, wood: string, gap: string, edge: string) {
   for (const [x, row] of [[7, 0], [25, 0], [40, 0], [15, 1], [33, 1], [5, 2], [28, 2]]) picture.rect(x, GROUND + 1 + row * 4, 1, row ? 3 : 2, gap);
 }
 
-function pine(picture: PixelGrid, x: number, base: number, height: number, needles: string, light: string) {
+export function pine(picture: PixelGrid, x: number, base: number, height: number, needles: string, light: string) {
   for (let row = 0; row < height; row += 1) {
     const reach = Math.floor((row % 6) * 0.55 + row * 0.24);
     picture.fill(x - reach, base - height + row, 2 * reach + 1, 1, (column) => (column - x < -reach / 3 ? light : needles));

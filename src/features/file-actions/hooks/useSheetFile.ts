@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { recordDeeds } from '@/features/collection';
 import {
   downloadRawFile, downloadSheet, parseCollectionFile, parseIndividualFile, readFileAsText,
   serializeCollectionFile, type CharacterCollection,
@@ -6,9 +7,12 @@ import {
 import type { SheetData } from '@/shared/sheet/types';
 import type { NotifyStatus } from '@/shared/types/status';
 import { t } from '@/shared/i18n';
+import { markCopied } from '../model/copies';
 
 interface UseSheetFileOptions {
   getDraft: () => SheetData;
+  /** Whose sheet it is. */
+  characterId: string | null;
   onImport: (sheet: SheetData) => void;
   onCollectionFile: (collection: CharacterCollection) => void;
   getCollection: () => Promise<CharacterCollection | null>;
@@ -16,7 +20,7 @@ interface UseSheetFileOptions {
 }
 
 export function useSheetFile({
-  getDraft, onImport, onCollectionFile, getCollection, notify,
+  getDraft, characterId, onImport, onCollectionFile, getCollection, notify,
 }: UseSheetFileOptions) {
   const inputRef = useRef<HTMLInputElement>(null);
   const mode = useRef<'character' | 'collection'>('character');
@@ -43,12 +47,16 @@ export function useSheetFile({
     }
   };
 
-  const exportFile = () => notify(t('fileDownloaded', { name: downloadSheet(getDraft()) }), 'success');
+  const tellExported = (name: string, ids: string[]) => {
+    markCopied(ids);
+    recordDeeds({ copies: 1 });
+    notify(t('fileDownloaded', { name }), 'success');
+  };
+  const exportFile = () => tellExported(downloadSheet(getDraft()), characterId ? [characterId] : []);
   const exportAll = async () => {
     const collection = await getCollection();
     if (!collection) return;
-    const name = downloadRawFile(serializeCollectionFile(collection), 'characters-backup.json');
-    notify(t('fileDownloaded', { name }), 'success');
+    tellExported(downloadRawFile(serializeCollectionFile(collection), 'characters-backup.json'), Object.keys(collection.characters));
   };
 
   return {

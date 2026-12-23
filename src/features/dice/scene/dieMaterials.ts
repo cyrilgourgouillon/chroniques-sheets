@@ -1,28 +1,33 @@
 import {
   CanvasTexture, MeshPhysicalMaterial, NoColorSpace, SRGBColorSpace, type BufferGeometry,
 } from 'three';
-import {
-  add, scale, unit, type DieFace, type Vector,
-} from '../model/dieMesh';
+import type { DieFace } from '../model/dieMesh';
 import { createDieGeometry } from './dieGeometry';
 import { CELL_SIZE, faceAtlas } from './faceAtlas';
-import { SMOKE, type Gem } from '../model/gems';
+import {
+  paintLines, paintPanes, paintPixels, squareSize,
+} from './facePainters';
+import { paintMark, type FaceMark } from './numerals';
+import { surfaceColor, type Paintings } from './paint';
+import { diceSetNamed, type DiceSetId } from '../model/diceSets';
+import {
+  RESIN, SMOKE, type Gem, type Matter,
+} from '../model/gems';
+import { paintCodeRain } from './codeRain';
+import { EMBLEMS, type Emblem } from './emblems';
 import { createGemShader, pickGem } from './gems';
 
-/** The resin has no fine detail: it is computed small, then smoothed up to the size of the cell. */
-const RESIN_SIZE = 40;
-const FLAKES_PER_FACE = 26;
-
-/** Bold lining figures: old-style ones make a 1 look like a bar, and rise or drop on the face. */
-const NUMERAL_FONT = '700 100px "Palatino Linotype", Palatino, "Times New Roman", serif';
-
-/** A numeral on a face, placed and sized in die radii. */
-export interface FaceMark {
-  text: string;
-  center: Vector;
-  up: Vector;
-  size: number;
-}
+/** Resin has no fine detail: it is computed small, then smoothed up to the size of the cell. */
+const SAMPLE_SIZE = 40;
+/** Cracks and growth lines are thinner. */
+const FINE_SAMPLE_SIZE = 76;
+const FINE_GRAINS: readonly Matter['grain'][] = ['cracks', 'rings', 'brushed', 'polished', 'halves'];
+/** What is drawn face by face, over the matter. */
+const FACE_PAINTERS: Partial<Record<Matter['grain'], (paintings: Paintings, faces: DieFace[], gem: Gem, shade: ReturnType<typeof createGemShader>) => void>> = {
+  code: ({ color }, faces, _, shade) => paintCodeRain(color, faces, shade), panes: paintPanes, pixels: paintPixels, paper: paintLines,
+};
+/** The colour of a face, from 0 to 255, from which dark numerals read better than bright ones. */
+const PALE = 150;
 
 function createCanvas(width: number, height: number) {
   const canvas = document.createElement('canvas');
@@ -33,19 +38,19 @@ function createCanvas(width: number, height: number) {
   return context;
 }
 
-/** Marbled resin, continuous from one face to the next because it is computed in the solid. */
-function paintResin(context: CanvasRenderingContext2D, faces: DieFace[], gem: Gem) {
+/** The matter, continuous from one face to the next because it is computed in the solid. */
+function paintMatter(context: CanvasRenderingContext2D, faces: DieFace[], shade: ReturnType<typeof createGemShader>, grain: Matter['grain']) {
   const atlas = faceAtlas(faces);
-  const shade = createGemShader(gem);
-  const sample = createCanvas(RESIN_SIZE, RESIN_SIZE);
-  const pixels = sample.createImageData(RESIN_SIZE, RESIN_SIZE);
+  const size = FINE_GRAINS.includes(grain) ? FINE_SAMPLE_SIZE : SAMPLE_SIZE;
+  const sample = createCanvas(size, size);
+  const pixels = sample.createImageData(size, size);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
   faces.forEach((_, index) => {
-    for (let row = 0; row < RESIN_SIZE; row += 1) {
-      for (let column = 0; column < RESIN_SIZE; column += 1) {
-        const color = shade(atlas.point(index, (column + 0.5) / RESIN_SIZE, (row + 0.5) / RESIN_SIZE));
-        pixels.data.set([...color, 255], (row * RESIN_SIZE + column) * 4);
+    for (let row = 0; row < size; row += 1) {
+      for (let column = 0; column < size; column += 1) {
+        const color = shade(atlas.point(index, (column + 0.5) / size, (row + 0.5) / size));
+        pixels.data.set([...color, 255], (row * size + column) * 4);
       }
     }
     sample.putImageData(pixels, 0, 0);
@@ -53,16 +58,16 @@ function paintResin(context: CanvasRenderingContext2D, faces: DieFace[], gem: Ge
   });
 }
 
-/** Specks of leaf caught in the resin, scattered the same way on every die. */
-function paintFlakes(context: CanvasRenderingContext2D, surface: CanvasRenderingContext2D, faces: DieFace[], color: string) {
+/** Specks caught in the matter, scattered the same way on every die. */
+function paintFlakes(context: CanvasRenderingContext2D, surface: CanvasRenderingContext2D, faces: DieFace[], { count, size, color }: Required<Matter['flakes']>) {
   const { cell } = faceAtlas(faces);
   faces.forEach((_, index) => {
     const [left, top] = cell(index);
-    for (let flake = 0; flake < FLAKES_PER_FACE; flake += 1) {
+    for (let flake = 0; flake < count; flake += 1) {
       const seed = index * 31.7 + flake * 12.9898;
       const random = (salt: number) => Math.abs((Math.sin(seed * salt) * 43758.5453) % 1);
       const shape: [number, number, number, number, number, number, number] = [
-        left + random(1.3) * CELL_SIZE, top + random(2.1) * CELL_SIZE, 0.6 + random(3.7) * 1.7, 0.5 + random(4.9), random(5.3) * 3, 0, 7,
+        left + random(1.3) * CELL_SIZE, top + random(2.1) * CELL_SIZE, (0.6 + random(3.7) * 1.7) * size, (0.5 + random(4.9)) * size, random(5.3) * 3, 0, 7,
       ];
       [[context, color], [surface, '#0040ff']].forEach(([target, fill]) => {
         const canvas = target as CanvasRenderingContext2D;
@@ -77,46 +82,6 @@ function paintFlakes(context: CanvasRenderingContext2D, surface: CanvasRendering
   });
 }
 
-/** Draws `mark` around the origin, 100 units high, and hands the drawing to each layer. */
-function paintMark(
-  layers: { context: CanvasRenderingContext2D; ink: readonly string[]; rim: string }[],
-  {
-    text, up, center, size,
-  }: FaceMark,
-  toPixel: (point: Vector) => [number, number],
-) {
-  const [x, y] = toPixel(center);
-  const [topX, topY] = toPixel(add(center, scale(unit(up), size)));
-  const height = Math.hypot(topX - x, topY - y);
-  layers.forEach(({ context, ink, rim }) => {
-    context.save();
-    context.translate(x, y);
-    context.rotate(Math.atan2(topX - x, y - topY));
-    context.font = NUMERAL_FONT;
-    const measured = context.measureText(text);
-    const zoom = Math.min((height * 1.12) / 100, (height * 1.45) / measured.width);
-    context.scale(zoom, zoom);
-    const gradient = context.createLinearGradient(-22, -40, 22, 40);
-    ink.forEach((color, index) => gradient.addColorStop(ink.length > 1 ? index / (ink.length - 1) : 0, color));
-    context.fillStyle = gradient;
-    context.textAlign = 'center';
-    context.lineJoin = 'round';
-    context.lineWidth = 11;
-    context.strokeStyle = rim;
-    // Center what is actually drawn, whatever the figures of the font.
-    const baseline = (measured.actualBoundingBoxAscent - measured.actualBoundingBoxDescent) / 2;
-    context.strokeText(text, 0, baseline);
-    context.fillText(text, 0, baseline);
-    // A 6 and a 9 need a mark to be told apart.
-    if (/^[69]$/.test(text)) {
-      const underline = baseline + measured.actualBoundingBoxDescent + 9;
-      context.strokeRect(-19, underline, 38, 7);
-      context.fillRect(-19, underline, 38, 7);
-    }
-    context.restore();
-  });
-}
-
 function createTexture({ canvas }: CanvasRenderingContext2D, colorSpace: typeof SRGBColorSpace | typeof NoColorSpace) {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = colorSpace;
@@ -124,21 +89,22 @@ function createTexture({ canvas }: CanvasRenderingContext2D, colorSpace: typeof 
   return texture;
 }
 
-/** Glossy resin with metal inlays: `surface` holds roughness in green and metalness in blue. */
-function createResinMaterial(faces: DieFace[], marks: FaceMark[][], gem: Gem) {
+/** The faces with their inlays: `surface` holds roughness in green and metalness in blue. */
+function createFaceMaterial(faces: DieFace[], marks: FaceMark[][], emblem: Emblem, gem: Gem, matter: Matter) {
   const { width, height, pixel } = faceAtlas(faces);
   const color = createCanvas(width, height);
   // Gloss needs less detail than colour.
   const surface = createCanvas(width / 2, height / 2);
   surface.scale(0.5, 0.5);
-  surface.fillStyle = 'rgb(0 74 0)';
+  surface.fillStyle = surfaceColor(matter.roughness, matter.metalness);
   surface.fillRect(0, 0, width, height);
-  paintResin(color, faces, gem);
-  paintFlakes(color, surface, faces, gem.metal[1]);
-  marks.forEach((faceMarks, index) => faceMarks.forEach((mark) => paintMark([
-    { context: color, ink: gem.metal, rim: `color-mix(in srgb, ${gem.ramp[0]} 82%, transparent)` },
-    { context: surface, ink: ['rgb(0 88 120)'], rim: 'rgb(0 74 0)' },
-  ], mark, (point) => pixel(index, point))));
+  const shade = createGemShader(gem, matter);
+  paintMatter(color, faces, shade, matter.grain);
+  FACE_PAINTERS[matter.grain]?.({ color, surface }, faces, gem, shade);
+  paintFlakes(color, surface, faces, { color: gem.metal[1], ...matter.flakes });
+  marks.forEach((faceMarks, index) => faceMarks.forEach((mark) => paintMark({ color, surface }, mark, (point) => pixel(index, point), {
+    gem, matter, emblem, isOnPale: shade(mark.center)[1] > PALE, squareSize: squareSize(faces), isInCorner: faceMarks.length > 1,
+  })));
 
   const map = createTexture(color, SRGBColorSpace);
   const surfaceMap = createTexture(surface, NoColorSpace);
@@ -148,43 +114,50 @@ function createResinMaterial(faces: DieFace[], marks: FaceMark[][], gem: Gem) {
     metalnessMap: surfaceMap,
     roughness: 1,
     metalness: 1,
-    // The light that crosses the resin: without it the dice look like painted wood.
     emissiveMap: map,
     emissive: 0xffffff,
-    emissiveIntensity: 0.3,
-    clearcoat: 1,
+    emissiveIntensity: matter.glow,
+    clearcoat: matter.gloss,
     clearcoatRoughness: 0.06,
+    iridescence: matter.iridescence ?? 0,
+    iridescenceIOR: 1.7,
+    iridescenceThicknessRange: [180, 420],
   });
 }
 
-/** The polished edges carry the colour of the resin on their vertices, without inlays. */
-const createEdgeMaterial = () => new MeshPhysicalMaterial({
-  vertexColors: true, roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04,
+/** A thin edge of pure metal would mostly reflect the dark of the room. */
+const EDGE_METAL = 0.45;
+
+/** The polished edges carry the colour of the matter on their vertices, without inlays. */
+const createEdgeMaterial = ({ roughness, metalness, gloss }: Matter) => new MeshPhysicalMaterial({
+  vertexColors: true, roughness: roughness * 0.7, metalness: metalness * EDGE_METAL, clearcoat: gloss, clearcoatRoughness: 0.04,
 });
 
 export type DieFinish = 'theme' | 'dropped';
 
 /**
- * Shapes and finishes, painted once per theme and kept for the next throws. The
+ * Shapes and finishes, painted once per theme and set, and kept for the next throws. The
  * result of a die outside the set, such as a d7, is painted on it: `disposable`
  * finishes only last for one throw.
  */
-function createCollection(theme: string) {
+export function createCollection(theme: string, set: DiceSetId) {
   const solids = new Map<string, BufferGeometry>();
   const finishes = new Map<string, MeshPhysicalMaterial>();
-  const gemFor = (sides: number, finish: DieFinish) => (finish === 'dropped' ? SMOKE : pickGem(sides, theme));
+  const { matter } = diceSetNamed(set);
+  const lookOf = (sides: number, finish: DieFinish) => (finish === 'dropped' ? [SMOKE, RESIN] as const : [pickGem(set, sides, theme), matter] as const);
   return {
     theme,
-    edges: createEdgeMaterial(),
+    set,
+    edges: createEdgeMaterial(matter),
     getSolid(sides: number, finish: DieFinish, faces: DieFace[]) {
       const id = `${finish}:${sides}`;
-      const solid = solids.get(id) ?? createDieGeometry(faces, gemFor(sides, finish));
+      const solid = solids.get(id) ?? createDieGeometry(faces, ...lookOf(sides, finish));
       solids.set(id, solid);
       return solid;
     },
     getFaces(key: string, sides: number, finish: DieFinish, faces: DieFace[], marks: FaceMark[][]) {
       const id = `${finish}:${key}`;
-      const material = finishes.get(id) ?? createResinMaterial(faces, marks, gemFor(sides, finish));
+      const material = finishes.get(id) ?? createFaceMaterial(faces, marks, EMBLEMS[set], ...lookOf(sides, finish));
       finishes.set(id, material);
       return material;
     },
@@ -202,11 +175,11 @@ function createCollection(theme: string) {
 
 let collection: ReturnType<typeof createCollection> | undefined;
 
-export function createDieMaterials(host: HTMLElement) {
+export function createDieMaterials(host: HTMLElement, set: DiceSetId) {
   const theme = getComputedStyle(host).getPropertyValue('--red').trim();
-  if (collection?.theme !== theme) {
+  if (collection?.theme !== theme || collection.set !== set) {
     collection?.dispose();
-    collection = createCollection(theme);
+    collection = createCollection(theme, set);
   }
   const {
     edges, getSolid, getFaces, dispose,

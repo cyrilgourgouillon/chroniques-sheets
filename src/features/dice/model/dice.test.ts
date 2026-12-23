@@ -61,14 +61,14 @@ describe('dice', () => {
     assert.deepEqual(parseDiceExpression(' 2d6 + 3 '), { groups: [{ count: 2, sides: 6 }], modifier: 3 });
     assert.deepEqual(parseDiceExpression('d20'), { groups: [{ count: 1, sides: 20 }], modifier: 0 });
     assert.deepEqual(parseDiceExpression('1d8 - 1'), { groups: [{ count: 1, sides: 8 }], modifier: -1 });
-    assert.deepEqual(parseDiceExpression('2d6 + 3 - 1 + D 8 + 17d4'), {
-      groups: [{ count: 2, sides: 6 }, { count: 1, sides: 8 }, { count: 17, sides: 4 }],
+    assert.deepEqual(parseDiceExpression('2d6 + 3 - 1 + D 8 + 37d4'), {
+      groups: [{ count: 2, sides: 6 }, { count: 1, sides: 8 }, { count: 37, sides: 4 }],
       modifier: 2,
     });
     assert.deepEqual(parseDiceExpression('3 + 1d8'), { groups: [{ count: 1, sides: 8 }], modifier: 3 });
     assert.deepEqual(parseDiceExpression('-1+2+d8'), { groups: [{ count: 1, sides: 8 }], modifier: 1 });
     for (const expression of [
-      '3', '-3', '3 1d8', '3+', '+3+1d8', '', '0d6', 'd0', '2d6+-1', '1d6.5', '21d6', '100d6', '12d6+9d8', '1d6+0d8', 'd4+', 'd4+text',
+      '3', '-3', '3 1d8', '3+', '+3+1d8', '', '0d6', 'd0', '2d6+-1', '1d6.5', '41d6', '100d6', '22d6+19d8', '1d6+0d8', 'd4+', 'd4+text',
       '4d6kh5', '4d6kh0', 'd4503599627370496', '4d6kx2',
     ]) {
       assert.equal(parseDiceExpression(expression), null, expression);
@@ -125,8 +125,9 @@ describe('dice', () => {
       assert.deepEqual(roll.dice.map(({ sides }) => sides), [6, 6, 6, 6, 8, 8]);
       assert.equal(roll.modifier, -3);
       assert.equal(roll.total, 20);
-      assert.equal(rollExpression('20d6', { critical: true }).dice.length, 40);
-      assert.equal(expressionRequest('21d6', { critical: true }), null);
+      assert.equal(rollExpression('40d6').dice.length, 40);
+      assert.equal(rollExpression('40d6', { critical: true }).dice.length, 80);
+      assert.equal(expressionRequest('41d6', { critical: true }), null);
     });
     withRandomValues([0, 0.999], () => assert.equal(keptValues(rollExpression('2d6kh1', { critical: true })).length, 2));
   });
@@ -203,6 +204,7 @@ describe('attacks', () => {
       assert.equal(announceRoll(roll), 'Épée · attaque : 17, Touché, 9 dégâts ; 25, Critique, Touché, 14 dégâts ; 8, Raté');
     });
     assert.equal(canRepeat(attack(true), 8), true);
-    assert.equal(canRepeat(expressionRequest('20d6')!, 3), false);
+    assert.equal(canRepeat(expressionRequest('40d6')!, 2), true);
+    assert.equal(canRepeat(expressionRequest('40d6')!, 3), false);
   });
 });

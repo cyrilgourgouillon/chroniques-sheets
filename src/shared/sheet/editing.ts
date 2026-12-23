@@ -7,8 +7,8 @@ export type EditTarget =
   | { kind: 'order'; list: RowListKey }
   | { kind: 'ability'; ability: string }
   | {
-    kind: 'identity' | 'portrait' | 'hitPoints' | 'defense' | 'skills' | 'casting' | 'coins' | 'bagNotes' | 'story' | 'notes'
-      | 'proficiencies' | 'shortRest' | 'longRest' | 'states' | 'levelUp' | 'levelGained';
+    kind: 'identity' | 'portrait' | 'hitPoints' | 'defense' | 'skills' | 'casting' | 'slots' | 'coins' | 'bagNotes' | 'story' | 'notes'
+      | 'proficiencies' | 'shortRest' | 'longRest' | 'cat' | 'states' | 'levelUp' | 'levelGained';
   };
 
 export interface Editing {

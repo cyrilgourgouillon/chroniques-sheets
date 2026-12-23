@@ -1,0 +1,41 @@
+/* A small hill in the middle of the sky. The sky is the page: it goes from the night to the day with `--day`, by way of a golden hour. */
+.grave { --day: 0; --gold: 0; position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 16px 20px; overflow: hidden auto; border: 0; background: linear-gradient(#070a1f, #101742 58%, #1d2860); color: #fff; }
+.grave[open] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 6px; animation: grave-falls 1200ms ease-out; }
+@keyframes grave-falls { from { opacity: 0; } }
+.grave::before, .grave::after, .grave-stars { content: ''; position: fixed; inset: 0; transition: opacity 220ms linear; pointer-events: none; }
+.grave::before { background: linear-gradient(#2f62a8, #4c86c8 58%, #8fbbe2); opacity: var(--day); }
+.grave::after { background: linear-gradient(#4a4a8c, #a9638a 46%, #e89478 80%, #ffc78a); opacity: calc(var(--gold) * .88); }
+.grave-stars { opacity: calc(1 - var(--day) * 2); background-image: radial-gradient(1.5px 1.5px at 8% 14%, #fff, transparent), radial-gradient(1.5px 1.5px at 19% 37%, #cfd8ff, transparent), radial-gradient(2px 2px at 31% 9%, #fff, transparent), radial-gradient(1.5px 1.5px at 14% 68%, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 69% 7%, #cfd8ff, transparent), radial-gradient(2px 2px at 82% 21%, #fff, transparent), radial-gradient(1.5px 1.5px at 91% 48%, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 76% 63%, #fff, transparent), radial-gradient(1.5px 1.5px at 4% 87%, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 95% 82%, #fff, transparent); }
+.grave > :is(.grave-words, .grave-scene, .grave-ways, .credits-close) { z-index: 1; }
+.grave :focus-visible { outline-color: #fff; }
+
+/* Four pixels of the screen for each one of the drawing, when there is room. */
+.grave-scene { position: relative; display: block; width: min(512px, 100%, (100dvh - 300px) * 128 / 84); aspect-ratio: 128 / 84; }
+.grave-scene canvas { display: block; width: 100%; height: 100%; }
+
+.grave-words { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; text-shadow: 0 1px 10px rgba(12, 10, 34, .5); }
+.grave-words > *, .grave-ways { animation: grave-says 1300ms ease-out both; }
+@keyframes grave-says { from { opacity: 0; transform: translateY(7px); } }
+.grave-words > p:first-child { animation-delay: 3000ms; font-size: 16px; }
+.grave-words h2 { animation-delay: 3500ms; font: 400 clamp(32px, 5vw, 48px)/1.1 var(--display-font); overflow-wrap: anywhere; text-wrap: balance; }
+.grave-trade { animation-delay: 4200ms; font-size: 16px; font-weight: 600; }
+.grave-epitaph { max-width: 34ch; margin-top: 6px; animation-delay: 5400ms; font: 400 21px/1.35 var(--display-font); text-wrap: balance; }
+.grave-ways { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; animation-delay: 7000ms; }
+.grave-ways button { min-height: 44px; padding: 6px 20px; border-radius: 10px; background: rgba(24, 16, 46, .5); font-weight: 700; }
+.grave-ways button:hover { background: rgba(24, 16, 46, .72); }
+.grave-ways .grave-revive { background: #9b2f44; }
+.grave-ways .grave-revive:hover { background: #b43a51; }
+
+/* For who asked for fewer animations: a fine morning, at once. */
+.grave[data-still], .grave[data-still] :is(.grave-words > *, .grave-ways) { animation: none; }
+
+/* A phone held sideways: the hill on one side, the words on the other. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .grave[open] { grid-template-columns: auto minmax(0, 340px); justify-content: center; column-gap: 26px; }
+  .grave-scene { width: min(48vw, (100dvh - 32px) * 128 / 84); grid-area: 1 / 1 / span 2; }
+  .grave-words { align-self: end; }
+  .grave-words h2 { font-size: 30px; }
+  .grave-epitaph { font-size: 18px; }
+  .grave-ways { align-self: start; }
+}
+@media print { .grave { display: none; } }

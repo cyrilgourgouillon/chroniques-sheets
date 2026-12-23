@@ -17,6 +17,55 @@
   height: 100%;
 }
 
+/* A level gained: the portrait, larger than on the page, and what its frame has become. */
+.level-portrait {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  text-align: center;
+}
+
+.level-portrait .pixel-avatar {
+  width: 192px;
+}
+
+.level-portrait p {
+  font: 400 19px/1.25 var(--display-font);
+}
+
+/* A rest: the same width as what it gives back. */
+.rest-scene {
+  display: block;
+  width: 100%;
+  aspect-ratio: 132 / 64;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.rest-stage { position: relative; }
+/* What answers when it is touched, by its place in the picture. */
+.rest-stage button { position: absolute; border-radius: 10px; }
+.spot-fire { inset: 52% 18% 2% 63.5%; }
+.spot-cat { inset: 68% 36.5% 1% 47%; cursor: pointer; }
+.spot-cat[data-day] { inset: 68% 32% 3% 56%; }
+
+.cat-home { aspect-ratio: 96 / 34; }
+.spot-home { inset: 30% 32% 4%; cursor: pointer; }
+.pixel-picture { display: block; }
+.pixel-picture canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.cat-coats .choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cat-coats .choice span { height: 100%; flex-direction: column; padding: 10px 4px 8px; }
+.cat-coats .pixel-picture { width: 39px; }
+.collar-swatch { width: 16px; height: 16px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
+
+.rest-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .avatar-workshop {
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--border));

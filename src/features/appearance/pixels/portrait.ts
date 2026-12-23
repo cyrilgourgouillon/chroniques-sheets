@@ -1,19 +1,25 @@
 import type { ConditionName } from '@/features/character/model';
+import { isWoven } from '@/shared/utils/weave';
 import { beardLayers } from './beard';
+import { drawCandles, type DeathSaves } from './candles';
 import {
   inLab, mix, rgb, tinted,
 } from './color';
 import {
-  BANDAGE, BLINDFOLD, featureLayers, headLayers, WOUNDS, type Eyes, type FaceShape,
+  BANDAGE, BLINDFOLD, featureLayers, headLayers, LOST_EYE, WOUNDS, type Eyes, type FaceShape,
 } from './face';
-import { drawFrame, drawGem, type Metal } from './frame';
+import {
+  drawFrame, drawGem, type Casting, type Metal,
+} from './frame';
+import { drawFrog, drawPuff, isFrog } from './frog';
 import { hairLayers } from './hair';
-import type { Layer } from './layers';
+import { INK, type Layer } from './layers';
 import { lightSprite } from './light';
 import {
   hatLayers, topLayers, trouserLayers, weaponLayers,
 } from './outfit';
-import { isWoven, PixelGrid } from './PixelGrid';
+import { PixelGrid } from './PixelGrid';
+import { drawRows } from './rows';
 import { paintScene, type SceneName } from './scenes';
 import { drawSprite } from './sprite';
 
@@ -43,12 +49,37 @@ export interface Look {
   focused: boolean;
   /** The conditions of the character. Some of them can be seen. */
   conditions: readonly ConditionName[];
+  deathSaves: DeathSaves;
+  /** What everybody knows of a famous name. */
+  fame: 'hamster' | 'lostEye' | null;
 }
+
+/** Something that happens to the character, and how far it has gone. */
+type Happening =
+  /** At 0 hit points the colours leave, from the top. They come back from the feet. From 0 to 1. */
+  | { kind: 'falling' | 'waking'; at: number }
+  /** Green lights go up around a character who heals. In pictures. */
+  | { kind: 'mending'; at: number }
+  /** A bead of sweat runs down the temple. In pictures. */
+  | { kind: 'ashamed'; at: number }
+  /** A new level casts the frame again. */
+  | { kind: 'rising'; casting: Casting };
 
 export interface Pose {
   eyes: Eyes;
   /** How far off the ground, in pixels. */
   lift: number;
+  /** Asleep by the fire, at this moment of the night. */
+  nap?: number;
+  /** How far a blow pushes the character aside, in pixels. */
+  shift?: number;
+  /** White for an instant, as a blow lands. */
+  isStruck?: boolean;
+  happening?: Happening;
+  /** The candles of a character at 0 hit points: how many have been lit since the fall, and the moment of their dance. */
+  candles?: { tick: number; lit?: number };
+  /** A spell went wrong, for so many pictures. */
+  frog?: number;
 }
 
 export const AT_REST: Pose = { eyes: 'open', lift: 0 };
@@ -84,6 +115,7 @@ function layersOf(person: Look, eyes: Eyes, armed: boolean): Layer[] {
     ...headLayers({ ...look, eyes }),
     ...hair.front,
     ...featureLayers({ ...look, eyes }, beard.face),
+    ...(look.fame === 'lostEye' ? LOST_EYE : []),
     ...(look.conditions.includes('blinded') ? BLINDFOLD : []),
     ...(hurt ? BANDAGE : []),
     ...hair.crest,
@@ -142,7 +174,7 @@ function sparkle(picture: PixelGrid, x: number, y: number, reach: number, [near,
   picture.set(x, y, '#ffffff');
 }
 
-function heart(picture: PixelGrid, x: number, y: number) {
+export function heart(picture: PixelGrid, x: number, y: number) {
   picture.rect(x, y + 1, 5, 1, '#ff5f93');
   picture.dots('#ff5f93', [x + 1, y], [x + 3, y], [x + 1, y + 2], [x + 2, y + 2], [x + 3, y + 2], [x + 2, y + 3]);
   picture.set(x + 1, y + 1, '#ffd0de');
@@ -157,17 +189,76 @@ function drawSigns(picture: PixelGrid, { inspired, focused, conditions }: Look) 
   if (conditions.includes('stunned')) for (const [x, y] of [[14, 6], [24, 4], [34, 6]]) sparkle(picture, x, y, 1);
 }
 
-/** The character in their place, in the state the sheet gives them. */
-export function drawPortrait(look: Look, { bust = false, pose = AT_REST }: { bust?: boolean; pose?: Pose } = {}): PixelGrid {
+/** What is drawn of a character is kept: a scene shows the same drawings over and over. */
+const keptLooks = new WeakMap<Look, Map<string, unknown>>();
+
+function keep<Kept>(look: Look, name: string, make: () => Kept): Kept {
+  const kept = keptLooks.get(look) ?? new Map<string, unknown>();
+  keptLooks.set(look, kept);
+  if (!kept.has(name)) kept.set(name, make());
+  return kept.get(name) as Kept;
+}
+
+/** The character alone, lit by the place, in the state the sheet gives them. */
+export function drawCharacter(look: Look, { pose, isArmed, light }: { pose: Pose; isArmed: boolean; light: string }): PixelGrid {
+  const down = look.health === 'down';
+  const { eyes } = down || look.conditions.includes('unconscious') ? LYING : pose;
+  return keep(look, `${eyes} ${isArmed} ${light}`, () => {
+    const character = lightSprite(drawSprite(layersOf(look, eyes, isArmed)), rgb(light));
+    const drained = down ? drain(character, 0.3, '#2a2c52') : character;
+    return look.conditions.includes('petrified') ? petrify(drained) : drained;
+  });
+}
+
+/** Miniature, giant, and from space. */
+const HAMSTER = drawRows([
+  '.oo....oo.',
+  'opao..oapo',
+  '.oaaooaao.',
+  'oaahaahaao',
+  'oaakaakaao',
+  'oawwppwwao',
+  'oawwwwwwao',
+  '.oapwwpao.',
+  '..oooooo..',
+], {
+  o: INK, k: INK, a: '#e79a4a', h: '#f7c98c', w: '#fff3e0', p: '#ee8f9c',
+});
+
+const withHealth = (look: Look, health: Look['health']) => (look.health === health ? look : keep(look, health, () => ({ ...look, health })));
+
+const HEALING: Glint = ['#d9ffc2', '#5fdc6e'];
+
+function drawHappening(picture: PixelGrid, happening: Happening) {
+  if (happening.kind === 'mending') {
+    for (const [x, start, reach] of [[9, 0, 3], [38, 1, 3], [16, 3, 2], [32, 4, 1], [6, 5, 1], [42, 6, 1], [24, 2, 1]]) {
+      const age = happening.at - start;
+      if (age >= 0 && age < 6) sparkle(picture, x, 46 - age * 6, age > 3 ? 1 : reach, HEALING);
+    }
+  }
+  if (happening.kind === 'ashamed') {
+    const [x, y] = [35, 7 + Math.min(happening.at, 8)];
+    picture.rect(x, y, 3, 4, '#1d2a4a');
+    picture.rect(x + 1, y - 2, 1, 2, '#1d2a4a');
+    picture.rect(x, y + 1, 3, 2, '#7fc8ff');
+    picture.rect(x + 1, y - 1, 1, 5, '#7fc8ff');
+    picture.set(x + 1, y + 1, '#ffffff');
+  }
+}
+
+function paint(look: Look, bust: boolean, pose: Pose): PixelGrid {
+  const {
+    happening, shift = 0, candles, frog,
+  } = pose;
   const down = look.health === 'down';
   const { picture: scene, rim } = paintScene(look.scene);
   const light = RIM_OF_HEALTH[look.health] ?? (look.focused ? RIM_OF_FOCUS : null) ?? (look.inspired ? RIM_OF_INSPIRATION : rim);
-  const { eyes, lift } = down || look.conditions.includes('unconscious') ? LYING : pose;
-  let character = lightSprite(drawSprite(layersOf(look, eyes, !bust)), rgb(light));
-  if (down) character = drain(character, 0.3, '#2a2c52');
-  if (look.conditions.includes('petrified')) character = petrify(character);
+  const { lift } = down || look.conditions.includes('unconscious') ? LYING : pose;
+  const hasChanged = frog !== undefined && isFrog(frog);
+  let character = hasChanged ? drawFrog(frog) : drawCharacter(look, { pose, isArmed: !bust, light });
   let picture = backdrop(scene, look, lift);
   if (look.conditions.includes('invisible')) character = fade(character, picture, lift);
+  if (pose.isStruck) character = character.map((pixel) => mix(pixel, [255, 255, 255], 0.85));
 
   if (bust) {
     const { left, size } = BUST;
@@ -176,10 +267,39 @@ export function drawPortrait(look: Look, { bust = false, pose = AT_REST }: { bus
     const inside = (x: number, y: number) => y < BUST_BRIM || (y < size - 3 && x > 1 && x < size - 2);
     picture.fill(0, 0, size, size, (x, y) => (inside(x, y) ? character.at(x + left, y) : null));
   } else {
-    drawFrame(picture, look.metal);
-    picture.stamp(character, 0, -lift);
-    if (!down) drawSigns(picture, look);
+    drawFrame(picture, look.metal, happening?.kind === 'rising' ? happening.casting : undefined);
+    picture.stamp(character, shift, -lift);
+    if (look.fame === 'hamster' && !hasChanged) picture.stamp(HAMSTER, 34 + shift, 21 - lift);
+    if (frog !== undefined) drawPuff(picture, frog);
+    if (down) drawCandles(picture, look.deathSaves, candles);
+    else drawSigns(picture, look);
+    if (happening) drawHappening(picture, happening);
   }
-  drawGem(picture, look.metal);
+  // The gem is only set once the metal has met at the foot.
+  drawGem(picture, happening?.kind === 'rising' && happening.casting.at < 0.94 ? happening.casting.from : look.metal);
   return picture;
+}
+
+const MELTS_OVER = 14;
+
+/** Between life and death: the two pictures of the character, one flowing into the other. */
+function drawPassage(look: Look, kind: 'falling' | 'waking', at: number): PixelGrid {
+  const [alive, down] = keep(look, kind, () => [
+    paint(withHealth(look, kind === 'falling' ? 'hurt' : look.health), false, LYING),
+    paint(withHealth(look, 'down'), false, { ...LYING, candles: { tick: 0, lit: 0 } }),
+  ]);
+  const [from, to] = kind === 'falling' ? [alive, down] : [down, alive];
+  const front = at * (from.height + MELTS_OVER);
+  return from.map((pixel, x, y) => {
+    const way = kind === 'falling' ? y : from.height - 1 - y;
+    return isWoven(x, y, (front - way) / MELTS_OVER) ? to.at(x, y) ?? pixel : pixel;
+  });
+}
+
+/** The character in their place. */
+export function drawPortrait(look: Look, { bust = false, pose = AT_REST }: { bust?: boolean; pose?: Pose } = {}): PixelGrid {
+  const { happening } = pose;
+  if (happening?.kind === 'falling' && happening.at === 0) return paint(withHealth(look, 'hurt'), bust, pose);
+  if (happening?.kind === 'falling' || happening?.kind === 'waking') return drawPassage(look, happening.kind, happening.at);
+  return paint(look, bust, pose);
 }

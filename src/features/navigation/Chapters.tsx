@@ -1,4 +1,4 @@
-import { DieShape } from '@/features/dice';
+import { LauncherDie } from '@/features/dice';
 import { t, type TranslationKey } from '@/shared/i18n';
 import type { Chapter } from '@/shared/sheet/sections';
 import Icon, { type IconName } from '@/shared/ui/common/Icon';
@@ -35,7 +35,7 @@ export default function Chapters({
     <nav className="chapters" aria-label={t('chapters')}>
       {chapters.slice(0, 2).map(link)}
       <button type="button" className="chapters-die" aria-label={t('diceRoller')} aria-expanded={diceOpen} aria-controls="dice-tray" onClick={onToggleDice}>
-        <DieShape sides={20} facets />
+        <LauncherDie />
       </button>
       {chapters.slice(2).map(link)}
     </nav>

@@ -26,6 +26,16 @@
 .dock-button:is(:hover, [aria-expanded='true']) { background: rgba(255, 255, 255, .18); }
 .dock-button .shape { --die: rgba(255, 255, 255, .9); width: 20px; height: 20px; }
 .dock-button .shape path { stroke: var(--deep); }
+/* Behind bars, it turns pale and sulks. */
+.jail { position: relative; display: inline-grid; flex: none; place-items: center; }
+.jail > * { grid-area: 1 / 1; }
+.jail > .shape { opacity: .45; rotate: 180deg; scale: .84; }
+.jail > svg:last-child { width: 24px; height: 24px; overflow: visible; fill: none; stroke: #1c1a22; stroke-width: 4; stroke-linecap: round; }
+.jail > svg:last-child path { animation: jail-shut 260ms cubic-bezier(.3, 1.5, .5, 1) both; }
+.dock .jail > svg:last-child { width: 26px; height: 26px; margin-block: -4px; stroke: #fff; stroke-width: 2.6; }
+.dock .jail > .shape { --die: var(--yellow); opacity: .85; }
+.chapters-die .jail > svg:last-child { width: 50px; height: 50px; stroke-width: 2.6; }
+@keyframes jail-shut { from { opacity: 0; transform: translateY(-14px); } }
 
 .last-roll { display: flex; flex: none; align-items: center; gap: 8px; font-size: 14px; }
 .last-roll > span { overflow: hidden; max-width: 190px; text-overflow: ellipsis; white-space: nowrap; }

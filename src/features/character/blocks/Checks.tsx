@@ -8,6 +8,7 @@ import { ABILITIES, SKILLS, sortSkills } from '@/shared/sheet/abilities';
 import { useEditing } from '@/shared/sheet/editing';
 import { sectionAnchor } from '@/shared/sheet/sections';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { range } from '@/shared/utils/range';
 
 /** Six tiles: the modifier in large, the score and the saving throw beside it. */
 export function Abilities() {
@@ -40,6 +41,16 @@ export function Abilities() {
 const BAR_HEIGHT = 72;
 const DOCK_HEIGHT = 66;
 
+/** One dot for a proficiency, two for an expertise, always at the same place. */
+function Mastery({ level }: { level: number }) {
+  if (!level) return <span />;
+  return (
+    <span className="mastery" role="img" aria-label={t(level === 2 ? 'expertise' : 'proficiencyLabel')}>
+      {range(level).map((dot) => <i key={dot} />)}
+    </span>
+  );
+}
+
 export function Skills() {
   useLanguage();
   const { data, update } = useSheet();
@@ -69,12 +80,10 @@ export function Skills() {
         {sortSkills(SKILLS, order).map((skill) => {
           const mastery = isFlagged(data, skill.key) ? Math.min(2, skillMultiplier(data, skill.key)) : 0;
           return (
-            <li key={skill.key} data-skill={skill.key} data-ability={skill.ability} data-mastery={mastery}>
-              <CheckDie quiet={!mastery} label={t(skill.labelKey)} bonus={skillBonus(data, skill)} />
-              <span className="skill-name">
-                {t(skill.labelKey)}
-                {mastery === 2 && <small>{t('expertise').toLowerCase()}</small>}
-              </span>
+            <li key={skill.key} data-skill={skill.key} data-ability={skill.ability}>
+              <CheckDie label={t(skill.labelKey)} bonus={skillBonus(data, skill)} />
+              <span className="skill-name">{t(skill.labelKey)}</span>
+              <Mastery level={mastery} />
               <span className="skill-ability">{t(ABILITIES.find(({ key }) => key === skill.ability)!.shortKey)}</span>
             </li>
           );
