@@ -1,5 +1,7 @@
 /** What nobody was told about. */
 export const secrets = {
+  secretNoticeTitle: { fr: 'Un secret s’éveille', en: 'A secret awakens' },
+  notebookNoticeTitle: { fr: 'Une découverte !', en: 'A discovery!' },
   notebookFound: {
     fr: '« Le carnet » est disponible dans le menu en haut de l’écran. Retrouvez-y vos trouvailles et des indices pour la suite.',
     en: '“The notebook” is now in the menu at the top of the screen. Open it to revisit your discoveries and find clues.',

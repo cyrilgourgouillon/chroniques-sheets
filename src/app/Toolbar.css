@@ -61,7 +61,21 @@
 #save-status[data-tone='warning'] { border-color: #d19a4e; background: #fff1dc; color: #70440e; }
 #save-status[data-icon]:popover-open { display: flex; width: max-content; align-items: center; gap: 12px; text-align: start; }
 #save-status > .line-icon { width: 24px; height: 24px; flex: none; }
-#save-status[data-icon='notebook'] { max-width: min(380px, calc(100vw - 24px)); border-color: var(--gold); background: var(--parch); color: var(--ink); line-height: 1.4; }
-#save-status[data-icon='notebook'] > .line-icon { color: var(--red); }
-
-@media print { .bar, #save-status { display: none; } }
+/* A rare discovery has its own notice, away from the dice and routine status messages. */
+#discovery-notices { position: fixed; inset: max(66px, calc(env(safe-area-inset-top) + 58px)) 14px auto auto; width: min(380px, calc(100vw - 28px)); margin: 0; overflow: visible; padding: 0; border: 0; background: transparent; pointer-events: none; }
+#discovery-notices:popover-open { display: grid; gap: 8px; }
+.discovery-notice { position: relative; display: flex; align-items: center; gap: 14px; overflow: hidden; padding: 14px 17px; border: 2px solid #e6bc64; border-radius: 14px; background: radial-gradient(ellipse at 0% 0%, #54402b, #231e2c 75%); box-shadow: 0 8px 30px #0e0a13a6, 0 0 22px #e6bc6480, inset 0 0 18px #e6bc6429; color: #fff7e5; line-height: 1.45; }
+.discovery-notice > .line-icon { width: 36px; height: 36px; flex: none; color: #ffda87; filter: drop-shadow(0 0 7px #e6bc64); }
+.discovery-notice strong { display: block; margin-bottom: 3px; color: #ffdb87; font: 400 23px/1.2 var(--display-font); }
+.discovery-notice p { font-size: 15px; overflow-wrap: anywhere; }
+.discovery-notice::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 38%, #fff4cf38 50%, transparent 62%) 100% 0 / 300% 100% no-repeat; }
+@keyframes notebook-gleam { from { background-position-x: 100%; } to { background-position-x: 0%; } }
+@keyframes notebook-arrive { from { opacity: 0; translate: 0 -12px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion]) .discovery-notice { animation: notebook-arrive 260ms ease-out both; }
+  html:not([data-reduce-motion]) .discovery-notice::before { animation: notebook-gleam 1400ms 200ms ease-in-out 2 both; }
+}
+@media (max-width: 760px) {
+  #discovery-notices { inset: max(62px, calc(env(safe-area-inset-top) + 54px)) 10px auto 10px; width: min(380px, calc(100vw - 20px)); margin-inline: auto; }
+}
+@media print { .bar, #save-status, #discovery-notices { display: none; } }

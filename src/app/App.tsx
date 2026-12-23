@@ -8,6 +8,7 @@ import {
 } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import Icon from '@/shared/ui/common/Icon';
+import type { NotifyStatus } from '@/shared/types/status';
 import Modal from '@/shared/ui/common/Modal';
 import { t, useLanguage } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
@@ -48,8 +49,18 @@ export default function App() {
     const path = characterPath(next.activeCharacterId, next.routeAliases);
     if (path !== pathname) navigate(path, { replace });
   }, [navigate, pathname]);
-  const [status, notify] = useStatusMessage();
+  const [status, notifyStatus] = useStatusMessage();
+  const [notebookNotice, notifyNotebook] = useStatusMessage(10_000);
+  const [secretNotice, notifySecret] = useStatusMessage(10_000);
+  const notify = useCallback<NotifyStatus>((message, tone, options) => {
+    // A routine save or roll message must not erase a rare discovery.
+    if (options?.icon === 'notebook') notifyNotebook(message, tone, options);
+    else if (options?.icon === 'star') notifySecret(message, tone, options);
+    else notifyStatus(message, tone, options);
+  }, [notifyNotebook, notifySecret, notifyStatus]);
   const statusRef = useRef<HTMLSpanElement>(null);
+  const discoveryNoticesRef = useRef<HTMLDivElement>(null);
+  const hasDiscoveryNotice = Boolean(notebookNotice.message || secretNotice.message);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   const previousId = useRef<string | null>(null);
   const wasRosterOpen = useRef(false);
@@ -97,6 +108,13 @@ export default function App() {
     if (element.matches(':popover-open')) element.hidePopover();
     if (status.message) element.showPopover();
   }, [status.message]);
+
+  useEffect(() => {
+    const element = discoveryNoticesRef.current;
+    if (!element) return;
+    if (hasDiscoveryNotice && !element.matches(':popover-open')) element.showPopover();
+    if (!hasDiscoveryNotice && element.matches(':popover-open')) element.hidePopover();
+  }, [hasDiscoveryNotice]);
 
   useEffect(() => {
     if (!roster.loading && !error && !journal && pathname !== canonicalPath) {
@@ -192,6 +210,26 @@ export default function App() {
           </>
         ) : status.message}
       </span>
+      <div ref={discoveryNoticesRef} id="discovery-notices" popover="manual">
+        {secretNotice.message && (
+          <div key={secretNotice.message} id="secret-notice" className="discovery-notice" role="status">
+            <Icon name="star" />
+            <div>
+              <strong>{t('secretNoticeTitle')}</strong>
+              <p>{secretNotice.message}</p>
+            </div>
+          </div>
+        )}
+        {notebookNotice.message && (
+          <div key={notebookNotice.message} id="notebook-notice" className="discovery-notice" role="status">
+            <Icon name="notebook" />
+            <div>
+              <strong>{t('notebookNoticeTitle')}</strong>
+              <p>{notebookNotice.message}</p>
+            </div>
+          </div>
+        )}
+      </div>
       <Modal
         isOpen={Boolean(error)}
         onClose={() => {}}

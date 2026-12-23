@@ -19,6 +19,7 @@ test.beforeEach(async ({ page }) => {
 test('answers a secret word only once it is said, and writes it in a notebook', async ({ page }) => {
   await page.clock.install();
   await openApp(page);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 10_000));
   await revealToolbarActions(page);
   await expect(page.locator('#btn-notebook')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -40,7 +41,7 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
   await expect(stage.getByRole('status')).toHaveText('Le dé a tout vu.');
   await page.keyboard.press('Escape');
 
-  const notice = page.locator('#save-status');
+  const notice = page.locator('#notebook-notice');
   await page.clock.fastForward(4200);
   await expect(notice).toContainText('« Le carnet » est disponible dans le menu en haut de l’écran.');
   await expect(notice.locator('svg')).toBeVisible();
@@ -63,6 +64,37 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
   await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('3 / 21');
   await expect(notebook(page)).toContainText('La recherche comprend encore 8 mots');
   await expect(notebook(page)).toContainText('Il se nourrit de vos échecs.');
+  const tavern = tiles.first().getByRole('button');
+  await tavern.click();
+  await expect(notebook(page).getByRole('heading', { name: 'Le chemin de la découverte' })).toBeVisible();
+  await expect(notebook(page)).toContainText('Le nom d’un refuge des voyageurs');
+  await expect(notebook(page)).toContainText('Au comptoir, des rumeurs vous attendent.');
+  await notebook(page).getByRole('button', { name: 'Retour au carnet' }).click();
+  await expect(tavern).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  // Later discoveries use the same luminous notice and are not overwritten by a normal status.
+  await page.clock.fastForward(7100);
+  await expect(notice).not.toBeVisible();
+  await runCommand(page, 'nox');
+  const secretNotice = page.locator('#secret-notice');
+  await expect(secretNotice).toContainText('Il fait bien sombre');
+  await page.clock.fastForward(4200);
+  await expect(notice).toContainText('Une page de plus dans le carnet');
+  await runCommand(page, 'lumos');
+  await expect(notice).toBeVisible();
+  await expect(secretNotice).toContainText('Et la lumière fut.');
+  await expect(secretNotice).toBeVisible();
+  const [secretBounds, notebookBounds] = await Promise.all([secretNotice.boundingBox(), notice.boundingBox()]);
+  expect(secretBounds.y + secretBounds.height).toBeLessThanOrEqual(notebookBounds.y);
+  // The two gold notices coexist; routine commands still use the ordinary status.
+  await runCommand(page, '+10 po');
+  await expect(page.locator('#save-status')).toBeVisible();
+  await expect(notice).toBeVisible();
+  await page.clock.fastForward(5000);
+  await expect(notice).toBeVisible();
+  await page.clock.fastForward(5500);
+  await expect(notice).not.toBeVisible();
 });
 
 test('a small dog brings the ball back, as often as one likes', async ({ page }) => {
@@ -96,6 +128,10 @@ test('keeps the caller’s discovery anonymous until the companion joins camp', 
   await expect(ivyCard).toContainText('avec Kaela');
   await expect(words.getByText('miaou', { exact: true })).toHaveCount(0);
   const ivyPicture = await ivyCard.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+  await ivyCard.getByRole('button').click();
+  await expect(notebook(page)).toContainText('Une discrète présence vous a entendu');
+  await expect(notebook(page)).not.toContainText('chat');
+  await notebook(page).getByRole('button', { name: 'Retour au carnet' }).click();
   await page.keyboard.press('Escape');
 
   await runCommand(page, 'repos long');
@@ -196,6 +232,8 @@ test('gives the cat a name and a coat, from the camp and from the notebook', asy
   await page.reload();
   await runCommand(page, 'carnet');
   await notebook(page).getByRole('button', { name: /^Moustache/ }).click();
+  await expect(notebook(page)).toContainText('Dix repos longs');
+  await notebook(page).getByRole('button', { name: 'S’occuper du chat' }).click();
   await expect(notebook(page)).toHaveCount(0);
   await expect(panel(page).getByRole('radio', { name: 'Roux' })).toBeChecked();
   expect((await finds(page)).cat).toEqual({ name: 'Moustache', coat: 'ginger', collar: 'blue' });
@@ -210,6 +248,7 @@ test('keeps a postcard of what a rest rarely shows', async ({ page }) => {
   await clickToolbarAction(page, 'Le carnet');
   await notebook(page).getByRole('button', { name: /^Un dragon.*avec Kaela/ }).click();
   await expect(notebook(page).getByRole('img', { name: /Un dragon passe/ })).toBeVisible();
+  await expect(notebook(page)).toContainText('Pendant un repos court');
   await notebook(page).getByRole('button', { name: 'Retour au carnet' }).click();
   await expect(notebook(page)).toContainText('Une nuit, peut-être');
 });

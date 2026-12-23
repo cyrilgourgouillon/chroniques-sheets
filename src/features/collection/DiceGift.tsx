@@ -79,7 +79,7 @@ export default function DiceGift({ notify }: { notify: NotifyStatus }) {
   useSecret((way) => {
     remember('box', fieldText(data.nom_personnage));
     if (found.length === FOUND_SETS.length) {
-      notify(t('diceBoxEmpty'), 'info');
+      notify(t('diceBoxEmpty'), 'info', { icon: 'star' });
       return;
     }
     findEverySet();

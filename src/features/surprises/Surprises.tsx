@@ -19,7 +19,7 @@ import './Secrets.css';
 const Race = lazy(() => import('./race/Race'));
 
 const TOLD_AFTER_MS = 4200;
-const NOTEBOOK_NOTICE_MS = 6000;
+const NOTEBOOK_NOTICE_MS = 10_000;
 /** Nobody speaks over them. */
 const QUIET: readonly string[] = ['box', 'credits', 'grave', 'race'];
 
@@ -27,14 +27,17 @@ const QUIET: readonly string[] = ['box', 'credits', 'grave', 'race'];
 export default function Surprises({ notify }: { notify: NotifyStatus }) {
   const { data } = useSheet();
   const { log, rolling } = useDice();
-  const { memories, hasCat } = useCollection();
+  const { memories, hasCat, found } = useCollection();
   const { isRacing } = useMagic();
   const who = fieldText(data.nom_personnage);
   const isDieJailed = !rolling && isJailed(log);
   const fame = fameOf(who);
   const hadCat = useRef(hasCat);
-  const pages = Object.keys(memories).filter((keepsake) => !QUIET.includes(keepsake)).length;
+  // The first set also opens the notebook, even when no secret has been found.
+  // Subsequent sets already have their own gift card.
+  const pages = Object.keys(memories).filter((keepsake) => !QUIET.includes(keepsake)).length + Number(found.length > 0);
   const announcedPages = useRef(pages);
+  const firstNoticeUntil = useRef(0);
 
   useLogoTaps(() => setRacing(true));
   useEffect(() => { if (isDieJailed) remember('jail', who); }, [isDieJailed, who]);
@@ -45,16 +48,20 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
   }, [hasCat, who]);
   useEffect(() => {
     if (pages <= announcedPages.current) {
+      if (pages < announcedPages.current) firstNoticeUntil.current = 0;
       announcedPages.current = pages;
       return undefined;
     }
     // What was just found speaks first.
+    // Let the initial explanation remain visible for its entire lifetime, even if
+    // several more secrets are discovered while it is being read.
+    const delay = Math.max(TOLD_AFTER_MS, firstNoticeUntil.current - Date.now());
     const timer = window.setTimeout(() => {
       const isFirst = !announcedPages.current;
       announcedPages.current = pages;
-      if (isFirst) notify(t('notebookFound'), 'info', { icon: 'notebook', durationMs: NOTEBOOK_NOTICE_MS });
-      else notify(t('notebookPage'), 'info');
-    }, TOLD_AFTER_MS);
+      if (isFirst) firstNoticeUntil.current = Date.now() + NOTEBOOK_NOTICE_MS;
+      notify(t(isFirst ? 'notebookFound' : 'notebookPage'), 'info', { icon: 'notebook', durationMs: NOTEBOOK_NOTICE_MS });
+    }, delay);
     return () => window.clearTimeout(timer);
   }, [pages, notify]);
 

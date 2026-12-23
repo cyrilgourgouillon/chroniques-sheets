@@ -67,11 +67,11 @@
 .app-modal--notebook section + section { margin-top: 26px; }
 .app-modal--notebook h3 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; font: 400 22px/1.2 var(--display-font); }
 .app-modal--notebook h3 small { color: var(--ink-light); font: 600 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
-.postcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 12px; }
-.postcards :is(button, p, li > div) { display: grid; width: 100%; height: 100%; align-content: start; gap: 1px; padding: 7px 7px 9px; border-radius: 8px; text-align: start; }
-.postcards :is(button, li > div) { background: #fffdf8; box-shadow: 0 1px 2px rgba(40, 20, 30, .2), 0 6px 16px rgba(40, 20, 30, .12); color: #35282e; }
-.postcards li:nth-child(odd) :is(button, div) { rotate: -.6deg; }
-.postcards li:nth-child(even) :is(button, div) { rotate: .7deg; }
+.postcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(152px, 100%), 1fr)); gap: 12px; }
+.postcards :is(button, p) { display: grid; width: 100%; height: 100%; align-content: start; gap: 1px; padding: 7px 7px 9px; border-radius: 8px; text-align: start; }
+.postcards button { background: #fffdf8; box-shadow: 0 1px 2px rgba(40, 20, 30, .2), 0 6px 16px rgba(40, 20, 30, .12); color: #35282e; }
+.postcards li:nth-child(odd) button { rotate: -.6deg; }
+.postcards li:nth-child(even) button { rotate: .7deg; }
 @media (hover: hover) { .postcards button:hover { rotate: 0deg; translate: 0 -2px; } }
 .postcards :is(.pixel-picture, .postcard-cat, .postcard-icon, p > i) { width: 100%; margin-bottom: 6px; overflow: hidden; border-radius: 4px; }
 .postcards .postcard-cat { display: grid; aspect-ratio: 132 / 64; align-items: end; justify-items: center; background: linear-gradient(#f4c98a, #e8a868 74%, #8a5a42 74%); }
@@ -79,7 +79,7 @@
 .postcards .postcard-icon { display: grid; aspect-ratio: 132 / 84; place-items: center; background: radial-gradient(#4a3d78, #2a2148 78%); }
 .postcards .postcard-icon .pixel-picture { width: 64px; margin: 0; border-radius: 0; }
 .postcards--secrets { margin: 8px 0 18px; }
-.postcards--secrets li > div > span:not(.postcard-icon) { padding-inline: 3px; font-size: 13.5px; line-height: 1.35; }
+.postcards--secrets li > button > span:not(.postcard-icon) { padding-inline: 3px; font-size: 13.5px; line-height: 1.35; }
 .postcards--secrets small { margin-top: 2px; }
 .postcards b { padding-inline: 3px; font-size: 15px; }
 .postcards small { padding-inline: 3px; color: #6a5a62; font-size: 13px; line-height: 1.35; }
@@ -88,8 +88,11 @@
 .postcards p > i { aspect-ratio: 132 / 64; }
 .postcards--secrets p > i { aspect-ratio: auto; min-height: 42px; }
 .postcards p small { color: var(--ink-light); }
-.notebook-dice { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px 16px; }
-.notebook-dice li { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 12px; }
+.notebook-dice { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 8px 16px; }
+.notebook-dice li[data-missing] { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 12px; }
+.notebook-dice li > button { display: grid; width: 100%; min-height: 60px; grid-template-columns: 108px minmax(0, 1fr) 18px; align-items: center; gap: 8px; padding: 5px; border: 1px solid var(--border); border-radius: 10px; background: var(--parch); text-align: start; }
+.notebook-dice li > button:hover { border-color: var(--gold); background: var(--section-bg); }
+.notebook-dice li > button > .line-icon { width: 18px; height: 18px; color: var(--ink-light); }
 .notebook-dice .set-photo { height: 48px; padding: 4px 5px; border-radius: 8px; background: linear-gradient(120deg, var(--page-a), var(--page-b)); }
 .notebook-unknown { height: 48px; border-radius: 8px; }
 .notebook-dice b { font-size: 15px; }
@@ -102,6 +105,19 @@
 .notebook-replay h3 { margin: 4px 0 0; }
 .notebook-replay p { color: var(--ink-light); }
 
+/* A page opens inside the same book; the text uses the theme's readable ink and parchment. */
+.notebook-discovery { gap: 10px; }
+.notebook-discovery-art { width: 100%; display: grid; justify-items: center; }
+.notebook-discovery-art > .set-photo { width: min(100%, 320px); min-height: 116px; padding: 14px; border-radius: 12px; background: linear-gradient(120deg, var(--page-a), var(--page-b)); }
+.notebook-discovery-art > :is(.postcard-cat, .postcard-icon) { display: grid; width: min(100%, 320px); min-height: 128px; place-items: center; border-radius: 12px; background: radial-gradient(#4a3d78, #2a2148 78%); }
+.notebook-discovery-art > .postcard-cat { background: linear-gradient(#f4c98a, #e8a868 74%, #8a5a42 74%); }
+.notebook-discovery-art > :is(.postcard-cat, .postcard-icon) .pixel-picture { width: 96px; }
+.notebook-discovery h3 { margin: 2px 0 0; font-size: 27px; }
+.notebook-discovery-date { color: var(--ink-light); font-size: 13px; }
+.notebook-discovery-story { width: 100%; display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.notebook-discovery-story h4 { margin: 6px 0 0; font: 400 20px/1.25 var(--display-font); color: var(--ink); }
+.notebook-discovery-story p { color: var(--ink); line-height: 1.6; font-size: 15px; }
+.notebook-discovery > .quiet { min-height: 44px; }
 .notebook-reset { margin-top: 24px; }
 
 /* A cat on the edge of the bar, clear of the turn tracker and of the results. */

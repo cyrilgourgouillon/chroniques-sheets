@@ -16,11 +16,14 @@ export function castWord({ keepsake, isLumos }: SpokenWord, who: string, notify:
   }
   remember(keepsake, who);
   if (hasStage(keepsake)) return keepsake;
-  if (keepsake === 'abracadabra') turnIntoFrog();
+  if (keepsake === 'abracadabra') {
+    turnIntoFrog();
+    notify(t('secretFrog'), 'info', { icon: 'star' });
+  }
   if (keepsake === 'yeepee') launchFireworks();
   if (keepsake === 'nox') {
-    if (isLumos) notify(t(isNight() ? 'secretLumos' : 'secretLumosByDay'), 'info');
-    else notify(t('secretNox'), 'info');
+    if (isLumos) notify(t(isNight() ? 'secretLumos' : 'secretLumosByDay'), 'info', { icon: 'star' });
+    else notify(t('secretNox'), 'info', { icon: 'star' });
     setNight(!isLumos);
   }
   return null;

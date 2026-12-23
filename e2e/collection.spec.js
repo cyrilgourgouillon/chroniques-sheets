@@ -206,3 +206,20 @@ test('the notebook can erase all finds and secrets with confirmation', async ({ 
   await expect(notebook).toHaveCount(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')))).toMatchObject({ found: [], hasCat: false, deeds: {}, memories: {}, themes: [], race: null });
 });
+
+test('opens the story and critical effect of a discovered dice set without spoiling missing sets', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('chroniques-des', JSON.stringify({ found: ['ember'] })));
+  await openApp(page);
+  await clickToolbarAction(page, 'Le carnet');
+  const notebook = page.getByRole('dialog', { name: 'Le carnet' });
+  await expect(notebook.getByRole('button', { name: 'Braise' })).toBeVisible();
+  await expect(notebook.getByRole('button', { name: 'Acier' })).toHaveCount(0);
+  await notebook.getByRole('button', { name: 'Braise' }).click();
+  await expect(notebook).toContainText('Dix 1 naturels obtenus');
+  await expect(notebook).toContainText('Les lancers libres ne les attisent pas.');
+  await expect(notebook).toContainText('Au 20 naturel, le sol se fissure');
+  await expect(notebook).toContainText('ne change ni les résultats ni les probabilités');
+  await notebook.getByRole('button', { name: 'Retour au carnet' }).click();
+  await expect(notebook.getByRole('button', { name: 'Braise' })).toBeFocused();
+  await expect(notebook).not.toContainText('Dix 1 naturels obtenus');
+});
