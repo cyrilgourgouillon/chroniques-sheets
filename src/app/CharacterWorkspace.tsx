@@ -1,5 +1,5 @@
 import {
-  lazy, Suspense, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref,
+  useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref,
 } from 'react';
 import { useCharacterSheet } from '@/features/character';
 import {
@@ -48,9 +48,6 @@ import { useEditPanel } from './hooks/useEditPanel';
 import { useReveal } from './hooks/useReveal';
 import { useSheetTools } from './hooks/useSheetTools';
 import { confirmAction } from './lib/confirmAction';
-
-/** Every animation within reach, on the development server only: a build leaves it out. */
-const TestBench = import.meta.env.DEV ? lazy(() => import('@/dev/TestBench')) : null;
 
 export interface RosterActions {
   select: (id: string) => void;
@@ -341,7 +338,6 @@ export default function CharacterWorkspace({
                 <DiceFlash />
                 <DiceGift notify={notify} />
                 <Surprises notify={notify} />
-                {TestBench && <Suspense><TestBench notify={notify} onOpenNotebook={() => setActiveTool('notebook')} /></Suspense>}
                 <SaveRecovery
                   state={saveState}
                   onRetrySave={flush}

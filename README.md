@@ -205,8 +205,6 @@ espaces.
   éléments d’interface (dont `blocks/`, les blocs et cartes de la page), `shared/sheet/` le modèle et l’état de fiche partagés, `shared/preferences/` les
   réglages propres au navigateur, `shared/hooks/` les hooks
   communs et `shared/utils/` les utilitaires indépendants du domaine.
-- `src/dev/` ne sert qu’au développement : `npm run dev` ajoute en bas à gauche un bouton « Tests », qui déclenche
-  chaque animation et chaque secret d’un clic. La version construite ne le contient pas.
 - Une fonctionnalité peut utiliser les exports publics d’une autre fonctionnalité ou les modules de
   `shared/`. Évitez d’importer ses fichiers internes directement ; si un module est utilisé par
   plusieurs domaines, déplacez-le vers `shared/` ou exposez-le depuis l’index du domaine propriétaire.
