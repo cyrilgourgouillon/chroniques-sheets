@@ -40,9 +40,10 @@ test('finds dice by playing and points to the notebook for the rest', async ({ p
   await page.keyboard.press('Escape');
 
   await searchQuery(page, 'dés secrets');
-  await runCommand(page, 'débloquer');
-  await expect(sets(page).getByRole('radio')).toHaveCount(16);
-  await expect(notebookHint).toHaveCount(0);
+  await expect(page.getByText('Débloquer tous les jeux de dés')).toHaveCount(0);
+  await runCommand(page, 'Os ancien');
+  await expect(sets(page).getByRole('radio')).toHaveCount(3);
+  await expect(notebookHint).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')).hasCat)).toBe(false);
   await sets(page).getByRole('radio', { name: 'Os ancien' }).check();
   await expectSaved(page, { jeu_de_des: 'bone' });
@@ -190,4 +191,18 @@ test('opens the whole box to who knows a secret, then forgets it all', async ({ 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')))).toEqual({
     found: [], hasCat: false, cat: { coat: 'grey', collar: 'none', name: '' }, memories: {}, race: null, deeds: {}, themes: [],
   });
+});
+
+test('the notebook can erase all finds and secrets with confirmation', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['ember'], hasCat: true, deeds: { naturalOnes: 10 }, memories: { meow: { on: '2026-12-22T10:00:00Z', who: 'Kaela' } } }));
+  });
+  await openApp(page);
+  await clickToolbarAction(page, 'Le carnet');
+  const notebook = page.getByRole('dialog', { name: 'Le carnet' });
+  await notebook.getByRole('button', { name: 'Effacer toutes les trouvailles et les secrets' }).click();
+  await expect(notebook).toBeVisible();
+  await notebook.getByRole('button', { name: 'Tout repart de zéro ?' }).click();
+  await expect(notebook).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')))).toMatchObject({ found: [], hasCat: false, deeds: {}, memories: {}, themes: [], race: null });
 });

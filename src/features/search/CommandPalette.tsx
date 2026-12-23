@@ -130,7 +130,7 @@ export default function CommandPalette({
       return;
     }
     recordDeeds({ commands: 1 });
-    if (entry.key !== 'command-undo') {
+    if (entry.key !== 'command-undo' && !entry.key.startsWith('unlock-dice-')) {
       const memory = { query, entryKey: entry.key, actionId: action.id };
       setMemories((current) => [memory, ...current.filter(({ entryKey }) => entryKey !== entry.key)].slice(0, MAX_MEMORIES));
     }

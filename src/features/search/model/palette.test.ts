@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
+import { setLanguage } from '@/shared/i18n';
 import { SECTIONS } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
 import { paletteHome, paletteResults } from './palette';
@@ -402,4 +403,24 @@ describe('what is written down', () => {
     assert.equal(change('luth abandonnée', data)?.quete1_statut, 'abandonnee');
     assert.equal(paletteResults('luth', context({ data })).entries[0].actions[0].id, 'show');
   });
+});
+
+test('only the exact name in the current language reveals an individual missing set', () => {
+  const unlock = (query: string, foundDice: PaletteContext['foundDice'] = []) => search(query, { foundDice }).filter(({ key }) => key.startsWith('unlock-dice-'));
+  try {
+    setLanguage('fr');
+    assert.equal(unlock('brais').length, 0);
+    assert.equal(unlock('dés secrets').length, 0);
+    assert.equal(unlock('débloquer').length, 0);
+    assert.equal(unlock('Ember').length, 0);
+    assert.deepEqual(unlock('Braise')[0].actions[0].effect, { type: 'shell', command: 'unlock-dice', value: 'ember' });
+    assert.equal(unlock('Braise', ['ember']).length, 0);
+    setLanguage('en');
+    assert.equal(unlock('Braise').length, 0);
+    assert.equal(unlock('unlock').length, 0);
+    assert.equal(unlock("Dragon's hoard")[0].key, 'unlock-dice-dragon');
+    assert.deepEqual(unlock('Ember')[0].actions[0].effect, { type: 'shell', command: 'unlock-dice', value: 'ember' });
+  } finally {
+    setLanguage('fr');
+  }
 });

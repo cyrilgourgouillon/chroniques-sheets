@@ -161,7 +161,9 @@ test('spends a feature, a slot and a hit die, and rests give them back', async (
 test('follows a fight turn by turn, and ends what was counted in rounds', async ({ page }) => {
   const turn = page.getByRole('region', { name: 'Suivi du combat' });
   await expect(turn).toHaveCount(0);
+  await openChapter(page, 'Sac');
   await page.getByRole('button', { name: 'Suivre le combat' }).click();
+  await openChapter(page, 'Combat');
   await expect(turn).toContainText('Tour1');
 
   await nextRolls(page, [[12, 20]]);

@@ -13,23 +13,18 @@ const PARTS: Record<TurnPart, { labelKey: TranslationKey; nameKey?: TranslationK
   reaction: { labelKey: 'reaction', shape: 'm10 1.4 8.6 8.6-8.6 8.6L1.4 10Z' },
 };
 
-/** Follows the fight, for those who want to: nothing of it shows before that. */
-export function FightButton() {
-  const { data, apply } = useSheet();
-  const isFighting = currentRound(data) !== null;
-  return (
-    <button type="button" className="fact-button fight-button" aria-pressed={isFighting} title={t('fightHint')} onClick={() => apply(isFighting ? endFight : startFight)}>
-      <Icon name="combat" />
-      {t(isFighting ? 'endFight' : 'startFight')}
-    </button>
-  );
-}
-
 /** The turn in hand, above the dice: what is left of it, and the next one. */
 export default function TurnTracker({ notify }: { notify: NotifyStatus }) {
   const { data, apply } = useSheet();
   const round = currentRound(data);
-  if (round === null) return null;
+  if (round === null) {
+    return (
+      <button type="button" className="fight-launcher" title={t('fightHint')} onClick={() => apply(startFight)}>
+        <Icon name="combat" />
+        {t('startFight')}
+      </button>
+    );
+  }
   const goOn = () => {
     const ended = endingText(data);
     apply(nextTurn);

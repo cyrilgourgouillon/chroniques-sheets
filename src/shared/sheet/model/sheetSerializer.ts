@@ -158,6 +158,7 @@ addFieldMap(['combat', 'turn'], {
   tour_action: 'action',
   tour_bonus: 'bonusAction',
   tour_reaction: 'reaction',
+  tour_collection: 'collectionProgress',
 });
 
 addFieldMap(['spells', 'casting'], {

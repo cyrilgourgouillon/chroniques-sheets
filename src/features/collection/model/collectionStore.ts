@@ -164,6 +164,18 @@ export function dismissEarned() {
   publish(getCollection());
 }
 
+/** Reveals just the named set, without changing the earned counters. */
+export function findSet(value: string): boolean {
+  const collection = getCollection();
+  const set = FOUND_SETS.find((id) => id === value);
+  if (!set || collection.found.includes(set)) return false;
+  const found = [...collection.found, set];
+  const { collection: next, earned } = withDeeds({ ...collection, found }, {});
+  waiting = [...waiting, ...earned];
+  write(next);
+  return true;
+}
+
 /** Reveals all dice sets in the collection. */
 export const findEverySet = () => write({ ...getCollection(), found: FOUND_SETS });
 

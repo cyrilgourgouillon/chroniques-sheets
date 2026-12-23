@@ -66,7 +66,7 @@ export default function DiceFavorites({ expression, valid }: { expression: strin
         <ul>
           {favorites.map((favorite) => (
             <li key={`${favorite.name}\n${favorite.expression}`}>
-              <RollChip roll={{ ...favorite, expression: withSheetValues(favorite.expression, data) }} />
+              <RollChip fromSheet={false} roll={{ ...favorite, expression: withSheetValues(favorite.expression, data) }} />
               <button
                 type="button"
                 className="step"

@@ -23,7 +23,7 @@ export const collection = {
   boneStory: { fr: 'Trois retours de 0 PV. La mort a gardé un petit souvenir.', en: 'Back from 0 HP three times. Death kept a small souvenir.' },
   frostStory: { fr: 'Cinq sorts tenus sous les coups. Un vrai sang-froid.', en: 'Five spells held through the blows. Ice in your veins.' },
   nightStory: { fr: 'Trois nuits au coin du feu, sous les étoiles.', en: 'Three nights by the fire, under the stars.' },
-  steelStory: { fr: 'Dix tours dans un même combat. Trempé comme l’acier.', en: 'Ten rounds in a single fight. Tempered like steel.' },
+  steelStory: { fr: 'Dix rounds d’un même combat, sans tour passé à vide et avec les trois types d’actions utilisés. Trempé comme l’acier.', en: 'Ten rounds in one fight, no skipped turns and all three action types used. Tempered like steel.' },
   fateStory: { fr: 'Cinq fois, le second d20 a tout changé. Pour le meilleur et pour le pire.', en: 'Five times, the second d20 changed everything. For better and for worse.' },
   codeStory: { fr: 'Vingt-cinq commandes dans la recherche. Vous voyez le code, maintenant.', en: 'Twenty-five commands in the search. You can see the code now.' },
   billiardsStory: { fr: 'Trente lancers à la main. Joli coup de poignet.', en: 'Thirty throws by hand. Nice flick of the wrist.' },
@@ -137,6 +137,7 @@ export const collection = {
   collarViolet: { fr: 'Violet', en: 'Violet' },
   diceBoxEmpty: { fr: 'La boîte est vide : tous les dés sont déjà à vous.', en: 'The box is empty: every die is already yours.' },
   closeDiceBox: { fr: 'Refermer la boîte', en: 'Close the box' },
-  unlockDice: { fr: 'Débloquer tous les jeux de dés', en: 'Unlock every dice set' },
-  diceUnlocked: { fr: 'Tous les jeux de dés sont à vous', en: 'Every dice set is yours' },
+  unlockDice: { fr: 'Débloquer : {name}', en: 'Unlock: {name}' },
+  diceUnlocked: { fr: 'Jeu de dés débloqué', en: 'Dice set unlocked' },
+  forgetNotebook: { fr: 'Effacer toutes les trouvailles et les secrets', en: 'Erase all finds and secrets' },
 } as const;

@@ -102,6 +102,8 @@
 .notebook-replay h3 { margin: 4px 0 0; }
 .notebook-replay p { color: var(--ink-light); }
 
+.notebook-reset { margin-top: 24px; }
+
 /* A cat on the edge of the bar, clear of the turn tracker and of the results. */
 .cat-visit { position: absolute; right: clamp(16px, 16vw, 300px); bottom: 100%; width: 72px; height: 102px; pointer-events: none; }
 .cat-visit canvas { display: block; width: 100%; height: 100%; }

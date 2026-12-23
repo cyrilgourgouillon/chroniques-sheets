@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  afterDeathSave, afterLongRest, nextTurn, restAction, startFight,
+  afterDeathSave, afterLongRest, nextTurn, restAction, spendPart, startFight, TURN_PARTS,
 } from '@/features/character/model';
 import { weaponRolls } from '@/features/combat/model';
 import {
-  checkRequest, performRoll, type Roll, type RollRequest,
+  checkRequest, expressionRequest, performRoll, type Roll, type RollRequest,
 } from '@/features/dice/model';
 import {
   afterConcentrationSave, changeHitPoints, concentrateOn, getSheetActionMergeKey, getSheetChanges, setHitPoints, type SheetHistoryEntry,
@@ -97,9 +97,29 @@ test('reads in the changes of the sheet what was lived through', () => {
   assert.deepEqual(changed(threatened, (data) => afterConcentrationSave(data, 3)), {});
   assert.deepEqual(changed(SHEET, afterLongRest, restAction('long')), { nights: 1 });
   assert.deepEqual(changed({ ...SHEET, points_vie_actuel: '0' }, afterLongRest, restAction('long')), { nights: 1 });
-  const ninth = Array.from({ length: 8 }).reduce<SheetData>((sheet) => nextTurn(sheet), startFight(SHEET));
-  assert.deepEqual(changed(ninth, nextTurn), { longFights: 1 });
+  const ninth = Array.from({ length: 8 }).reduce<SheetData>((sheet, _, index) => nextTurn(spendPart(sheet, TURN_PARTS[index % 3])), startFight(SHEET));
+  assert.deepEqual(changed(spendPart(ninth, 'action'), nextTurn), { longFights: 1 });
   assert.deepEqual(changed(nextTurn(ninth), nextTurn), {});
+});
+
+test('free rolls never earn natural extremes or twists, even if named or repeated', () => {
+  const free = rolled(expressionRequest('2d20', { name: 'Test' }), [1, 20], [20, 20]);
+  assert.equal(deedsOfRoll(free, ON_SCREEN).naturalOnes, undefined);
+  assert.equal(deedsOfRoll(free, ON_SCREEN).naturalTwenties, undefined);
+  const advantage = rolled(expressionRequest('d20', { mode: 'avantage' }), [1, 20], [13, 20]);
+  assert.equal(deedsOfRoll(advantage, ON_SCREEN).twists, 0);
+  const sheet = rolled(expressionRequest('d20', { fromSheet: true }), [20, 20]);
+  assert.equal(deedsOfRoll(sheet, ON_SCREEN).naturalTwenties, 1);
+  const handful = rolled(expressionRequest('2d20', { fromSheet: true }), [1, 20], [20, 20]);
+  assert.equal(deedsOfRoll(handful, ON_SCREEN).naturalOnes, undefined);
+});
+
+test('steel requires every round to be active and all three kinds of actions in the same fight', () => {
+  const skip = Array.from({ length: 8 }).reduce<SheetData>((sheet) => nextTurn(spendPart(sheet, 'action')), nextTurn(startFight(SHEET)));
+  assert.deepEqual(changed(spendPart(spendPart(skip, 'bonus'), 'reaction'), nextTurn), {});
+  const oneKind = Array.from({ length: 8 }).reduce<SheetData>((sheet) => nextTurn(spendPart(sheet, 'action')), startFight(SHEET));
+  assert.deepEqual(changed(spendPart(oneKind, 'action'), nextTurn), {});
+  assert.deepEqual(changed(spendPart(spendPart(oneKind, 'bonus'), 'reaction'), nextTurn), { longFights: 1 });
 });
 
 test('the cat comes a little closer each night, up to the one it stays', () => {

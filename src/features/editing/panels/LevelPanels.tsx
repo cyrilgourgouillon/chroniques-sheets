@@ -51,7 +51,7 @@ export function LevelUpPanel({ draft, onChange }: { draft: LevelDraft; onChange:
             type="button"
             data-sides={sides}
             disabled={rolling}
-            onClick={() => rollExpression(expression, { name: t('hitPointRoll', { level: next }), onReveal: ({ total }) => setHitPoints(Math.max(1, total)) })}
+            onClick={() => rollExpression(expression, { name: t('hitPointRoll', { level: next }), fromSheet: true, onReveal: ({ total }) => setHitPoints(Math.max(1, total)) })}
           >
             <DieShape sides={sides} />
             {t('rollForHitPoints', { expression: expression.replace('-', '−') })}

@@ -1,5 +1,5 @@
 import {
-  currentRound, DEATH_SAVE_SUCCESS, deathSaveMarks, restOf,
+  DEATH_SAVE_SUCCESS, deathSaveMarks, isCollectionFight, restOf,
 } from '@/features/character/model';
 import { rollContribution } from '@/features/session/model';
 import { DICE_SETS, type DiceSetId, type Roll } from '@/features/dice/model';
@@ -25,8 +25,6 @@ interface Find {
   riddleKey: TranslationKey;
 }
 
-/** The rounds that make a fight a long one. */
-const LONG_FIGHT = 10;
 /** The long rests after which a cat has made up its mind. */
 export const NIGHTS_BEFORE_CAT = 10;
 /** How close it has come in the meantime, from 0 to 1. The first night, nobody has seen it. */
@@ -110,9 +108,10 @@ function countTwists({ dice, strikes }: Roll) {
 }
 
 export function deedsOfRoll(roll: Roll, { theme, isByHand }: { theme: string; isByHand: boolean }): Deeds {
-  const { failures, triumphs } = rollContribution(roll);
+  const eligible = roll.request.fromSheet === true && roll.request.expression.groups.filter(({ sides }) => sides === D20).reduce((count, group) => count + group.count, 0) === 1;
+  const { failures, triumphs } = eligible ? rollContribution(roll) : {};
   return {
-    naturalOnes: failures, naturalTwenties: triumphs, highestBlows: countHighestBlows(roll), twists: countTwists(roll), handThrows: isByHand ? 1 : 0, theme,
+    naturalOnes: failures, naturalTwenties: triumphs, highestBlows: countHighestBlows(roll), twists: eligible ? countTwists(roll) : 0, handThrows: isByHand ? 1 : 0, theme,
   };
 }
 
@@ -130,7 +129,7 @@ export function deedsOfChange({
   return {
     returns: wasDown && readHitPoints(after).current > 0 ? 1 : 0,
     heldSpells: isHeld ? 1 : 0,
-    longFights: (currentRound(before) ?? 0) < LONG_FIGHT && (currentRound(after) ?? 0) >= LONG_FIGHT ? 1 : 0,
+    longFights: !isCollectionFight(before) && isCollectionFight(after) ? 1 : 0,
     deathSaves: Math.max(0, deathSaveMarks(after, DEATH_SAVE_SUCCESS) - deathSaveMarks(before, DEATH_SAVE_SUCCESS)),
     touches: changes.filter(({ field }) => field.startsWith('avatar_')).length,
   };

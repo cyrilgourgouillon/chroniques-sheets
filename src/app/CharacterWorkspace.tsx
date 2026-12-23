@@ -6,7 +6,7 @@ import {
   currentRound, endingText, hasInspiration, nextTurn, startFight, withInspiration,
 } from '@/features/character/model';
 import {
-  CatVisit, DiceGift, findEverySet, hasNotebook, Notebook, useCollection,
+  CatVisit, DiceGift, findSet, hasNotebook, Notebook, useCollection,
 } from '@/features/collection';
 import { TurnTracker } from '@/features/combat';
 import { DiceDock, DiceFlash, DiceProvider } from '@/features/dice';
@@ -190,9 +190,10 @@ export default function CharacterWorkspace({
       case 'undo': undo(); break;
       case 'export': files.exportFile(); break;
       case 'unlock-dice':
-        findEverySet();
-        setActiveTool('dice-settings');
-        notify(t('diceUnlocked'), 'success');
+        if (findSet(value)) {
+          setActiveTool('dice-settings');
+          notify(t('diceUnlocked'), 'success');
+        }
         break;
       default: operations.select(value);
     }

@@ -2,14 +2,17 @@ import { useMemo, useState } from 'react';
 import {
   Campfire, DAY_SIGHTS, Halt, NIGHT_SIGHTS, PixelPicture, readLook, sitting, stillOf, type DaySight, type NightSight,
 } from '@/features/appearance';
-import { DICE_SETS, SetPhoto } from '@/features/dice';
+import {
+  DEFAULT_DICE_SET, DICE_SET_FIELD, DICE_SETS, SetPhoto,
+} from '@/features/dice';
+import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { t, useLanguage } from '@/shared/i18n';
 import { useEditing } from '@/shared/sheet/editing';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
 import Modal from '@/shared/ui/common/Modal';
 import {
-  EVENT_KEEPSAKES, FINDS, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
+  EVENT_KEEPSAKES, FINDS, forgetCollection, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
 } from './model';
 import { SECRET_CLUES } from './model/clues';
 import { IVY_KEEPSAKE_ICON, KEEPSAKE_ICONS } from './pixels/keepsakeIcons';
@@ -189,9 +192,17 @@ function Replay({ sight, onBack }: { sight: SightKeepsake; onBack: () => void })
 /** What was found so far, and the place kept for the rest. It does not exist before the first find. */
 export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [replayed, setReplayed] = useState<SightKeepsake | null>(null);
+  const { update } = useSheet();
+  const { armed, trigger, disarm } = useArmedAction(() => {
+    forgetCollection();
+    update(DICE_SET_FIELD, DEFAULT_DICE_SET);
+    setReplayed(null);
+    onClose();
+  });
   const { found, hasCat, memories } = useCollection();
   const seen = (keepsakes: readonly Keepsake[]) => keepsakes.filter((keepsake) => memories[keepsake]).length;
   const close = () => {
+    disarm();
     setReplayed(null);
     onClose();
   };
@@ -220,6 +231,9 @@ export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose
             </h3>
             <Secrets />
           </section>
+          <div className="notebook-reset dice-sets-actions">
+            <button type="button" className="quiet" data-armed={armed || undefined} onClick={trigger} onBlur={disarm}>{t(armed ? 'confirmForgetCollection' : 'forgetNotebook')}</button>
+          </div>
         </>
       ))}
     </Modal>

@@ -47,7 +47,9 @@ export function checkActions(label: string, bonus: number, wanted: RollMode): Pa
 function expressionActions(data: SheetData, field: string, name: string, mode: RollMode, afterRoll?: (data: SheetData) => SheetData): PaletteAction[] {
   return readyRollExpressions(data, field).flatMap(({ expression: formula, name: rollName }, index) => {
     const title = joined(name, rollName.trim());
-    const request = expressionRequest(formula, { name: title, label: joined(title, formula), mode });
+    const request = expressionRequest(formula, {
+      name: title, label: joined(title, formula), mode, fromSheet: true,
+    });
     if (!request) return [];
     return [{
       id: `roll-${index}`,

@@ -21,14 +21,16 @@ export const diceSetEntries = (data: SheetData, found: readonly DiceSetId[]): Pa
     }],
   }));
 
-const SECRET = /^(?:debloq|unlock|des secret|secret dice|easter egg)/;
+const exactName = (value: string) => normalized(value).replaceAll('’', "'").trim();
 
-/** Only for those who ask: no list and no help mentions it. */
-export const secretEntries = (input: string, isComplete: boolean): PaletteEntry[] => (SECRET.test(normalized(input).trim()) && !isComplete ? [{
-  key: 'unlock-dice',
-  icon: 'die',
-  kind: t('diceSet'),
-  title: t('unlockDice'),
-  rank: 0,
-  actions: [{ id: 'run', label: t('paletteRun'), effect: { type: 'shell', command: 'unlock-dice' } }],
-}] : []);
+/** Hidden until the exact translated name is typed, never suggested by a partial match. */
+export const secretEntries = (input: string, found: readonly DiceSetId[]): PaletteEntry[] => DICE_SETS
+  .filter(({ id, nameKey }) => id !== 'gems' && !found.includes(id) && exactName(input) === exactName(t(nameKey)))
+  .map(({ id, nameKey }) => ({
+    key: `unlock-dice-${id}`,
+    icon: 'die',
+    kind: t('diceSet'),
+    title: t('unlockDice', { name: t(nameKey) }),
+    rank: 0,
+    actions: [{ id: 'run', label: t('paletteRun'), effect: { type: 'shell', command: 'unlock-dice', value: id } }],
+  }));

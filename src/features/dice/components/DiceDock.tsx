@@ -70,7 +70,7 @@ export default function DiceDock({
         <BareDice />
         {favorites.length > 0 && (
           <div className="dock-favorites" role="group" aria-label={t('diceFavorites')}>
-            {favorites.map((favorite) => <RollChip key={`${favorite.name}\n${favorite.expression}`} roll={{ ...favorite, expression: withSheetValues(favorite.expression, data) }} />)}
+            {favorites.map((favorite) => <RollChip fromSheet={false} key={`${favorite.name}\n${favorite.expression}`} roll={{ ...favorite, expression: withSheetValues(favorite.expression, data) }} />)}
           </div>
         )}
         <LastRoll />
