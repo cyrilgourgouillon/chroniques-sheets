@@ -1,4 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import {
+  memo, useEffect, useRef, type ReactNode,
+} from 'react';
 import { Features, Notes, Quests } from '@/features/campaign';
 import {
   Abilities, Band, Proficiencies, Skills, Story,
@@ -8,6 +10,7 @@ import { Bag, HandyItems } from '@/features/inventory';
 import type { ColumnBlock, PageColumns } from '@/features/layout';
 import { Spells } from '@/features/magic';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
+import { useLanguage } from '@/shared/i18n';
 import type { Chapter } from '@/shared/sheet/sections';
 import { orderedTiles } from '@/shared/sheet/tileLayout';
 import SheetFooter from './SheetFooter';
@@ -22,10 +25,12 @@ interface SheetPageProps {
 
 const TOP_BAR_HEIGHT = 56;
 
-/** The whole character on one page. */
-export default function SheetPage({
+/** The whole character on one page. The biggest part of the app: it is only drawn again when the sheet changes, not when a window opens over it. */
+function SheetPage({
   theme, columns, chapter, onBandHidden,
 }: SheetPageProps) {
+  // Its words follow the language, which nothing else would tell it.
+  useLanguage();
   const band = useRef<HTMLDivElement>(null);
   const shown = orderedTiles(useTileLayout());
   const checks = shown.includes('caracteristiques');
@@ -67,3 +72,5 @@ export default function SheetPage({
     </>
   );
 }
+
+export default memo(SheetPage);

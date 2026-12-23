@@ -1,5 +1,7 @@
 /* Always in sight: who is played, the search, and everything about the sheet itself. */
 .bar { position: sticky; z-index: 45; top: 0; border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; }
+/* It goes on above the screen: pulled down, or under the clock of an iPad, the page never shows over it. */
+.bar::before { content: ''; position: absolute; z-index: -1; inset: auto 0 100%; height: 60vh; background: inherit; pointer-events: none; }
 .bar-in { display: flex; height: 56px; max-width: var(--page-width); align-items: center; gap: 10px; margin: auto; padding: 0 28px; }
 .bar :focus-visible { outline-color: #fff; }
 /* Its results come over an open panel. */
@@ -28,7 +30,20 @@
 .bar-button:disabled { opacity: .45; }
 .bar-button span { display: none; }
 .bar-button .line-icon { width: 20px; height: 20px; }
-@media (min-width: 1100px) { #roster-launcher span { display: inline; } }
+/* The notebook is no tool like the others: it shines, for who has already found something. */
+#btn-notebook { position: relative; overflow: hidden; background: linear-gradient(100deg, color-mix(in srgb, var(--treasure) 26%, transparent), color-mix(in srgb, var(--treasure) 8%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--treasure) 62%, transparent), 0 0 14px color-mix(in srgb, var(--treasure) 26%, transparent); color: var(--treasure-light); }
+#btn-notebook:hover { background: linear-gradient(100deg, color-mix(in srgb, var(--treasure) 42%, transparent), color-mix(in srgb, var(--treasure) 20%, transparent)); }
+#btn-notebook .line-icon { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--treasure) 75%, transparent)); }
+/* A gleam that goes by a few times when the button appears, then under the pointer. */
+#btn-notebook::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 207, .42) 50%, transparent 62%); pointer-events: none; translate: -110%; animation: notebook-gleams 2.6s 250ms ease-in-out 3; }
+#btn-notebook:is(:hover, :focus-visible)::after { animation: notebook-glances 800ms ease-in-out; }
+/* Something was found that has not been read yet. On a phone, the menu says so too: the notebook is inside. */
+.news-dot { position: absolute; inset: 4px 4px auto auto; width: 10px; height: 10px; border-radius: 50%; background: #ff5d4d; box-shadow: 0 0 0 2px var(--toolbar-end); }
+#toolbar-menu-toggle { position: relative; }
+#toolbar-menu-toggle .news-dot { inset: 5px 5px auto auto; }
+@keyframes notebook-gleams { from { translate: -110%; } 40%, to { translate: 110%; } }
+@keyframes notebook-glances { from { translate: -110%; } to { translate: 110%; } }
+@media (min-width: 1240px) { #roster-launcher span { display: inline; } }
 #toolbar-menu-toggle { display: none; }
 
 @media (max-width: 1000px) {
@@ -50,6 +65,7 @@
   .bar[data-menu-open] .bar-actions { display: grid; }
   .bar-actions .bar-button { min-height: 46px; justify-content: flex-start; padding-inline: 12px; }
   .bar-actions .bar-button span { display: inline; }
+  #btn-notebook .news-dot { inset: calc(50% - 5px) 14px auto auto; }
 }
 
 /* What just happened, said over whatever is open. */
@@ -76,6 +92,7 @@
   html:not([data-reduce-motion]) .discovery-notice::before { animation: notebook-gleam 1400ms 200ms ease-in-out 2 both; }
 }
 @media (max-width: 760px) {
+  #save-status { bottom: var(--above-foot); }
   #discovery-notices { inset: max(62px, calc(env(safe-area-inset-top) + 54px)) 10px auto 10px; width: min(380px, calc(100vw - 20px)); margin-inline: auto; }
 }
 @media print { .bar, #save-status, #discovery-notices { display: none; } }

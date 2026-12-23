@@ -1,0 +1,124 @@
+import {
+  useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { t } from '@/shared/i18n';
+import { getPreferences } from '@/shared/preferences';
+import { prefersStillness } from '@/shared/utils/stillness';
+import { useShowThrow } from '../hooks/useThrowShown';
+import { useVisibleViewport } from '../hooks/useVisibleViewport';
+import type { DiceSetId } from '../model/diceSets';
+import { DISASTER_GLOOM } from '../model/disasterGloom';
+import { TRIUMPH_LIGHT } from '../model/triumphLight';
+import type { CardSide } from '../scene/diceThrow';
+
+const HOLD_MS = 4560;
+const STILL_HOLD_MS = 2600;
+
+interface ShownThrowProps {
+  set: DiceSetId;
+  /** What the card says of this throw. */
+  title: string;
+  /** What it lands on. */
+  natural?: 1 | 20;
+  /** Said once the die has turned over onto its 1, for a 20 that was not deserved. */
+  caught?: string;
+  onEnd: () => void;
+}
+
+/** A d20 that lands on its 20, or on its 1, for show: it is written nowhere, neither in the log nor in what the game remembers. */
+export default function ShownThrow({
+  set, title, natural = 20, caught, onEnd,
+}: ShownThrowProps) {
+  const overlay = useRef<HTMLDivElement>(null);
+  const table = useRef<HTMLDivElement>(null);
+  const end = useRef(onEnd);
+  end.current = onEnd;
+  const [stage, setStage] = useState<'thrown' | 'landed' | 'caught'>('thrown');
+  const [side, setSide] = useState<CardSide>('bottom');
+  const [isStill] = useState(prefersStillness);
+  const isCheat = caught !== undefined;
+  const isSettled = stage === (isCheat ? 'caught' : 'landed');
+  const shown = stage === 'caught' ? 1 : natural;
+  const critical = shown === 1 ? 'echec' : 'reussite';
+  const holdTime = isStill ? STILL_HOLD_MS : HOLD_MS;
+
+  useVisibleViewport(overlay, true);
+  useShowThrow(true);
+  // In the top layer, over an open window.
+  useLayoutEffect(() => overlay.current?.showPopover?.(), []);
+
+  useEffect(() => {
+    let isGone = false;
+    let stop = () => {};
+    const { diceThrowPower, diceSpinPower, diceSize } = getPreferences();
+    import('../scene/diceThrow').then(({ createDiceThrow }) => {
+      if (isGone || !table.current) return;
+      const thrown = createDiceThrow(table.current, [{ sides: 20, value: natural, dropped: false }], {
+        critical: isCheat || natural === 1 ? 'echec' : 'reussite',
+        reducedMotion: isStill,
+        manual: false,
+        power: diceThrowPower / 100,
+        spin: diceSpinPower / 100,
+        size: diceSize / 100,
+        set,
+        onTurnOver: isCheat ? () => setStage('caught') : undefined,
+      });
+      stop = thrown.destroy;
+      thrown.play((cardSide) => {
+        setSide(cardSide);
+        setStage('landed');
+      }, () => {});
+    }).catch((error: unknown) => {
+      console.error('The dice could not be drawn.', error);
+      if (!isGone) setStage(isCheat ? 'caught' : 'landed');
+    });
+    return () => {
+      isGone = true;
+      stop();
+    };
+  }, [set, natural, isCheat, isStill]);
+
+  useEffect(() => {
+    if (!isSettled) return undefined;
+    const timer = window.setTimeout(() => end.current(), holdTime);
+    return () => window.clearTimeout(timer);
+  }, [isSettled, holdTime]);
+
+  // Whatever is pressed only sends the die away: it does not press what lies under it.
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      end.current();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.repeat && ['Enter', 'Escape', ' '].includes(event.key)) dismiss(event);
+    };
+    window.addEventListener('click', dismiss, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.removeEventListener('click', dismiss, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, []);
+
+  return createPortal(
+    <div ref={overlay} className="dice-overlay" popover="manual" style={{ '--dice-result-hold': `${holdTime}ms`, '--triumph': TRIUMPH_LIGHT[set], '--gloom': DISASTER_GLOOM[set] } as CSSProperties}>
+      <div className="dice-backdrop" data-set={set} data-settled={isSettled} data-critique={isSettled ? critical : undefined} aria-hidden="true" />
+      <div className="dice-flash" data-settled={isSettled} data-critique={isSettled ? critical : undefined} data-still={isStill || undefined}>
+        <div ref={table} className="dice-flight" data-sides={20} />
+        {stage !== 'thrown' && (
+          <div key={stage} className="dice-flash-result" data-side={side} aria-hidden="true">
+            {isSettled && <div className="dice-critical-title"><span>{t(critical === 'echec' ? 'criticalFailureTitle' : 'criticalHitTitle')}</span></div>}
+            <div className="result-card">
+              <header>{stage === 'caught' ? caught : title}</header>
+              <div className="result-totals"><div><strong className="dice-flash-total">{shown}</strong></div></div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}

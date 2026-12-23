@@ -1,17 +1,26 @@
 import {
-  lazy, Suspense, useEffect, useRef,
+  lazy, Suspense, useEffect, useRef, useState,
 } from 'react';
 import { fameOf } from '@/features/appearance';
-import { remember, useCollection } from '@/features/collection';
-import { isJailed, useDice } from '@/features/dice';
+import { hasInspiration } from '@/features/character/model';
+import {
+  callEclipse, findEverything, leftToFind, RAREST_SET, remember, useCollection, useOldCode,
+} from '@/features/collection';
+import {
+  isJailed, onNoDie, setOmens, useDice,
+} from '@/features/dice';
 import { t } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import type { NotifyStatus } from '@/shared/types/status';
 import Fireworks from './Fireworks';
 import Grave from './Grave';
-import { setRacing, useMagic } from './magic';
+import {
+  launchFireworks, setNight, setRacing, useMagic,
+} from './magic';
 import Night from './Night';
+import NoDie from './NoDie';
+import Seal from './Seal';
 import { useLogoTaps } from './useLogoTaps';
 import './Secrets.css';
 
@@ -21,14 +30,19 @@ const Race = lazy(() => import('./race/Race'));
 const TOLD_AFTER_MS = 4200;
 const NOTEBOOK_NOTICE_MS = 10_000;
 /** Nobody speaks over them. */
-const QUIET: readonly string[] = ['box', 'credits', 'grave', 'race'];
+const QUIET: readonly string[] = ['box', 'credits', 'grave', 'nothing', 'race'];
 
 /** Watches for what nobody was told about, and writes it in the notebook. */
 export default function Surprises({ notify }: { notify: NotifyStatus }) {
   const { data } = useSheet();
   const { log, rolling } = useDice();
-  const { memories, hasCat, found } = useCollection();
-  const { isRacing } = useMagic();
+  const collection = useCollection();
+  const {
+    memories, hasCat, found,
+  } = collection;
+  const { isRacing, isDark } = useMagic();
+  const hasEclipse = found.includes(RAREST_SET);
+  const isInspired = hasInspiration(data);
   const who = fieldText(data.nom_personnage);
   const isDieJailed = !rolling && isJailed(log);
   const fame = fameOf(who);
@@ -38,7 +52,43 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
   const pages = Object.keys(memories).filter((keepsake) => !QUIET.includes(keepsake)).length + Number(found.length > 0);
   const announcedPages = useRef(pages);
   const firstNoticeUntil = useRef(0);
+  const [isSealShown, setIsSealShown] = useState(false);
+  /** The formula of a die that nobody has ever seen. */
+  const [noDie, setNoDie] = useState<string | null>(null);
+  useEffect(() => onNoDie(setNoDie), []);
+  /** Apart from the code itself, which has just been found. */
+  const left = leftToFind(collection) - Number(!memories.code);
 
+  useOldCode(() => {
+    if (left > 0) {
+      setIsSealShown(true);
+      return;
+    }
+    remember('code', who);
+    notify(t('sealNothingLeft'), 'info', { icon: 'star' });
+  });
+  const breakSeal = () => {
+    setIsSealShown(false);
+    // All the pages come at once: one message for all of them, and not the one that tells of a single page.
+    announcedPages.current = Infinity;
+    findEverything(who);
+    launchFireworks();
+    notify(t(hasEclipse ? 'sealBroken' : 'sealBrokenButOne'), 'info', { icon: 'star' });
+  };
+
+  // By night, two dice may be held for long enough to bring the sun and the moon together. The dice are told, and nobody else.
+  useEffect(() => {
+    if (!isDark) return undefined;
+    setOmens({
+      ritual: {
+        isInspired,
+        onAligned: () => callEclipse(who),
+        onRefused: () => notify(t('ritualRefused'), 'info', { icon: 'star' }),
+        onOver: () => setNight(false),
+      },
+    });
+    return () => setOmens({ ritual: null });
+  }, [isDark, isInspired, who, notify]);
   useLogoTaps(() => setRacing(true));
   useEffect(() => { if (isDieJailed) remember('jail', who); }, [isDieJailed, who]);
   useEffect(() => { if (fame) remember(fame, who); }, [fame, who]);
@@ -70,6 +120,8 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
       <Night />
       <Fireworks />
       <Grave notify={notify} />
+      {noDie !== null && <NoDie formula={noDie} who={who} onEnd={() => setNoDie(null)} />}
+      <Seal isOpen={isSealShown} left={left} isOneKept={!hasEclipse} onBreak={breakSeal} onClose={() => setIsSealShown(false)} />
       {isRacing && <Suspense><Race onClose={() => setRacing(false)} /></Suspense>}
     </>
   );

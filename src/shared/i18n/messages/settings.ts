@@ -39,6 +39,8 @@ export const settings = {
   ranger: { fr: 'Rôdeur', en: 'Ranger' },
   reduceMotion: { fr: 'Réduire les animations', en: 'Reduce motion' },
   reduceMotionHint: { fr: 'Raccourcit les animations et désactive le défilement fluide.', en: 'Shortens animations and disables smooth scrolling.' },
+  criticalEffects: { fr: 'Effets du 20 et du 1 naturels', en: 'Natural 20 and natural 1 effects' },
+  criticalEffectsHint: { fr: 'Sans eux, le d20 roule et montre son résultat, rien de plus.', en: 'Without them, the d20 rolls and shows its result, nothing more.' },
   dismissDiceOnClick: { fr: 'Fermer l’animation en cliquant', en: 'Dismiss dice animation on click' },
   manualDiceThrow: { fr: 'Lancer les dés à la main', en: 'Throw dice by hand' },
   manualDiceThrowHint: {

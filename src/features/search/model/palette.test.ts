@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
-import { setLanguage } from '@/shared/i18n';
+import { setLanguage, t } from '@/shared/i18n';
 import { SECTIONS } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
 import { paletteHome, paletteResults } from './palette';
@@ -405,21 +405,16 @@ describe('what is written down', () => {
   });
 });
 
-test('only the exact name in the current language reveals an individual missing set', () => {
-  const unlock = (query: string, foundDice: PaletteContext['foundDice'] = []) => search(query, { foundDice }).filter(({ key }) => key.startsWith('unlock-dice-'));
+test('a dice set is only named once it was found, even to who types its name', () => {
+  const sets = (query: string, foundDice: PaletteContext['foundDice'] = []) => search(query, { foundDice }).filter(({ kind }) => kind === t('diceSet')).map(({ key }) => key);
   try {
-    setLanguage('fr');
-    assert.equal(unlock('brais').length, 0);
-    assert.equal(unlock('dés secrets').length, 0);
-    assert.equal(unlock('débloquer').length, 0);
-    assert.equal(unlock('Ember').length, 0);
-    assert.deepEqual(unlock('Braise')[0].actions[0].effect, { type: 'shell', command: 'unlock-dice', value: 'ember' });
-    assert.equal(unlock('Braise', ['ember']).length, 0);
-    setLanguage('en');
-    assert.equal(unlock('Braise').length, 0);
-    assert.equal(unlock('unlock').length, 0);
-    assert.equal(unlock("Dragon's hoard")[0].key, 'unlock-dice-dragon');
-    assert.deepEqual(unlock('Ember')[0].actions[0].effect, { type: 'shell', command: 'unlock-dice', value: 'ember' });
+    for (const [language, name] of [['fr', 'Os ancien'], ['en', 'Ancient bone']] as const) {
+      setLanguage(language);
+      assert.deepEqual(sets(name), []);
+      assert.deepEqual(sets(name, ['ember']), []);
+      assert.deepEqual(sets(name, ['bone']), ['dice-set-bone']);
+      assert.deepEqual([sets(t('randomDice')), sets(t('randomDice'), ['bone'])], [[], ['dice-set-random']]);
+    }
   } finally {
     setLanguage('fr');
   }

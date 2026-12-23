@@ -8,7 +8,9 @@ import { once, paintTexture } from '../textures';
 import {
   addGlints, addRays, paintEmblem, paintSpot,
 } from './props';
-import { around, pop, type Triumph } from './theatre';
+import {
+  around, pop, type Theatre, type Triumph,
+} from './theatre';
 
 const STEPS = 56;
 /** One behind the other, from the furthest to the nearest. */
@@ -84,6 +86,42 @@ const paintPrism = () => paintTexture(512, (context, radius) => {
 const [prismOnce, veilOnce] = [once(paintPrism), once(paintVeil)];
 const FIRES = ['255 74 160', '60 176 255', '160 84 255', '60 236 160', '255 176 50'];
 
+interface Drape {
+  /** How much of its height it has, and how far it has come down, as a share of the view. */
+  rise: number;
+  fallen?: number;
+  opacity: number;
+  color: [hue: number, saturation: number, lightness: number];
+}
+
+/** The veils of the northern lights, all across the view. `speed` is how fast they move. */
+export function addVeils(theatre: Theatre, drape: (seconds: number, veil: (typeof VEILS)[number]) => Drape, speed = 1) {
+  VEILS.forEach((veil, index) => {
+    const {
+      high, tall, pace, wave,
+    } = veil;
+    const strip = createStrip();
+    const points = strip.getAttribute('position');
+    theatre.shape(strip, {
+      map: veilOnce(), additive: true, isWide: true, order: 1, z: 0.01 + index * 0.004,
+    }, (seconds, { width, height }) => {
+      const {
+        rise, fallen = 0, opacity, color,
+      } = drape(seconds, veil);
+      const time = seconds * speed;
+      for (let step = 0; step <= STEPS; step += 1) {
+        const share = step / STEPS - 0.5;
+        const swing = Math.sin(share * TAU * wave + time * pace * 2.2 + index) * 0.09 + Math.sin(share * TAU * wave * 2.3 - time * pace * 1.6) * 0.035;
+        const foot = (high + swing - fallen) * height;
+        points.setXY(step * 2, share * width * 1.12, foot);
+        points.setXY(step * 2 + 1, share * width * 1.12 + swing * 6, foot + tall * height * rise * (0.75 + swing * 2.2));
+      }
+      points.needsUpdate = true;
+      return { opacity, color };
+    });
+  });
+}
+
 /** The die opens like an eye of light, and somebody has walked around it. */
 export const opal: Triumph = (theatre) => {
   // Its fire: beams of every colour, a heart that changes, and rings that leave one after the other.
@@ -115,26 +153,9 @@ export const opal: Triumph = (theatre) => {
       return left ? { x: Math.cos(angle + turn * age) * away, y: Math.sin(angle + turn * age) * away, width: size * left } : null;
     };
   });
-  VEILS.forEach(({
-    hue, high, tall, pace, wave,
-  }, index) => {
-    const strip = createStrip();
-    const points = strip.getAttribute('position');
-    theatre.shape(strip, {
-      map: veilOnce(), additive: true, isWide: true, order: 1, z: 0.01 + index * 0.004,
-    }, (seconds, { width, height }) => {
-      const rise = envelope(seconds, [0, 1.1, 8, 9]);
-      for (let step = 0; step <= STEPS; step += 1) {
-        const share = step / STEPS - 0.5;
-        const swing = Math.sin(share * TAU * wave + seconds * pace * 2.2 + index) * 0.09 + Math.sin(share * TAU * wave * 2.3 - seconds * pace * 1.6) * 0.035;
-        const foot = (high + swing) * height;
-        points.setXY(step * 2, share * width * 1.12, foot);
-        points.setXY(step * 2 + 1, share * width * 1.12 + swing * 6, foot + tall * height * rise * (0.75 + swing * 2.2));
-      }
-      points.needsUpdate = true;
-      return { opacity: 0.85 * envelope(seconds, [0.05, 0.6, 2.4, 3.3]), color: [(hue + seconds * 0.07) % 1, 0.95, 0.6] };
-    });
-  });
+  addVeils(theatre, (seconds, { hue }) => ({
+    rise: envelope(seconds, [0, 1.1, 8, 9]), opacity: 0.85 * envelope(seconds, [0.05, 0.6, 2.4, 3.3]), color: [(hue + seconds * 0.07) % 1, 0.95, 0.6],
+  }));
 
   const paws = 9;
   theatre.swarm(paws, { map: paintEmblem('opal', '#ffffff'), colors: [0xffd9ec, 0xd6f4ff, 0xe6dcff], order: 5 }, (index) => {

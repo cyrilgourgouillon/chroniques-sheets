@@ -550,7 +550,6 @@ L’application rappelle l’effet de chaque état, mais ne modifie aucun jet à
 | `action` | `"true"` quand l’action du tour est dépensée. Absente sinon. |
 | `bonusAction` | `"true"` quand l’action bonus est dépensée. Absente sinon. |
 | `reaction` | `"true"` quand la réaction est dépensée. Absente sinon. |
-| `collectionProgress` | Suivi interne d’Acier (depuis la 6.1.2) : masque des trois types d’actions déjà dépensées, ou `"invalid"` si un round a été passé à vide. |
 
 « Nouveau tour » rend les trois, ajoute 1 à `round` et retire 1 à chaque durée de `combat.durations`. Une durée épuisée met fin à son état. Un repos court ou long efface `turn` et met fin à tout ce qui a une durée.
 
@@ -722,7 +721,7 @@ Depuis la 6.0.0, la fiche tient sur une seule page, sans repli ni affichage comp
 | Clé dans `settings` | Valeur et défaut |
 | --- | --- |
 | `theme` | `fighter` (défaut), `rogue`, `wizard`, `druid`, `paladin`, `necromancer`, `barbarian`, `assassin`, `bard`, `monk`, `warlock`, `ranger`. |
-| `diceSet` | Dés du personnage (depuis la 6.1.0) : `gems` (défaut), `ember`, `dragon`, `obsidian`, `bone`, `frost`, `night`, `steel`, `fate`, `code`, `billiards`, `glass`, `pixels`, `paper`, `phylactery` ou `opal`. Un jeu reçu avec un fichier s’utilise même s’il n’a pas encore été trouvé dans ce navigateur. Un code inconnu donne `gems`. |
+| `diceSet` | Dés du personnage (depuis la 6.1.0) : `gems` (défaut), `ember`, `dragon`, `obsidian`, `bone`, `frost`, `night`, `steel`, `fate`, `code`, `billiards`, `glass`, `pixels`, `paper`, `phylactery`, `opal`, puis `kintsugi`, `jelly`, `forgotten` et `eclipse` (depuis la 6.2.0). `random` (depuis la 6.2.0) en prend un différent à chaque lancer, parmi ceux trouvés dans ce navigateur. Un jeu reçu avec un fichier s’utilise même s’il n’a pas encore été trouvé dans ce navigateur. Un code inconnu donne `gems`. |
 | `textAreaMode` | `edit` (défaut) pour écrire, `visual` pour l’aperçu. |
 | `compactWeapons` | `"true"` pour l’affichage compact des armes. Désactivé par défaut. |
 | `compactSpells` | `"true"` pour l’affichage compact des sorts. Désactivé par défaut. |

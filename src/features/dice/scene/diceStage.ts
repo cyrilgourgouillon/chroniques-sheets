@@ -1,10 +1,11 @@
 import {
   DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer, type Texture,
 } from 'three';
+import { CLOCK } from './depths';
 import { createStudioLight } from './studioLight';
 
 /** Camera height relative to the table: far enough to keep the numerals near the edges readable. */
-const CAMERA_HEIGHT = 1.7;
+export const CAMERA_HEIGHT = 1.7;
 
 let sharedRenderer: WebGLRenderer | undefined;
 let sharedReflections: Texture | undefined;
@@ -64,6 +65,7 @@ export function createDiceStage(host: HTMLElement) {
       camera.updateProjectionMatrix();
     },
     render() {
+      CLOCK.value = (performance.now() / 1000) % 3600;
       renderer.render(scene, camera);
     },
     /** Compiles and loads what the scene holds, out of sight. The shaders compile without holding the page. */

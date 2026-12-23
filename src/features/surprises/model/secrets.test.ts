@@ -2,17 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clueAt } from '@/features/collection/model/clues';
 import { EVENT_KEEPSAKES, WORD_KEEPSAKES } from '@/features/collection/model/keepsakes';
-import { RUMOURS } from './rumours';
+import { insultFor } from './insults';
+import { RITUAL, RUMOURS, tellsRitual } from './rumours';
 import { readSecretWord } from './words';
 
 const keepsakeOf = (text: string) => readSecretWord(text)?.keepsake;
 
 test('a secret word is read whole, whatever its capitals and its punctuation', () => {
   for (const [text, keepsake] of [
-    ['miaou', 'meow'], ['Pss, pss, pss', 'meow'], ['pspsps', 'meow'], ['ABRACADABRA !', 'abracadabra'], ['taverne', 'tavern'], ['mimic', 'mimic'], ['tricher', 'cheat'], ['Dracarys', 'dracarys'], ['nox', 'nox'], ['mellon', 'mellon'], ['Yeepee !', 'yeepee'], ['42', 'answer'], ['Pixel !', 'dog'],
+    ['miaou', 'meow'], ['Pss, pss, pss', 'meow'], ['pspsps', 'meow'], ['ABRACADABRA !', 'abracadabra'], ['taverne', 'tavern'], ['mimic', 'mimic'], ['tricher', 'cheat'], ['Dracarys', 'dracarys'], ['nox', 'nox'], ['mellon', 'mellon'], ['Yeepee !', 'yeepee'], ['42', 'answer'], ['Pixel !', 'dog'], ['insulte', 'insult'], ['Insulte-moi !', 'insult'], ['insult me', 'insult'], ['d0', 'nothing'], ['0D20', 'nothing'],
   ]) assert.equal(keepsakeOf(text), keepsake, text);
   assert.deepEqual(readSecretWord('lumos'), { keepsake: 'nox', isLumos: true });
-  for (const text of ['', 'gg', 'yee', 'pixels', 'pixel art', 'miaous', 'pss', '142', 'taverniers', 'p'.repeat(4000)]) assert.equal(keepsakeOf(text), undefined, text.slice(0, 20));
+  for (const text of ['', 'gg', 'yee', 'pixels', 'pixel art', 'miaous', 'pss', '142', 'taverniers', 'insultes', 'd20', '10d6', 'p'.repeat(4000)]) assert.equal(keepsakeOf(text), undefined, text.slice(0, 20));
 });
 
 test('the race only starts on a cry, with its three exclamation marks', () => {
@@ -34,6 +35,37 @@ test('the door tells of each secret still hidden, then has nothing left to say',
   const allButOne = Object.fromEntries(hidden.slice(1).map((keepsake) => [keepsake, memory]));
   assert.equal(clueAt(allButOne, 7)?.fr, clues[0]);
   assert.equal(clueAt({ ...allButOne, [hidden[0]]: memory }, 7), null);
+});
+
+test('the bard goes for the lowest ability, and never runs out of verses', () => {
+  const sheet = {
+    force: '16', dexterite: '14', constitution: '12', intelligence: '10', sagesse: '12', charisme: '8',
+  };
+  const songs = Array.from({ length: 8 }, (_, turn) => insultFor(sheet, turn));
+  assert.equal(new Set(songs.map(({ fr }) => fr)).size, 4);
+  assert.match(songs[0].fr, /8 en Charisme/);
+  assert.match(songs[0].en, /8 in Charisma/);
+  // Two abilities as low as each other take turns.
+  assert.equal(new Set(Array.from({ length: 8 }, (_, turn) => insultFor({ ...sheet, intelligence: '8' }, turn).fr)).size, 8);
+  // Nothing written, or nothing to laugh at: there is always something to say.
+  for (const scores of [{}, { force: '18', charisme: '15' }]) {
+    const { fr, en } = insultFor(scores, 1);
+    assert.ok(fr.length > 20 && en.length > 20);
+    assert.doesNotMatch(fr + en, /\{|Infinity|NaN/);
+  }
+});
+
+test('hardly any visit tells of the ritual, and none once it has served', () => {
+  const visits = Array.from({ length: 300 }, (_, visit) => visit + 1);
+  const heard = (['tavern', 'door'] as const).map((place) => visits.filter((visit) => tellsRitual(place, visit, false)).length);
+  assert.deepEqual(heard, [12, 25]);
+  assert.equal(visits.some((visit) => tellsRitual('tavern', visit, true) || tellsRitual('door', visit, true)), false);
+  // Each of them has what it takes, and neither gives the word away.
+  for (const { fr, en } of Object.values(RITUAL)) {
+    assert.match(fr, /inspiré/);
+    assert.match(en, /inspired/);
+    assert.doesNotMatch(fr + en, /nox|éclipse|eclipse/i);
+  }
 });
 
 test('no rumour is told twice', () => {

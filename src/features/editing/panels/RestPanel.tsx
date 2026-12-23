@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  Campfire, DAY_SIGHTS, Halt, NIGHT_SIGHTS, sightOf,
+  bedOf, Campfire, DAY_SIGHTS, Halt, NIGHT_SIGHTS, sightOf,
 } from '@/features/appearance';
 import {
   afterHitDie, afterLongRest, afterShortRest, HIT_DIE_FIELD, HIT_DIE_SIZES, hitDieExpression, hitDieSides, maxHitDice, remainingHitDice,
 } from '@/features/character/model';
 import {
-  nearnessOfCat, remember, useCat, useCollection, type Keepsake,
+  nearnessOfCat, NIGHTS_BEFORE_CAT, remember, useCat, useCollection, type Keepsake,
 } from '@/features/collection';
 import { DieShape, useDice, useThrowShown } from '@/features/dice';
 import { t } from '@/shared/i18n';
@@ -65,29 +65,30 @@ const seedOf = ({
   nom_personnage: name, points_vie_actuel: points, des_vie: dice, px,
 }: SheetData, nights: number) => [name, points, dice, px, nights].join('|');
 
-/** What this rest shows goes into the notebook. */
-function useMemory(sight: Keepsake | null) {
+/** What this rest shows, if anything. It goes into the notebook, and the same rest shows it again. */
+function useSight<Sight extends Keepsake>(sights: readonly Sight[], kind: 'long' | 'short') {
   const { data } = useSheet();
+  const { deeds: { nights = 0 }, memories, lastSight } = useCollection();
   const who = fieldText(data.nom_personnage);
-  useEffect(() => { if (sight) remember(sight, who); }, [sight, who]);
-  return who;
+  const [moment] = useState(() => `${kind}|${seedOf(data, nights)}`);
+  const [sight] = useState(() => (lastSight?.moment === moment && sights.find((known) => known === lastSight.sight)) || sightOf(sights, moment, (known) => memories[known] !== undefined));
+  useEffect(() => { if (sight) remember(sight, who, moment); }, [sight, who, moment]);
+  return { sight, who, nights };
 }
 
 function LongRestScene({ onCat }: { onCat: () => void }) {
   const { data } = useSheet();
   const cat = useCat();
-  const { deeds: { nights = 0 } } = useCollection();
-  const [sight] = useState(() => sightOf(NIGHT_SIGHTS, `long|${seedOf(data, nights)}`));
-  const who = useMemory(sight);
-  return <Campfire data={data} cat={cat} watcher={nearnessOfCat(nights)} sight={sight} onCat={onCat} onTreat={() => remember('marshmallow', who)} />;
+  const { sight, who, nights } = useSight(NIGHT_SIGHTS, 'long');
+  // The night it joins, it is still shy.
+  const [bed] = useState(() => (nights > NIGHTS_BEFORE_CAT ? bedOf(seedOf(data, nights)) : 'fire'));
+  return <Campfire data={data} cat={cat} bed={bed} watcher={nearnessOfCat(nights)} sight={sight} onCat={onCat} onTreat={() => remember('marshmallow', who)} />;
 }
 
 function ShortRest({ onCat }: { onCat: () => void }) {
   const { data } = useSheet();
   const cat = useCat();
-  const { deeds: { nights = 0 } } = useCollection();
-  const [sight] = useState(() => sightOf(DAY_SIGHTS, `short|${seedOf(data, nights)}`));
-  useMemory(sight);
+  const { sight } = useSight(DAY_SIGHTS, 'short');
   const [spent, setSpent] = useState(0);
   const isThrowShown = useThrowShown();
   // Nobody would see a bite behind the dice: it waits for them to leave the table.

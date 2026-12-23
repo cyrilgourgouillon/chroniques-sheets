@@ -1,5 +1,6 @@
 /** The fight, turn by turn. */
 export const turn = {
+  fight: { fr: 'Combat', en: 'Fight' },
   startFight: { fr: 'Suivre le combat', en: 'Track the fight' },
   endFight: { fr: 'Fin du combat', en: 'End the fight' },
   fightHint: { fr: 'Compte les tours, et ce qu’il reste du vôtre : action, action bonus et réaction.', en: 'Counts the rounds, and what is left of your turn: action, bonus action and reaction.' },

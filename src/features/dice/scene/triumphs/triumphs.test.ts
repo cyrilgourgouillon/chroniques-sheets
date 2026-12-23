@@ -1,18 +1,30 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import {
-  InstancedMesh, Matrix4, Mesh, Scene, Vector3, type MeshBasicMaterial,
+  Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Scene, Vector3,
 } from 'three';
-import { DICE_SETS, type DiceSetId } from '../../model/diceSets';
+import { DICE_SETS, gemOfDie, type DiceSetId } from '../../model/diceSets';
+import { getDieMesh } from '../../model/dieMesh';
+import { RESIN } from '../../model/gems';
+import { DISASTER_GLOOM } from '../../model/disasterGloom';
 import { TRIUMPH_LIGHT } from '../../model/triumphLight';
+import {
+  ARRIVES, centreOf, comeTo, makeRoom,
+} from '../centre';
+import { createConjunction } from '../conjunction';
+import { createCriticalFailure } from '../criticalFailure';
 import { createCriticalSuccess } from '../criticalSuccess';
+import { DISASTERS } from '../disasters';
+import { roomFor, tossed } from '../disasters/mishaps';
+import { createDieGeometry } from '../dieGeometry';
 import type { DiceStage } from '../diceStage';
 import type { DieFigure } from '../dieFigure';
+import { breakDie } from './pieces';
 import { pop, thrown } from './theatre';
 
 const VIEW = { width: 1280, height: 720, unit: 54 };
-/** The result is dismissed after 4.2 seconds: by then, everything is over. */
-const [SHORTEST, LONGEST] = [3.4, 4.1];
+/** The result is dismissed after 4.56 seconds, the way to the middle included: by then, everything is over. */
+const [SHORTEST, LONGEST] = [3.4 + ARRIVES, 4.1 + ARRIVES];
 const shims = { document: globalThis.document, Path2D: globalThis.Path2D };
 
 /** Nothing is painted here: any brush does, and any colour. */
@@ -23,11 +35,33 @@ before(() => Object.assign(globalThis, {
 }));
 after(() => Object.assign(globalThis, shims));
 
-function play(set: DiceSetId) {
+/** A d20 with its faces, for the effects that take it apart. */
+function layDie(x = 2, y = -1) {
+  const paint = new MeshBasicMaterial();
+  const object = new Group().add(new Mesh(createDieGeometry(getDieMesh(20, 20).faces, gemOfDie('gems', 20, 0), RESIN), [paint, paint]));
+  object.position.set(x, y, 0.8);
+  return {
+    object,
+    perform: () => {},
+    askew: () => 0.7,
+    setFinish: () => {},
+    squeeze: () => {},
+    gem: gemOfDie('jelly', 20, 0),
+    show: (visible: boolean) => { object.visible = visible; },
+    move: (position: Vector3, rotation: Quaternion, size: number) => {
+      object.position.copy(position);
+      object.quaternion.copy(rotation);
+      object.scale.setScalar(size);
+    },
+  };
+}
+
+function play(set: DiceSetId, {
+  isFailure = false, view = VIEW, x = 2, y = -1,
+}: { isFailure?: boolean; view?: typeof VIEW; x?: number; y?: number } = {}) {
   const scene = new Scene();
-  const die = { object: { position: new Vector3(2, -1, 0.8) }, perform: () => {} };
-  const effect = createCriticalSuccess({ scene } as unknown as DiceStage, die as unknown as DieFigure, set);
-  return { scene, effect };
+  const [stage, die] = [{ scene } as unknown as DiceStage, layDie(x, y) as unknown as DieFigure];
+  return { scene, effect: isFailure ? createCriticalFailure(stage, die, view, set) : createCriticalSuccess(stage, die, view, set) };
 }
 
 /** How large each piece of the scene is, those that cannot be seen left out. */
@@ -50,7 +84,7 @@ test('each set celebrates in its own way, and leaves nothing behind', () => {
     const { scene, effect } = play(id);
     for (let seconds = 0; seconds < SHORTEST; seconds += 0.1) {
       assert.equal(effect.draw(seconds, VIEW), true, `${id} stops at ${seconds}`);
-      if (seconds > 0.9 && seconds < 2) assert.ok(sizesIn(scene).length > 4, `${id} is empty at ${seconds.toFixed(1)} s`);
+      if (seconds > 1.2 && seconds < 2.3) assert.ok(sizesIn(scene).length > 4, `${id} is empty at ${seconds.toFixed(1)} s`);
     }
     // The last picture stays until the result is dismissed.
     assert.equal(effect.draw(LONGEST, VIEW), false, id);
@@ -58,6 +92,143 @@ test('each set celebrates in its own way, and leaves nothing behind', () => {
     effect.destroy();
     assert.equal(scene.children.length, 0, id);
   });
+});
+
+test('each set misses in its own way, faster than it celebrates, and takes everything back', () => {
+  DICE_SETS.filter(({ id }) => id !== 'gems').forEach(({ id }) => {
+    assert.ok(DISASTERS[id] && DISASTER_GLOOM[id], `${id} has nothing of its own`);
+    // Wherever the die lies, on a wide screen as on a phone.
+    for (const [view, x, y] of [[VIEW, 2, -1], [{ width: 390, height: 844, unit: 39 }, -3.4, 8], [{ width: 844, height: 390, unit: 39 }, 8, -3]] as const) {
+      const { scene, effect } = play(id, {
+        isFailure: true, view, x, y,
+      });
+      let last = 0;
+      while (last < LONGEST && effect.draw(last, view)) {
+        if (last > 1.3 && last < 2.1) assert.ok(sizesIn(scene).length > 0, `${id} is empty at ${last.toFixed(1)} s`);
+        last += 0.05;
+      }
+      assert.ok(last > 2.4 + ARRIVES && last < 3.5 + ARRIVES, `${id} lasts ${last.toFixed(2)} s`);
+      // What is left on the table does not move any more, and nobody has lost it.
+      sizesIn(scene);
+      effect.destroy();
+      assert.equal(scene.children.length, 0, id);
+      assert.deepEqual(scene.position.toArray(), [0, 0, 0], id);
+    }
+  });
+});
+
+test('no failure needs more than a thousand pieces, and only one of them needs so many', () => {
+  DICE_SETS.forEach(({ id }) => {
+    const { scene, effect } = play(id, { isFailure: true });
+    const pieces = scene.children.reduce((sum, object) => sum + (object instanceof InstancedMesh ? object.count : 1), 0);
+    assert.ok(pieces < (id === 'bone' ? 1050 : 420) && scene.children.length < 34, `${id}: ${pieces} pieces, ${scene.children.length} layers`);
+    effect.destroy();
+  });
+});
+
+test('a broken die keeps all of its skin, whole or in smaller pieces', () => {
+  const { object } = layDie();
+  const areaOf = (broken: NonNullable<ReturnType<typeof breakDie>>) => broken.pieces.reduce((sum, { from }) => {
+    const [a, b, c] = [0, 1, 2].map((corner) => new Vector3().fromArray(broken.places, (from + corner) * 3));
+    return sum + b.sub(a).cross(c.sub(a)).length() / 2;
+  }, 0);
+  const [whole, cut] = [breakDie(object)!, breakDie(object, () => 3)!];
+  assert.deepEqual([whole.pieces.length, cut.pieces.length], [20, 60]);
+  assert.ok(Math.abs(areaOf(whole) - areaOf(cut)) < 0.001);
+});
+
+test('what is tossed bounces once, and lies still', () => {
+  const path = { up: 6, from: 0.8, rest: 0.1 };
+  assert.ok(tossed(path, 0.25).high > 1);
+  assert.deepEqual([tossed(path, 0).high, tossed(path, 3).high], [0.8, 0.1]);
+  const highs = Array.from({ length: 200 }, (_, step) => tossed(path, step * 0.02).high);
+  assert.ok(highs.every((high) => high >= 0.1 - 1e-9));
+});
+
+test('a scene plays in the middle of the view, clear of the result as far as it needs to be', () => {
+  // Room for both: right in the middle.
+  assert.deepEqual(centreOf({
+    width: 1920, height: 1080, unit: 50, card: 236,
+  }), { x: 0, y: 0 });
+  const raised = centreOf({ ...VIEW, card: 236 });
+  assert.ok(raised.x === 0 && raised.y > 1.5 && raised.y < 2.5, String(raised.y));
+  assert.equal(centreOf({ ...VIEW, card: -236 }).y, -raised.y);
+  // Nothing to keep clear of.
+  assert.equal(centreOf(VIEW).y, 0);
+  // Low views: halfway between the edge and the card, and no further.
+  assert.ok(centreOf({
+    width: 844, height: 390, unit: 39, card: 236,
+  }).y <= 236 / 39 / 2);
+});
+
+test('the die comes to the middle in a hop, before anything else shows', () => {
+  const [centre, die] = [{ x: 0, y: 2 }, layDie(-8, -4)];
+  const wayAt = comeTo(centre, die as unknown as DieFigure);
+  assert.deepEqual(wayAt(0), {
+    x: 0, y: 0, turn: 0, lift: 0,
+  });
+  assert.ok(wayAt(ARRIVES / 2).lift > 1);
+  for (const later of [ARRIVES, 3]) {
+    assert.deepEqual(wayAt(later), {
+      x: 8, y: 6, turn: 0.7, lift: 0,
+    });
+  }
+  DICE_SETS.filter(({ id }) => id !== 'gems').forEach(({ id }) => [false, true].forEach((isFailure) => {
+    const { scene, effect } = play(id, { isFailure, x: -8, y: -4 });
+    effect.draw(ARRIVES / 2, VIEW);
+    assert.deepEqual(sizesIn(scene), [], `${id}, ${isFailure ? 1 : 20}, starts too early`);
+    effect.destroy();
+  }));
+});
+
+test('the other dice step aside, when they are in the way', () => {
+  const asideAt = (x: number, y: number) => {
+    const { x: left, y: up } = makeRoom({ x: 0, y: 1 }, layDie(x, y) as unknown as DieFigure)(1);
+    return Math.hypot(x + left, y + up - 1);
+  };
+  assert.ok(Math.abs(asideAt(1, 1) - 2.8) < 0.001 && Math.abs(asideAt(0, 1) - 2.8) < 0.001);
+  assert.equal(asideAt(5, 1), 5);
+});
+
+test('words never cover the die, and stay on the screen', () => {
+  for (const [width, height] of [[23.7, 13.3], [10, 21.6], [21.6, 10], [11.8, 7.4], [16, 16.1]]) {
+    for (let x = -width / 2 + 1; x <= width / 2 - 1; x += 1.7) {
+      for (let y = -height / 2 + 1; y <= height / 2 - 1; y += 1.1) {
+        for (const shape of [1024 / 560, 70 / 26]) {
+          const place = roomFor({ x, y }, { width, height }, { shape, large: 11 });
+          const [wide, high] = [place.width / 2, place.width / shape / 2];
+          const where = `${width}x${height}, die ${x.toFixed(1)} ${y.toFixed(1)}: ${JSON.stringify(place)}`;
+          assert.ok(Math.abs(place.x) + wide <= width / 2 + 0.01 && Math.abs(place.y) + high <= height / 2 + 0.01, `off screen, ${where}`);
+          assert.ok(Math.abs(place.x - x) > wide + 0.7 || Math.abs(place.y - y) > high + 0.7, `over the die, ${where}`);
+          assert.ok(place.width > 3, `too small, ${where}`);
+        }
+      }
+    }
+  }
+});
+
+test('two dice meet, become the sun and the moon, and go back to where they fell', () => {
+  const scene = new Scene();
+  const [sun, moon, ...forms] = [layDie(-6, 2), layDie(5, -3), layDie(), layDie()];
+  let parted = 0;
+  const effect = createConjunction({ scene } as unknown as DiceStage, [sun, moon] as unknown as [DieFigure, DieFigure], {
+    forms: forms as unknown as [DieFigure, DieFigure], onPart: () => { parted += 1; },
+  });
+  const [closest, home] = [[] as number[], forms.map(() => new Vector3())];
+  for (let seconds = 0; seconds < 5.7; seconds += 0.05) {
+    assert.equal(effect.draw(seconds, VIEW), true, `stops at ${seconds}`);
+    closest.push(Math.hypot(forms[0].object.position.x - forms[1].object.position.x, forms[0].object.position.y - forms[1].object.position.y));
+  }
+  assert.equal(effect.draw(5.8, VIEW), false);
+  assert.ok(Math.min(...closest) < 0.01, 'one never hides the other');
+  assert.deepEqual([sun.object.visible, moon.object.visible, forms[0].object.visible, forms[1].object.visible], [false, false, true, true]);
+  assert.equal(parted, 1);
+  forms.forEach(({ object }, index) => home[index].copy(object.position));
+  assert.ok(home[0].distanceTo(new Vector3(-6, 2, 0.8)) < 0.01 && home[1].distanceTo(new Vector3(5, -3, 0.8)) < 0.01);
+  assert.ok(forms.every(({ object }) => Math.abs(object.scale.x - 1) < 0.001));
+  assert.deepEqual(sizesIn(scene), []);
+  effect.destroy();
+  assert.equal(scene.children.length, 0);
 });
 
 test('no set needs more than a few hundred pieces, on a few dozen layers', () => {

@@ -10,11 +10,11 @@ import { addShockwave } from './decor';
 import { addGlints, paintSpot } from './props';
 import { matterOf } from './solids';
 import {
-  fitted, pop, type Span, type Triumph,
+  fitted, pop, type Span, type Theatre, type Triumph,
 } from './theatre';
 
 /** How many petals each thread draws, how far it goes, and how it is turned. */
-const THREADS = [
+export const THREADS = [
   {
     petals: 5, reach: 2.5, depth: 1.25, phase: 0, isGold: true,
   },
@@ -28,10 +28,11 @@ const THREADS = [
     petals: 8, reach: 3.7, depth: 0.55, phase: Math.PI, isGold: false,
   },
 ] as const;
-const STEPS = 300;
+export const STEPS = 300;
 const BEADS = 8;
 /** How often the two strands of a thread go around each other, and how far apart they are. */
-const [TWISTS, STRAND] = [30, 0.036];
+const TWISTS = 30;
+export const STRAND = 0.036;
 
 type Thread = (typeof THREADS)[number];
 const pointOf = ({
@@ -43,7 +44,7 @@ const pointOf = ({
 };
 
 /** One strand of a thread, wound around the way it goes. */
-class Strand extends Curve<Vector3> {
+export class Strand extends Curve<Vector3> {
   constructor(private readonly thread: Thread, private readonly side: 0 | 1) { super(); }
 
   override getPoint(share: number, target = new Vector3()) {
@@ -104,7 +105,8 @@ const paintHand = () => paintTexture(512, (context, radius) => {
   context.bezierCurveTo(-9, -72, -5, -78, 0, -97);
   context.fill();
 });
-const [dialOnce, handOnce] = [once(paintDial), once(paintHand)];
+export const dialOnce = once(paintDial);
+export const handOnce = once(paintHand);
 /** When the hand stops, on the twentieth hour. */
 const STRIKES = 1.9;
 /** It needs a little longer than the others: an hour cannot be hurried. */
@@ -112,11 +114,14 @@ const ENDS = 3.95;
 /** How long each thread takes to come back where it began: until the hour strikes. */
 const WEAVES = STRIKES - 0.3;
 
+/** What the threads are spun from: gold, then silver. */
+export const silksOf = (theatre: Theatre) => [[0xffcb5c, 0x5c3a00], [0xf4f2ff, 0x3a3a5c]].map(([color, emissive]) => matterOf(theatre, {
+  color, emissive, emissiveIntensity: 0.4, metalness: 1, roughness: 0.2, envMapIntensity: 2.3,
+}));
+
 /** Gold and silver, the threads cross each other around the die, until the pattern closes. It was written. */
 export const fate: Triumph = (theatre) => {
-  const [gold, silver] = [[0xffcb5c, 0x5c3a00], [0xf4f2ff, 0x3a3a5c]].map(([color, emissive]) => matterOf(theatre, {
-    color, emissive, emissiveIntensity: 0.4, metalness: 1, roughness: 0.2, envMapIntensity: 2.3,
-  }));
+  const [gold, silver] = silksOf(theatre);
   theatre.lasts(ENDS);
   const dialAt = (seconds: number) => envelope(seconds, [0, 0.35, 3.25, 3.85]);
   theatre.sheet({

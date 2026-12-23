@@ -7,6 +7,7 @@ import Icon from '@/shared/ui/common/Icon';
 import { useDice } from '../context/DiceContext';
 import { useNextRoll } from '../context/NextRollContext';
 import { allowsAdvantage, MAX_DICE_PER_ROLL, readDiceExpression } from '../model/dice';
+import { isNoDie, throwNoDie } from '../model/noDie';
 import { hasSheetReference, withSheetValues } from '../model/sheetReferences';
 import { announceRoll, expressionErrorText, followUpLabel } from '../model/rollText';
 import BareDice from './BareDice';
@@ -89,6 +90,12 @@ export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayPr
             type="text"
             value={expression}
             onChange={(event) => setExpression(event.target.value)}
+            onKeyDown={(event) => {
+              // The formula is still refused, as any other that means nothing. Whoever insists gets what it is worth.
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing || !isNoDie(expression)) return;
+              event.preventDefault();
+              throwNoDie(expression);
+            }}
             placeholder="2d6+1d8+3"
             aria-describedby={`${id}-hint`}
             aria-invalid={invalidExpression || undefined}
@@ -104,7 +111,7 @@ export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayPr
 
       <DiceFavorites expression={expression} valid={validExpression} />
 
-      <div className="tray-last">
+      <div className="tray-last" data-empty={!lastRoll || undefined}>
         <h3>{t('diceLatestRoll')}</h3>
         {lastRoll ? (
           <div key={lastRoll.id}>

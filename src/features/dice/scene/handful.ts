@@ -62,6 +62,8 @@ export function createHandful(
   let turning = 0;
   let turn = 0;
   let nextWhimIn = 0;
+  /** From 0 to 1: how far the dice give way to each other, until they are one over the other. */
+  let closeness = 0;
 
   const place = (index: number, x: number, y: number) => {
     dice[index].x = x;
@@ -83,7 +85,7 @@ export function createHandful(
       for (let one = 0; one < dice.length; one += 1) {
         for (let other = one + 1; other < dice.length; other += 1) {
           const distance = Math.hypot(dice[other].x - dice[one].x, dice[other].y - dice[one].y);
-          const overlap = girths[one] + girths[other] - distance;
+          const overlap = (girths[one] + girths[other]) * (1 - closeness) - distance;
           if (overlap > 0) {
             touching = true;
             const [alongX, alongY] = wayTo(dice[one], dice[other], distance);
@@ -128,7 +130,8 @@ export function createHandful(
       const picked = die.pickedIn <= 0;
       const speed = Math.min(FASTEST_GATHER, CLING + Math.max(0, distance - grasp) / GATHER_LAG);
       const pull = distance > 0 ? speed / distance : 0;
-      const [aimX, aimY] = picked ? [handX + dx * pull + dy * turn, handY + dy * pull - dx * turn] : [0, 0];
+      const orbit = turn * (1 - closeness);
+      const [aimX, aimY] = picked ? [handX + dx * pull + dy * orbit, handY + dy * pull - dx * orbit] : [0, 0];
       die.velocityX += (aimX - die.velocityX) * change;
       die.velocityY += (aimY - die.velocityY) * change;
       if (index !== held) place(index, die.x + die.velocityX * seconds, die.y + die.velocityY * seconds);
@@ -155,6 +158,7 @@ export function createHandful(
       }
     },
     carry,
+    attract(share: number) { closeness = share; },
     /** The dice already gathered around this point, for players who want no animation. */
     carryAtOnce(to: TablePoint, reach: Reach) {
       for (let step = 0; step < GATHERED_STEPS; step += 1) carry(GATHERED_STEP_SECONDS, to, reach);

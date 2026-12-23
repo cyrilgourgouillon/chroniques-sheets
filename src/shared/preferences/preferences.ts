@@ -10,6 +10,8 @@ import { SHEET_FIELD_OF_PREFERENCE } from './formerSheetFields';
 export interface Preferences {
   reduceMotion: boolean;
   dismissDiceOnClick: boolean;
+  /** What a natural 20 or a natural 1 sets off. Without it, the die falls and gives its result all the same. */
+  criticalEffects: boolean;
   manualDiceThrow: boolean;
   /** Percentages. The first two only matter when no hand throws the dice. */
   diceThrowPower: number;
@@ -22,6 +24,7 @@ const STORAGE_KEY = 'perso_preferences';
 export const DEFAULT_PREFERENCES: Preferences = {
   reduceMotion: false,
   dismissDiceOnClick: true,
+  criticalEffects: true,
   manualDiceThrow: false,
   diceThrowPower: 100,
   diceSpinPower: 100,
@@ -51,6 +54,7 @@ export function normalizePreferences(source: Partial<Record<keyof Preferences, u
   return {
     reduceMotion: readFlag(source.reduceMotion, DEFAULT_PREFERENCES.reduceMotion),
     dismissDiceOnClick: readFlag(source.dismissDiceOnClick, DEFAULT_PREFERENCES.dismissDiceOnClick),
+    criticalEffects: readFlag(source.criticalEffects, DEFAULT_PREFERENCES.criticalEffects),
     manualDiceThrow: readFlag(source.manualDiceThrow, DEFAULT_PREFERENCES.manualDiceThrow),
     diceThrowPower: readPercentage(source.diceThrowPower, 'diceThrowPower'),
     diceSpinPower: readPercentage(source.diceSpinPower, 'diceSpinPower'),

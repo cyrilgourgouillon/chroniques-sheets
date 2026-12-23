@@ -6,7 +6,7 @@ import {
   currentRound, endingText, hasInspiration, nextTurn, startFight, withInspiration,
 } from '@/features/character/model';
 import {
-  CatVisit, DiceGift, findSet, hasNotebook, Notebook, useCollection,
+  CatVisit, DiceGift, hasNews, hasNotebook, LastLine, Notebook, useCollection,
 } from '@/features/collection';
 import { TurnTracker } from '@/features/combat';
 import { DiceDock, DiceFlash, DiceProvider } from '@/features/dice';
@@ -148,7 +148,8 @@ export default function CharacterWorkspace({
     notify,
   });
   const columns = usePageColumns(data);
-  const isNotebookFound = hasNotebook(useCollection());
+  const finds = useCollection();
+  const isNotebookFound = hasNotebook(finds);
   const magic = castsSpells(data);
   const currentChapter = chapter === 'magie' && !magic ? 'combat' : chapter;
   const {
@@ -189,12 +190,6 @@ export default function CharacterWorkspace({
       case 'open-tool': tools.openTool(value); break;
       case 'undo': undo(); break;
       case 'export': files.exportFile(); break;
-      case 'unlock-dice':
-        if (findSet(value)) {
-          setActiveTool('dice-settings');
-          notify(t('diceUnlocked'), 'success');
-        }
-        break;
       default: operations.select(value);
     }
   };
@@ -287,6 +282,7 @@ export default function CharacterWorkspace({
               onOpenHistory={() => setActiveTool('history')}
               onOpenSession={() => setActiveTool('session')}
               onOpenNotebook={isNotebookFound ? () => setActiveTool('notebook') : undefined}
+              hasNews={hasNews(finds)}
               onOpenSettings={() => setActiveTool('settings')}
               onOpenHelp={() => setActiveTool('shortcuts')}
             />
@@ -335,9 +331,11 @@ export default function CharacterWorkspace({
                 <SessionSummary characterId={activeId} revision={revision} isOpen={activeTool === 'session'} onClose={() => setActiveTool(null)} notify={notify} />
                 <Notebook isOpen={activeTool === 'notebook'} onClose={() => setActiveTool(null)} />
                 <SheetHistoryModal isOpen={activeTool === 'history'} onClose={() => setActiveTool(null)} />
-                <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openQuickTour} onTryExample={tryExample} />
+                <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openQuickTour} onTryExample={tryExample}>
+                  <LastLine onFind={() => setActiveTool(null)} />
+                </ShortcutsHelp>
                 <DiceFlash />
-                <DiceGift notify={notify} />
+                <DiceGift characterId={activeId} notify={notify} />
                 <Surprises notify={notify} />
                 <SaveRecovery
                   state={saveState}

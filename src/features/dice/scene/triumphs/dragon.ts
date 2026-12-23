@@ -19,7 +19,8 @@ const JEWELS = 15;
 const STONES = [0xc00426, 0x0a36c8, 0x008a48];
 const [UP, TOWARDS] = [new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
 
-const [heapOnce, stampOnce, crownOnce] = [once(paintHeap), once(paintStamp), once(createCrown)];
+export const stampOnce = once(paintStamp);
+const [heapOnce, crownOnce] = [once(paintHeap), once(createCrown)];
 
 /** Where a piece ends, and how it gets there. */
 interface Fall {

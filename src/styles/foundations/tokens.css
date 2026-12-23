@@ -13,6 +13,9 @@
      that every theme keeps at 4.5:1 or more on --parch and --section-bg. */
   --gold: #9c7a3b;
   --yellow: #e3bc64;
+  /* What was hidden, whatever the theme: the notebook, its pages and its messages. For dark grounds. */
+  --treasure: #e6bc64;
+  --treasure-light: #ffdb87;
   --gold-text: #725a32; /* was --gold-light: it is the darker gold, not a lighter one */
   --border: #d2c7b5;
   --shadow: rgba(23, 31, 26, 0.11);
@@ -46,6 +49,19 @@ body {
   --band: var(--toolbar-end) linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end));
   --band-line: color-mix(in srgb, var(--gold) 70%, transparent);
   --page-width: 1500px;
+}
+
+/* What a phone keeps at the bottom of the screen: the bar of the chapters, the turn in hand during a fight, and the die above them. */
+@media (max-width: 760px) {
+  body {
+    --chapters-height: calc(66px + max(0px, env(safe-area-inset-bottom) - 6px));
+    --turn-height: 59px;
+    --foot: var(--chapters-height);
+    /* Clear of the die. */
+    --above-foot: calc(var(--foot) + 52px);
+  }
+
+  body:has(.turn) { --foot: calc(var(--chapters-height) + var(--turn-height)); }
 }
 
 /*

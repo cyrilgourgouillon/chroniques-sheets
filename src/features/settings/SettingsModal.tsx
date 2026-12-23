@@ -3,9 +3,12 @@ import Modal from '@/shared/ui/common/Modal';
 import { Choice, Section, Switch } from '@/shared/ui/fields/Fields';
 import { DiceSetPicker } from '@/features/collection';
 import { LayoutThumbnail, type PageColumns } from '@/features/layout';
-import { DieShape } from '@/features/dice';
+import {
+  DieShape, diceSetOf, drawOtherDice, hasRandomDice, TriumphButton,
+} from '@/features/dice';
 import { PREFERENCE_LIMITS, updatePreferences, usePreferences } from '@/shared/preferences';
 import { setLanguage, t, useLanguage } from '@/shared/i18n';
+import { useSheet } from '@/shared/sheet/SheetContext';
 import { THEMES, type Theme } from './data/themes';
 
 interface SettingsModalProps {
@@ -69,6 +72,7 @@ export default function SettingsModal({
   theme,
   onThemeChange,
 }: SettingsModalProps) {
+  const { data } = useSheet();
   const preferences = usePreferences();
   const language = useLanguage();
 
@@ -101,6 +105,8 @@ export default function SettingsModal({
 
       <Section id="settings-dice" title={t('diceRoller')}>
         {isOpen && <DiceSetPicker />}
+        <TriumphButton set={hasRandomDice(data) ? drawOtherDice : diceSetOf(data)} />
+        <Switch label={t('criticalEffects')} hint={t('criticalEffectsHint')} checked={preferences.criticalEffects} onChange={(criticalEffects) => updatePreferences({ criticalEffects })} />
         <PercentSlider preference="diceSize" />
         <Switch label={t('manualDiceThrow')} hint={t('manualDiceThrowHint')} checked={preferences.manualDiceThrow} onChange={(manualDiceThrow) => updatePreferences({ manualDiceThrow })} />
         {!preferences.manualDiceThrow && (

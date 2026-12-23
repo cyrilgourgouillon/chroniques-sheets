@@ -7,7 +7,6 @@ import { readHitPoints } from '@/shared/sheet/model';
 import { additionEntries, amountEntries, exactHitPointEntry } from './paletteAmounts';
 import { exchangeEntries } from './paletteCoins';
 import { commandEntries, type PaletteContext } from './paletteCommands';
-import { secretEntries } from './paletteDice';
 import { noteEntries } from './paletteNotes';
 import { readPaletteQuery, type RollOptions } from './paletteQuery';
 import { hitDieEntry, namesSlots } from './paletteReserves';
@@ -125,7 +124,7 @@ export function paletteResults(input: string, context: PaletteContext): { entrie
       const commands = commandEntries(context);
       if (!query.text) return answer(query.commandsOnly ? commands.filter(({ rank }) => rank < 12) : []);
       const found = rankEntries(query.commandsOnly ? commands : [...sheetEntries(data, visible, query.options.mode), ...hitDieEntry(data), ...stateEntries(data), ...commands], query.text);
-      return answer([...(query.commandsOnly ? [] : [...noteEntries(input), ...effectEntries(data, input), ...secretEntries(input, context.foundDice ?? [])]), ...optionEntries(found, query.options, data)], found.length ? optionsRefused(query.options) : undefined);
+      return answer([...(query.commandsOnly ? [] : [...noteEntries(input), ...effectEntries(data, input)]), ...optionEntries(found, query.options, data)], found.length ? optionsRefused(query.options) : undefined);
     }
   }
 }

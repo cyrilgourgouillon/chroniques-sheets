@@ -1,17 +1,21 @@
-import type { DiceSetId } from '../model/diceSets';
+import { conjunctionOf, readOmens } from '../model/conjunction';
+import { diceSetNamed, pairedOff, type DiceSetId } from '../model/diceSets';
 import { percentileDigits } from '../model/dieMesh';
 import {
   simulateThrow, THROW_STEP_MS, type SimulatedThrow, type ThrowMotion,
 } from '../model/throwPhysics';
-import type { CriticalEffect } from './criticalEffect';
+import { centreOf, makeRoom } from './centre';
+import { createConjunction, type Pair } from './conjunction';
+import type { CriticalEffect, EffectView } from './criticalEffect';
 import { createCriticalFailure } from './criticalFailure';
 import { createCriticalSuccess } from './criticalSuccess';
 import {
   layoutTable, restingSpots, TABLE_MARGIN, type TableLayout,
 } from './diceLayout';
 import { createDiceStage } from './diceStage';
-import { createDieFigure, type DieResult } from './dieFigure';
-import { createDieMaterials } from './dieMaterials';
+import { createDieFigure, type DieFigure, type DieResult } from './dieFigure';
+import { createDieMaterials, createGuestMaterials } from './dieMaterials';
+import { DISASTERS } from './disasters';
 import { createGlow } from './glow';
 import { createManualThrow } from './manualThrow';
 
@@ -31,6 +35,14 @@ export interface ThrowOptions {
   spin: number;
   size: number;
   set: DiceSetId;
+  /** The die shows its face, thinks better of it and turns over. Called when it has landed again, as the effect begins. */
+  onTurnOver?: () => void;
+  /** The result is told over the table, on a card: a scene leaves it some room. */
+  hasCard?: boolean;
+  /** A 1 and a 20 that fall together stop the sky, instead of what either of them does on its own. */
+  hasConjunction?: boolean;
+  /** The two d20 were held still by night, and the sky is done with them: there is no roll left to read. */
+  onRitualEnd?: () => void;
 }
 
 interface Flight extends SimulatedThrow {
@@ -39,8 +51,16 @@ interface Flight extends SimulatedThrow {
 }
 
 const LONGEST_FRAME_MS = 100;
+/** A die that changes its mind: long enough to be believed, then it shivers, then it hops. */
+const BELIEVED_MS = 750;
+const SHIVERS_MS = 450;
+const HOPS_MS = 620;
 /** The space the result card takes at the edge of the view, in pixels. */
 const CARD_REACH = { x: 190, y: 250 };
+/** How much of it, for a scene that plays in the middle. */
+const CARD_HEIGHT = 236;
+/** How far above the middle two dice meet, for the card to lie under them. */
+const RAISED = 1.5;
 
 export type CardSide = 'top' | 'bottom';
 
@@ -60,9 +80,12 @@ const splitPercentile = (die: ThrownDie): DieResult[] => {
 
 /** Plays one roll whose result is already known: the dice are numbered to land on it. */
 export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
-  critical, reducedMotion, manual, power, spin, size, set,
+  critical, reducedMotion, manual, power, spin, size, set, onTurnOver, hasCard = true, hasConjunction = false, onRitualEnd,
 }: ThrowOptions) {
-  const dice = roll.flatMap(splitPercentile);
+  const thrown = roll.flatMap(splitPercentile);
+  const pair = hasConjunction && !reducedMotion ? conjunctionOf(thrown) : null;
+  // The one that counts is the moon: it goes in front.
+  const dice = pairedOff(set, thrown, pair?.[1]);
   const stage = createDiceStage(host);
   const materials = createDieMaterials(host, set);
   const shadows = createGlow([18, 9, 5], { core: 0.3 });
@@ -70,6 +93,19 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   stage.scene.add(...figures.map(({ object }) => object));
   stage.canvas.dataset.diceCount = String(dice.length);
   const kept = figures[dice.findIndex(({ dropped }) => !dropped)];
+  /** The sun and the moon, for dice of another matter. Made before the throw: there is no time once it has landed. */
+  let guests: { materials: ReturnType<typeof createGuestMaterials>; forms: Pair; land: (faces: number[]) => void } | undefined;
+  const invite = (places: readonly [number, number]) => {
+    if (diceSetNamed(set).second) return;
+    const others = createGuestMaterials(host, 'eclipse');
+    const forms = places.map((place, index) => createDieFigure({ ...dice[place], isSecond: index === 1 }, others, shadows.add(stage.scene))) as [DieFigure, DieFigure];
+    forms.forEach((form) => {
+      stage.scene.add(form.object);
+      form.show(false);
+    });
+    guests = { materials: others, forms, land: (faces) => forms.forEach((form, index) => form.landOn(faces[places[index]])) };
+  };
+  if (pair) invite(pair);
 
   const readLayout = () => layoutTable(host.clientWidth, host.clientHeight, dice.length, size);
   let layout = readLayout();
@@ -80,7 +116,13 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   let clock = 0;
   let lastFrameAt: number | undefined;
   let effect: CriticalEffect | undefined;
+  /** The dice that do not play in the scene, and how they make room for the one that does. */
+  let bystanders: { figure: DieFigure; asideAt: ReturnType<typeof makeRoom> }[] = [];
+  let side: CardSide = 'bottom';
+  let turnOver: ReturnType<DieFigure['turnOver']> | undefined;
   let frame = 0;
+  /** The two dice held still have met. */
+  let isEntranced = false;
   let announceLanding: (cardSide: CardSide) => void = () => {};
 
   const launch = (gesture?: ThrowMotion['gesture']) => {
@@ -92,6 +134,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       gesture ? { gesture } : { power, spin },
     );
     figures.forEach((figure, index) => figure.landOn(simulated.landingFaces[index]));
+    guests?.land(simulated.landingFaces);
     flight = {
       ...simulated, layout, duration: Math.max(0, simulated.poses.length - 1) * THROW_STEP_MS,
     };
@@ -99,10 +142,13 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
     lastFrameAt = undefined;
   };
 
-  const readView = () => ({ width: host.clientWidth, height: host.clientHeight, unit: layout.unit });
+  const readView = (): EffectView => ({
+    width: host.clientWidth, height: host.clientHeight, unit: layout.unit, card: hasCard ? CARD_HEIGHT * (side === 'top' ? -1 : 1) : 0,
+  });
 
   /** The result card leaves the dice it would hide in view. */
   const clearSide = (): CardSide => {
+    if (pair) return 'bottom';
     const { height, unit } = readView();
     const countHidden = (direction: 1 | -1) => figures.filter(({ object: { position } }, index) => (
       !dice[index].dropped
@@ -110,19 +156,49 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       && position.y * unit * direction > height / 2 - CARD_REACH.y
     )).length;
     const [below, above] = [countHidden(-1), countHidden(1)];
-    // The die celebrates its 20 all around it: the card takes the other half of the view.
-    if (effect && critical === 'reussite' && below === above) return kept.object.position.y < 0 ? 'top' : 'bottom';
     return below > above ? 'top' : 'bottom';
+  };
+
+  /** Which of the two is discarded is only told once they have parted. */
+  const discard = (places: readonly number[]) => places.forEach((place, index) => {
+    if (dice[place].dropped) (guests?.forms[index] ?? figures[place]).setFinish('dropped');
+  });
+
+  const startEffect = () => {
+    if (pair) {
+      effect = createConjunction(stage, [figures[pair[0]], figures[pair[1]]], { forms: guests?.forms, high: RAISED, onPart: () => discard(pair) });
+      stage.canvas.dataset.criticalEffect = 'conjunction';
+      return;
+    }
+    if (!critical || reducedMotion) return;
+    const view = readView();
+    bystanders = figures.filter((figure) => figure !== kept).map((figure) => ({ figure, asideAt: makeRoom(centreOf(view), figure) }));
+    effect = (critical === 'reussite' ? createCriticalSuccess : createCriticalFailure)(stage, kept, view, set);
+    const failure = set in DISASTERS ? `${set}-failure` : 'rain';
+    stage.canvas.dataset.criticalEffect = critical === 'reussite' ? set : failure;
   };
 
   const land = () => {
     landed = true;
-    figures.forEach((figure, index) => figure.setFinish(dice[index].dropped ? 'dropped' : 'theme'));
-    if (critical && !reducedMotion) {
-      effect = critical === 'reussite' ? createCriticalSuccess(stage, kept, set) : createCriticalFailure(stage, kept, readView());
-      stage.canvas.dataset.criticalEffect = critical === 'reussite' ? set : 'rain';
+    figures.forEach((figure, index) => figure.setFinish(dice[index].dropped && !pair?.includes(index) ? 'dropped' : 'theme'));
+    // A scene plays in the middle of the view, and the card lies under it.
+    side = critical && !reducedMotion && !onTurnOver ? 'bottom' : clearSide();
+    if (!onTurnOver) startEffect();
+    announceLanding(side);
+  };
+
+  /** From the first landing to the second one, given in milliseconds. Returns what is left before the effect, 0 once it plays. */
+  const changeMind = (since: number) => {
+    turnOver ??= kept.turnOver();
+    const shivers = Math.max(0, since - BELIEVED_MS) / SHIVERS_MS;
+    if (shivers < 1) kept.perform({ x: Math.sin(since * 0.09) * 0.05 * shivers, turn: Math.sin(since * 0.07) * 0.07 * shivers });
+    else turnOver(Math.min(1, (since - BELIEVED_MS - SHIVERS_MS) / HOPS_MS));
+    const left = Math.max(0, BELIEVED_MS + SHIVERS_MS + HOPS_MS - since);
+    if (!left && !effect) {
+      startEffect();
+      onTurnOver?.();
     }
-    announceLanding(clearSide());
+    return left;
   };
 
   /** A slow frame, such as the first one, slows the throw down instead of skipping part of it. */
@@ -143,16 +219,52 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
     figures.forEach((figure, die) => figure.follow(poses[index][die], next[die], step - index));
   };
 
+  /** The dice never leave the hand: the sky takes them from there. */
+  const entrance = () => {
+    hand?.destroy();
+    hand = undefined;
+    if (reducedMotion) {
+      readOmens().ritual?.onOver();
+      onRitualEnd?.();
+      return;
+    }
+    figures.forEach((figure) => figure.setFinish('theme'));
+    invite([0, 1]);
+    guests?.forms.forEach((form, index) => form.takeAfter(figures[index]));
+    effect = createConjunction(stage, [figures[0], figures[1]], { forms: guests?.forms });
+    stage.canvas.dataset.criticalEffect = 'conjunction';
+    clock = 0;
+    lastFrameAt = undefined;
+    isEntranced = true;
+  };
+
   /** Draws the scene at a given time. Returns whether another frame will differ. */
   const draw = (now: number) => {
     let moving = false;
-    if (flight) {
+    if (isEntranced) {
+      advanceClock(now);
+      moving = effect?.draw(clock / 1000, readView()) ?? false;
+      if (!moving) {
+        readOmens().ritual?.onOver();
+        onRitualEnd?.();
+      }
+    } else if (flight) {
       advanceClock(now);
       drawFlight(flight);
       moving = clock < flight.duration;
       if (!moving && !landed) land();
     } else if (hand) moving = hand.draw(now);
-    if (effect && flight) moving = effect.draw((clock - flight.duration) / 1000, readView()) || moving;
+    if (flight && landed) {
+      const since = clock - flight.duration;
+      if (onTurnOver) moving = changeMind(since) > 0;
+      const played = since - (onTurnOver ? BELIEVED_MS + SHIVERS_MS + HOPS_MS : 0);
+      if (effect) {
+        bystanders.forEach(({ figure, asideAt }) => figure.perform(asideAt(played / 1000)));
+        moving = effect.draw(played / 1000, readView()) || moving;
+      }
+    }
+    // A scene has its own way to shake its die.
+    figures.filter((figure) => !effect || figure !== kept).forEach((figure) => { moving = figure.quiver((flight ? clock : now) / 1000) || moving; });
     stage.render();
     return moving;
   };
@@ -195,6 +307,10 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
           getLayout: () => layout,
           invalidate,
           onGrab,
+          onAligned() {
+            readOmens().ritual?.onAligned();
+            entrance();
+          },
           onThrow(gesture) {
             launch(gesture);
             hand?.destroy();
@@ -212,7 +328,9 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       hand?.destroy();
       effect?.destroy();
       figures.forEach((figure) => figure.destroy());
+      guests?.forms.forEach((form) => form.destroy());
       shadows.destroy();
+      guests?.materials.destroy();
       materials.destroy();
       stage.destroy();
     },

@@ -8,6 +8,9 @@ export * from '../../../shared/sheet/deathSaves';
 
 const DIFFICULTY = 10;
 
+/** Tells a natural 20 from a companion who spares a single hit point: both bring the character back with 1 HP. */
+export const DEATH_SAVE_ACTION = 'death-save';
+
 export const deathSaveMarks = (data: SheetData, group: string) => deathSaveBoxes(group).filter((field) => data[field] === 'true').length;
 
 export const withDeathSaveMarks = (data: SheetData, group: string, count: number): SheetData => ({

@@ -75,6 +75,58 @@ test.describe('results', () => {
     await expect(announced(page)).toHaveText('Force · test : 7');
   });
 
+  test('throws the d20 without its show, for who prefers it that way', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const effects = page.getByRole('switch', { name: /^Effets du 20 et du 1 naturels/ });
+    const canvas = flash(page).locator('canvas');
+    const roll = async (value) => {
+      await nextRolls(page, [[value, 20]]);
+      await page.getByRole('button', { name: 'Lancer Initiative, +2' }).click();
+      await expect(page.locator('.dice-flash-total')).toHaveText(String(value + 2));
+    };
+    const toggle = async (isOn) => {
+      await clickToolbarAction(page, 'Paramètres');
+      await effects.press('Space');
+      await expect(effects).toBeChecked({ checked: isOn });
+      await page.getByRole('button', { name: 'Terminé' }).click();
+    };
+    await clickToolbarAction(page, 'Paramètres');
+    await expect(effects).toBeChecked();
+    await page.keyboard.press('Escape');
+    await toggle(false);
+    await keepResults(page);
+    for (const [value, words] of [[20, 'Coup critique'], [1, 'Échec critique']]) {
+      await roll(value);
+      // The die is there, and the result says what it is worth. Nothing else plays.
+      await expect(canvas).toBeVisible();
+      await expect(flash(page)).toContainText(words);
+      await expect(canvas).not.toHaveAttribute('data-critical-effect');
+      await expect(page.locator('.dice-backdrop')).not.toHaveAttribute('data-critique');
+      await page.keyboard.press('Enter');
+    }
+    await page.reload();
+    await toggle(true);
+    await roll(20);
+    await expect(canvas).toHaveAttribute('data-critical-effect', 'gems');
+  });
+
+  test('the dice window holds in the screen of a phone, whatever the favorites', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'a wide screen has room to spare');
+    await page.evaluate(() => {
+      const collection = JSON.parse(localStorage.getItem('perso_characters'));
+      collection.characters[collection.activeCharacterId].data.jets_favoris = ['Dague', 'Arc', 'Attaque sournoise avec la dague empoisonnée de Grimaldus', 'Boule de feu', 'Soins'].map((name) => ({ name, expression: '1d20+7' }));
+      localStorage.setItem('perso_characters', JSON.stringify(collection));
+    });
+    await page.reload();
+    for (const [width, height] of [[412, 839], [390, 664], [375, 553], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      const tray = await openDice(page);
+      expect(await tray.evaluate((window_) => [window_.scrollHeight - window_.clientHeight, window_.scrollWidth - window_.clientWidth]), `${width} × ${height}`).toEqual([0, 0]);
+      expect((await tray.boundingBox()).y).toBeGreaterThanOrEqual(0);
+      await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
+    }
+  });
+
   test('says whether a typed roll reaches its target, and throws a series of attacks at once', async ({ page }) => {
     await nextRolls(page, [[13, 20]]);
     await runCommand(page, 'force dd 15');
@@ -154,7 +206,7 @@ test.describe('results', () => {
 test('shows the result and starts the right effect for a natural 20 or 1', async ({ page }) => {
   test.slow();
   await openApp(page);
-  await keepResults(page, 4200);
+  await keepResults(page, 4560);
   const initiative = page.getByRole('button', { name: 'Lancer Initiative, +2' });
   const canvas = flash(page).locator('.dice-flight[data-sides="20"] canvas');
   await nextRolls(page, [[20, 20]]);

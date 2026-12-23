@@ -130,7 +130,7 @@ export default function CommandPalette({
       return;
     }
     recordDeeds({ commands: 1 });
-    if (entry.key !== 'command-undo' && !entry.key.startsWith('unlock-dice-')) {
+    if (entry.key !== 'command-undo') {
       const memory = { query, entryKey: entry.key, actionId: action.id };
       setMemories((current) => [memory, ...current.filter(({ entryKey }) => entryKey !== entry.key)].slice(0, MAX_MEMORIES));
     }
@@ -148,8 +148,8 @@ export default function CommandPalette({
     if (secret && !(chosen && spoken)) {
       event.preventDefault();
       const { keepsake: word } = secret;
-      const hasScene = castWord(secret, fieldText(data.nom_personnage), notify) !== null;
-      if (word !== 'race' && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
+      const hasScene = castWord(secret, query, fieldText(data.nom_personnage), notify) !== null;
+      if (word !== 'race' && word !== 'nothing' && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
       else onClose();
       return;
     }

@@ -2,18 +2,25 @@ import { Object3D } from 'three';
 import {
   between, clamp01, createEffectKit, type CriticalEffect, type EffectView,
 } from './criticalEffect';
+import type { DiceSetId } from '../model/diceSets';
+import { ARRIVES, centreOf, comeTo } from './centre';
+import { perform } from './criticalSuccess';
 import type { DiceStage } from './diceStage';
 import type { DieFigure } from './dieFigure';
 import {
   createRibbons, jaggedLine, paintBeam, type Point,
 } from './ribbons';
+import { DISASTERS } from './disasters';
 
 const MAX_DROPS = 360;
 
 /** Lightning strikes the die, then it rains on it. The table does not suffer: a 1 is sad enough. */
-export function createCriticalFailure(stage: DiceStage, die: DieFigure, { width, height, unit }: EffectView): CriticalEffect {
+function createStorm(stage: DiceStage, die: DieFigure, view: EffectView): CriticalEffect {
+  const { width, height, unit } = view;
   const kit = createEffectKit(stage.scene);
-  const { x, y } = die.object.position;
+  const centre = centreOf(view);
+  const wayAt = comeTo(centre, die);
+  const { x, y } = centre;
   const sky: Point = [x + between(-3, 3), height / unit / 2 + 2];
   const strike = jaggedLine(sky, [x, y], 13, 0.75);
   const branches = [3, 6, 8].map((step) => {
@@ -38,30 +45,31 @@ export function createCriticalFailure(stage: DiceStage, die: DieFigure, { width,
     length: between(14, 34),
   }));
   const piece = new Object3D();
-  die.setFinish('dropped');
-
   return {
     destroy: kit.destroy,
-    draw(seconds, view) {
+    draw(seconds, seen) {
+      // The rain is already there. The lightning waits for the die.
+      const struck = seconds - ARRIVES;
       // A start, no more.
-      const start = Math.exp(-9 * seconds);
-      die.perform({ x: Math.sin(seconds * 70) * 0.05 * start, turn: Math.sin(seconds * 50) * 0.05 * start });
+      const start = struck > 0 ? Math.exp(-9 * struck) : 0;
+      const way = wayAt(seconds);
+      die.perform({ ...way, x: way.x + Math.sin(struck * 70) * 0.05 * start, turn: way.turn + Math.sin(struck * 50) * 0.05 * start });
 
       // The bolt hesitates once, then goes out.
-      const bolt = seconds < 0.09 || (seconds > 0.15 && seconds < 0.36) ? 1 - seconds * 1.6 : 0;
+      const bolt = struck > 0 && (struck < 0.09 || (struck > 0.15 && struck < 0.36)) ? 1 - struck * 1.6 : 0;
       lightning.forEach(({ material }) => Object.assign(material, { opacity: bolt }));
-      Object.assign(flash.material, { opacity: 0.24 * Math.max(0, 1 - seconds / 0.4) ** 2 });
+      Object.assign(flash.material, { opacity: struck > 0 ? 0.24 * Math.max(0, 1 - struck / 0.4) ** 2 : 0 });
       flash.position.z = 2;
 
-      const span = view.height + 80;
-      rain.scale.setScalar(1 / view.unit);
-      rain.count = Math.min(MAX_DROPS, Math.max(110, Math.round((view.width * view.height) / 3200)));
+      const span = seen.height + 80;
+      rain.scale.setScalar(1 / seen.unit);
+      rain.count = Math.min(MAX_DROPS, Math.max(110, Math.round((seen.width * seen.height) / 3200)));
       Object.assign(rain.material, { opacity: 0.6 * clamp01(seconds / 0.5) });
       drops.slice(0, rain.count).forEach((drop, index) => {
         const distance = seconds * drop.speed;
         piece.position.set(
-          ((drop.x * view.width + distance * 0.22) % (view.width + 20)) - 10 - view.width / 2,
-          view.height / 2 + 40 - ((drop.phase * span + distance) % span),
+          ((drop.x * seen.width + distance * 0.22) % (seen.width + 20)) - 10 - seen.width / 2,
+          seen.height / 2 + 40 - ((drop.phase * span + distance) % span),
           0,
         );
         piece.rotation.set(0, 0, Math.atan(0.22));
@@ -73,4 +81,10 @@ export function createCriticalFailure(stage: DiceStage, die: DieFigure, { width,
       return true;
     },
   };
+}
+
+/** Under a storm, or in the way of its set. The die stays the one that was thrown. */
+export function createCriticalFailure(stage: DiceStage, die: DieFigure, view: EffectView, set: DiceSetId): CriticalEffect {
+  const disaster = DISASTERS[set];
+  return disaster ? perform(stage, die, view, disaster) : createStorm(stage, die, view);
 }

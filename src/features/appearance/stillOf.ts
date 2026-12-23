@@ -5,7 +5,7 @@ import { NIGHT_SIGHTS, type DaySight, type NightSight } from './pixels/sights';
 
 /** The moment that shows each of them best. */
 const BEST_MOMENTS: Record<NightSight | DaySight, number> = {
-  shootingStars: 44, fullMoon: 60, northernLights: 50, dragon: 34, crow: 33, butterfly: 52,
+  shootingStars: 44, fullMoon: 60, northernLights: 50, bloodMoon: 104, dragon: 34, crow: 33, butterfly: 52, cube: 60,
 };
 
 /** One picture of a rare sight, as on a postcard. */

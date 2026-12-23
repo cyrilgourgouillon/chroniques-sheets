@@ -8,7 +8,7 @@ import { addMist, addShockwave } from './decor';
 import { addGlints, addSparks, paintSpot } from './props';
 import { addSolids, matterOf } from './solids';
 import {
-  around, fitted, pop, type Triumph,
+  around, fitted, pop, type Theatre, type Triumph,
 } from './theatre';
 
 const BLADES = 14;
@@ -38,24 +38,42 @@ vec3 metalAt(vec2 place) {
   float edge = edgeAt(place.x), reach = place.y * edge;
   float liquid = .34 * sqrt(max(0., 1. - pow(place.y, 5.)))
     + uRipple * sin(reach * 5. - uTime * 15.) * smoothstep(.2, 1.2, reach) * (1. - place.y * .6)
-    + .02 * sin(reach * 3.1 + place.x * 4. + uTime * 3.) * (1. - uStar);
+    + .02 * sin(reach * 3.1 + place.x * 4. + uTime * 3.) * smoothstep(.0, 1.1, reach) * (1. - uStar);
   // Hollow ground: each side bends a little, and holds more of the studio than a flat one.
   float set_ = .46 * pow(1. - place.y, 1.25) + .02;
   return vec3(cos(place.x) * reach, sin(place.x) * reach, mix(liquid, set_, clamp(uStar, 0., 1.)));
 }
 vec3 facingAt(vec2 place) {
+  // In the very middle, there is no way out to compare with.
+  place.y = max(place.y, .03);
   const vec2 turn = vec2(.006, 0.), out_ = vec2(0., .006);
   return normalize(cross(metalAt(place + out_) - metalAt(place - out_), metalAt(place + turn) - metalAt(place - turn)));
 }`;
 
-export const steel: Triumph = (theatre) => {
+export const chromeOf = ({ reflections }: Pick<Theatre, 'reflections'>) => new MeshStandardMaterial({
+  color: 0xe9eef6, metalness: 1, roughness: 0.13, envMap: reflections, envMapIntensity: 1.5,
+});
+
+/** The colour of a heat, from 0 to 1, over the metal. */
+export function heatUp({ emissive }: MeshStandardMaterial, heat: number) {
+  emissive.setRGB(1, 0.09 + 0.24 * heat ** 1.5, 0.01 + 0.05 * heat ** 3).multiplyScalar(1.15 * heat ** 1.3);
+}
+
+interface Poured {
+  /** How far the metal goes, how much of a star it is, and how much it moves. */
+  pool: number;
+  star: number;
+  ripple: number;
+  turn: number;
+  heat: number;
+}
+
+/** Pours the metal under the die. */
+export function pourMetal(theatre: Theatre, act: (seconds: number) => Poured) {
   const uniforms = {
     uTime: { value: 0 }, uPool: { value: 0 }, uStar: { value: 0 }, uRipple: { value: 0 },
   };
-  const chrome = () => new MeshStandardMaterial({
-    color: 0xe9eef6, metalness: 1, roughness: 0.13, envMap: theatre.reflections, envMapIntensity: 1.5,
-  });
-  const metal = chrome();
+  const metal = chromeOf(theatre);
   metal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     Object.assign(shader, {
@@ -66,40 +84,27 @@ export const steel: Triumph = (theatre) => {
         .replace('#include <begin_vertex>', 'vec3 transformed = metalAt(place);'),
     });
   };
-
-  theatre.lead((seconds) => {
-    const progress = clamp01(seconds / SPLASH);
-    return { lift: 4 * progress * (1 - progress) * 2.7, turn: TAU * easeOut(seconds / 0.9) };
-  });
-  theatre.strike({ at: SPLASH, shake: 0.12 }, { at: SETS, shake: 0.09 });
-
-  theatre.sheet({ map: paintSpot('0 0 0', 0.55), order: 0, z: 0.005 }, (seconds) => ({
-    y: -0.18, width: 11 * easeOut(seconds / 0.9), opacity: 0.62 * envelope(seconds, [0, 0.4, MELTS, 3.2]),
-  }));
   const sheet = new Mesh(new PlaneGeometry(1, 1, AROUND, OUTWARDS), metal);
   sheet.frustumCulled = false;
   theatre.put(sheet, { order: 1, z: 0.01 }, [sheet.geometry, metal], (seconds) => {
-    const after = seconds - SPLASH;
-    const melting = clamp01((seconds - MELTS) / 0.3);
-    const setting = seconds < MELTS ? pop((seconds - SETS + 0.16) / 0.34) : 1 - melting ** 2;
+    const {
+      pool, star, ripple, turn, heat,
+    } = act(seconds);
     uniforms.uTime.value = seconds;
-    // It spreads under the die, is thrown outwards, and in the end goes back into it.
-    uniforms.uPool.value = (2.5 * easeOut(seconds / 0.55) + (after > 0 ? 1.1 * easeOut(after / 0.3) : 0)) * (1 - easeOut((seconds - MELTS - 0.12) / 0.5));
-    uniforms.uRipple.value = after > 0 ? 0.36 * Math.exp(-4.2 * after) : 0;
-    uniforms.uStar.value = setting;
-    sheet.visible = uniforms.uPool.value > 0.01;
-    // It turns while it sets, then slowly, and the studio goes round the other way: each side shines in its turn.
-    sheet.rotation.z = -1.1 * (1 - easeOut((seconds - SETS + 0.16) / 0.5)) + Math.max(0, seconds - SETS) * 0.22;
-    // It sets red-hot, as if it came out of the forge, and the cold of the room does the rest.
-    const heat = seconds < SETS ? clamp01((seconds - SETS + 0.24) / 0.24) ** 2 : Math.exp(-2.5 * (seconds - SETS));
-    metal.emissive.setRGB(1, 0.09 + 0.24 * heat ** 1.5, 0.01 + 0.05 * heat ** 3);
-    metal.emissiveIntensity = after > 0 ? 1.15 * heat ** 1.3 : 0;
+    uniforms.uPool.value = pool;
+    uniforms.uStar.value = star;
+    uniforms.uRipple.value = ripple;
+    sheet.visible = pool > 0.01;
+    sheet.rotation.z = turn;
+    heatUp(metal, heat);
+    // The studio goes round it: each side shines in its turn.
     metal.envMapRotation.set(0.25 * Math.sin(seconds * 1.7), 0.3 * Math.cos(seconds * 1.3), seconds * 1.9);
   });
+}
 
-  // What the die has thrown out of the puddle.
-  const drops = 30;
-  const drop = chrome();
+/** What something has thrown out of the puddle. */
+export function addSplash(theatre: Theatre, at: number, drops = 30) {
+  const drop = chromeOf(theatre);
   const splash = new InstancedMesh(new IcosahedronGeometry(1, 2), drop, drops);
   splash.frustumCulled = false;
   const piece = new Object3D();
@@ -107,7 +112,7 @@ export const steel: Triumph = (theatre) => {
     angle: around(index, drops), from: between(0.9, 2.2), speed: between(2.5, 8.5), up: between(5, 13), size: between(0.05, 0.19),
   }));
   theatre.put(splash, { order: 2, z: 0.1 }, [splash.geometry, drop, splash], (seconds) => {
-    const age = seconds - SPLASH;
+    const age = seconds - at;
     splash.visible = age > 0 && age < 1.2;
     if (!splash.visible) return;
     paths.forEach(({
@@ -122,6 +127,34 @@ export const steel: Triumph = (theatre) => {
     });
     splash.instanceMatrix.needsUpdate = true;
   });
+}
+
+export const steel: Triumph = (theatre) => {
+  theatre.lead((seconds) => {
+    const progress = clamp01(seconds / SPLASH);
+    return { lift: 4 * progress * (1 - progress) * 2.7, turn: TAU * easeOut(seconds / 0.9) };
+  });
+  theatre.strike({ at: SPLASH, shake: 0.12 }, { at: SETS, shake: 0.09 });
+
+  theatre.sheet({ map: paintSpot('0 0 0', 0.55), order: 0, z: 0.005 }, (seconds) => ({
+    y: -0.18, width: 11 * easeOut(seconds / 0.9), opacity: 0.62 * envelope(seconds, [0, 0.4, MELTS, 3.2]),
+  }));
+  pourMetal(theatre, (seconds) => {
+    const after = seconds - SPLASH;
+    const melting = clamp01((seconds - MELTS) / 0.3);
+    // It sets red-hot, as if it came out of the forge, and the cold of the room does the rest.
+    const heat = seconds < SETS ? clamp01((seconds - SETS + 0.24) / 0.24) ** 2 : Math.exp(-2.5 * (seconds - SETS));
+    return {
+      // It spreads under the die, is thrown outwards, and in the end goes back into it.
+      pool: (2.5 * easeOut(seconds / 0.55) + (after > 0 ? 1.1 * easeOut(after / 0.3) : 0)) * (1 - easeOut((seconds - MELTS - 0.12) / 0.5)),
+      star: seconds < MELTS ? pop((seconds - SETS + 0.16) / 0.34) : 1 - melting ** 2,
+      ripple: after > 0 ? 0.36 * Math.exp(-4.2 * after) : 0,
+      // It turns while it sets, then slowly.
+      turn: -1.1 * (1 - easeOut((seconds - SETS + 0.16) / 0.5)) + Math.max(0, seconds - SETS) * 0.22,
+      heat: after > 0 ? heat : 0,
+    };
+  });
+  addSplash(theatre, SPLASH);
 
   addSparks(theatre, 90, [0xfff6d8, 0xffc860, 0xff8a2a], SETS);
   addShockwave(theatre, {

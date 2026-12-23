@@ -1,5 +1,6 @@
 import { AdditiveBlending } from 'three';
 import { t } from '@/shared/i18n';
+import { attractionAfter, HOLD_SECONDS, readOmens } from '../model/conjunction';
 import { isStandardDie } from '../model/dieMesh';
 import {
   MAX_THROW_SPEED, type LaunchPoint, type TablePoint, type ThrowMotion,
@@ -21,6 +22,11 @@ const LONGEST_STEP_SECONDS = 0.05;
 /** Light under a die, while it waits, once it can be grabbed, and when it follows the held one. */
 const HALO = { waiting: 0.5, active: 0.95, following: 0.2 };
 const HALO_LAG = 0.09;
+/** A hand is never quite still, and a finger even less. */
+const TREMBLES_WITHIN_PX = 14;
+/** Two dice that attract each other take their time. Let go, they jump apart. */
+const ATTRACTION_LAG = 0.35;
+const LONGEST_WAIT_SECONDS = 0.25;
 
 function controlLabels({ sides, percentile }: DieResult): [label: string, face: string] {
   if (percentile === 'tens') return [t('rollPercentileTens'), 'd%'];
@@ -41,7 +47,7 @@ function throwMotion({ direction, speed }: DieRelease, origins: LaunchPoint[], h
 
 /** Dice waiting to be picked up. Grabbing one gathers the whole roll in the hand. */
 export function createManualThrow({
-  host, stage, dice, figures, still, getLayout, invalidate, onGrab, onThrow,
+  host, stage, dice, figures, still, getLayout, invalidate, onGrab, onThrow, onAligned,
 }: {
   host: HTMLElement;
   stage: DiceStage;
@@ -53,6 +59,8 @@ export function createManualThrow({
   invalidate: () => void;
   onGrab: () => void;
   onThrow: (gesture: ThrowMotion['gesture']) => void;
+  /** The two d20 were held still, by night, for as long as it takes. */
+  onAligned: () => void;
 }) {
   const glow = createGlow([255, 209, 92], { core: 0.45, blending: AdditiveBlending });
   const halos = figures.map(() => {
@@ -69,6 +77,33 @@ export function createManualThrow({
   /** The die the player holds, where it was picked up, and how far it has been carried. */
   let hand: { held: number; from: TablePoint; offset: DragOffset } | undefined;
   let lastDrawnAt: number | undefined;
+  let isOver = false;
+  const isPair = dice.length === 2 && dice.every(({ sides }) => sides === 20);
+  /** Where the hand stopped, for how many seconds, and how close the two dice have come since. */
+  let rest: { at: DragOffset; seconds: number; isRefused: boolean } | undefined;
+  let attraction = 0;
+
+  /** Nothing tells that it can be done. By day, or as soon as the hand moves, nothing happens. */
+  const holdStill = (seconds: number) => {
+    const { ritual } = readOmens();
+    if (!hand || !isPair || !ritual) rest = undefined;
+    else if (!rest || Math.hypot(hand.offset.x - rest.at.x, hand.offset.y - rest.at.y) > TREMBLES_WITHIN_PX) rest = { at: hand.offset, seconds: 0, isRefused: rest?.isRefused ?? false };
+    else if (!rest.isRefused) {
+      rest.seconds += seconds;
+      if (rest.seconds >= HOLD_SECONDS) {
+        if (ritual?.isInspired) {
+          onAligned();
+          return;
+        }
+        // Something is missing. They will not try again until they are put down.
+        rest.isRefused = true;
+        ritual?.onRefused();
+      }
+    }
+    const aim = rest && !rest.isRefused ? attractionAfter(rest.seconds) : 0;
+    attraction += (aim - attraction) * approach(still ? Infinity : seconds, aim < attraction ? ATTRACTION_LAG / 3 : ATTRACTION_LAG);
+    handful.attract(attraction * attraction);
+  };
 
   const carriedTo = (from: TablePoint, offset: DragOffset): TablePoint => {
     const { unit } = getLayout();
@@ -98,10 +133,12 @@ export function createManualThrow({
         invalidate();
       },
       move(offset) {
+        if (isOver) return;
         if (hand) hand.offset = offset;
         invalidate();
       },
       reset() {
+        if (isOver) return;
         hand = undefined;
         showNumbers(false);
         invalidate();
@@ -135,8 +172,11 @@ export function createManualThrow({
     draw(now: number) {
       const { unit, width, height } = getLayout();
       const pulse = still ? 1 : 0.76 + 0.24 * Math.cos((now - createdAt) / 500);
-      const seconds = Math.min(LONGEST_STEP_SECONDS, Math.max(0, now - (lastDrawnAt ?? now)) / 1000);
+      const elapsed = Math.max(0, now - (lastDrawnAt ?? now)) / 1000;
+      const seconds = Math.min(LONGEST_STEP_SECONDS, elapsed);
       lastDrawnAt = Math.max(lastDrawnAt ?? now, now);
+      holdStill(Math.min(LONGEST_WAIT_SECONDS, elapsed));
+      if (isOver) return true;
       const before = handful.spots;
       moveDice(seconds);
       handful.spots.forEach(({ x, y }, index) => {
@@ -146,7 +186,8 @@ export function createManualThrow({
         if (motion) {
           if (hand) motion.hold(seconds, { x: x - before[index].x, y: y - before[index].y });
           else motion.settle(seconds);
-          figures[index].carry(motion.lift, motion.rotation);
+          // One over the other, the way it is up there.
+          figures[index].carry(motion.lift + (hand && hand.held !== index ? attraction * 2.1 : 0), motion.rotation);
         }
         control.style.left = `${(x + width / 2) * unit}px`;
         control.style.top = `${(height / 2 - y) * unit}px`;
@@ -154,14 +195,16 @@ export function createManualThrow({
         const active = control.matches(':hover') || document.activeElement === control;
         let light = active ? HALO.active : HALO.waiting;
         // The light gathers under the hand as well.
-        if (hand) light = hand.held === index ? HALO.active : HALO.following;
+        if (hand) light = hand.held === index ? HALO.active : HALO.following + attraction * 0.45;
         lights[index] += (light - lights[index]) * approach(still ? Infinity : seconds, HALO_LAG);
         halos[index].position.set(x, y, 0);
+        halos[index].scale.setScalar(3.3 + attraction * 2);
         halos[index].material.opacity = lights[index] * pulse;
       });
-      return !still;
+      return !still || rest !== undefined;
     },
     destroy() {
+      isOver = true;
       const focused = controls.some((control) => document.activeElement === control);
       controls.forEach((control) => control.remove());
       if (focused) host.focus({ preventScroll: true });

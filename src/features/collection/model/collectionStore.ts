@@ -2,11 +2,16 @@ import { useSyncExternalStore } from 'react';
 import {
   COATS, COLLARS, STRAY, type CatLook,
 } from '@/features/appearance/pixels/cat';
+import { TURN_PARTS } from '@/features/character/model';
 import type { DiceSetId } from '@/features/dice/model';
+import type { SheetHistoryEntry } from '@/shared/sheet/model';
+import type { SheetData } from '@/shared/sheet/types';
 import {
-  FINDS, FOUND_SETS, NIGHTS_BEFORE_CAT, SETS_BEFORE_OPAL, type Deed, type Deeds,
+  deedsOfChange, FINDS, followFight, FOUND_SETS, GIVEN_SETS, isLongFight, NIGHTS_BEFORE_CAT, RAREST_SET, SETS_BEFORE_OPAL, type Deed, type Deeds, type Fight,
 } from './deeds';
-import { normalizeMemories, type Keepsake, type Memories } from './keepsakes';
+import {
+  KEEPSAKES, normalizeMemories, type Keepsake, type Memories, type Memory,
+} from './keepsakes';
 
 /** The dice belong to who plays, not to a character: they stay in this browser. */
 const STORAGE_KEY = 'chroniques-des';
@@ -22,6 +27,17 @@ export interface RaceRecord {
   who: string;
 }
 
+/** How the rarest dice came, once: by chance, or because somebody knew what to do. */
+export interface Eclipse extends Memory {
+  by: 'luck' | 'ritual';
+}
+
+/** The last rest that showed something new. Looked at again, it shows the same thing, even once that is no longer new. */
+export interface LastSight {
+  moment: string;
+  sight: Keepsake;
+}
+
 export interface Collection {
   found: readonly DiceSetId[];
   /** A cat joins the long rests. */
@@ -30,13 +46,21 @@ export interface Collection {
   /** The pages of the notebook. */
   memories: Memories;
   race: RaceRecord | null;
+  eclipse: Eclipse | null;
+  lastSight: LastSight | null;
   deeds: Readonly<Partial<Record<Deed, number>>>;
   /** The themes under which dice were thrown. */
   themes: readonly string[];
+  /** The fights that go on, by character. They are kept here, not in the sheets: nothing in a file gives them away. */
+  fights: Readonly<Record<string, Fight>>;
+  /** Whether the notebook tells how to find the rest. Only for who asks. */
+  clues: boolean;
+  /** How many of its pages were there the last time that it was opened. */
+  read: number;
 }
 
 const EMPTY: Collection = {
-  found: [], hasCat: false, cat: { ...STRAY, name: '' }, memories: {}, race: null, deeds: {}, themes: [],
+  found: [], hasCat: false, cat: { ...STRAY, name: '' }, memories: {}, race: null, eclipse: null, lastSight: null, deeds: {}, themes: [], fights: {}, clues: false, read: 0,
 };
 const LONGEST_NAME = 24;
 
@@ -55,8 +79,36 @@ function normalizeRace(stored: unknown): RaceRecord | null {
   return Number.isSafeInteger(metres) && Number(metres) > 0 ? { metres: Number(metres), who: typeof who === 'string' ? who : '' } : null;
 }
 
+function normalizeEclipse(stored: unknown): Eclipse | null {
+  if (!stored || typeof stored !== 'object') return null;
+  const { by, on, who } = stored as Record<string, unknown>;
+  if ((by !== 'luck' && by !== 'ritual') || typeof on !== 'string' || !Number.isFinite(Date.parse(on))) return null;
+  return { by, on, who: typeof who === 'string' ? who : '' };
+}
+
+function normalizeLastSight(stored: unknown): LastSight | null {
+  const { moment, sight } = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>;
+  const known = KEEPSAKES.find((keepsake) => keepsake === sight);
+  return typeof moment === 'string' && known ? { moment, sight: known } : null;
+}
+
+function normalizeFights(stored: unknown): Collection['fights'] {
+  if (!stored || typeof stored !== 'object') return {};
+  return Object.fromEntries(Object.entries(stored).flatMap(([character, fight]): [string, Fight][] => {
+    const { round, parts } = (fight && typeof fight === 'object' ? fight : {}) as Record<string, unknown>;
+    if (!Number.isSafeInteger(round) || Number(round) < 1 || !Array.isArray(parts)) return [];
+    return [[character, { round: Number(round), parts: TURN_PARTS.filter((part) => parts.includes(part)) }]];
+  }));
+}
+
 /** What is counted, in the order of the finds. */
 const COUNTED: readonly Deed[] = FINDS.flatMap(({ earnedBy }) => earnedBy?.deed ?? []);
+
+/** All the pages that can be read. The cat has one, whether or not the day it came is known. */
+const countPages = ({ found, hasCat, memories: { cat, ...others } }: Pick<Collection, 'found' | 'hasCat' | 'memories'>) => found.length + Number(hasCat) + Object.keys(others).length;
+
+/** Something was found that nobody has read about yet. */
+export const hasNews = (collection: Collection) => countPages(collection) > collection.read;
 
 /** Whatever is stored, only known sets and whole numbers are kept. */
 export function normalizeCollection(stored: unknown): Collection {
@@ -67,14 +119,19 @@ export function normalizeCollection(stored: unknown): Collection {
   const counts: Record<string, unknown> = {
     ...(source.deeds && typeof source.deeds === 'object' ? source.deeds as Record<string, unknown> : {}), themes: themes.length,
   };
+  const pages = { found: FOUND_SETS.filter((set) => found.includes(set)), hasCat: source.hasCat === true, memories: normalizeMemories(source.memories) };
   return {
-    found: FOUND_SETS.filter((set) => found.includes(set)),
-    hasCat: source.hasCat === true,
+    ...pages,
     cat: normalizeCat(source.cat),
-    memories: normalizeMemories(source.memories),
     race: normalizeRace(source.race),
+    eclipse: normalizeEclipse(source.eclipse),
+    lastSight: normalizeLastSight(source.lastSight),
     deeds: Object.fromEntries(COUNTED.map((deed): [Deed, unknown] => [deed, counts[deed]]).filter(([, count]) => Number.isSafeInteger(count) && Number(count) > 0)),
     themes,
+    fights: normalizeFights(source.fights),
+    clues: source.clues === true,
+    // Before this was kept, everything had been announced: nothing is called new.
+    read: Number.isSafeInteger(source.read) && Number(source.read) >= 0 ? Number(source.read) : countPages(pages),
   };
 }
 
@@ -137,18 +194,44 @@ function write(next: Collection) {
   publish(next);
 }
 
-export function recordDeeds(done: Deeds) {
+const now = (who: string): Memory => ({ on: new Date().toISOString(), who: who.trim() });
+
+export function recordDeeds(done: Deeds, who = '') {
   if (!Object.values(done).some(Boolean)) return;
   const { collection, earned } = withDeeds(getCollection(), done);
   if (earned.length) waiting = [...waiting, ...earned];
-  write(collection);
+  write(earned.includes(RAREST_SET) ? { ...collection, eclipse: { by: 'luck', ...now(who) } } : collection);
 }
 
-/** Only the first time is written down. */
-export function remember(keepsake: Keepsake, who: string) {
+/** The two dice were held as they should. It only comes once. */
+export function callEclipse(who: string) {
+  const collection = getCollection();
+  if (collection.found.includes(RAREST_SET)) return;
+  waiting = [...waiting, RAREST_SET];
+  write({
+    ...collection, found: FOUND_SETS.filter((set) => set === RAREST_SET || collection.found.includes(set)), eclipse: { by: 'ritual', ...now(who) },
+  });
+}
+
+/** What a change of this character's sheet has earned, a fight that lasts included. */
+export function recordChange(change: SheetHistoryEntry<SheetData>, character: string) {
+  const collection = getCollection();
+  const fight = collection.fights[character] ?? null;
+  const next = followFight(fight, change);
+  if (next !== fight) {
+    const { [character]: over, ...others } = collection.fights;
+    write({ ...collection, fights: next ? { ...others, [character]: next } : others });
+  }
+  recordDeeds({ ...deedsOfChange(change), longFights: !isLongFight(fight) && isLongFight(next) ? 1 : 0 });
+}
+
+/** Only the first time is written down. A rest gives its moment as well. */
+export function remember(keepsake: Keepsake, who: string, moment?: string) {
   const collection = getCollection();
   if (collection.memories[keepsake]) return;
-  write({ ...collection, memories: { ...collection.memories, [keepsake]: { on: new Date().toISOString(), who: who.trim() } } });
+  write({
+    ...collection, memories: { ...collection.memories, [keepsake]: now(who) }, lastSight: moment ? { moment, sight: keepsake } : collection.lastSight,
+  });
 }
 
 /** Only the longest race is kept, whoever runs. */
@@ -159,25 +242,49 @@ export function recordRace(metres: number, who: string) {
 
 export const changeCat = (changes: Partial<Cat>) => write({ ...getCollection(), cat: normalizeCat({ ...getCollection().cat, ...changes }) });
 
+export const showClues = (clues: boolean) => write({ ...getCollection(), clues });
+
+/** The notebook is open: what it holds is no longer news. */
+export function markRead() {
+  const collection = getCollection();
+  const read = countPages(collection);
+  if (read !== collection.read) write({ ...collection, read });
+}
+
 export function dismissEarned() {
   waiting = waiting.slice(1);
   publish(getCollection());
 }
 
-/** Reveals just the named set, without changing the earned counters. */
-export function findSet(value: string): boolean {
-  const collection = getCollection();
-  const set = FOUND_SETS.find((id) => id === value);
-  if (!set || collection.found.includes(set)) return false;
-  const found = [...collection.found, set];
-  const { collection: next, earned } = withDeeds({ ...collection, found }, {});
-  waiting = [...waiting, ...earned];
-  write(next);
-  return true;
+/** What is given at once, with what was found: the rarest of them has to be there already. */
+const withGiven = (found: readonly DiceSetId[]) => FOUND_SETS.filter((set) => GIVEN_SETS.includes(set) || found.includes(set));
+
+export const findEverySet = () => write({ ...getCollection(), found: withGiven(getCollection().found) });
+
+/** What the notebook still hides: dice, sights, the cat and the secrets. The rarest dice are apart: nobody is expected to have them. */
+export const leftToFind = ({ found, hasCat, memories }: Collection) => (
+  GIVEN_SETS.filter((set) => !found.includes(set)).length + KEEPSAKES.filter((keepsake) => !memories[keepsake] && !(keepsake === 'cat' && hasCat)).length
+);
+
+/** All of it at once. What was already found keeps its date and its witness, and nothing is counted as earned. */
+export const withEverything = (collection: Collection, memory: Memory): Collection => ({
+  ...collection,
+  found: withGiven(collection.found),
+  hasCat: true,
+  memories: { ...Object.fromEntries(KEEPSAKES.map((keepsake) => [keepsake, memory])), ...collection.memories },
+});
+
+export function findEverything(who: string) {
+  // Nothing is left to unwrap one by one.
+  waiting = [];
+  write(withEverything(getCollection(), now(who)));
 }
 
-/** Reveals all dice sets in the collection. */
-export const findEverySet = () => write({ ...getCollection(), found: FOUND_SETS });
+/** Everything was found, one thing after the other. The old code is not one of them: it is only for who does not look. */
+export const hasFoundAll = (collection: Collection) => leftToFind(collection) - Number(!collection.memories.code) === 0;
+
+/** Whether the old code opened pages: all those that it opened bear its own time. */
+export const usedCode = ({ memories: { code, ...others } }: Collection) => code !== undefined && Object.values(others).some(({ on }) => on === code.on);
 
 /** Everything is to be found again, and every count starts over. */
 export function forgetCollection() {

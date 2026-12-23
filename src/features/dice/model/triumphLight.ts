@@ -18,4 +18,8 @@ export const TRIUMPH_LIGHT: Record<DiceSetId, string> = {
   paper: '96 134 230',
   phylactery: '84 236 146',
   opal: '232 176 255',
+  kintsugi: '255 204 96',
+  jelly: '236 240 222',
+  forgotten: '255 214 150',
+  eclipse: '255 214 160',
 };

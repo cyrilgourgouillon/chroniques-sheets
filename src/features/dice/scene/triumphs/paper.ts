@@ -13,7 +13,8 @@ import {
 } from './theatre';
 
 /** The ink of the teacher, the pencil of the pupil, and the biro of whoever is bored. */
-const [RED, PENCIL, BIRO] = [0xe0263e, 0xe8ecf5, 0x2f55d4];
+const [PENCIL, BIRO] = [0xe8ecf5, 0x2f55d4];
+export const RED = 0xe0263e;
 const LAPS = 2.15;
 
 /** The sheet under the die, gone before its edges. */
@@ -34,7 +35,7 @@ const paintSquares = () => paintTexture(512, (context, radius) => {
 });
 
 /** Points along a curve, whose corners pull it as they do in any drawing. */
-const bent = (...[from, ...pulls]: Point[]): Point[] => {
+export const bent = (...[from, ...pulls]: Point[]): Point[] => {
   const points: Point[] = [from];
   for (let index = 0; index < pulls.length; index += 3) {
     const [start, one, two, end] = [index ? pulls[index - 1] : from, pulls[index], pulls[index + 1], pulls[index + 2]];
@@ -45,7 +46,7 @@ const bent = (...[from, ...pulls]: Point[]): Point[] => {
   }
   return points;
 };
-const moved = (line: readonly Point[], x: number, y: number, size: number, turn = 0): Point[] => line.map(([left, top]) => [
+export const moved = (line: readonly Point[], x: number, y: number, size: number, turn = 0): Point[] => line.map(([left, top]) => [
   x + (left * Math.cos(turn) - top * Math.sin(turn)) * size, y + (left * Math.sin(turn) + top * Math.cos(turn)) * size,
 ]);
 

@@ -33,6 +33,59 @@ const RUNES: readonly (readonly Stroke[])[] = [
   [[[1, 3], [1, 1.2]], [[0, 0], [1, 1.2], [2, 0]]],
 ];
 
+/** One of these letters, in the units of its grid. */
+const drawRune = (context: CanvasRenderingContext2D, letter: number) => RUNES[letter % RUNES.length].forEach((stroke) => {
+  context.beginPath();
+  stroke.forEach(([x, y]) => context.lineTo(x, y));
+  context.stroke();
+});
+
+/** The same letters, on a band that goes round something: its two ends meet. */
+export const paintRuneBand = (light: string, letters = 26) => paintTexture(2048, (context, radius) => {
+  const pen = context;
+  Object.assign(pen, {
+    strokeStyle: `rgb(${light})`, shadowColor: `rgb(${light})`, shadowBlur: 12, lineCap: 'round', lineJoin: 'round',
+  });
+  for (const [y, width] of [[-54, 5], [-45, 2], [45, 2], [54, 5]]) {
+    pen.lineWidth = width;
+    pen.beginPath();
+    pen.moveTo(-radius, y);
+    pen.lineTo(radius, y);
+    pen.stroke();
+  }
+  for (let letter = 0; letter < letters; letter += 1) {
+    pen.save();
+    pen.translate(-radius + ((letter + 0.5) / letters) * radius * 2 - 18, -30);
+    pen.scale(18, 20);
+    pen.lineWidth = 0.32;
+    drawRune(pen, letter * 3 + 1);
+    pen.restore();
+  }
+}, 128);
+
+/** A small circle for each branch of the star, with a letter in its middle. */
+export const paintSeal = (light: string) => paintTexture(256, (context, radius) => {
+  const pen = context;
+  Object.assign(pen, {
+    strokeStyle: `rgb(${light})`, shadowColor: `rgb(${light})`, shadowBlur: radius * 0.1, lineJoin: 'round', lineCap: 'round',
+  });
+  for (const [reach, width] of [[0.88, 0.035], [0.78, 0.015], [0.42, 0.02]]) {
+    pen.lineWidth = radius * width;
+    pen.beginPath();
+    pen.arc(0, 0, radius * reach, 0, TAU);
+    pen.stroke();
+  }
+  pen.lineWidth = radius * 0.02;
+  // The same star as the large one.
+  pen.beginPath();
+  for (let corner = 0; corner <= 7; corner += 1) pen.lineTo(Math.cos(((corner * 3) / 7) * TAU) * radius * 0.78, Math.sin(((corner * 3) / 7) * TAU) * radius * 0.78);
+  pen.stroke();
+  pen.translate(-radius * 0.14, -radius * 0.23);
+  pen.scale(radius * 0.14, radius * 0.155);
+  pen.lineWidth = 0.4;
+  drawRune(pen, 3);
+});
+
 /** What is traced on the ground before calling somebody: letters between two circles. */
 export const paintRunes = (light: string) => paintTexture(1024, (context, radius) => {
   context.strokeStyle = `rgb(${light})`;
@@ -53,11 +106,7 @@ export const paintRunes = (light: string) => paintTexture(1024, (context, radius
     context.translate(-radius * 0.03, -radius * 0.895);
     context.scale(radius * 0.03, radius * 0.036);
     context.lineWidth = 0.3;
-    RUNES[(letter * 7) % RUNES.length].forEach((stroke) => {
-      context.beginPath();
-      stroke.forEach(([x, y]) => context.lineTo(x, y));
-      context.stroke();
-    });
+    drawRune(context, letter * 7);
     context.restore();
   }
 });

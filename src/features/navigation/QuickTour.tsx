@@ -28,7 +28,7 @@ const STEPS: readonly TourStep[] = [
     target: `#${sectionAnchor('armes')}`, title: 'quickTourWeaponsTitle', description: 'quickTourWeaponsDescription', chapter: 'combat',
   },
   { target: `#${sectionAnchor('sorts')} .level, #${sectionAnchor('capacites')}`, title: 'quickTourSuppliesTitle', description: 'quickTourSuppliesDescription' },
-  { target: '.dock-in, .chapters', title: 'quickTourDiceTitle', description: 'quickTourDiceDescription' },
+  { target: '.dock-in, .chapters-die', title: 'quickTourDiceTitle', description: 'quickTourDiceDescription' },
   { target: '.search', title: 'quickTourSearchTitle', description: 'quickTourSearchDescription' },
   { target: '#toolbar-actions, #toolbar-menu-toggle', title: 'quickTourMenuTitle', description: 'quickTourMenuDescription' },
 ];

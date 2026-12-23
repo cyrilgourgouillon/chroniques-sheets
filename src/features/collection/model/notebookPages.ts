@@ -27,6 +27,10 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
     ['Un soir, pendant un repos long, les voiles du ciel se sont ouverts.', 'Des aurores dansent au-dessus du feu. Le carnet en conserve le spectacle.'],
     ['One evening, during a long rest, the veils of the sky parted.', 'Auroras dance above the fire. The notebook preserves the spectacle.'],
   ),
+  bloodMoon: page(
+    ['Lors d’un repos long, l’ombre de la terre est passée sur la lune, et la nuit a changé de couleur.', 'Le ciel rougit, le feu baisse, et un loup hurle sur la crête. Ces yeux dans les bois ne sont pas ceux d’un chat.'],
+    ['During a long rest, the shadow of the earth passed over the moon, and the night changed colour.', 'The sky turns red, the fire burns low, and a wolf howls on the ridge. Those eyes in the woods are not those of a cat.'],
+  ),
   dragon: page(
     ['Pendant un repos court, un battement d’ailes a troublé la tranquillité du ciel. Quelle rare rencontre !', 'La silhouette d’un dragon traverse l’horizon de votre halte ; le souvenir peut être revu à loisir.'],
     ['During a short rest, a beat of wings disturbed the quiet sky. What a rare encounter!', 'A dragon’s silhouette crosses the horizon of your halt; revisit the memory whenever you like.'],
@@ -38,6 +42,10 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
   butterfly: page(
     ['Le hasard d’un repos court a porté jusqu’à vous un fragile visiteur ailé.', 'Un papillon volette près de votre personnage, un instant de répit conservé dans ces pages.'],
     ['A chance short rest brought a fragile winged visitor to you.', 'A butterfly flutters near your character, a moment of respite preserved in these pages.'],
+  ),
+  cube: page(
+    ['Pendant un repos court, quelque chose de transparent a traversé la prairie, sans se presser.', 'Un cube gélatineux passe derrière votre personnage. Un casque, un os et une épée flottent dedans : tout ce qui reste de ceux qui n’ont pas levé les yeux de leur repas.'],
+    ['During a short rest, something see-through crossed the meadow, in no hurry at all.', 'A gelatinous cube goes by behind your character. A helmet, a bone and a sword float inside: all that is left of those who did not look up from their meal.'],
   ),
   cat: page(
     ['Dix repos longs ont suffi pour qu’une petite présence, jusque-là cachée dans les bois, vous accorde sa confiance.', 'Ce compagnon partage désormais vos haltes et vos nuits. Vous pouvez lui donner un nom, choisir son pelage et son collier.'],
@@ -60,8 +68,8 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
     ['You spoke into the search the name of a creature that wears the face of a chest.', 'A treasure presents itself. Open it if you dare: its teeth are all too real in this little scene.'],
   ),
   cheat: page(
-    ['L’envie de tromper le destin s’est glissée jusque dans votre recherche.', 'Le dé que vous croyiez avoir posé sur vingt se retourne contre vous et révèle un un. Ce tour ne change pas les véritables lancers.'],
-    ['The temptation to cheat fate slipped into your search.', 'The die you thought you had laid on twenty turns against you and reveals a one. This trick does not change real rolls.'],
+    ['L’envie de tromper le destin s’est glissée jusque dans votre recherche.', 'Un dé tombe sur son 20, hésite, puis se retourne de lui-même sur son 1, sous l’orage. Ce tour ne change pas les véritables lancers.'],
+    ['The temptation to cheat fate slipped into your search.', 'A die lands on its 20, wavers, then turns itself over onto its 1, under the storm. This trick does not change real rolls.'],
   ),
   dracarys: page(
     ['Dans la recherche, vous avez prononcé le mot qui commande le feu des dragons.', 'Une tour lointaine s’embrase sous un souffle de flammes, le temps d’une petite scène.'],
@@ -80,20 +88,24 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
     ['Your cry of joy, entrusted to the search, echoed all the way to the sky.', 'Fireworks burst across the page in celebration of your delight.'],
   ),
   answer: page(
-    ['Vous avez confié à la recherche le nombre qui serait la réponse à la grande question de l’univers.', 'La réponse apparaît, aussi mystérieuse qu’autrefois. La question reste à découvrir.'],
-    ['You entrusted the search with the number said to answer the great question of the universe.', 'The answer appears, as mysterious as ever. The question remains to be discovered.'],
+    ['Vous avez confié à la recherche le nombre qui serait la réponse à la grande question de l’univers.', 'Une machine grande comme un mur y réfléchissait depuis sept millions et demi d’années. La réponse s’affiche enfin ; la question, elle, reste à découvrir.'],
+    ['You entrusted the search with the number said to answer the great question of the universe.', 'A machine as large as a wall had been thinking about it for seven and a half million years. The answer shows at last; the question remains to be discovered.'],
   ),
   dog: page(
     ['Vous avez appelé Pixel dans la recherche ; un petit compagnon est sorti de son buisson.', 'Lancez-lui la balle : il reviendra toujours, prêt à jouer encore.'],
     ['You called Pixel through the search; a little companion emerged from his bush.', 'Throw him the ball: he will always return, ready to play again.'],
+  ),
+  insult: page(
+    ['Vous avez demandé à la recherche de vous dire vos quatre vérités. Un barde n’attendait que ça.', 'Il accorde son luth et se moque de la caractéristique la plus faible de votre personnage. Il a toujours une autre rime en réserve.'],
+    ['You asked the search for a few home truths. A bard was only waiting for that.', 'The lute is tuned, and the lowest ability of your character is made fun of. There is always another rhyme where that came from.'],
   ),
   jail: page(
     ['Deux 1 naturels consécutifs ont scellé le sort de votre dé : la patience de la table avait ses limites.', 'Le d20 de la barre se retrouve derrière les barreaux, jusqu’au prochain lancer qui lui rend sa liberté.'],
     ['Two consecutive natural 1s sealed your die’s fate: the table’s patience had its limits.', 'The d20 in the bar finds itself behind bars until the next roll sets it free.'],
   ),
   box: page(
-    ['Un ancien enchaînement de touches (↑ ↑ ↓ ↓ ← → ← → B A), ou vingt coups rapides sur le d20 des dés en neuf secondes, vient à bout de la serrure.', 'La boîte dévoile tous les jeux de dés cachés : ils rejoignent votre collection et peuvent être équipés.'],
-    ['An ancient sequence of keys (↑ ↑ ↓ ↓ ← → ← → B A), or twenty quick knocks on the dice launcher’s d20 within nine seconds, defeats the lock.', 'The box reveals every hidden dice set: they join your collection and can be equipped.'],
+    ['Vingt coups sur le d20 qui ouvre les dés, en moins de neuf secondes, et la serrure a fini par céder.', 'La boîte dévoile les jeux de dés cachés : ils rejoignent votre collection et peuvent être équipés. Une seule place y était vide.'],
+    ['Twenty knocks on the d20 that opens the dice, in less than nine seconds, and the lock gave in.', 'The box reveals the hidden dice sets: they join your collection and can be equipped. A single place in it was empty.'],
   ),
   visit: page(
     ['Une fois votre compagnon apprivoisé, il a profité d’environ une minute et demie de silence à la table pour revenir vers vous.', 'Il vient s’asseoir près des dés ; une caresse le fait ronronner, puis l’agitation du jeu le fait repartir.'],
@@ -102,6 +114,14 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
   moth: page(
     ['Lorsque la dernière pièce a quitté votre bourse, sa discrète locataire n’a plus eu de raison d’y rester.', 'Une mite s’envole de la bourse devenue vide, laissant derrière elle un peu de poussière et un souvenir.'],
     ['When the last coin left your purse, its quiet lodger had no reason to stay.', 'A moth flies from the empty purse, leaving a little dust and a memory behind.'],
+  ),
+  whelp: page(
+    ['Votre bourse a dépassé la valeur de mille pièces d’or. Quelqu’un l’a senti de très loin, et ce quelqu’un n’était pas bien grand.', 'Un petit dragon dort sur vos pièces tant qu’il en reste assez. Dépensez-en, et il ouvre un œil.'],
+    ['Your purse went past the worth of a thousand gold pieces. Someone smelt it from very far away, and that someone was not very big.', 'A small dragon sleeps on your coins as long as there are enough of them. Spend some, and it opens an eye.'],
+  ),
+  nothing: page(
+    ['Vous avez voulu lancer un dé qui n’a aucune face, ou aucun dé du tout : d0 ou 0d20, dans les dés comme dans la recherche.', 'La lumière s’éteint au-dessus d’une table vide. Une boule de paille passe. Personne ne sait quoi annoncer.'],
+    ['You tried to roll a die without a single face, or no die at all: d0 or 0d20, in the dice as in the search.', 'The light goes out over an empty table. A tumbleweed rolls by. Nobody knows what to call out.'],
   ),
   hamster: page(
     ['Le nom de Minsc, porté par votre personnage, a réveillé une ancienne légende.', 'Un petit hamster se tient à ses côtés dans le portrait, fidèle compagnon du célèbre rôdeur.'],
@@ -127,6 +147,10 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
     ['Vous avez trouvé le petit cœur au pied de la fiche et lui avez donné une dernière pulsation.', 'Le générique déroule les aventures et les exploits de votre personnage, tandis qu’un dernier dé quitte le camp.'],
     ['You found the little heart at the foot of the sheet and gave it one final beat.', 'The credits roll through your character’s adventures and deeds as one last die leaves camp.'],
   ),
+  code: page(
+    ['Un enchaînement venu d’un autre âge (↑ ↑ ↓ ↓ ← → ← → B A), tapé sur le clavier ou tracé du doigt sur l’écran, a brisé le sceau du carnet.', 'Les pages se sont ouvertes d’un coup, les dés et les compagnons avec. Une seule case est restée noire : aucun code ne l’ouvre. Le carnet peut toujours tout effacer, pour repartir de zéro.'],
+    ['A sequence from another age (↑ ↑ ↓ ↓ ← → ← → B A), typed on the keyboard or traced on the screen with a finger, broke the seal of the notebook.', 'The pages opened at once, dice and companions included. A single one stayed black: no code opens it. The notebook can always erase everything and start from scratch.'],
+  ),
 };
 
 /** Until the companion has joined, even the discovered call keeps its visitor anonymous. */
@@ -135,66 +159,86 @@ export const IVY_PAGE = page(
   ['You sent a call through the search, and something stirred behind the ivy.', 'A quiet presence heard you, not yet daring to show itself. Perhaps it needs a little more time.'],
 );
 
-/** The natural path to each set and the spectacle of its critical success; never claims how it was actually acquired. */
-export const DICE_PAGES: Record<Exclude<DiceSetId, 'gems'>, Page> = {
+/** The path to each set and the spectacle of its critical success, then of its failure; never claims how it was actually acquired. */
+export const DICE_PAGES: Record<DiceSetId, Page> = {
+  gems: page(
+    ['Personne n’a eu à les chercher : elles étaient sur la table avant le premier lancer, et elles y seront après le dernier.', 'Au 20 naturel, des rayons, des étincelles et des confettis. Au 1, l’orage éclate, et il ne pleut que sur le dé.'],
+    ['Nobody had to look for them: they were on the table before the first throw, and will be there after the last one.', 'On a natural 20, rays, sparks and confetti. On a 1, a storm breaks, and it only rains on the die.'],
+  ),
   ember: page(
-    ['Dix 1 naturels obtenus lors de jets de d20 uniques depuis la fiche nourrissent les dernières braises. Les lancers libres ne les attisent pas.', 'Au 20 naturel, le sol se fissure et un souffle ardent jaillit des cendres autour du dé.'],
-    ['Ten natural 1s from single-d20 sheet rolls feed the last embers. Free rolls do not stoke them.', 'On a natural 20, the ground cracks and a fiery blast erupts from the ashes around the die.'],
+    ['Dix 1 naturels obtenus lors de jets de d20 uniques depuis la fiche nourrissent les dernières braises. Les lancers libres ne les attisent pas.', 'Au 20 naturel, le sol se fissure et un souffle ardent jaillit des cendres autour du dé. Au 1, ça gronde longtemps, pour un rond de fumée.'],
+    ['Ten natural 1s from single-d20 sheet rolls feed the last embers. Free rolls do not stoke them.', 'On a natural 20, the ground cracks and a fiery blast erupts from the ashes around the die. On a 1, it rumbles for a long time, for a ring of smoke.'],
   ),
   dragon: page(
-    ['Dix 20 naturels obtenus lors de jets de d20 uniques depuis la fiche attirent le regard d’un dragon jaloux de son or. Les lancers libres ne comptent pas.', 'Un 20 naturel fait jaillir le trésor : l’or, la couronne, puis le dragon venu reprendre son dû.'],
-    ['Ten natural 20s from single-d20 sheet rolls draw the eye of a dragon jealous of its gold. Free rolls do not count.', 'A natural 20 brings forth the hoard: gold, a crown, then the dragon coming to reclaim its due.'],
+    ['Dix 20 naturels obtenus lors de jets de d20 uniques depuis la fiche attirent le regard d’un dragon jaloux de son or. Les lancers libres ne comptent pas.', 'Un 20 naturel fait jaillir le trésor : l’or, la couronne, puis le dragon venu reprendre son dû. Au 1, une pièce de cuivre et une mite.'],
+    ['Ten natural 20s from single-d20 sheet rolls draw the eye of a dragon jealous of its gold. Free rolls do not count.', 'A natural 20 brings forth the hoard: gold, a crown, then the dragon coming to reclaim its due. On a 1, one copper coin and a moth.'],
   ),
   obsidian: page(
-    ['Cinq coups dont les dés de dégâts atteignent tous leur maximum, comme taillés dans la roche noire, réveillent l’obsidienne.', 'Sur un 20 naturel, le verre noir se brise et ses éclats suspendus reflètent la lumière.'],
-    ['Five blows whose damage dice all reach their maximum, as if carved into black stone, awaken the obsidian.', 'On a natural 20, black glass shatters and its suspended fragments reflect the light.'],
+    ['Cinq coups dont les dés de dégâts atteignent tous leur maximum, comme taillés dans la roche noire, réveillent l’obsidienne.', 'Sur un 20 naturel, le verre noir se brise et ses éclats suspendus reflètent la lumière. Au 1, c’est le verre qui gagne.'],
+    ['Five blows whose damage dice all reach their maximum, as if carved into black stone, awaken the obsidian.', 'On a natural 20, black glass shatters and its suspended fragments reflect the light. On a 1, the glass wins.'],
   ),
   bone: page(
-    ['Trois fois revenu de zéro point de vie, un aventurier arrache à la mort un fragment de son domaine.', 'Au 20 naturel, des os épars se rassemblent en une main squelettique qui saisit le dé avant de le relâcher.'],
-    ['Three returns from zero hit points tear a fragment of death’s domain away from it.', 'On a natural 20, scattered bones assemble into a skeletal hand that grasps the die before releasing it.'],
+    ['Trois fois revenu de zéro point de vie, un aventurier arrache à la mort un fragment de son domaine.', 'Au 20 naturel, des os épars se rassemblent en une main squelettique qui saisit le dé avant de le relâcher. Au 1, le dé finit en mille morceaux.'],
+    ['Three returns from zero hit points tear a fragment of death’s domain away from it.', 'On a natural 20, scattered bones assemble into a skeletal hand that grasps the die before releasing it. On a 1, the die ends up in a thousand pieces.'],
   ),
   frost: page(
-    ['Cinq sauvegardes de concentration réussies sans abandonner le sort suffisent à emprisonner votre sang-froid dans le cristal.', 'Au 20 naturel, la glace pousse autour du dé, puis des flocons tombent.'],
-    ['Five successful concentration saves without losing the spell are enough to capture your composure in crystal.', 'On a natural 20, ice grows around the die, then snow falls.'],
+    ['Cinq sauvegardes de concentration réussies sans abandonner le sort suffisent à emprisonner votre sang-froid dans le cristal.', 'Au 20 naturel, la glace pousse autour du dé, puis des flocons tombent. Au 1, elle cède, et le dé passe au travers.'],
+    ['Five successful concentration saves without losing the spell are enough to capture your composure in crystal.', 'On a natural 20, ice grows around the die, then snow falls. On a 1, it gives way, and the die goes through.'],
   ),
   night: page(
-    ['Après trois repos longs, la nuit confie à l’aventurier un morceau de son ciel.', 'Au 20 naturel, une constellation prend forme autour du dé et une galaxie se met à tourner.'],
-    ['After three long rests, the night entrusts the adventurer with a piece of its sky.', 'On a natural 20, a constellation takes shape around the die and a galaxy begins to turn.'],
+    ['Après trois repos longs, la nuit confie à l’aventurier un morceau de son ciel.', 'Au 20 naturel, une constellation se dessine dans une nébuleuse, puis un trou noir s’ouvre derrière le dé, et tout tourne autour de lui. Au 1, c’est le trou noir qui gagne : il avale tout.'],
+    ['After three long rests, the night entrusts the adventurer with a piece of its sky.', 'On a natural 20, a constellation is drawn inside a nebula, then a black hole opens behind the die, and everything goes round it. On a 1, the black hole wins: it swallows it all.'],
   ),
   steel: page(
-    ['Dix tours d’un même combat, sans en laisser un seul vide : dépensez à chaque tour une action, une réaction ou une action bonus, et faites usage des trois au cours du combat. Ainsi se trempe l’acier.', 'Au 20 naturel, le dé s’enfonce dans le métal en fusion, qui se solidifie avant de fondre à nouveau.'],
-    ['Ten rounds of a single fight, not one left empty: spend an action, reaction or bonus action each round, and use all three across the fight. Thus steel is tempered.', 'On a natural 20, the die sinks into molten metal, which sets before melting again.'],
+    ['Dix tours d’un même combat, sans en laisser un seul vide : dépensez à chaque tour une action, une réaction ou une action bonus, et faites usage des trois au cours du combat. Ainsi se trempe l’acier.', 'Au 20 naturel, le dé s’enfonce dans le métal en fusion, qui se solidifie avant de fondre à nouveau. Au 1, il ne prend pas, et tout coule.'],
+    ['Ten rounds of a single fight, not one left empty: spend an action, reaction or bonus action each round, and use all three across the fight. Thus steel is tempered.', 'On a natural 20, the die sinks into molten metal, which sets before melting again. On a 1, it does not set, and everything runs.'],
   ),
   fate: page(
-    ['Cinq fois, un avantage efface un 1 ou un désavantage emporte un 20 lors d’un jet de d20 de la fiche. Les lancers libres ne tissent pas ces fils.', 'Au 20 naturel, des fils d’or et d’argent s’entrelacent autour du dé, jusqu’à l’heure où le destin se referme.'],
-    ['Five times, advantage erases a 1 or disadvantage takes away a 20 on a d20 sheet roll. Free rolls do not weave these threads.', 'On a natural 20, threads of gold and silver intertwine around the die until the hour when fate closes its pattern.'],
+    ['Cinq fois, un avantage efface un 1 ou un désavantage emporte un 20 lors d’un jet de d20 de la fiche. Les lancers libres ne tissent pas ces fils.', 'Au 20 naturel, des fils d’or et d’argent s’entrelacent autour du dé, jusqu’à l’heure où le destin se referme. Au 1, l’aiguille glisse d’une heure.'],
+    ['Five times, advantage erases a 1 or disadvantage takes away a 20 on a d20 sheet roll. Free rolls do not weave these threads.', 'On a natural 20, threads of gold and silver intertwine around the die until the hour when fate closes its pattern. On a 1, the hand slips by an hour.'],
   ),
   code: page(
-    ['Vingt-cinq commandes exécutées depuis la recherche soulèvent le voile de ce monde fait de signes.', 'Sur un 20 naturel, une pluie de symboles lumineux traverse la page et tourbillonne autour du dé.'],
-    ['Twenty-five commands carried out through the search lift the veil on this world of symbols.', 'On a natural 20, a rain of luminous symbols crosses the page and swirls around the die.'],
+    ['Vingt-cinq commandes exécutées depuis la recherche soulèvent le voile de ce monde fait de signes.', 'Sur un 20 naturel, une pluie de symboles lumineux traverse la page et tourbillonne autour du dé. Au 1, un écran bleu.'],
+    ['Twenty-five commands carried out through the search lift the veil on this world of symbols.', 'On a natural 20, a rain of luminous symbols crosses the page and swirls around the die. On a 1, a blue screen.'],
   ),
   billiards: page(
-    ['Trente lancers effectués à la main, et le dé reconnaît la maîtrise du geste.', 'Au 20 naturel, le dé ouvre une partie de billard : les boules se dispersent sur le tapis.'],
-    ['Thirty throws made by hand, and the die recognises mastery of the gesture.', 'On a natural 20, the die breaks the rack in a game of billiards: the balls scatter across the table.'],
+    ['Trente lancers effectués à la main, et le dé reconnaît la maîtrise du geste.', 'Au 20 naturel, le dé ouvre une partie de billard : les boules se dispersent sur le tapis. Au 1, une seule daigne bouger.'],
+    ['Thirty throws made by hand, and the die recognises mastery of the gesture.', 'On a natural 20, the die breaks the rack in a game of billiards: the balls scatter across the table. On a 1, a single one deigns to move.'],
   ),
   glass: page(
-    ['Des dés jetés sous six thèmes différents réunissent assez de couleurs pour composer un vitrail.', 'Au 20 naturel, une rosace s’assemble et laisse passer des rayons de lumière colorée.'],
-    ['Dice rolled under six different themes gather enough colours to compose a stained-glass window.', 'On a natural 20, a rose window assembles and lets coloured light shine through.'],
+    ['Des dés jetés sous six thèmes différents réunissent assez de couleurs pour composer un vitrail.', 'Au 20 naturel, une rosace s’assemble et laisse passer des rayons de lumière colorée. Au 1, un caillou passe au travers.'],
+    ['Dice rolled under six different themes gather enough colours to compose a stained-glass window.', 'On a natural 20, a rose window assembles and lets coloured light shine through. On a 1, a stone goes through it.'],
   ),
   pixels: page(
-    ['Vingt retouches aux attributs du portrait façonnent peu à peu la mémoire des petits carrés.', 'Au 20 naturel, un monde en pixels s’anime, entre pièces bondissantes, arc-en-ciel et petit compagnon.'],
-    ['Twenty changes to portrait attributes gradually shape the memory of little squares.', 'On a natural 20, a pixel world comes to life with bouncing coins, a rainbow and a little companion.'],
+    ['Vingt retouches aux attributs du portrait façonnent peu à peu la mémoire des petits carrés.', 'Au 20 naturel, un monde en pixels s’anime, entre pièces bondissantes, arc-en-ciel et petit compagnon. Au 1, le dé clignote, gonfle, et il ne reste qu’un trou.'],
+    ['Twenty changes to portrait attributes gradually shape the memory of little squares.', 'On a natural 20, a pixel world comes to life with bouncing coins, a rainbow and a little companion. On a 1, the die blinks, swells, and leaves nothing but a hole.'],
   ),
   paper: page(
-    ['Trois copies exportées de vos fiches, ou une fiche liée à un fichier, préservent vos aventures sur un papier qui ne craint plus l’oubli.', 'Au 20 naturel, un vingt sur vingt se dessine à la main, au milieu de griffonnages et d’un avion de papier.'],
-    ['Three exported copies of your sheets, or a sheet linked to a file, preserve your adventures on paper that no longer fears being forgotten.', 'On a natural 20, full marks are drawn by hand amid doodles and a paper aeroplane.'],
+    ['Trois copies exportées de vos fiches, ou une fiche liée à un fichier, préservent vos aventures sur un papier qui ne craint plus l’oubli.', 'Au 20 naturel, un vingt sur vingt se dessine à la main, au milieu de griffonnages et d’un avion de papier. Au 1, la copie finit en boule.'],
+    ['Three exported copies of your sheets, or a sheet linked to a file, preserve your adventures on paper that no longer fears being forgotten.', 'On a natural 20, full marks are drawn by hand amid doodles and a paper aeroplane. On a 1, the copy ends up as a ball.'],
   ),
   phylactery: page(
-    ['Six sauvegardes contre la mort réussies arrachent autant de secrets au royaume des âmes.', 'Au 20 naturel, un œil s’ouvre au cœur du dé et libère les esprits qu’il retenait.'],
-    ['Six successful death saves wrest as many secrets from the realm of souls.', 'On a natural 20, an eye opens at the heart of the die and releases the spirits it held.'],
+    ['Six sauvegardes contre la mort réussies arrachent autant de secrets au royaume des âmes.', 'Au 20 naturel, le glyphe se trace, ses runes s’allument une à une, et le sort libère les esprits que le dé retenait. Au 1, ils y reviennent tous, et le dé se consume.'],
+    ['Six successful death saves wrest as many secrets from the realm of souls.', 'On a natural 20, the glyph draws itself, its runes light up one by one, and the spell frees the spirits that the die held. On a 1, they all come back to it, and the die burns away.'],
+  ),
+  kintsugi: page(
+    ['Deux échecs contre la mort, et la sauvegarde suivante a tenu : une troisième réussite, ou un 20 naturel, juste avant la fin.', 'Au 20 naturel, le dé se brise avec le plat sur lequel il repose. Puis l’or recolle chaque morceau, sans rien cacher de l’accident. Au 1, il ne reste que du ruban adhésif.'],
+    ['Two failures against death, and the next save held: a third success, or a natural 20, right before the end.', 'On a natural 20, the die shatters with the dish it lies on. Then gold puts every piece back together, and hides nothing of the accident. On a 1, there is only sticky tape left.'],
+  ),
+  eclipse: page(
+    ['Un 1 et un 20 dans le même jet de la fiche, avec un avantage ou un désavantage : une chance sur deux cents. Ou bien le rituel : un personnage inspiré, la nuit de « nox », et deux d20 gardés dans la main quinze secondes sans trembler.', 'Le d20 est le Soleil, le d12 la Lune, le d10 Jupiter, le d8 la Terre, le d6 Neptune et le d4 Mars. Ils n’ont pas d’ombre, et la table s’éteint quand ils roulent. Le 20 cache le soleil, le 1 fait rougir la lune. Si les deux tombent ensemble, le ciel s’arrête.'],
+    ['A 1 and a 20 in the same sheet roll, with advantage or disadvantage: one chance in two hundred. Or else the ritual: an inspired character, the night of “nox”, and two d20 kept in the hand for fifteen seconds without a tremor.', 'The d20 is the Sun, the d12 the Moon, the d10 Jupiter, the d8 the Earth, the d6 Neptune and the d4 Mars. They have no shadow, and the table goes dark while they roll. The 20 hides the sun, the 1 turns the moon red. If both fall together, the sky stands still.'],
+  ),
+  jelly: page(
+    ['Quatre effets appliqués à vos personnages, tous réunis : un état, un niveau d’épuisement, un sort subi ou tout ce que vous ajoutez à la main. Le même peut compter plusieurs fois.', 'Rien n’est peint : on voit vraiment au travers, et ce qu’elle a avalé est dedans. Au 20 naturel, elle se dédouble, encore et encore, jusqu’à ce que tout éclate et s’entasse autour d’elle. Au 1, un plus gros cube passe par là, et digère.'],
+    ['Four effects applied to your characters, all of them together: a condition, a level of exhaustion, a spell or anything you add by hand. The same one may count several times.', 'Nothing is painted: you really see through it, and what it swallowed is inside. On a natural 20, it splits in two, again and again, until all of them burst and pile up around it. On a 1, a larger cube comes by, and digests.'],
+  ),
+  forgotten: page(
+    ['Dans la fenêtre « Aide et raccourcis », la dernière ligne ne disait pas à quoi elle servait : trois points d’interrogation, et une invitation. Derrière, il y avait ce dé noir, celui que tous les autres jeux mettent de côté.', 'Il est noir sous la poussière, et seuls les chiffres de son d20 ont gardé leur couleur : celle du thème. Au 20 naturel, il secoue tout ça, et il brille comme au premier jour. Au 1, plus personne ne pense à lui, et le vent l’emporte.'],
+    ['In the “Help and shortcuts” window, the last line did not say what it was for: three question marks, and an invitation. Behind it was this black die, the one that every other set leaves aside.', 'It is black under the dust, and only the numbers of its d20 have kept their colour: that of the theme. On a natural 20, it shakes all of that off, and shines as on its first day. On a 1, nobody thinks of it any more, and the wind takes it away.'],
   ),
   opal: page(
-    ['Dix jeux de dés découverts font converger leurs éclats dans une seule pierre irisée.', 'Au 20 naturel, l’opale s’ouvre comme un œil de lumière, sous des voiles aux couleurs changeantes.'],
-    ['Ten discovered dice sets bring their gleams together in a single iridescent stone.', 'On a natural 20, the opal opens like an eye of light beneath veils of shifting colours.'],
+    ['Dix jeux de dés découverts font converger leurs éclats dans une seule pierre irisée.', 'Au 20 naturel, l’opale s’ouvre comme un œil de lumière, sous des voiles aux couleurs changeantes. Au 1, il bruine, et les couleurs s’en vont.'],
+    ['Ten discovered dice sets bring their gleams together in a single iridescent stone.', 'On a natural 20, the opal opens like an eye of light beneath veils of shifting colours. On a 1, it drizzles, and the colours leave.'],
   ),
 };

@@ -21,24 +21,17 @@
 /* What it covers can still be scrolled into view, and the messages come above. */
 body:has(.turn) .sheet-footer { padding-bottom: 140px; }
 body:has(.turn) #save-status { bottom: 124px; }
-.fight-launcher { position: fixed; z-index: 29; bottom: 54px; left: 50%; translate: -50%; display: flex; align-items: center; gap: 8px; min-height: 39px; padding: 7px 15px; border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--toolbar-end) linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end)); color: #fff; font-weight: 600; box-shadow: 0 -4px 14px rgba(10, 5, 12, .2); white-space: nowrap; }
-.fight-launcher:hover { color: var(--yellow); }
-.fight-launcher .line-icon { width: 19px; height: 19px; }
-body:has(.fight-launcher) .sheet-footer { padding-bottom: 112px; }
 
 /* On a phone it stretches above the chapters, within reach of the thumb. */
 @media (max-width: 760px) {
-  .turn { right: 0; bottom: calc(60px + max(0px, env(safe-area-inset-bottom) - 4px)); left: 0; gap: 4px; padding: 4px 8px 4px 12px; border-width: 1px 0 0; border-radius: 14px 14px 0 0; translate: none; }
+  .turn { right: 0; bottom: var(--chapters-height); left: 0; height: var(--turn-height); gap: 4px; padding: 4px 8px 4px 12px; border-width: 1px 0 0; border-radius: 14px 14px 0 0; translate: none; }
   .turn-round { display: grid; gap: 3px; margin-right: 2px; justify-items: center; font-size: 12px; line-height: 1.1; }
   .turn-parts { flex: 1; }
   .turn-parts button { display: grid; flex: 1 1 0; min-width: 0; min-height: 50px; align-content: center; justify-items: center; gap: 3px; padding: 2px; font-size: 12.5px; }
   .turn-next { min-height: 46px; margin: 0; padding: 3px 11px; }
   .turn-end { flex: none; width: 40px; height: 46px; }
-  .fight-launcher { bottom: calc(60px + max(0px, env(safe-area-inset-bottom) - 4px)); min-height: 44px; }
-  body:has(.fight-launcher) .sheet-footer { padding-bottom: 130px; }
-  body:has(.turn) .sheet-footer { padding-bottom: 160px; }
-  body:has(.turn) .dice-tray { bottom: calc(136px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 220px); }
-  body:has(.turn) #save-status { bottom: calc(136px + env(safe-area-inset-bottom)); }
+  body:has(.turn) .sheet-footer { padding-bottom: var(--above-foot); }
+  body:has(.turn) #save-status { bottom: var(--above-foot); }
 }
 @media (max-width: 380px) {
   .turn { padding-inline: 5px; gap: 2px; }
@@ -46,4 +39,4 @@ body:has(.fight-launcher) .sheet-footer { padding-bottom: 112px; }
   .turn-parts button { font-size: 11px; }
   .turn-end { width: 36px; }
 }
-@media print { .turn, .fight-launcher { display: none; } }
+@media print { .turn { display: none; } }

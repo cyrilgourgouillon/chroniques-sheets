@@ -1,9 +1,10 @@
 import type { WordKeepsake } from '@/features/collection/model/keepsakes';
+import { isNoDie } from '@/features/dice/model/noDie';
 import { normalized } from '@/shared/utils/normalized';
 
 export interface SpokenWord {
-  /** One of the words, or the cry that starts the race. */
-  keepsake: WordKeepsake | 'race';
+  /** One of the words, the cry that starts the race, or a die that does not exist. */
+  keepsake: WordKeepsake | 'race' | 'nothing';
   /** The word that undoes the one of the darkness. */
   isLumos?: true;
 }
@@ -22,6 +23,7 @@ const WORDS: readonly [pattern: RegExp, word: SpokenWord][] = [
   [/^yeepee$/, { keepsake: 'yeepee' }],
   [/^42$/, { keepsake: 'answer' }],
   [/^pixel$/, { keepsake: 'dog' }],
+  [/^(?:insulte(?:[ -]moi)?|insult(?: me)?)$/, { keepsake: 'insult' }],
 ];
 /** Said in earnest, or not at all: here the punctuation counts. */
 const CRY = /^(?:fuyez|run)\s*!{3}$/;
@@ -32,5 +34,6 @@ export function readSecretWord(text: string): SpokenWord | null {
   const spoken = normalized(text).trim();
   if (spoken.length > LONGEST) return null;
   if (CRY.test(spoken)) return { keepsake: 'race' };
+  if (isNoDie(text)) return { keepsake: 'nothing' };
   return WORDS.find(([pattern]) => pattern.test(spoken.replace(/[\s!?.]+$/, '')))?.[1] ?? null;
 }

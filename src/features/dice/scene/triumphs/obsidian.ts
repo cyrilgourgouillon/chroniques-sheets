@@ -6,8 +6,12 @@ import {
 } from '../criticalEffect';
 import type { Point } from '../ribbons';
 import { once, paintTexture } from '../textures';
+import {
+  BEVEL, createOutline, cutEdge, facingAt, finely, layGlass, THICK,
+} from './blackGlass';
 import { addShockwave } from './decor';
 import { paintGlint, paintSpot } from './props';
+import { breakUp, cracksOf } from './shards';
 import { addSolids, matterOf } from './solids';
 import {
   around, thrown, type Pose, type Theatre, type Triumph,
@@ -16,28 +20,8 @@ import {
 /** The table turns to black glass, the die breaks it, and nothing falls back before a while. */
 const [BREAKS, SINKS] = [0.6, 2.6];
 const PIECES = 36;
-const [THICK, BEVEL] = [0.17, 0.055];
 /** Black glass never breaks flat: each piece is a little hollow, or a little round, and light glides over it. */
 const BEND = [0.1, 0.3] as const;
-
-/** What is left of a polygon on the side of `own`, halfway to `other`. */
-function cut(polygon: readonly Point[], own: Point, other: Point): Point[] {
-  const [towardsX, towardsY] = [other[0] - own[0], other[1] - own[1]];
-  const beyond = ([x, y]: Point) => (x - (own[0] + other[0]) / 2) * towardsX + (y - (own[1] + other[1]) / 2) * towardsY;
-  return polygon.flatMap((from, index) => {
-    const to = polygon[(index + 1) % polygon.length];
-    const [start, end] = [beyond(from), beyond(to)];
-    const share = start / (start - end);
-    const crossing: Point[] = (start < 0) === (end < 0) ? [] : [[from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share]];
-    return start < 0 ? [from, ...crossing] : crossing;
-  });
-}
-
-/** The edge of the slab, as it comes out of the ground. */
-const createOutline = () => Array.from({ length: 15 }, (_, index): Point => {
-  const [angle, reach] = [around(index, 15, 0.7), between(3.9, 5)];
-  return [Math.cos(angle) * reach, Math.sin(angle) * reach];
-});
 
 /** A slab broken into pieces that fit together, smaller and smaller towards the blow. */
 function breakSlab(outline: readonly Point[]): Point[][] {
@@ -45,20 +29,7 @@ function breakSlab(outline: readonly Point[]): Point[][] {
     const [angle, reach] = [index * 2.39996 + between(-0.35, 0.35), 0.5 + 3.9 * ((index + between(0, 0.8)) / PIECES) ** 0.72];
     return index ? [Math.cos(angle) * reach, Math.sin(angle) * reach] : [0, 0];
   });
-  return hearts.map((own) => hearts.reduce((left, other) => (other === own ? left : cut(left, own, other)), [...outline])).filter(({ length }) => length > 2);
-}
-
-/** The lines the blow draws through the slab, the nearest first. Those of the outline are not cracks. */
-function cracksOf(pieces: readonly Point[][]): Point[][] {
-  const cracks = new Map<string, { line: Point[]; away: number; count: number }>();
-  pieces.forEach((polygon) => polygon.forEach((from, index) => {
-    const to = polygon[(index + 1) % polygon.length];
-    const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-    const key = middle.map((value) => value.toFixed(2)).join(' ');
-    const line = Math.hypot(...from) < Math.hypot(...to) ? [from, to] : [to, from];
-    cracks.set(key, { line, away: Math.hypot(...line[0]), count: (cracks.get(key)?.count ?? 0) + 1 });
-  }));
-  return [...cracks.values()].filter(({ count }) => count > 1).sort((a, b) => a.away - b.away).map(({ line }) => line);
+  return breakUp(outline, hearts);
 }
 
 /** Lamps that nobody sees, turning over the table: a piece flashes when it throws one of them back. */
@@ -142,9 +113,11 @@ export const obsidian: Triumph = (theatre) => {
     });
     const bend = between(...BEND) * (Math.random() > 0.5 ? 1 : -1);
     const [leanX, leanY] = [between(-0.13, 0.13), between(-0.13, 0.13)];
-    const bent = ([left, top]: Point) => {
-      const reach = Math.hypot(left, top, 0.0001);
-      return new Vector3((left / reach) * bend + leanX, (top / reach) * bend + leanY, 1).normalize();
+    const reach = Math.max(...inner.map((point) => Math.hypot(...point)));
+    // On top of the waves that were in the glass before it broke: they go on from one piece to the next.
+    const bent = ([left, top]: readonly [number, number]) => {
+      const waves = facingAt(x + left, y + top);
+      return new Vector3(waves.x / waves.z + (left / reach) * bend + leanX, waves.y / waves.z + (top / reach) * bend + leanY, 1).normalize();
     };
     const add = (color: number[], corners: [number, number, number][], facing?: Vector3[]) => {
       const flat = facing ? null : new Triangle(...corners.slice(0, 3).map((corner) => new Vector3(...corner)) as [Vector3, Vector3, Vector3]).getNormal(new Vector3());
@@ -158,7 +131,7 @@ export const obsidian: Triumph = (theatre) => {
       const next = (index + 1) % own.length;
       const [to, up, upNext] = [own[next], inner[index], inner[next]];
       const [low, high] = [THICK / 2 - BEVEL, THICK / 2];
-      add(faces[piece % faces.length], [[0, 0, high], [...up, high], [...upNext, high]], [bent([0, 0]), bent(up), bent(upNext)]);
+      finely([[0, 0], up, upNext], (corners) => add(faces[piece % faces.length], corners.map(([left, top]): [number, number, number] => [left, top, high]), corners.map(bent)));
       add(edge, [[...up, high], [...from, low], [...to, low], [...up, high], [...to, low], [...upNext, high]]);
       add(side, [[...from, low], [...from, -high], [...to, -high], [...from, low], [...to, -high], [...to, low]]);
     });
@@ -183,21 +156,21 @@ export const obsidian: Triumph = (theatre) => {
     .setAttribute('color', new Float32BufferAttribute(colors, 3));
   const [placed, faced] = [slab.getAttribute('position'), slab.getAttribute('normal')];
   const glass = matterOf(theatre, {
-    vertexColors: true, metalness: 1, roughness: 0.07, envMapIntensity: 2,
+    vertexColors: true, metalness: 1, roughness: 0.1, envMapIntensity: 1.8,
   });
   const mirror = new Mesh(slab, glass);
   mirror.frustumCulled = false;
 
   // Whole until the blow: nothing says yet where it will give way.
-  const fan = outline.flatMap((from, index) => [[0, 0] as Point, from, outline[(index + 1) % outline.length]]);
-  const whole = new BufferGeometry()
-    .setAttribute('position', new Float32BufferAttribute(fan.flatMap(([x, y]) => [x, y, 0]), 3))
-    .setAttribute('normal', new Float32BufferAttribute(fan.flatMap(([x, y]) => new Vector3(x * 0.07, y * 0.07, 1).normalize().toArray()), 3))
-    .setAttribute('color', new Float32BufferAttribute(fan.flatMap(() => faces[0]), 3));
-  const intact = new Mesh(whole, glass);
-  theatre.put(intact, { order: 1, z: 0.02 + THICK + 0.004 }, [whole], (seconds) => {
-    intact.visible = seconds < BREAKS;
-    intact.scale.setScalar(easeOut((seconds - 0.05) / 0.45) || 0.0001);
+  const [whole, edgeOfIt] = [layGlass(outline), cutEdge(outline)];
+  const tones = Array.from({ length: whole.getAttribute('position').count }, () => faces[0]).flat();
+  whole.setAttribute('color', new Float32BufferAttribute(tones, 3));
+  [whole, edgeOfIt].forEach((shape) => {
+    const intact = new Mesh(shape, glass);
+    theatre.put(intact, { order: 1, z: 0.024 }, [shape], (seconds) => {
+      intact.visible = seconds < BREAKS;
+      intact.scale.setScalar(easeOut((seconds - 0.05) / 0.45) || 0.0001);
+    });
   });
 
   theatre.sheet({

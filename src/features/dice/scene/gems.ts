@@ -8,7 +8,7 @@ import {
 } from '../model/gems';
 
 /** The gem of a die, for a theme given by its accent colour. */
-export const pickGem = (set: DiceSetId, sides: number, themeColor: string): Gem => gemOfDie(set, sides, new Color(themeColor).getHSL({ h: 0, s: 0, l: 0 }).h * 360);
+export const pickGem = (set: DiceSetId, sides: number, themeColor: string, isSecond = false): Gem => gemOfDie(set, sides, new Color(themeColor).getHSL({ h: 0, s: 0, l: 0 }).h * 360, isSecond);
 
 const ease = (share: number) => share * share * (3 - 2 * share);
 const mix = (from: readonly number[], to: readonly number[], share: number) => from.map((channel, index) => channel + (to[index] - channel) * share) as Vector;
@@ -18,6 +18,9 @@ const GRAIN = unit([-0.42, 0.62, 0.66]);
 /** From the dark half of a die to its pale one. The highest results of all the dice lie across the two. */
 const ACROSS = unit([0.67, -0.72, 0.19]);
 const SEAM = 0.03;
+/** Where the sun is, for a die that has phases, and how soft its night begins. */
+const SUNWARD = unit([0.72, 0.34, 0.6]);
+const DUSK = 0.13;
 
 /** How deep in its colours a point of the die is, from the darkest at 0 to the brightest at 1. */
 const DEPTHS: Record<Matter['grain'], (point: Vector, lit: number) => number> = {
@@ -72,9 +75,26 @@ const DEPTHS: Record<Matter['grain'], (point: Vector, lit: number) => number> = 
     const veil = Math.max(0, 0.62 + marble(x * 0.7 + 3, y * 0.7, z * 0.7) * 0.5);
     return 0.07 + lit * 0.05 + wisp ** 3.4 * veil * 0.92 + Math.max(0, drift) * 0.1;
   },
+  // A glaze that has run down before it set: thicker on the shadow side. The gold is drawn over it.
+  mended: (point, lit) => 0.46 + lit * 0.46 + marble(...scale(point, 0.75)) * 0.09,
+  // What hangs in the sky: smooth, before what is drawn on its sides.
+  sky: (point, lit) => 0.5 + lit * 0.34 + marble(...scale(point, 0.9)) * 0.1,
+  // The light goes through, and gathers on the side where it leaves.
+  jelly: (point, lit) => 0.5 - lit * 0.26 + marble(...scale(point, 0.7)) * 0.2 + Math.max(0, -lit) * 0.34,
+  // Black, and dull. The dust lies on it.
+  dust: (point, lit) => 0.3 + lit * 0.16 + marble(...scale(point, 1.4)) * 0.12,
+  // The same black, once somebody has taken care of it.
+  lacquer: (point, lit) => 0.16 + lit * 0.14 + Math.max(0, Math.sin(marble(...scale(point, 0.8)) * 3 + lit * 2.6)) ** 7 * 0.5,
   // A dark screen: the signs are drawn over it.
   code: (point, lit) => 0.05 + lit * 0.03 + marble(...scale(point, 0.9)) * 0.03,
 };
+
+/** The same moon, seen from one night to the next: its seas can hardly be made out on the side where it is night. */
+function moonlight(point: Vector, phase: number) {
+  const day = ease(Math.min(1, Math.max(0, 0.5 + (dot(unit(point), SUNWARD) - 1 + phase * 2) / (DUSK * 2))));
+  const seas = marble(...scale(point, 1.3)) * 0.65 + marble(...scale(point, 3.1)) * 0.35;
+  return 0.12 + seas * 0.06 + day * (0.68 + seas * 0.1);
+}
 
 /** From one colour of a ramp to the next, for a depth from 0 to 1. */
 function createRamp(colors: readonly string[]) {
@@ -110,18 +130,22 @@ function withFire(milk: Vector, point: Vector, fireOf: (hue: number) => Vector) 
   return mix(here.color, next.color, 0.5 * (1 - ease(Math.min(1, (next.distance - here.distance) / MELTING))));
 }
 
-/** What they have besides their matter is drawn face by face. */
-const HAND_PAINTED: readonly Matter['grain'][] = ['panes', 'pixels'];
+/** Their other colours are under the faces, and not in them. */
+const DEEP: readonly Matter['inside'][] = ['space', 'fires', 'lava'];
+/** What they have besides their matter is drawn face by face, or lies inside. */
+const HAND_PAINTED: readonly Matter['grain'][] = ['panes', 'pixels', 'mended', 'jelly'];
 
 /** Colour of the die at a point of it, as sRGB channels from 0 to 255. */
-export function createGemShader({ ramp, stain }: Pick<Gem, 'ramp' | 'stain'>, { grain }: Pick<Matter, 'grain'> = RESIN) {
+export function createGemShader({
+  ramp, stain, phase, dye = 1,
+}: Pick<Gem, 'ramp' | 'stain' | 'phase' | 'dye'>, { grain, inside }: Pick<Matter, 'grain' | 'inside'> = RESIN) {
   const colorAt = createRamp(ramp);
   const stainAt = stain && createRamp(stain);
-  const depthAt = DEPTHS[grain];
+  const depthAt = phase === undefined ? DEPTHS[grain] : (point: Vector) => moonlight(point, phase);
   return (point: Vector, depth = depthAt(point, dot(point, GRAIN))): Vector => {
-    if (!stainAt || HAND_PAINTED.includes(grain)) return colorAt(depth);
+    if (!stainAt || HAND_PAINTED.includes(grain) || (inside && DEEP.includes(inside))) return colorAt(depth);
     if (grain === 'opal') return withFire(colorAt(depth), point, stainAt);
     // The stain keeps the pattern of the matter: dyed bone still has its growth lines.
-    return mix(colorAt(depth), stainAt(depth), spreadAt(point, dot(point, GRAIN)));
+    return mix(colorAt(depth), stainAt(depth), spreadAt(point, dot(point, GRAIN)) * dye);
   };
 }

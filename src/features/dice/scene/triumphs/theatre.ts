@@ -3,6 +3,7 @@ import {
   clamp01, easeOut, TAU, type createEffectKit,
 } from '../criticalEffect';
 import { createRibbons, type Point } from '../ribbons';
+import { SMOKE, type Gem } from '../../model/gems';
 
 /** The visible table, in die radii. */
 export interface Span {
@@ -45,6 +46,11 @@ export interface DiePose {
   turn: number;
   x?: number;
   y?: number;
+  size?: number;
+  /** Its size along each axis of the table, for what is soft. */
+  squash?: { x: number; y: number; z: number };
+  /** It has left the stage, or something else plays it. */
+  isGone?: boolean;
 }
 
 /** A blow on the table, and how much it shakes. */
@@ -62,7 +68,9 @@ const HIDDEN = 0.0001;
 const USUAL = 3.4;
 
 /** Everything a signature needs: it says who comes on stage and what they do, and the rest follows. */
-export function createTheatre(kit: ReturnType<typeof createEffectKit>, { x, y }: { x: number; y: number }, reflections: Texture | null = null) {
+export function createTheatre(kit: ReturnType<typeof createEffectKit>, body: Object3D, {
+  reflections = null, language = '', centre: { x, y } = body.position, gem = SMOKE, renew = () => {},
+}: { reflections?: Texture | null; language?: string; centre?: { x: number; y: number }; gem?: Pick<Gem, 'ramp' | 'metal'>; renew?: () => void } = {}) {
   const acts: ((seconds: number, span: Span) => void)[] = [];
   const blows: Blow[] = [];
   let duration = USUAL;
@@ -93,11 +101,18 @@ export function createTheatre(kit: ReturnType<typeof createEffectKit>, { x, y }:
   }
 
   return {
-    /** The place of the die. */
+    /** The die itself, and the place where its scene plays. */
+    body,
     x,
     y,
+    /** The colours of the die and of its numerals, for what comes out of it. */
+    gem,
+    /** The die looks like it did on its first day. */
+    renew,
     /** What polished things reflect: the same studio as the dice. */
     reflections,
+    /** That of the page, for the scenes that have something to say. */
+    isFrench: language !== 'en',
     lasts(seconds: number) { duration = seconds; },
     get duration() { return duration; },
     /** The die plays its part otherwise than by a leap. */

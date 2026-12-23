@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import {
-  afterDeathSave, areDeathSavesOver, DEATH_SAVE_BOXES, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, isDead, isDying, withDeathSaveMarks,
+  afterDeathSave, areDeathSavesOver, DEATH_SAVE_ACTION, DEATH_SAVE_BOXES, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, isDead, isDying, withDeathSaveMarks,
 } from '@/features/character/model';
 import { readDamage } from '@/features/combat/model';
 import {
@@ -61,7 +61,7 @@ function DeathSaves() {
         className="death-roll"
         modes={ROLL_MODES}
         disabled={over}
-        onRoll={(mode) => rollCheck(t('deathSave'), 0, mode, { onReveal: ({ total }) => apply((sheet) => afterDeathSave(sheet, total)) })}
+        onRoll={(mode) => rollCheck(t('deathSave'), 0, mode, { onReveal: ({ total }) => apply((sheet) => afterDeathSave(sheet, total), DEATH_SAVE_ACTION) })}
       >
         <DieShape sides={20} facets />
         {t('rollTheSave')}

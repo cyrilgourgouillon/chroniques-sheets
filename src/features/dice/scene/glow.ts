@@ -17,9 +17,9 @@ export function createGlow([red, green, blue]: [number, number, number], { core,
 
   return {
     add(scene: { add: (disc: Sprite) => unknown }) {
-      const disc = new Sprite(new SpriteMaterial({
+      const disc = Object.assign(new Sprite(new SpriteMaterial({
         map: texture, blending, transparent: true, depthWrite: false,
-      }));
+      })), { renderOrder: -2 });
       discs.push(disc);
       scene.add(disc);
       return disc;

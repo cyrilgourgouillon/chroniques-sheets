@@ -6,7 +6,7 @@ import { DICE_PAGES, IVY_PAGE, MEMORY_PAGES } from './notebookPages';
 
 test('every discoverable page describes its discovery and effect in both languages', () => {
   assert.deepEqual(Object.keys(MEMORY_PAGES).sort(), [...KEEPSAKES].sort());
-  assert.deepEqual(Object.keys(DICE_PAGES).sort(), [...FOUND_SETS].sort());
+  assert.deepEqual(Object.keys(DICE_PAGES).sort(), ['gems', ...FOUND_SETS].sort());
   for (const page of [...Object.values(MEMORY_PAGES), ...Object.values(DICE_PAGES), IVY_PAGE]) {
     for (const passage of [page.discovery, page.effect]) {
       assert.ok(passage.fr.trim().length > 30);

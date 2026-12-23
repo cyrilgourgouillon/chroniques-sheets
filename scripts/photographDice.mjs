@@ -51,7 +51,8 @@ async function photograph({ base, accent }) {
     const shadows = createGlow([0, 0, 0], { core: 0.3 });
     const nowhere = { add: () => {} };
     display.forEach(({ sides, value, x, turn }) => {
-      const figure = createDieFigure({ sides, value, dropped: false }, materials, shadows.add(nowhere));
+      // The light that some dice shed is a part of them.
+      const figure = createDieFigure({ sides, value, dropped: false }, materials, shadows.add(materials.coronaOf({ sides }) ? stage.scene : nowhere));
       figure.rest(x, 0);
       figure.perform({ turn });
       stage.scene.add(figure.object);

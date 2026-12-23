@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import {
-  characterLevel, derivedPassivePerception, hasEarnedLevel, initiativeBonus, maxHitDice, nextLevel, proficiencyBonus, remainingHitDice,
+  characterLevel, currentRound, derivedPassivePerception, endFight, hasEarnedLevel, initiativeBonus, maxHitDice, nextLevel, proficiencyBonus, remainingHitDice, startFight,
 } from '@/features/character/model';
 import { CheckDie } from '@/features/dice';
 import { t } from '@/shared/i18n';
@@ -16,7 +16,7 @@ import Portrait from './Portrait';
 
 /** Who the character is, and everything the table asks for before an action. */
 export default function Band({ theme }: { theme: string }) {
-  const { data } = useSheet();
+  const { data, apply } = useSheet();
   const { edit } = useEditing();
   const resin = useRef<HTMLCanvasElement>(null);
   // Read on the band itself: the page only takes its new theme afterwards.
@@ -28,6 +28,8 @@ export default function Band({ theme }: { theme: string }) {
   const level = characterLevel(data);
   const trade = read('classe') ? t('classAndLevel', { className: read('classe'), level }) : t('levelNumber', { level });
   const armorClass = read('classe_armure') || '—';
+  const isFighting = currentRound(data) !== null;
+  const fight = t(isFighting ? 'endFight' : 'startFight');
   const facts = [
     [t('speed'), read('vitesse') || '—'],
     [t('proficiencyLabel'), formatModifier(proficiencyBonus(data))],
@@ -73,7 +75,12 @@ export default function Band({ theme }: { theme: string }) {
               </div>
             ))}
           </dl>
+          {/* The moments of the game: a fight, then what one does after it. */}
           <div className="rests">
+            <button type="button" className="fight" data-on={isFighting || undefined} aria-label={fight} title={isFighting ? fight : t('fightHint')} onClick={() => apply(isFighting ? endFight : startFight)}>
+              <Icon name="combat" />
+              {t('fight')}
+            </button>
             <button type="button" onClick={() => edit({ kind: 'shortRest' })}>
               <Icon name="shortRest" />
               {t('shortRest')}

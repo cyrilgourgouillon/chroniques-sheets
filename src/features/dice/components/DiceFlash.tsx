@@ -9,22 +9,27 @@ import { useDice } from '../context/DiceContext';
 import type { LoggedRoll } from '../hooks/useDiceTray';
 import { useDiceWarmUp } from '../hooks/useDiceWarmUp';
 import { useThrowAnimation } from '../hooks/useThrowAnimation';
-import { useShowThrow } from '../hooks/useThrowShown';
+import { useShowThrow, useThrowShown } from '../hooks/useThrowShown';
 import { useVisibleViewport } from '../hooks/useVisibleViewport';
-import { diceSetOf, type DiceSetId } from '../model/diceSets';
+import { CONJUNCTION_MS, showsConjunction } from '../model/conjunction';
+import type { DiceSetId } from '../model/diceSets';
+import { diceSetOf, hasRandomDice, randomDiceFor } from '../model/randomDice';
 import { announceRoll } from '../model/rollText';
+import { DISASTER_GLOOM } from '../model/disasterGloom';
 import { TRIUMPH_LIGHT } from '../model/triumphLight';
 import type { CardSide } from '../scene/diceThrow';
 import ThrowResultCard from './ThrowResultCard';
 
 const RESULT_HOLD_MS = 3200;
 /** A natural 20 or 1 takes the time to play its scene. */
-const CRITICAL_HOLD_MS = 4200;
+const CRITICAL_HOLD_MS = 4560;
 /** Leaves time to read the attack and roll its damage. */
 const FOLLOW_UP_HOLD_MS = 6000;
 
 interface ThrowSettings {
   dismissOnClick: boolean;
+  /** A natural 20 and a natural 1 play their scene. */
+  effects: boolean;
   /** The player throws the dice by hand. */
   manual: boolean;
   power: number;
@@ -38,8 +43,11 @@ const isFollowUp = ({ target }: Event) => target instanceof Element && target.cl
 export default function DiceFlash() {
   const { lastRoll } = useDice();
   const { data } = useSheet();
-  const set = diceSetOf(data);
-  useDiceWarmUp(data.theme, set);
+  const isShown = useThrowShown();
+  const thrown = lastRoll && hasRandomDice(data) ? randomDiceFor(lastRoll.id) : undefined;
+  const set = thrown ?? diceSetOf(data);
+  // The next ones are only made ready once those on the table are gone.
+  useDiceWarmUp(data.theme, isShown ? set : diceSetOf(data));
   const preferences = usePreferences();
   const still = preferences.reduceMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   if (!lastRoll) return null;
@@ -51,6 +59,7 @@ export default function DiceFlash() {
       reduceMotion={still}
       settings={{
         dismissOnClick: preferences.dismissDiceOnClick,
+        effects: preferences.criticalEffects,
         manual: preferences.manualDiceThrow,
         power: preferences.diceThrowPower / 100,
         spin: preferences.diceSpinPower / 100,
@@ -69,13 +78,15 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const [grabbed, setGrabbed] = useState(false);
   // Settings changed during a throw apply to the next one.
   const [{
-    manual, power, spin, size, set,
+    effects, manual, power, spin, size, set,
   }] = useState(settings);
   const { dismissOnClick } = settings;
+  const [hasConjunction] = useState(() => effects && !reduceMotion && showsConjunction(roll, set));
   const resultOnly = roll.inTray && reduceMotion && !manual;
   const settled = resultOnly || landed;
-  let holdTime = roll.critical && !reduceMotion ? CRITICAL_HOLD_MS : RESULT_HOLD_MS;
+  let holdTime = roll.critical && effects && !reduceMotion ? CRITICAL_HOLD_MS : RESULT_HOLD_MS;
   if (roll.followUp) holdTime = FOLLOW_UP_HOLD_MS;
+  if (hasConjunction) holdTime = CONJUNCTION_MS;
   const scene = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -91,6 +102,8 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
     reveal(roll.id);
     setVisible(false);
   }, [reveal, roll.id]);
+  /** No roll is left of dice that were never thrown. */
+  const endRitual = useCallback(() => cancel(roll.id), [cancel, roll.id]);
   /** Escape gives up a throw by hand, then closes its result. */
   const leaveManualThrow = useCallback(() => {
     if (settled) setVisible(false);
@@ -100,7 +113,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   useVisibleViewport(manual ? dialog : overlay, visible);
   useShowThrow(visible && !resultOnly);
   useThrowAnimation(scene, roll, {
-    active: visible && !resultOnly, reducedMotion: reduceMotion, manual, power, spin, size, set, onLand: land, onGrab: grab,
+    active: visible && !resultOnly, effects, reducedMotion: reduceMotion, manual, power, spin, size, set, hasConjunction, onLand: land, onGrab: grab, onRitualEnd: endRitual,
   });
 
   useLayoutEffect(() => {
@@ -158,13 +171,13 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const content = (
     <>
       {!resultOnly && (
-        <div className="dice-backdrop" data-settled={settled} data-critique={critical} style={{ '--triumph': TRIUMPH_LIGHT[set] } as CSSProperties} aria-hidden="true" />
+        <div className="dice-backdrop" data-set={set} data-settled={settled} data-critique={effects && !hasConjunction ? critical : undefined} data-conjunction={(settled && hasConjunction) || undefined} style={{ '--triumph': TRIUMPH_LIGHT[set], '--gloom': DISASTER_GLOOM[set] } as CSSProperties} aria-hidden="true" />
       )}
       <div
         className="dice-flash"
         data-settled={settled}
         data-critique={critical}
-        data-still={reduceMotion || undefined}
+        data-still={reduceMotion || !effects || undefined}
       >
         {!resultOnly && (
           <div

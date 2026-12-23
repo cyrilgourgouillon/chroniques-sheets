@@ -110,7 +110,7 @@ export function createJewel() {
 }
 
 /** The same shape, all of one colour, ready to be joined to others. */
-const colored = (geometry: BufferGeometry, hex: number) => {
+export const colored = (geometry: BufferGeometry, hex: number) => {
   const plain = geometry.index ? geometry.toNonIndexed() : geometry;
   const color = new Color(hex).toArray();
   return plain.setAttribute('color', new Float32BufferAttribute(Array.from({ length: plain.getAttribute('position').count }, () => color).flat(), 3));

@@ -3,8 +3,9 @@ import type { Preferences } from './preferences';
 /**
  * Until 5.2 the preferences were fields of the sheet, stored as text. Older files and
  * sheets still carry them: they seed the preferences of the browser once, then are ignored.
+ * Those that came later have never been in a sheet.
  */
-export const SHEET_FIELD_OF_PREFERENCE: Readonly<Record<keyof Preferences, string>> = {
+export const SHEET_FIELD_OF_PREFERENCE: Readonly<Record<Exclude<keyof Preferences, 'criticalEffects'>, string>> = {
   reduceMotion: 'reduce_motion',
   dismissDiceOnClick: 'dismiss_dice_on_click',
   manualDiceThrow: 'manual_dice_throw',

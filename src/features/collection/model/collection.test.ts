@@ -1,28 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  afterDeathSave, afterLongRest, nextTurn, restAction, spendPart, startFight, TURN_PARTS,
+  afterDeathSave, afterLongRest, currentRound, DEATH_SAVE_ACTION, endFight, nextTurn, restAction, spendPart, startFight, withCondition, withDeathSaveMarks, withEffect, withExhaustion, type TurnPart,
 } from '@/features/character/model';
 import { weaponRolls } from '@/features/combat/model';
 import {
   checkRequest, expressionRequest, performRoll, type Roll, type RollRequest,
 } from '@/features/dice/model';
 import {
-  afterConcentrationSave, changeHitPoints, concentrateOn, getSheetActionMergeKey, getSheetChanges, setHitPoints, type SheetHistoryEntry,
+  afterConcentrationSave, changeHitPoints, concentrateOn, getSheetActionMergeKey, getSheetChanges, recordSheetAction, setHitPoints, type SheetHistoryEntry,
 } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import {
-  hasNotebook, normalizeCollection, withDeeds, type Collection,
+  hasFoundAll, hasNews, hasNotebook, leftToFind, normalizeCollection, usedCode, withDeeds, withEverything, type Collection,
 } from './collectionStore';
 import {
-  countHighestBlows, deedsOfChange, deedsOfRoll, FINDS, FOUND_SETS, LINKED_FILE, nearnessOfCat, SETS_BEFORE_OPAL, type Deeds,
+  countHighestBlows, deedsOfChange, deedsOfRoll, FINDS, followFight, FOUND_SETS, GIVEN_SETS, isLongFight, LINKED_FILE, nearnessOfCat, RAREST_SET, SETS_BEFORE_OPAL, sinceLastLook, type Deeds, type Fight,
 } from './deeds';
+import { KEEPSAKES } from './keepsakes';
 
 const SHEET: SheetData = {
   points_vie_actuel: '10', points_vie_max: '20', dexterite: '16', arme1_nom: 'Rapière', arme1_degats_de: '1d8', arme1_caracteristique: 'dexterite',
 };
 const NOTHING: Collection = {
-  found: [], hasCat: false, cat: { name: '', coat: 'grey', collar: 'none' }, memories: {}, race: null, deeds: {}, themes: [],
+  found: [], hasCat: false, cat: { name: '', coat: 'grey', collar: 'none' }, memories: {}, race: null, eclipse: null, lastSight: null, deeds: {}, themes: [], fights: {}, clues: false, read: 0,
 };
 const ON_SCREEN = { theme: 'fighter', isByHand: false };
 
@@ -41,13 +42,15 @@ function rolled(request: RollRequest | null | undefined, ...faces: [value: numbe
   }
 }
 
-function changed(before: SheetData, transform: (data: SheetData) => SheetData, action?: string): Deeds {
-  const changes = getSheetChanges(before, transform(before));
-  const entry: SheetHistoryEntry<SheetData> = {
+function entryOf(before: SheetData, after: SheetData, action?: string): SheetHistoryEntry<SheetData> {
+  const changes = getSheetChanges(before, after);
+  return {
     id: 'one', timestamp: 0, mergeKey: getSheetActionMergeKey(changes, action), before, changes,
   };
-  return Object.fromEntries(Object.entries(deedsOfChange(entry)).filter(([, count]) => count));
 }
+
+const counted = (deeds: Deeds): Deeds => Object.fromEntries(Object.entries(deeds).filter(([, count]) => count));
+const changed = (before: SheetData, transform: (data: SheetData) => SheetData, action?: string) => counted(deedsOfChange(entryOf(before, transform(before), action)));
 
 test('natural 1s and 20s count on the die that is kept', () => {
   assert.equal(deedsOfRoll(rolled(checkRequest('Test', 0, 'desavantage'), [1, 20], [20, 20]), ON_SCREEN).naturalOnes, 1);
@@ -97,9 +100,23 @@ test('reads in the changes of the sheet what was lived through', () => {
   assert.deepEqual(changed(threatened, (data) => afterConcentrationSave(data, 3)), {});
   assert.deepEqual(changed(SHEET, afterLongRest, restAction('long')), { nights: 1 });
   assert.deepEqual(changed({ ...SHEET, points_vie_actuel: '0' }, afterLongRest, restAction('long')), { nights: 1 });
-  const ninth = Array.from({ length: 8 }).reduce<SheetData>((sheet, _, index) => nextTurn(spendPart(sheet, TURN_PARTS[index % 3])), startFight(SHEET));
-  assert.deepEqual(changed(spendPart(ninth, 'action'), nextTurn), { longFights: 1 });
-  assert.deepEqual(changed(nextTurn(ninth), nextTurn), {});
+});
+
+test('each new effect on a character counts, and the same one again once it is gone', () => {
+  const poisoned = withCondition(SHEET, 'poisoned', true);
+  assert.deepEqual(changed(SHEET, () => poisoned), { afflictions: 1 });
+  assert.deepEqual(changed(poisoned, (data) => withEffect(withExhaustion(data, 1), 'Bénédiction', 10)), { afflictions: 2 });
+  // Lost, made longer or made worse: nothing new has stuck.
+  assert.deepEqual(changed(poisoned, (data) => withCondition(data, 'poisoned', false)), {});
+  assert.deepEqual(changed(withEffect(SHEET, 'Bénédiction', 3), (data) => withEffect(data, 'Bénédiction', 10)), {});
+  assert.deepEqual(changed(withExhaustion(SHEET, 1), (data) => withExhaustion(data, 3)), {});
+  // Held by its caster, a spell is no effect.
+  assert.deepEqual(changed(SHEET, (data) => concentrateOn(data, 'Hâte')), {});
+});
+
+test('the last line of the help earns its set at once', () => {
+  assert.deepEqual(withDeeds(NOTHING, { lastLines: 1 }).earned, ['forgotten']);
+  assert.deepEqual([withDeeds(NOTHING, { afflictions: 3 }).earned, withDeeds(NOTHING, { afflictions: 4 }).earned], [[], ['jelly']]);
 });
 
 test('free rolls never earn natural extremes or twists, even if named or repeated', () => {
@@ -115,11 +132,59 @@ test('free rolls never earn natural extremes or twists, even if named or repeate
 });
 
 test('steel requires every round to be active and all three kinds of actions in the same fight', () => {
-  const skip = Array.from({ length: 8 }).reduce<SheetData>((sheet) => nextTurn(spendPart(sheet, 'action')), nextTurn(startFight(SHEET)));
-  assert.deepEqual(changed(spendPart(spendPart(skip, 'bonus'), 'reaction'), nextTurn), {});
-  const oneKind = Array.from({ length: 8 }).reduce<SheetData>((sheet) => nextTurn(spendPart(sheet, 'action')), startFight(SHEET));
-  assert.deepEqual(changed(spendPart(oneKind, 'action'), nextTurn), {});
-  assert.deepEqual(changed(spendPart(spendPart(oneKind, 'bonus'), 'reaction'), nextTurn), { longFights: 1 });
+  /** Plays these rounds, each one with the parts it spends, and gives back the round in which the fight became a long one. */
+  const longFrom = (...rounds: (readonly TurnPart[])[]) => {
+    let sheet = SHEET;
+    let fight: Fight | null = null;
+    const play = (transform: (data: SheetData) => SheetData) => {
+      const next = transform(sheet);
+      fight = followFight(fight, entryOf(sheet, next));
+      sheet = next;
+    };
+    play(startFight);
+    const reached = rounds.map((parts) => {
+      parts.forEach((part) => play((data) => spendPart(data, part)));
+      play(nextTurn);
+      return isLongFight(fight) ? currentRound(sheet) : null;
+    }).find((round) => round !== null);
+    // Nothing of it is written on the sheet.
+    assert.deepEqual(endFight(sheet), SHEET);
+    play(endFight);
+    assert.equal(fight, null);
+    return reached;
+  };
+  const turns = (count: number, ...parts: TurnPart[]) => Array.from({ length: count }, () => parts);
+  assert.equal(longFrom(...turns(7, 'action'), ['bonus'], ['reaction']), 10);
+  assert.equal(longFrom(...turns(9, 'action')), undefined);
+  assert.equal(longFrom(...turns(11, 'action'), ['bonus', 'reaction']), 13);
+  assert.equal(longFrom([], ...turns(12, 'action', 'bonus', 'reaction')), undefined);
+  assert.equal(longFrom(...turns(8, 'action', 'bonus', 'reaction'), [], ...turns(4, 'action')), undefined);
+});
+
+test('a turn taken back does not cost the fight, a round nobody saw does', () => {
+  const third: SheetData = { ...SHEET, tour: '3', tour_action: 'true' };
+  const next = entryOf(third, nextTurn(third));
+  assert.deepEqual(followFight({ round: 5, parts: ['bonus'] }, next), { round: 4, parts: ['action', 'bonus'] });
+  assert.equal(followFight({ round: 2, parts: ['bonus'] }, next), null);
+  // Followed from another device, or started before the notebook looked.
+  assert.equal(followFight(null, next), null);
+});
+
+test('any touch to the portrait counts, and quick ones as many times as they are made', () => {
+  const FIELDS = ['race', 'gender', 'skin_color', 'hair_color', 'hair_style', 'beard_style', 'shirt_style', 'shirt_color', 'trousers_style', 'trousers_color', 'hat_style', 'hat_color', 'weapon', 'scene'];
+  FIELDS.forEach((field) => assert.deepEqual(changed(SHEET, (data) => ({ ...data, [`avatar_${field}`]: 'other' })), { touches: 1 }, field));
+  // The history keeps quick changes of a field in one line.
+  const first = entryOf(SHEET, { ...SHEET, avatar_hair_color: 'black' }, 'hair');
+  const [second] = recordSheetAction([first], entryOf({ ...SHEET, avatar_hair_color: 'black' }, { ...SHEET, avatar_hair_color: 'blond' }, 'hair'), true);
+  const [third] = recordSheetAction([second], entryOf({ ...SHEET, avatar_hair_color: 'blond' }, { ...SHEET, avatar_hair_color: 'black' }, 'hair'), true);
+  assert.deepEqual([first.id, second.id], [second.id, third.id]);
+  const looks = [[first, undefined], [second, first], [third, second]] as const;
+  looks.forEach(([change, known]) => {
+    const step = sinceLastLook(change, known);
+    assert.ok(step);
+    assert.deepEqual(counted(deedsOfChange(step)), { touches: 1 });
+  });
+  assert.equal(sinceLastLook(third, third), null);
 });
 
 test('the cat comes a little closer each night, up to the one it stays', () => {
@@ -169,6 +234,63 @@ test('each death save passed counts, not those failed or wiped away', () => {
   assert.deepEqual(withDeeds({ ...NOTHING, deeds: { deathSaves: 5 } }, { deathSaves: 1 }).earned, ['phylactery']);
 });
 
+test('a death save that holds after two failures earns kintsugi, a companion who heals does not', () => {
+  const marked = (failures: number, successes: number): SheetData => withDeathSaveMarks(withDeathSaveMarks({ ...SHEET, points_vie_actuel: '0' }, 'mort_echecs', failures), 'mort_succes', successes);
+  const escapes = (before: SheetData, transform: (data: SheetData) => SheetData, action?: string) => deedsOfChange(entryOf(before, transform(before), action)).narrowEscapes;
+  const save = (natural: number) => (data: SheetData) => afterDeathSave(data, natural);
+  assert.equal(escapes(marked(2, 2), save(14), DEATH_SAVE_ACTION), 1);
+  // Marked by hand, for those who throw real dice.
+  assert.equal(escapes(marked(2, 2), (data) => withDeathSaveMarks(data, 'mort_succes', 3)), 1);
+  assert.equal(escapes(marked(2, 0), save(20), DEATH_SAVE_ACTION), 1);
+  // A single hit point given back looks the same on the sheet: it is not the same story.
+  assert.equal(escapes(marked(2, 2), (data) => changeHitPoints(data, 'heal', 1)), 0);
+  assert.equal(escapes(marked(2, 1), save(14), DEATH_SAVE_ACTION), 0);
+  assert.equal(escapes(marked(1, 2), save(14), DEATH_SAVE_ACTION), 0);
+  assert.equal(escapes(marked(1, 1), save(20), DEATH_SAVE_ACTION), 0);
+  assert.equal(escapes(marked(2, 2), save(4), DEATH_SAVE_ACTION), 0);
+  assert.deepEqual(withDeeds(NOTHING, { narrowEscapes: 1 }).earned, ['kintsugi']);
+});
+
+test('a 1 and a 20 in the same roll of the sheet earn the rarest set, either way', () => {
+  const conjunctions = (request: RollRequest | null, ...values: number[]) => deedsOfRoll(rolled(request, ...values.map((value): [number, number] => [value, 20])), ON_SCREEN).conjunctions;
+  assert.equal(conjunctions(checkRequest('Test', 0, 'avantage'), 1, 20), 1);
+  assert.equal(conjunctions(checkRequest('Test', 0, 'desavantage'), 20, 1), 1);
+  assert.equal(conjunctions(checkRequest('Test', 0, 'avantage'), 20, 20), 0);
+  assert.equal(conjunctions(checkRequest('Test', 0, 'avantage'), 19, 1), 0);
+  assert.equal(conjunctions({ ...checkRequest('Test', 0, 'avantage'), repeat: 3 }, 4, 9, 20, 1, 7, 7), 1);
+  // Side by side in two attacks, they have not met.
+  assert.equal(conjunctions({ ...checkRequest('Test', 0, 'avantage'), repeat: 2 }, 4, 1, 20, 7), 0);
+  assert.equal(conjunctions(expressionRequest('d20', { mode: 'avantage' }), 1, 20), 0);
+  assert.equal(conjunctions(expressionRequest('2d20', { fromSheet: true }), 1, 20), 0);
+  assert.deepEqual(withDeeds(NOTHING, { conjunctions: 1 }).earned, [RAREST_SET]);
+});
+
+test('neither the box nor the old code gives the rarest set, and nobody is asked to have it', () => {
+  assert.equal(GIVEN_SETS.includes(RAREST_SET), false);
+  assert.equal(GIVEN_SETS.length, FOUND_SETS.length - 1);
+  const today = { on: '2026-12-23T10:00:00.000Z', who: 'Kaela' };
+  const all = withEverything(NOTHING, today);
+  assert.equal(all.found.includes(RAREST_SET), false);
+  assert.deepEqual([leftToFind(all), hasFoundAll(all), usedCode(all)], [0, true, true]);
+  // Whoever had it keeps it.
+  assert.equal(withEverything({ ...NOTHING, found: [RAREST_SET] }, today).found.includes(RAREST_SET), true);
+  // Found one by one, without the code, that is everything too.
+  const { code, ...others } = all.memories;
+  const byHand = { ...all, memories: Object.fromEntries(Object.keys(others).map((keepsake, index) => [keepsake, { on: `2026-12-22T10:00:${10 + index}.000Z`, who: '' }])) };
+  assert.ok(code);
+  assert.deepEqual([hasFoundAll(byHand), usedCode(byHand)], [true, false]);
+  // Typed once there was nothing left to find, it opened nothing.
+  assert.equal(usedCode({ ...byHand, memories: { ...byHand.memories, code } }), false);
+});
+
+test('how the rarest set came is kept, and nothing else gets in', () => {
+  const eclipse = { by: 'ritual', on: '2026-12-23T10:00:00.000Z', who: 'Kaela' };
+  assert.deepEqual(normalizeCollection({ eclipse }).eclipse, eclipse);
+  assert.deepEqual(normalizeCollection({ lastSight: { moment: 'long|Kaela|3', sight: 'bloodMoon' } }).lastSight, { moment: 'long|Kaela|3', sight: 'bloodMoon' });
+  assert.equal(normalizeCollection({ lastSight: { moment: 'long|Kaela|3', sight: 'licorne' } }).lastSight, null);
+  for (const damaged of [{ ...eclipse, by: 'code' }, { ...eclipse, on: 'hier' }, 'ritual']) assert.equal(normalizeCollection({ eclipse: damaged }).eclipse, null);
+});
+
 test('three copies, or a sheet that writes itself to a file', () => {
   assert.deepEqual(withDeeds(withDeeds(NOTHING, { copies: 1 }).collection, { copies: 1 }).earned, []);
   assert.deepEqual(withDeeds(NOTHING, LINKED_FILE).earned, ['paper']);
@@ -193,11 +315,27 @@ test('a cat comes at the tenth night, and stays', () => {
   assert.equal(withDeeds(arrived, { nights: 1 }).collection.hasCat, true);
 });
 
+test('everything can be revealed at once, without touching what was already found', () => {
+  const nox = { on: '2026-12-20T10:00:00.000Z', who: 'Isolde' };
+  const today = { on: '2026-12-23T10:00:00.000Z', who: 'Kaela' };
+  const started = {
+    ...NOTHING, found: FOUND_SETS.slice(0, 1), memories: { nox }, deeds: { nights: 2 },
+  };
+  assert.equal(leftToFind(NOTHING), GIVEN_SETS.length + KEEPSAKES.length);
+  assert.equal(leftToFind(started), leftToFind(NOTHING) - 2);
+  const all = withEverything(started, today);
+  assert.equal(leftToFind(all), 0);
+  assert.deepEqual([all.memories.nox, all.memories.dog, all.hasCat], [nox, today, true]);
+  // Nothing was earned: the counts go on from where they were.
+  assert.deepEqual(all.deeds, { nights: 2 });
+  assert.deepEqual(withDeeds(all, { nights: 1 }).earned, []);
+});
+
 test('every set but the first can be found, and a damaged memory is not', () => {
   assert.equal(FOUND_SETS.length, FINDS.length);
   assert.equal(FOUND_SETS.includes('gems'), false);
   assert.deepEqual(normalizeCollection({ found: ['ember', 'unknown', 3], deeds: { naturalOnes: 2, nights: 'x', returns: -1 } }), {
-    ...NOTHING, found: ['ember'], deeds: { naturalOnes: 2 },
+    ...NOTHING, found: ['ember'], deeds: { naturalOnes: 2 }, read: 1,
   });
   // The themes are counted from their list, whatever the number says.
   assert.deepEqual(normalizeCollection({ deeds: { themes: 6 }, themes: ['bard', 'bard', 4, 'monk'] }), { ...NOTHING, deeds: { themes: 2 }, themes: ['bard', 'monk'] });
@@ -215,6 +353,21 @@ test('the cat and the notebook come back as they were, and nothing else gets in'
   assert.deepEqual(kept.cat, { name: 'Moustache', coat: 'ginger', collar: 'blue' });
   assert.deepEqual(kept.memories, { dragon: memory });
   assert.deepEqual(normalizeCollection({ cat: { name: 'x'.repeat(200), coat: 'rayé' } }).cat, { name: 'x'.repeat(24), coat: 'grey', collar: 'none' });
+});
+
+test('what was found since the notebook was last opened is news, and nothing else', () => {
+  const today = { on: '2026-12-23T10:00:00.000Z', who: 'Kaela' };
+  assert.equal(hasNews(NOTHING), false);
+  assert.equal(hasNews(withDeeds(NOTHING, { naturalOnes: 10 }).collection), true);
+  assert.equal(hasNews(withDeeds(NOTHING, { naturalOnes: 9 }).collection), false);
+  assert.equal(hasNews({ ...NOTHING, memories: { nox: today }, read: 1 }), false);
+  // The cat has a single page, with or without its date.
+  assert.equal(hasNews({
+    ...NOTHING, hasCat: true, memories: { cat: today }, read: 1,
+  }), false);
+  // Finds from before this was counted had all been announced.
+  assert.equal(hasNews(normalizeCollection({ found: ['ember'], memories: { nox: today } })), false);
+  assert.equal(hasNews(normalizeCollection({ found: ['ember'], memories: { nox: today }, read: 1 })), true);
 });
 
 test('the notebook appears with the first find, and a find leaves the cat and its pages alone', () => {

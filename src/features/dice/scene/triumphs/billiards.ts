@@ -11,7 +11,7 @@ import {
   around, thrown, type Span, type Triumph,
 } from './theatre';
 
-const [BALL, DIE] = [0.46, 0.96];
+export const [BALL, DIE] = [0.46, 0.96];
 /** When the die strikes the first ball, and when they all leave. */
 const [BREAK, LEAVE] = [0.55, 2.9];
 const [STEP, LASTS] = [1 / 120, 3.4];
@@ -20,10 +20,10 @@ const [FINE, FINE_UNTIL] = [5, BREAK + 0.35];
 /** How hard the first ball is hit, in die radii a second. Nobody asked for a gentle shot. */
 const FORCE = 112;
 /** From the die to the first ball of the rack. */
-const APART = 2.35;
+export const APART = 2.35;
 /** From the 1 to the 8. The last seven wear the same colours, as a band. */
 const COLORS = ['#f0ab08', '#1546cc', '#cc1f30', '#5b2aa8', '#ee6a10', '#0d7a42', '#7a1c2e', '#17171d'];
-const COUNT = 15;
+export const COUNT = 15;
 
 /** The skin of a ball, unrolled, with its number on both sides. */
 const paintBall = (number: number) => paintTexture(256, (context) => {
@@ -48,10 +48,10 @@ const paintBall = (number: number) => paintTexture(256, (context) => {
   }
 }, 128);
 
-const skinsOnce = once(() => Array.from({ length: COUNT }, (_, index) => paintBall(index + 1)));
+export const skinsOnce = once(() => Array.from({ length: COUNT }, (_, index) => paintBall(index + 1)));
 
 /** Along the longest side of the table, where there is the most room. */
-const aimOf = ({ width, height }: Span, x: number, y: number): [number, number] => (width >= height ? [x > 0 ? -1 : 1, 0] : [0, y > 0 ? -1 : 1]);
+export const aimOf = ({ width, height }: Span, x: number, y: number): [number, number] => (width >= height ? [x > 0 ? -1 : 1, 0] : [0, y < 0 ? -1 : 1]);
 
 interface Ball {
   x: number;
@@ -108,16 +108,19 @@ function roll(given: Ball, seconds: number, endX: number, endY: number) {
   }
 }
 
+/** Where the balls wait, from the one that will be struck: row after row, each a little wider. */
+export const rackAt = (x: number, y: number, [aimX, aimY]: [number, number]) => Array.from({ length: 5 }, (_, row) => Array.from({ length: row + 1 }, (_place, index): [number, number] => {
+  const [along, across] = [APART + row * BALL * 1.745, (index - row / 2) * BALL * 2.015];
+  return [x + aimX * along - aimY * across, y + aimY * along + aimX * across];
+})).flat();
+
 /** The whole shot, played once ahead of time: every ball, every cushion, and the die in the middle of them. */
 function playShot({ width, height }: Span, x: number, y: number, [aimX, aimY]: [number, number]): Ball[] {
   const count = Math.ceil(LASTS / STEP);
   const ballAt = (left: number, top: number): Ball => ({
     x: left, y: top, vx: 0, vy: 0, turned: new Quaternion(), steps: new Float32Array(count * 6),
   });
-  const balls = Array.from({ length: 5 }, (_, row) => Array.from({ length: row + 1 }, (_place, index) => {
-    const [along, across] = [APART + row * BALL * 1.745, (index - row / 2) * BALL * 2.015];
-    return ballAt(x + aimX * along - aimY * across, y + aimY * along + aimX * across);
-  })).flat();
+  const balls = rackAt(x, y, [aimX, aimY]).map((place) => ballAt(...place));
   const die = ballAt(x, y);
   Object.assign(balls[0], { vx: aimX * FORCE + aimY * between(-9, 9), vy: aimY * FORCE + aimX * between(-9, 9) });
   for (let step = 0; step < count; step += 1) {

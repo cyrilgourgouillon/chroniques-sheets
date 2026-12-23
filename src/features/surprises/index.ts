@@ -7,3 +7,4 @@ export { default as Moth, drawMoth } from './Moth';
 export { default as SecretStage } from './SecretStage';
 export { default as Surprises } from './Surprises';
 export { useFrog } from './useFrog';
+export { default as Whelp } from './Whelp';

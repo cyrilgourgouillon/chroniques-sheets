@@ -118,7 +118,7 @@ const LIST_OF_PREFIX: Record<string, RowListKey> = {
   arme: 'armes', capacite: 'capacites', sort: 'sorts', inventaire: 'inventaire', lien_magique: 'liens_magiques', quete: 'quetes',
 };
 /** Written along with another field, for older versions. */
-const SHADOW_FIELD = /^(concentration_dd|tour_collection|arme\d+_degats|sort\d+_cantrip|capacite_utilisee\d+|capacite\d+_(innee|repos_court|repos_long|recup_.+)|\w+_replie|\w+_lignes)$/;
+const SHADOW_FIELD = /^(concentration_dd|arme\d+_degats|sort\d+_cantrip|capacite_utilisee\d+|capacite\d+_(innee|repos_court|repos_long|recup_.+)|\w+_replie|\w+_lignes)$/;
 const SPELL_SLOT = /^emplacement_sort_(\d+)_\d+$/;
 
 function readable(value: unknown, { isFlag, isAmount }: { isFlag: boolean; isAmount: boolean }): string {

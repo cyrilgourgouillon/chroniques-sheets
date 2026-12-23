@@ -1,6 +1,6 @@
 import { afterAttack, ammunitionOf, weaponRolls } from '@/features/combat/model';
 import {
-  abilityModifier, afterDeathSave, areDeathSavesOver, formatModifier, initiativeBonus, needsDeathSaves, savingThrowBonus, skillBonus,
+  abilityModifier, afterDeathSave, areDeathSavesOver, DEATH_SAVE_ACTION, formatModifier, initiativeBonus, needsDeathSaves, savingThrowBonus, skillBonus,
   spellAttackBonus, spendPart,
 } from '@/features/character/model';
 import {
@@ -119,7 +119,7 @@ function checkEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<stri
     const save = roll('death-save', t('deathSave'), inBothLanguages('deathSave'), 0);
     others.push({
       ...save,
-      actions: save.actions.map((action) => (action.effect.type === 'roll' ? { ...action, value: undefined, effect: { ...action.effect, afterRoll: afterDeathSave } } : action)),
+      actions: save.actions.map((action) => (action.effect.type === 'roll' ? { ...action, value: undefined, effect: { ...action.effect, afterRoll: afterDeathSave, actionKey: DEATH_SAVE_ACTION } } : action)),
     });
   }
   return [...others, ...abilities, ...skills];

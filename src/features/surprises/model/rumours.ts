@@ -21,3 +21,18 @@ export const RUMOURS: readonly Record<'fr' | 'en', string>[] = [
   { fr: 'Le corbeau du moulin connaît votre prénom.', en: 'The crow at the mill knows your name.' },
   { fr: 'On dit que les loups ont appris à frapper avant d’entrer.', en: 'They say the wolves have learnt to knock before coming in.' },
 ];
+
+/**
+ * How to call the rarest dice, told by two people who do not know each other. Hardly any visit hears of it: the notebook
+ * only says that they exist.
+ */
+export const RITUAL = {
+  tavern: { fr: 'Un voyageur inspiré a éteint toutes les lampes, puis gardé deux dés dans sa main sans bouger. Il jure que le soleil s’est caché.', en: 'A traveller, inspired that night, put out every lamp, then kept two dice in one hand without moving. They swear that the sun went into hiding.' },
+  door: { fr: 'L’inspiré n’attend pas\u00a0: il fait la nuit, referme la main sur les deux, et compte jusqu’à quinze.', en: 'The inspired do not wait: they make the night fall, close their hand on both, and count to fifteen.' },
+} as const satisfies Record<string, Record<'fr' | 'en', string>>;
+
+/** One visit out of so many. More often behind the door: one has to say the word again each time. */
+const TOLD_EVERY: Record<keyof typeof RITUAL, number> = { tavern: 25, door: 12 };
+
+/** Whether this visit is the one. Never for who has the dice already. */
+export const tellsRitual = (place: keyof typeof RITUAL, visit: number, hasDice: boolean) => !hasDice && visit % TOLD_EVERY[place] === 0;

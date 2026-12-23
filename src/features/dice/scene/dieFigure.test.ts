@@ -4,12 +4,13 @@ import {
   BufferGeometry, MeshBasicMaterial, Quaternion, Sprite, Vector3,
 } from 'three';
 import { getDieMesh } from '../model/dieMesh';
+import { SMOKE } from '../model/gems';
 import { createDieFigure } from './dieFigure';
 import type { DieMaterials } from './dieMaterials';
 
 const paint = new MeshBasicMaterial();
 const materials = {
-  edges: paint, getFaces: () => paint, getSolid: () => new BufferGeometry(), destroy: () => {},
+  edges: paint, edgesOf: () => paint, coronaOf: () => undefined, getFaces: () => paint, getSolid: () => new BufferGeometry(), getCaught: () => undefined, getCast: () => undefined, getBack: () => undefined, gemOf: () => SMOKE, destroy: () => {},
 } as unknown as DieMaterials;
 
 /** How far the drawn face is from where it is read: 1 when it gives the result, a d4 being read from below. */
@@ -30,3 +31,19 @@ function readability(sides: number, value: number, play: (figure: ReturnType<typ
     assert.ok(readability(sides, value, (figure) => { figure.conceal(); figure.landOn(); figure.rest(0, 0); }) > 0.999);
   }
 }));
+
+test('a d20 knows how to turn for its number to be read upright, whichever way it has fallen', () => {
+  for (const value of [1, 20, 7]) {
+    for (let fall = 0; fall < 12; fall += 1) {
+      const figure = createDieFigure({ sides: 20, value, dropped: false }, materials, new Sprite());
+      // Any face may have taken the number to the top, and the die may lie any way round.
+      figure.landOn(fall);
+      const { faces } = getDieMesh(20, value);
+      figure.object.quaternion.setFromUnitVectors(new Vector3(...faces[fall].normal), new Vector3(0, 0, 1)).premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), fall * 1.3));
+      figure.perform({ turn: figure.askew() });
+      const top = new Vector3(...faces[getDieMesh(20, value).faceIndex].up).applyQuaternion(figure.object.quaternion.clone().multiply(figure.numbering));
+      assert.ok(top.y > 0.999, `${value}, fall ${fall}: ${top.toArray().map((place) => place.toFixed(2))}`);
+      assert.ok(Math.abs(figure.askew()) < 1e-6);
+    }
+  }
+});

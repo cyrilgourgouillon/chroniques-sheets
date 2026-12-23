@@ -17,7 +17,7 @@ export {
 } from './pixels/visit';
 export { PACE_MS, showPixels } from './showPixels';
 export {
-  DAY_SIGHTS, NIGHT_SIGHTS, sightOf, type DaySight, type NightSight,
+  bedOf, DAY_SIGHTS, NIGHT_SIGHTS, sightOf, type DaySight, type NightSight,
 } from './pixels/sights';
 export { stillOf } from './stillOf';
 export { FROG_LASTS } from './pixels/frog';

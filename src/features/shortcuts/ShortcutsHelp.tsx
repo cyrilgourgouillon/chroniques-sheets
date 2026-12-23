@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { PALETTE_EXAMPLE_GROUPS } from '@/features/search';
 import { t, useLanguage } from '@/shared/i18n';
 import Icon from '@/shared/ui/common/Icon';
@@ -11,10 +12,12 @@ interface ShortcutsHelpProps {
   onStartTour: () => void;
   /** Opens the palette with an example already typed. */
   onTryExample: (query: string) => void;
+  /** The very last line of what can be typed. */
+  children?: ReactNode;
 }
 
 export default function ShortcutsHelp({
-  isOpen, onClose, onStartTour, onTryExample,
+  isOpen, onClose, onStartTour, onTryExample, children,
 }: ShortcutsHelpProps) {
   const language = useLanguage();
   return (
@@ -30,7 +33,7 @@ export default function ShortcutsHelp({
         <section className="shortcuts-examples" aria-labelledby="shortcuts-examples-title">
           <h3 id="shortcuts-examples-title">{t('typedCommands')}</h3>
           <p>{t('typedCommandsHelp')}</p>
-          {PALETTE_EXAMPLE_GROUPS.map(({ titleKey, examples }) => (
+          {PALETTE_EXAMPLE_GROUPS.map(({ titleKey, examples }, group) => (
             <div key={titleKey}>
               <h4>{t(titleKey)}</h4>
               <ul>
@@ -42,6 +45,7 @@ export default function ShortcutsHelp({
                     </button>
                   </li>
                 ))}
+                {children && group === PALETTE_EXAMPLE_GROUPS.length - 1 && <li>{children}</li>}
               </ul>
             </div>
           ))}

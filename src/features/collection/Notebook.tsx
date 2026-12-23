@@ -5,7 +5,7 @@ import {
   Campfire, DAY_SIGHTS, Halt, NIGHT_SIGHTS, PixelPicture, readLook, sitting, stillOf, type DaySight, type NightSight,
 } from '@/features/appearance';
 import {
-  DEFAULT_DICE_SET, DICE_SET_FIELD, DICE_SETS, SetPhoto, type DiceSetId,
+  DEFAULT_DICE_SET, DICE_SET_FIELD, DICE_SETS, diceSetOf, hasRandomDice, SetPhoto, TriumphButton, type DiceSetId,
 } from '@/features/dice';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { t, useLanguage } from '@/shared/i18n';
@@ -13,15 +13,17 @@ import { useEditing } from '@/shared/sheet/editing';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
 import Modal from '@/shared/ui/common/Modal';
+import { Switch } from '@/shared/ui/fields/Fields';
 import {
-  EVENT_KEEPSAKES, FINDS, forgetCollection, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
+  EVENT_KEEPSAKES, FINDS, forgetCollection, leftToFind, markRead, RAREST_SET, showClues, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type Collection, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
 } from './model';
 import { SECRET_CLUES } from './model/clues';
 import { DICE_PAGES, IVY_PAGE, MEMORY_PAGES } from './model/notebookPages';
 import { IVY_KEEPSAKE_ICON, KEEPSAKE_ICONS } from './pixels/keepsakeIcons';
+import SealedSet from './SealedSet';
 
 const SIGHT_NAMES = {
-  shootingStars: 'cardShootingStars', fullMoon: 'cardFullMoon', northernLights: 'cardNorthernLights', dragon: 'cardDragon', crow: 'cardCrow', butterfly: 'cardButterfly',
+  shootingStars: 'cardShootingStars', fullMoon: 'cardFullMoon', northernLights: 'cardNorthernLights', bloodMoon: 'cardBloodMoon', dragon: 'cardDragon', crow: 'cardCrow', butterfly: 'cardButterfly', cube: 'cardCube',
 } as const;
 const EVENT_TEXTS = {
   jail: ['eventJail', 'eventJailStory'],
@@ -31,13 +33,19 @@ const EVENT_TEXTS = {
   hamster: ['eventHamster', 'eventHamsterStory'],
   lostEye: ['eventLostEye', 'eventLostEyeStory'],
   marshmallow: ['eventMarshmallow', 'eventMarshmallowStory'],
+  whelp: ['eventWhelp', 'eventWhelpStory'],
+  nothing: ['eventNothing', 'eventNothingStory'],
   grave: ['eventGrave', 'eventGraveStory'],
   race: ['eventRace', 'eventRaceStory'],
   credits: ['eventCredits', 'eventCreditsStory'],
+  code: ['eventCode', 'eventCodeStory'],
 } as const;
 const WORD_NAMES = {
-  meow: 'wordMeow', abracadabra: 'wordAbracadabra', tavern: 'wordTavern', mimic: 'wordMimic', cheat: 'wordCheat', dracarys: 'wordDracarys', nox: 'wordNox', mellon: 'wordMellon', yeepee: 'wordYeepee', answer: 'wordAnswer', dog: 'wordDog',
+  meow: 'wordMeow', abracadabra: 'wordAbracadabra', tavern: 'wordTavern', mimic: 'wordMimic', cheat: 'wordCheat', dracarys: 'wordDracarys', nox: 'wordNox', mellon: 'wordMellon', yeepee: 'wordYeepee', answer: 'wordAnswer', dog: 'wordDog', insult: 'wordInsult',
 } as const;
+
+/** Those that everybody has, all that can be found, then the rarest: as many as a d20 has sides. */
+const DICE: readonly DiceSetId[] = [DEFAULT_DICE_SET, ...FINDS.map(({ set }) => set).filter((set) => set !== RAREST_SET), RAREST_SET];
 
 type Discovery = { kind: 'memory'; id: Keepsake } | { kind: 'dice'; id: DiceSetId };
 const discoveryId = ({ kind, id }: Discovery) => `notebook-${kind}-${id}`;
@@ -53,13 +61,28 @@ function byDiscovery<Kind extends Keepsake>(keepsakes: readonly Kind[], memories
   return [...keepsakes].sort((one, other) => (momentOf(one) === momentOf(other) ? 0 : momentOf(one) - momentOf(other)));
 }
 
-/** A clue for something that has yet to be found. */
-function Unknown({ hint }: { hint: string }) {
+/** The pages that can be read, in the order of the tiles: one leafs through them. */
+function pagesOf({ found, hasCat, memories }: Collection): Discovery[] {
+  const seen = <Kind extends Keepsake>(keepsakes: readonly Kind[]) => byDiscovery(keepsakes, memories)
+    .filter((id) => memories[id])
+    .map((id): Discovery => ({ kind: 'memory', id }));
+  return [
+    ...seen(SIGHT_KEEPSAKES),
+    ...(hasCat ? [{ kind: 'memory', id: 'cat' } as const] : []),
+    ...DICE.filter((set) => found.includes(set) || set === DEFAULT_DICE_SET).map((id): Discovery => ({ kind: 'dice', id })),
+    ...seen(WORD_KEEPSAKES),
+    ...seen(EVENT_KEEPSAKES),
+  ];
+}
+
+/** Something that has yet to be found, with a clue for who wants them. */
+function Unknown({ clue }: { clue: string }) {
+  const { clues } = useCollection();
   return (
-    <p>
+    <p data-silent={!clues || undefined}>
       <i aria-hidden="true">?</i>
       <span className="visually-hidden">{t('notFoundYet')}</span>
-      <small>{hint}</small>
+      {clues && <small>{clue}</small>}
     </p>
   );
 }
@@ -96,7 +119,7 @@ function Sights({ onOpen }: { onOpen: OpenDiscovery }) {
                 <b>{t(SIGHT_NAMES[sight])}</b>
                 <small>{when(memory)}</small>
               </button>
-            ) : <Unknown hint={t(isNightSight(sight) ? 'cardByNight' : 'cardByDay')} />}
+            ) : <Unknown clue={t(isNightSight(sight) ? 'cardByNight' : 'cardByDay')} />}
           </li>
         );
       })}
@@ -107,33 +130,51 @@ function Sights({ onOpen }: { onOpen: OpenDiscovery }) {
             <b>{cat.name || t('theCat')}</b>
             <small>{memories.cat ? when(memories.cat) : t('meetCat')}</small>
           </button>
-        ) : <Unknown hint={t('cardCat')} />}
+        ) : <Unknown clue={t('cardCat')} />}
       </li>
     </ul>
   );
 }
 
-function Dice({ onOpen }: { onOpen: OpenDiscovery }) {
-  const { found } = useCollection();
+/** The place of a set that has yet to be found. The rarest of them has its own. */
+function MissingDice({ set, riddle }: { set: DiceSetId; riddle: string }) {
+  const { clues } = useCollection();
   return (
-    <ul className="notebook-dice">
-      {[...FINDS].sort((one, other) => Number(found.includes(other.set)) - Number(found.includes(one.set))).map(({ set, riddleKey }) => {
-        const isFound = found.includes(set);
+    <>
+      {set === RAREST_SET ? <SealedSet hasClues /> : (
+        <>
+          <i className="notebook-unknown" aria-hidden="true">?</i>
+          {clues && <p>{riddle}</p>}
+        </>
+      )}
+      {!clues && <span className="visually-hidden">{t('notFoundYet')}</span>}
+    </>
+  );
+}
+
+function Dice({ onOpen }: { onOpen: OpenDiscovery }) {
+  const { found, clues, eclipse } = useCollection();
+  /** Those of everybody, what was found, then what was not, and the hardest at the very end. */
+  const rankOf = (set: DiceSetId) => {
+    if (set === DEFAULT_DICE_SET) return 0;
+    if (set === RAREST_SET) return 3;
+    return found.includes(set) ? 1 : 2;
+  };
+  return (
+    <ul className="notebook-dice" data-silent={!clues || undefined}>
+      {[...DICE].sort((one, other) => rankOf(one) - rankOf(other)).map((set) => {
+        const isFound = found.includes(set) || set === DEFAULT_DICE_SET;
+        const find = FINDS.find((candidate) => candidate.set === set);
         const name = DICE_SETS.find(({ id }) => id === set);
         return (
-          <li key={set} data-missing={!isFound || undefined}>
+          <li key={set} data-missing={!isFound || undefined} data-first={set === DEFAULT_DICE_SET || undefined} data-rare={set === RAREST_SET ? eclipse?.by ?? 'unseen' : undefined}>
             {isFound && name ? (
               <button type="button" id={discoveryId({ kind: 'dice', id: set })} onClick={() => onOpen({ kind: 'dice', id: set })}>
                 <SetPhoto set={set} />
                 <b>{t(name.nameKey)}</b>
                 <Icon name="notebook" />
               </button>
-            ) : (
-              <>
-                <i className="notebook-unknown" aria-hidden="true">?</i>
-                <p>{t(riddleKey)}</p>
-              </>
-            )}
+            ) : find && <MissingDice set={set} riddle={t(find.riddleKey)} />}
           </li>
         );
       })}
@@ -162,7 +203,7 @@ function SecretTiles<Kind extends WordKeepsake | EventKeepsake>({
                 {storyOf?.(keepsake) && <span>{storyOf(keepsake)}</span>}
                 <small>{when(memory)}</small>
               </button>
-            ) : <Unknown hint={SECRET_CLUES[keepsake][language]} />}
+            ) : <Unknown clue={SECRET_CLUES[keepsake][language]} />}
           </li>
         );
       })}
@@ -184,64 +225,116 @@ function Secrets({ onOpen }: { onOpen: OpenDiscovery }) {
   );
 }
 
-function DiscoveryPage({ discovery, onBack }: { discovery: Discovery; onBack: () => void }) {
-  const { data } = useSheet();
+/** What is shown at the top of a page: a whole scene, the cat at home, dice, the rarest of them, or the drawing of a secret. */
+type Plate = 'scene' | 'cat' | 'dice' | 'eclipse' | 'drawing';
+
+function DiscoveryPage({ discovery, onOpen, onBack }: { discovery: Discovery; onOpen: OpenDiscovery; onBack: () => void }) {
+  const { data, update } = useSheet();
   const cat = useCat();
-  const { memories, race } = useCollection();
+  const collection = useCollection();
+  const { memories, race, eclipse } = collection;
   const { edit } = useEditing();
   const language = useLanguage();
   const when = useWhen();
   const back = useRef<HTMLButtonElement>(null);
-  useEffect(() => { back.current?.focus(); }, []);
+  const id = discoveryId(discovery);
+  const pages = pagesOf(collection);
+  const position = pages.findIndex((page) => discoveryId(page) === id);
+  useEffect(() => { back.current?.focus({ preventScroll: true }); }, []);
+  // Each page is read from its top.
+  useEffect(() => { back.current?.closest('.app-modal-body')?.scrollTo({ top: 0, behavior: 'instant' }); }, [id]);
 
   let title: string;
+  let story = '';
+  let plate: Plate;
   let illustration: React.ReactNode;
   let page: typeof IVY_PAGE;
   let memory: Memory | undefined;
+  let telling = '';
   if (discovery.kind === 'dice') {
-    const { id } = discovery;
-    const set = DICE_SETS.find((candidate) => candidate.id === id);
-    if (id === 'gems' || !set) return null;
+    const set = DICE_SETS.find((candidate) => candidate.id === discovery.id);
+    const find = FINDS.find((candidate) => candidate.set === discovery.id);
+    if (!set) return null;
     title = t(set.nameKey);
-    illustration = <SetPhoto set={id} />;
-    page = DICE_PAGES[id];
+    story = t(find?.storyKey ?? 'gemStory');
+    plate = 'dice';
+    illustration = <SetPhoto set={discovery.id} />;
+    page = DICE_PAGES[discovery.id];
+    if (discovery.id === RAREST_SET) {
+      plate = 'eclipse';
+      if (eclipse) telling = t(eclipse.by === 'luck' ? 'eclipseByLuck' : 'eclipseByRitual', { when: when(eclipse) });
+    }
   } else {
-    const { id } = discovery;
-    memory = memories[id];
-    page = MEMORY_PAGES[id];
-    if (isSight(id)) {
-      title = t(SIGHT_NAMES[id]);
-      illustration = isNightSight(id) ? <Campfire data={data} cat={cat} sight={id} /> : <Halt data={data} cat={cat} bites={0} sight={DAY_SIGHTS.find((day): day is DaySight => day === id)} />;
-    } else if (id === 'cat') {
+    const { id: keepsake } = discovery;
+    memory = memories[keepsake];
+    page = MEMORY_PAGES[keepsake];
+    if (isSight(keepsake)) {
+      title = t(SIGHT_NAMES[keepsake]);
+      plate = 'scene';
+      illustration = isNightSight(keepsake) ? <Campfire data={data} cat={cat} sight={keepsake} /> : <Halt data={data} cat={cat} bites={0} sight={DAY_SIGHTS.find((day): day is DaySight => day === keepsake)} />;
+    } else if (keepsake === 'cat') {
       title = cat?.name || t('theCat');
-      illustration = cat && <span className="postcard-cat"><PixelPicture picture={sitting(cat)} /></span>;
+      plate = 'cat';
+      illustration = cat && <PixelPicture picture={sitting(cat)} />;
     } else {
-      const showIvy = id === 'meow' && !cat;
-      title = showIvy ? t('wordMeowHidden') : t(isEvent(id) ? EVENT_TEXTS[id][0] : WORD_NAMES[id]);
-      illustration = <span className="postcard-icon"><PixelPicture picture={showIvy ? IVY_KEEPSAKE_ICON : KEEPSAKE_ICONS[id]} /></span>;
+      const showIvy = keepsake === 'meow' && !cat;
+      title = showIvy ? t('wordMeowHidden') : t(isEvent(keepsake) ? EVENT_TEXTS[keepsake][0] : WORD_NAMES[keepsake]);
+      story = isEvent(keepsake) ? t(EVENT_TEXTS[keepsake][1]) : '';
+      plate = 'drawing';
+      illustration = <PixelPicture picture={showIvy ? IVY_KEEPSAKE_ICON : KEEPSAKE_ICONS[keepsake]} />;
       if (showIvy) page = IVY_PAGE;
     }
   }
+  const isInHand = discovery.kind === 'dice' && !hasRandomDice(data) && diceSetOf(data) === discovery.id;
+  const turn = (step: number) => onOpen(pages[(position + step + pages.length) % pages.length]);
 
   return (
-    <article className="notebook-replay notebook-discovery">
-      <button ref={back} type="button" className="quiet" onClick={onBack}>
-        <Icon name="back" />
-        {t('backToNotebook')}
-      </button>
-      <div className="notebook-discovery-art">{illustration}</div>
-      <h3>{title}</h3>
-      {memory && <small className="notebook-discovery-date">{when(memory)}</small>}
-      <div className="notebook-discovery-story">
-        <h4>{t('discoveryPath')}</h4>
-        <p>{page.discovery[language]}</p>
-        {discovery.kind === 'dice' && <p>{t('discoveryByName', { name: title })}</p>}
-        <h4>{t('discoveryEffect')}</h4>
-        <p>{page.effect[language]}</p>
-        {discovery.kind === 'dice' && <p>{t('discoveryDiceCosmetic')}</p>}
-        {discovery.kind === 'memory' && discovery.id === 'race' && race && <p>{t('raceRecord', { count: race.metres, who: race.who || t('unnamed') })}</p>}
+    <article className="discovery">
+      <div className="discovery-nav">
+        <button ref={back} type="button" className="quiet" onClick={onBack}>
+          <Icon name="back" />
+          {t('backToNotebook')}
+        </button>
+        {pages.length > 1 && (
+          <div role="group" aria-label={t('turnPages')}>
+            <button type="button" aria-label={t('previousPage')} title={t('previousPage')} onClick={() => turn(-1)}><Icon name="back" /></button>
+            <span role="status">
+              {`${position + 1} / ${pages.length}`}
+              <span className="visually-hidden">{title}</span>
+            </span>
+            <button type="button" aria-label={t('nextPage')} title={t('nextPage')} onClick={() => turn(1)}><Icon name="back" /></button>
+          </div>
+        )}
       </div>
-      {discovery.kind === 'memory' && discovery.id === 'cat' && cat && <button type="button" className="quiet" onClick={() => { onBack(); edit({ kind: 'cat' }); }}>{t('meetCat')}</button>}
+      <div key={id} className="discovery-page">
+        <header className="discovery-plate" data-plate={plate} data-by={plate === 'eclipse' ? eclipse?.by : undefined}>
+          <div className="discovery-picture">{illustration}</div>
+          <h3>{title}</h3>
+          {story && <p>{story}</p>}
+          {(memory || telling) && <small>{memory ? when(memory) : telling}</small>}
+        </header>
+        <div className="discovery-spread">
+          <div>
+            <h4>{t('discoveryPath')}</h4>
+            <p>{page.discovery[language]}</p>
+          </div>
+          <div>
+            <h4>{t('discoveryEffect')}</h4>
+            <p>{page.effect[language]}</p>
+            {discovery.kind === 'dice' && <p>{t('discoveryDiceCosmetic')}</p>}
+            {discovery.kind === 'memory' && discovery.id === 'race' && race && <p className="discovery-record">{t('raceRecord', { count: race.metres, who: race.who || t('unnamed') })}</p>}
+          </div>
+        </div>
+        {discovery.kind === 'dice' && (
+          <div className="discovery-acts">
+            <TriumphButton set={discovery.id} />
+            {isInHand ? <p className="hint">{t('discoveryDiceInHand')}</p> : <button type="button" className="discovery-take" onClick={() => update(DICE_SET_FIELD, discovery.id)}>{t('diceTake')}</button>}
+          </div>
+        )}
+        {discovery.kind === 'memory' && discovery.id === 'cat' && cat && (
+          <div className="discovery-acts"><button type="button" className="discovery-take" onClick={() => { onBack(); edit({ kind: 'cat' }); }}>{t('meetCat')}</button></div>
+        )}
+      </div>
     </article>
   );
 }
@@ -268,7 +361,11 @@ export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose
     previous.current = null;
     onClose();
   });
-  const { found, hasCat, memories } = useCollection();
+  const collection = useCollection();
+  const {
+    found, hasCat, memories, clues,
+  } = collection;
+  useEffect(() => { if (isOpen) markRead(); }, [isOpen]);
   const seen = (keepsakes: readonly Keepsake[]) => keepsakes.filter((keepsake) => memories[keepsake]).length;
   const close = () => {
     disarm();
@@ -278,8 +375,9 @@ export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose
   };
   return (
     <Modal isOpen={isOpen} onClose={close} title={t('notebook')} className="app-modal--notebook">
-      {isOpen && (discovery ? <DiscoveryPage discovery={discovery} onBack={() => setDiscovery(null)} /> : (
+      {isOpen && (discovery ? <DiscoveryPage discovery={discovery} onOpen={open} onBack={() => setDiscovery(null)} /> : (
         <>
+          {(leftToFind(collection) > 0 || !found.includes(RAREST_SET)) && <div className="notebook-clues"><Switch label={t('showClues')} hint={t('showCluesHint')} checked={clues} onChange={showClues} /></div>}
           <section>
             <h3>
               {t('notebookSights')}
@@ -290,7 +388,7 @@ export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose
           <section>
             <h3>
               {t('notebookDice')}
-              <Count found={found.length} total={FINDS.length} />
+              <Count found={found.length + 1} total={DICE.length} />
             </h3>
             <Dice onOpen={open} />
           </section>
