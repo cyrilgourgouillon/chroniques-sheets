@@ -59,5 +59,9 @@
 #save-status[data-tone='error'] { border-color: #ca7474; background: #fdeaea; color: #842f2f; }
 #save-status[data-tone='info'] { border-color: #729bc6; background: #e9f2fb; color: #264e78; }
 #save-status[data-tone='warning'] { border-color: #d19a4e; background: #fff1dc; color: #70440e; }
+#save-status[data-icon]:popover-open { display: flex; width: max-content; align-items: center; gap: 12px; text-align: start; }
+#save-status > .line-icon { width: 24px; height: 24px; flex: none; }
+#save-status[data-icon='notebook'] { max-width: min(380px, calc(100vw - 24px)); border-color: var(--gold); background: var(--parch); color: var(--ink); line-height: 1.4; }
+#save-status[data-icon='notebook'] > .line-icon { color: var(--red); }
 
 @media print { .bar, #save-status { display: none; } }

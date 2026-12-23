@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { clueAt } from '@/features/collection/model/clues';
 import { EVENT_KEEPSAKES, WORD_KEEPSAKES } from '@/features/collection/model/keepsakes';
-import { clueAt } from './clues';
 import { RUMOURS } from './rumours';
 import { readSecretWord } from './words';
 
@@ -22,7 +22,13 @@ test('the race only starts on a cry, with its three exclamation marks', () => {
 
 test('the door tells of each secret still hidden, then has nothing left to say', () => {
   const hidden = [...WORD_KEEPSAKES, ...EVENT_KEEPSAKES];
-  const clues = hidden.map((_, turn) => clueAt({}, turn)?.fr);
+  const clues = hidden.map((_, turn) => {
+    const clue = clueAt({}, turn);
+    assert.ok(clue);
+    assert.doesNotMatch(clue.fr, /\bchats?\b/i);
+    assert.doesNotMatch(clue.en, /\bcats?\b/i);
+    return clue.fr;
+  });
   assert.equal(new Set(clues).size, hidden.length);
   const memory = { on: '2026-12-22T00:00:00.000Z', who: '' };
   const allButOne = Object.fromEntries(hidden.slice(1).map((keepsake) => [keepsake, memory]));

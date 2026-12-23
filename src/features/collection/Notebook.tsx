@@ -11,7 +11,8 @@ import Modal from '@/shared/ui/common/Modal';
 import {
   EVENT_KEEPSAKES, FINDS, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
 } from './model';
-import { KEEPSAKE_ICONS } from './pixels/keepsakeIcons';
+import { SECRET_CLUES } from './model/clues';
+import { IVY_KEEPSAKE_ICON, KEEPSAKE_ICONS } from './pixels/keepsakeIcons';
 
 const SIGHT_NAMES = {
   shootingStars: 'cardShootingStars', fullMoon: 'cardFullMoon', northernLights: 'cardNorthernLights', dragon: 'cardDragon', crow: 'cardCrow', butterfly: 'cardButterfly',
@@ -40,12 +41,13 @@ function byDiscovery<Kind extends Keepsake>(keepsakes: readonly Kind[], memories
   return [...keepsakes].sort((one, other) => (momentOf(one) === momentOf(other) ? 0 : momentOf(one) - momentOf(other)));
 }
 
-/** Says nothing but that something is missing. A hint may come with it. */
-function Unknown({ hint }: { hint?: string }) {
+/** A clue for something that has yet to be found. */
+function Unknown({ hint }: { hint: string }) {
   return (
     <p>
       <i aria-hidden="true">?</i>
-      {hint ? <small>{hint}</small> : <span className="visually-hidden">{t('notFoundYet')}</span>}
+      <span className="visually-hidden">{t('notFoundYet')}</span>
+      <small>{hint}</small>
     </p>
   );
 }
@@ -121,24 +123,26 @@ function Dice() {
   );
 }
 
-/** A drawing for each secret, and nothing at all as long as it is one. */
+/** A drawing for a discovered secret, a clue for a hidden one. */
 function SecretTiles<Kind extends WordKeepsake | EventKeepsake>({ keepsakes, nameOf, storyOf }: { keepsakes: readonly Kind[]; nameOf: (keepsake: Kind) => string; storyOf?: (keepsake: Kind) => string }) {
-  const { memories } = useCollection();
+  const { hasCat, memories } = useCollection();
+  const language = useLanguage();
   const when = useWhen();
   return (
     <ul className="postcards postcards--secrets">
       {byDiscovery(keepsakes, memories).map((keepsake) => {
         const memory = memories[keepsake];
+        const showIvy = keepsake === 'meow' && !hasCat;
         return (
           <li key={keepsake}>
             {memory ? (
               <div>
-                <span className="postcard-icon"><PixelPicture picture={KEEPSAKE_ICONS[keepsake]} /></span>
-                <b>{nameOf(keepsake)}</b>
+                <span className="postcard-icon"><PixelPicture picture={showIvy ? IVY_KEEPSAKE_ICON : KEEPSAKE_ICONS[keepsake]} /></span>
+                <b>{showIvy ? t('wordMeowHidden') : nameOf(keepsake)}</b>
                 {storyOf && <span>{storyOf(keepsake)}</span>}
                 <small>{when(memory)}</small>
               </div>
-            ) : <Unknown />}
+            ) : <Unknown hint={SECRET_CLUES[keepsake][language]} />}
           </li>
         );
       })}

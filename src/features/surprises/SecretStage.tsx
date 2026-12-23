@@ -2,11 +2,13 @@ import {
   useEffect, useMemo, useRef, useState,
 } from 'react';
 import { MovingPicture } from '@/features/appearance';
-import { useCat, useCollection, type WordKeepsake } from '@/features/collection';
+import {
+  clueAt, useCat, useCollection, type WordKeepsake,
+} from '@/features/collection';
 import { DieShape } from '@/features/dice';
 import { t, useLanguage } from '@/shared/i18n';
 import { prefersStillness } from '@/shared/utils/stillness';
-import { clueAt, RUMOURS } from './model';
+import { RUMOURS } from './model';
 import { DOOR_OPEN, drawDoor } from './pixels/door';
 import { DOG_SITS, drawGarden, FETCH_LASTS } from './pixels/garden';
 import { drawMimic } from './pixels/mimic';

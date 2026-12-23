@@ -7,6 +7,7 @@ import {
   type CharacterCollection,
 } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
+import Icon from '@/shared/ui/common/Icon';
 import Modal from '@/shared/ui/common/Modal';
 import { t, useLanguage } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
@@ -180,10 +181,16 @@ export default function App() {
         id="save-status"
         popover="manual"
         data-tone={status.tone}
+        data-icon={status.icon}
         className={status.message ? 'show' : undefined}
         role="status"
       >
-        {status.message}
+        {status.icon ? (
+          <>
+            <Icon name={status.icon} />
+            <span>{status.message}</span>
+          </>
+        ) : status.message}
       </span>
       <Modal
         isOpen={Boolean(error)}

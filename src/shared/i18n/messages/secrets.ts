@@ -1,9 +1,12 @@
 /** What nobody was told about. */
 export const secrets = {
-  notebookFound: { fr: 'Un carnet vient d’apparaître dans le menu', en: 'A notebook has appeared in the menu' },
+  notebookFound: {
+    fr: '« Le carnet » est disponible dans le menu en haut de l’écran. Retrouvez-y vos trouvailles et des indices pour la suite.',
+    en: '“The notebook” is now in the menu at the top of the screen. Open it to revisit your discoveries and find clues.',
+  },
   notebookPage: { fr: 'Une page de plus dans le carnet', en: 'One more page in the notebook' },
   secretMeow: { fr: '{name} a entendu.', en: '{name} heard you.' },
-  secretMeowShy: { fr: 'Quelque chose a bougé dans le lierre.', en: 'Something moved in the ivy.' },
+  secretMeowShy: { fr: 'Le lierre a frémi.', en: 'The ivy rustled.' },
   secretTavernScene: { fr: 'Une chope et une bougie sur un comptoir', en: 'A mug and a candle on a counter' },
   secretRumour: { fr: '« {rumour} »', en: '“{rumour}”' },
   secretAnotherRumour: { fr: 'Écouter à une autre table', en: 'Listen at another table' },

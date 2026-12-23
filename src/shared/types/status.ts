@@ -1,3 +1,10 @@
+import type { IconName } from '@/shared/ui/common/Icon';
+
 export type StatusTone = 'info' | 'success' | 'error' | 'warning';
 
-export type NotifyStatus = (message: string, tone?: StatusTone) => void;
+interface StatusOptions {
+  durationMs?: number;
+  icon?: IconName;
+}
+
+export type NotifyStatus = (message: string, tone?: StatusTone, options?: StatusOptions) => void;

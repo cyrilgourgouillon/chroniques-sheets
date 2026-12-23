@@ -30,6 +30,25 @@ const whole = (...rows: readonly string[]) => drawRows(rows, PAINTS);
 /** Written by its left half. */
 const mirrored = (...halves: readonly string[]) => whole(...halves.map((half) => half + [...half].reverse().join('')));
 
+export const IVY_KEEPSAKE_ICON = whole(
+  '................',
+  '....n.....nn....',
+  '....nn...nNn....',
+  '...nNNn.nnN.....',
+  '....nNn..NN.....',
+  '.....NN.NN......',
+  '......NBN..nnn..',
+  '.......B..nNNn..',
+  '...nnn.B.nNNn...',
+  '...nNNnB.NN.....',
+  '....nnNBNN......',
+  '......NB..nn....',
+  '.......B.nNNn...',
+  '......B.NNn.....',
+  '......BN........',
+  '.....B..........',
+);
+
 /** What was said, and what happened, sixteen pixels wide. */
 export const KEEPSAKE_ICONS: Record<WordKeepsake | EventKeepsake, PixelGrid> = {
   meow: mirrored('........', '.oo.....', '.ogo....', '.opgo...', '.opggooo', '.ogggGgG', 'oggggggg', 'ogwwoggg', 'ogwwoggg', 'ogggggww', 'oGGggwwp', 'ogggwwkw', 'oGGggwwk', '.ogggwww', '..oooooo', '........'),

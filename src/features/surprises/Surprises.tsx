@@ -19,6 +19,7 @@ import './Secrets.css';
 const Race = lazy(() => import('./race/Race'));
 
 const TOLD_AFTER_MS = 4200;
+const NOTEBOOK_NOTICE_MS = 6000;
 /** Nobody speaks over them. */
 const QUIET: readonly string[] = ['box', 'credits', 'grave', 'race'];
 
@@ -33,7 +34,7 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
   const fame = fameOf(who);
   const hadCat = useRef(hasCat);
   const pages = Object.keys(memories).filter((keepsake) => !QUIET.includes(keepsake)).length;
-  const before = useRef(pages);
+  const announcedPages = useRef(pages);
 
   useLogoTaps(() => setRacing(true));
   useEffect(() => { if (isDieJailed) remember('jail', who); }, [isDieJailed, who]);
@@ -43,12 +44,17 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
     hadCat.current = hasCat;
   }, [hasCat, who]);
   useEffect(() => {
-    const isFirst = !before.current;
-    const isNew = pages > before.current;
-    before.current = pages;
-    if (!isNew) return undefined;
+    if (pages <= announcedPages.current) {
+      announcedPages.current = pages;
+      return undefined;
+    }
     // What was just found speaks first.
-    const timer = window.setTimeout(() => notify(t(isFirst ? 'notebookFound' : 'notebookPage'), 'info'), TOLD_AFTER_MS);
+    const timer = window.setTimeout(() => {
+      const isFirst = !announcedPages.current;
+      announcedPages.current = pages;
+      if (isFirst) notify(t('notebookFound'), 'info', { icon: 'notebook', durationMs: NOTEBOOK_NOTICE_MS });
+      else notify(t('notebookPage'), 'info');
+    }, TOLD_AFTER_MS);
     return () => window.clearTimeout(timer);
   }, [pages, notify]);
 

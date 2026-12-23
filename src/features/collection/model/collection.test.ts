@@ -166,11 +166,11 @@ test('the opal comes with the tenth of the others, whichever they are', () => {
 });
 
 test('a cat comes at the tenth night, and stays', () => {
-  const almost = withDeeds(NOTHING, { nights: 9 }).collection;
+  const almost = withDeeds({ ...NOTHING, found: FOUND_SETS }, { nights: 9 }).collection;
   assert.equal(almost.hasCat, false);
-  assert.equal(withDeeds(almost, { nights: 1 }).collection.hasCat, true);
-  // Let in with the dice, before its time.
-  assert.equal(withDeeds({ ...NOTHING, hasCat: true }, { nights: 1 }).collection.hasCat, true);
+  const arrived = withDeeds(almost, { nights: 1 }).collection;
+  assert.equal(arrived.hasCat, true);
+  assert.equal(withDeeds(arrived, { nights: 1 }).collection.hasCat, true);
 });
 
 test('every set but the first can be found, and a damaged memory is not', () => {

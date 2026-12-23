@@ -164,8 +164,8 @@ export function dismissEarned() {
   publish(getCollection());
 }
 
-/** For those who would rather choose than search. */
-export const findEverySet = () => write({ ...getCollection(), found: FOUND_SETS, hasCat: true });
+/** Reveals all dice sets in the collection. */
+export const findEverySet = () => write({ ...getCollection(), found: FOUND_SETS });
 
 /** Everything is to be found again, and every count starts over. */
 export function forgetCollection() {

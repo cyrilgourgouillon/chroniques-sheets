@@ -1,7 +1,6 @@
 import {
   catWalking, curledCat, purringCat, satCat, type CatLook,
 } from '@/features/appearance/pixels/cat';
-import { rgb } from '@/features/appearance/pixels/color';
 import type { PixelGrid } from '@/features/appearance/pixels/PixelGrid';
 import { heart } from '@/features/appearance/pixels/portrait';
 import { painted, STRIP } from './strip';
@@ -40,21 +39,16 @@ function drawHearts(picture: PixelGrid, since: number) {
   }
 }
 
-/** Called, it comes along the wall, purrs, and settles for good. Not tamed yet, it only opens an eye. Then the other. */
+/** The ivy rustles before the first meeting. After that, he comes along the wall and settles. */
 export function drawWall(cat: CatLook | null, tick: number) {
   const picture = evening();
   if (!cat) {
-    const isShut = tick < 12 || [40, 41, 66, 67, 70].includes(tick % 90);
-    if (!isShut) {
-      picture.dots('#ffe98a', [68, 27], [68, 28]);
-      if (tick > 18) picture.dots('#ffe98a', [73, 27], [73, 28]);
-    }
-    // Ivy, thick enough to hide in.
-    picture.fill(52, 18, 38, TOP - 18, (x, y) => {
-      if (picture.at(x, y)?.join() === rgb('#ffe98a').join()) return null;
-      const depth = 1 - Math.hypot((x - 70.5) / 19, (y - TOP) / 15);
+    const sway = Math.sin(tick / 4.5) * Math.max(0, 2 - Math.abs(tick - 22) / 12);
+    picture.fill(49, 18, 44, TOP - 18, (x, y) => {
+      const leafX = x - Math.round(sway * ((TOP - y) / 15));
+      const depth = 1 - Math.hypot((leafX - 70.5) / 19, (y - TOP) / 15);
       if (depth <= 0) return null;
-      return (x * 5 + y * 3) % 7 < 2 ? '#274a47' : '#17302f';
+      return (leafX * 5 + y * 3) % 7 < 2 ? '#274a47' : '#17302f';
     });
     return picture;
   }

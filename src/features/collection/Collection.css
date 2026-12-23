@@ -79,8 +79,6 @@
 .postcards .postcard-icon { display: grid; aspect-ratio: 132 / 84; place-items: center; background: radial-gradient(#4a3d78, #2a2148 78%); }
 .postcards .postcard-icon .pixel-picture { width: 64px; margin: 0; border-radius: 0; }
 .postcards--secrets { margin: 8px 0 18px; }
-.postcards.postcards--secrets p { align-content: stretch; }
-.postcards.postcards--secrets p > i { aspect-ratio: auto; min-height: 88px; margin: 0; }
 .postcards--secrets li > div > span:not(.postcard-icon) { padding-inline: 3px; font-size: 13.5px; line-height: 1.35; }
 .postcards--secrets small { margin-top: 2px; }
 .postcards b { padding-inline: 3px; font-size: 15px; }
@@ -88,6 +86,7 @@
 .postcards p { border: 1px dashed var(--border); }
 .postcards p > i, .notebook-unknown { display: grid; place-items: center; background: color-mix(in oklab, var(--ink) 7%, transparent); color: var(--ink-light); font: 400 26px/1 var(--display-font); }
 .postcards p > i { aspect-ratio: 132 / 64; }
+.postcards--secrets p > i { aspect-ratio: auto; min-height: 42px; }
 .postcards p small { color: var(--ink-light); }
 .notebook-dice { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px 16px; }
 .notebook-dice li { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 12px; }

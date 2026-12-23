@@ -7,15 +7,17 @@ import { nextRolls } from './helpers/dice.js';
 const gift = (page) => page.getByRole('region', { name: 'Braise' });
 const sets = (page) => page.getByRole('radiogroup', { name: 'Jeu de dés' });
 
-test('finds dice by playing, takes them, and can unlock the others', async ({ page }) => {
+test('finds dice by playing and points to the notebook for the rest', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: [], deeds: { naturalOnes: 9 } }));
   });
   await openApp(page);
   // Nothing gives the collection away before its first find.
+  const notebookHint = page.getByText('Des indices vous attendent dans le carnet.', { exact: true });
   await clickToolbarAction(page, 'Paramètres');
   await expect(sets(page)).toHaveCount(0);
+  await expect(notebookHint).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await nextRolls(page, [[1, 20]]);
@@ -33,11 +35,15 @@ test('finds dice by playing, takes them, and can unlock the others', async ({ pa
   await clickToolbarAction(page, 'Paramètres');
   await expect(sets(page).getByRole('radio')).toHaveCount(2);
   await expect(sets(page).getByRole('radio', { name: 'Braise' })).toBeChecked();
+  await expect(notebookHint).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tout débloquer' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await searchQuery(page, 'dés secrets');
   await runCommand(page, 'débloquer');
   await expect(sets(page).getByRole('radio')).toHaveCount(16);
+  await expect(notebookHint).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')).hasCat)).toBe(false);
   await sets(page).getByRole('radio', { name: 'Os ancien' }).check();
   await expectSaved(page, { jeu_de_des: 'bone' });
 });
@@ -170,6 +176,8 @@ test('opens the whole box to who knows a secret, then forgets it all', async ({ 
   await clickToolbarAction(page, 'Le carnet');
   const notebook = page.getByRole('dialog', { name: 'Le carnet' });
   await expect(notebook.getByRole('listitem').filter({ hasText: 'La boîte à dés' })).toContainText('avec Kaela');
+  await expect(notebook.getByText('Il se rapproche, nuit après nuit')).toBeVisible();
+  await expect(notebook.getByRole('button', { name: /^Le chat/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(notebook).toHaveCount(0);
 

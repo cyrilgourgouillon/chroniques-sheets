@@ -6,13 +6,14 @@ import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { t } from '@/shared/i18n';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import {
-  findEverySet, FINDS, forgetCollection, FOUND_SETS, useCollection,
+  FINDS, forgetCollection, FOUND_SETS, hasNotebook, useCollection,
 } from './model';
 
 /** The dice of the character, among those already found. Until the first one, there is nothing to tell. */
 export default function DiceSetPicker() {
   const { data, update } = useSheet();
-  const { found } = useCollection();
+  const collection = useCollection();
+  const { found } = collection;
   const chosen = diceSetOf(data);
   const [isForgotten, setIsForgotten] = useState(false);
   const { armed, trigger, disarm } = useArmedAction(() => {
@@ -39,8 +40,8 @@ export default function DiceSetPicker() {
       </div>
       <p className="hint">{story ? t(story.storyKey) : t('gemStory')}</p>
       {missing > 0 && <p className="hint">{t(missing === 1 ? 'oneSetMissing' : 'setsMissing', { count: missing })}</p>}
+      {missing > 0 && hasNotebook(collection) && <p className="hint">{t('diceNotebookHint')}</p>}
       <div className="dice-sets-actions">
-        {missing > 0 && <button type="button" className="quiet" onClick={findEverySet}>{t('findEverySet')}</button>}
         <button type="button" className="quiet" data-armed={armed || undefined} onClick={trigger} onBlur={disarm}>{t(armed ? 'confirmForgetCollection' : 'forgetCollection')}</button>
       </div>
     </div>

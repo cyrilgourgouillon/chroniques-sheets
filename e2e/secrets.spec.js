@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('answers a secret word only once it is said, and writes it in a notebook', async ({ page }) => {
+  await page.clock.install();
   await openApp(page);
   await revealToolbarActions(page);
   await expect(page.locator('#btn-notebook')).toHaveCount(0);
@@ -39,15 +40,26 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
   await expect(stage.getByRole('status')).toHaveText('Le dé a tout vu.');
   await page.keyboard.press('Escape');
 
+  const notice = page.locator('#save-status');
+  await page.clock.fastForward(4200);
+  await expect(notice).toContainText('« Le carnet » est disponible dans le menu en haut de l’écran.');
+  await expect(notice.locator('svg')).toBeVisible();
+  await page.clock.fastForward(3000);
+  await expect(notice).toBeVisible();
+
   await clickToolbarAction(page, 'Le carnet');
-  // A tile for each secret: a drawing for those that were found, in their order, and a question mark for the rest.
-  const tiles = notebook(page).locator('.postcards--secrets').first().getByRole('listitem');
+  // Discoveries stay in order and the remaining secrets each get a clue.
+  const secretLists = notebook(page).locator('.postcards--secrets');
+  const tiles = secretLists.first().getByRole('listitem');
   await expect(tiles).toHaveCount(11);
   for (const [index, word] of ['taverne', 'mimique', 'tricher'].entries()) {
     await expect(tiles.nth(index)).toContainText(word);
     await expect(tiles.nth(index)).toContainText('avec Kaela');
   }
-  for (let index = 3; index < 11; index += 1) await expect(tiles.nth(index)).toHaveText('?Pas encore trouvé');
+  await expect(secretLists.first().locator('p small')).toHaveText(Array(8).fill(/\S/));
+  await expect(secretLists.last().locator('p small')).toHaveText(Array(10).fill(/\S/));
+  await expect(secretLists.first().getByText(/Il reconnaîtrait sa propre voix/)).toBeVisible();
+  await expect(secretLists.last().getByText(/Il s’approche quand la table a oublié de bouger/)).toBeVisible();
   await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('3 / 21');
   await expect(notebook(page)).toContainText('La recherche comprend encore 8 mots');
   await expect(notebook(page)).toContainText('Il se nourrit de vos échecs.');
@@ -63,6 +75,44 @@ test('a small dog brings the ball back, as often as one likes', async ({ page })
   await expect(stage.getByRole('status')).toHaveText(/^Il la rapporte/);
   await expect(ball).toBeFocused();
   expect(Object.keys((await finds(page)).memories)).toContain('dog');
+});
+
+test('keeps the caller’s discovery anonymous until the companion joins camp', async ({ page }) => {
+  await withFinds(page, { found: ['night'], deeds: { nights: 9 } });
+  await openApp(page);
+  const stage = palette(page).locator('.secret-stage');
+  for (const word of ['pspsps', 'miaou']) {
+    await runCommand(page, word);
+    await expect(stage.getByRole('status')).toHaveText('Le lierre a frémi.');
+    await expect(stage.getByRole('img', { name: 'Le lierre a frémi.' })).toBeVisible();
+  }
+  const memory = (await finds(page)).memories.meow;
+  expect(memory.who).toBe('Kaela');
+
+  await page.reload();
+  await clickToolbarAction(page, 'Le carnet');
+  const words = notebook(page).locator('.postcards--secrets').first();
+  const ivyCard = words.getByRole('listitem').filter({ hasText: 'Un frémissement dans le lierre' });
+  await expect(ivyCard).toContainText('avec Kaela');
+  await expect(words.getByText('miaou', { exact: true })).toHaveCount(0);
+  const ivyPicture = await ivyCard.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+  await page.keyboard.press('Escape');
+
+  await runCommand(page, 'repos long');
+  await page.getByRole('button', { name: 'Finir le repos long' }).click();
+  await runCommand(page, 'repos long');
+  await expect(page.getByRole('img', { name: /feu de camp/ })).toHaveAccessibleName(/à côté d’un chat/);
+  await page.keyboard.press('Escape');
+
+  await runCommand(page, 'pspsps');
+  await expect(stage.getByRole('status')).toHaveText('Le chat a entendu.');
+  await page.keyboard.press('Escape');
+  await clickToolbarAction(page, 'Le carnet');
+  const revealedCard = words.getByRole('listitem').filter({ has: page.getByText('miaou', { exact: true }) });
+  await expect(revealedCard).toContainText('avec Kaela');
+  await expect(ivyCard).toHaveCount(0);
+  expect(await revealedCard.locator('canvas').evaluate((canvas) => canvas.toDataURL())).not.toBe(ivyPicture);
+  expect((await finds(page)).memories.meow).toEqual(memory);
 });
 
 test('a secret word plays above what the sheet has under the same name, and hides none of it', async ({ page }) => {
