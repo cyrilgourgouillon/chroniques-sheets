@@ -53,6 +53,7 @@ import { useEditPanel } from './hooks/useEditPanel';
 import { useReveal } from './hooks/useReveal';
 import { useSheetTools, type SheetTool } from './hooks/useSheetTools';
 import { confirmAction } from './lib/confirmAction';
+import { rememberOpeningColors } from './lib/opening';
 
 /** The tools that lead to the settings, and the page of each. */
 const SETTINGS_PAGES: Partial<Record<SheetTool, SettingsPage>> = {
@@ -131,6 +132,8 @@ export default function CharacterWorkspace({
   const {
     data, getDraft, update, apply, theme, replace, actionHistory, rollback, saveState, revision, flush, discardDraft,
   } = sheet;
+
+  useEffect(rememberOpeningColors, [theme]);
 
   const { found } = useCollection();
   const themes = useMemo(() => openThemes(found, theme), [found, theme]);

@@ -90,7 +90,7 @@ export function createTable(readLook: () => Look) {
     if (warmed === wanted) return;
     warmed = wanted;
     const host = createHost(document, look);
-    warmUpDice(look.set, () => warmed === wanted, host)
+    warmUpDice(look.set, () => warmed === wanted, { host })
       .catch((error: unknown) => console.warn('Chroniques : les dés seront préparés au premier lancer.', error))
       .finally(() => host.remove());
   }

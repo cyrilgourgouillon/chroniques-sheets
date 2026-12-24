@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useDeferredValue, useLayoutEffect, useRef } from 'react';
 import {
   characterLevel, currentRound, derivedPassivePerception, endFight, hasEarnedLevel, initiativeBonus, maxHitDice, nextLevel, proficiencyBonus, remainingHitDice, startFight,
 } from '@/features/character/model';
@@ -10,7 +10,7 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
 import { formatModifier } from '@/shared/utils/formatModifier';
-import { paintScene } from '../model/bandScenes';
+import { isAroundName, paintScene } from '../model/bandScenes';
 import { letCodeRain } from '../model/codeRain';
 import { paintResin } from '../model/resin';
 import HitPoints from './HitPoints';
@@ -22,7 +22,8 @@ export default function Band({ theme }: { theme: string }) {
   const { data, apply } = useSheet();
   const { edit } = useEditing();
   const resin = useRef<HTMLCanvasElement>(null);
-  const name = fieldText(data.nom_personnage).trim();
+  // The letters come first, and the sky around them once there is time for it.
+  const name = useDeferredValue(isAroundName(theme) ? fieldText(data.nom_personnage).trim() : '');
   // Read on the band itself: the page only takes its new theme afterwards.
   useLayoutEffect(() => {
     if (!resin.current) return undefined;

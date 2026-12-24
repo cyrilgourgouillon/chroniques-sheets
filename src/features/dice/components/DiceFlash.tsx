@@ -50,10 +50,10 @@ export default function DiceFlash() {
   const isShown = useThrowShown();
   const thrown = lastRoll && hasRandomDice(data) ? randomDiceFor(lastRoll.id) : undefined;
   const set = thrown ?? diceSetOf(data);
-  // The next ones are only made ready once those on the table are gone.
-  useDiceWarmUp(`${fieldText(data.theme)} ${askedColorOf(data) ?? ''}`, isShown ? set : diceSetOf(data));
   const preferences = usePreferences();
   const still = preferences.reduceMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  // The next ones are only made ready once those on the table are gone.
+  useDiceWarmUp(`${fieldText(data.theme)} ${askedColorOf(data) ?? ''}`, isShown ? set : diceSetOf(data), preferences.criticalEffects && !still);
   if (!lastRoll) return null;
 
   return (

@@ -12,6 +12,15 @@ const bandIsBlue = (page) => page.locator('#sheet-band > canvas').evaluate((canv
   return blue > red;
 });
 
+test('only fetches the letters that the page is written with', async ({ page }) => {
+  const fonts = [];
+  page.on('request', (request) => { if (request.resourceType() === 'font') fonts.push(request.url()); });
+  await openApp(page);
+  await page.evaluate(() => document.fonts.ready);
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts.filter((url) => url.includes('latin-ext'))).toEqual([]);
+});
+
 test('nothing of the abilities is cut on the smallest phones', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'a phone alone is that narrow');
   await page.setViewportSize({ width: 320, height: 568 });

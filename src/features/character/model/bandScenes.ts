@@ -231,6 +231,9 @@ const SCENES: Readonly<Record<string, Paint>> = {
   synthwave: paintSynthwave,
 };
 
+/** Those that leave room for the name. Whatever is typed there, the others stay as they are. */
+export const isAroundName = (theme: string) => theme === 'night' || theme === 'synthwave';
+
 /** Paints the scene of a theme, when it has one instead of the resin. Gives what stops it. */
 export function paintScene(canvas: HTMLCanvasElement, theme: string) {
   const paint = Object.hasOwn(SCENES, theme) && SCENES[theme];

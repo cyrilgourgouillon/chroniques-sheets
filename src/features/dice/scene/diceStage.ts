@@ -105,7 +105,11 @@ export function createDiceStage(host: HTMLElement) {
       if (!canvas.isConnected) rehearse();
     },
     destroy() {
+      // Another throw may have taken it already.
+      if (canvas.parentElement !== host) return;
       canvas.remove();
+      // Out of the page, it would keep the memory of a whole screen until the next throw, which gives it its size again.
+      renderer.setSize(1, 1);
     },
   };
 }

@@ -2,27 +2,31 @@
  * Offline support for the character sheet.
  *
  * The sheet itself lives in localStorage, so all the service worker has to do is
- * keep the app shell reachable with no network:
- *  - navigations: network first, falling back to the cached page when offline;
+ * keep the app shell reachable, with no network or with a bad one:
+ *  - navigations: network first, but no longer than PATIENCE_MS: past that, or without
+ *    a network, the cached page;
  *  - hashed build files (`assets/`, fonts included): cache first, a hashed file never changes;
  *  - other same-origin files (manifest, icons): network first, so an update is picked up.
  *
- * Each successful page load syncs the cache with the build's asset manifest: every
- * file is precached (lazy chunks included) and files of older deploys are dropped,
- * so the cache does not grow with every deploy. Bump CACHE to retire everything.
+ * A page only goes with the files of its own build. Each page load that reaches the network
+ * brings the build that it finds: all of its files first (lazy chunks included), then its page.
+ * Until the last of them is there, the cached build is left whole. It also outlives its successor
+ * by one page load, for whoever still has it open; anything older is dropped, so the cache does
+ * not grow with every deploy. Bump CACHE to retire everything.
  */
 const CACHE_PREFIX = 'chroniques-sheets-';
 const CACHE = `${CACHE_PREFIX}v1`;
-const SHELL = [new URL('./', self.location).pathname];
-const ASSETS_PATH = new URL('./assets/', self.location).pathname;
+/** Every address of the app is this one page. */
+const PAGE = new URL('./', self.location).href;
+const ASSETS_URL = new URL('./assets/', self.location).href;
 const MANIFEST_URL = new URL('./asset-manifest.json', self.location).href;
+/** How long a page that is already there waits for a newer one. */
+const PATIENCE_MS = 1000;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
-      .then(() => syncBuildFiles().catch(() => {}))
+    fetch(PAGE, { cache: 'no-cache' })
+      .then(keepBuild)
       .then(() => self.skipWaiting()),
   );
 });
@@ -46,12 +50,10 @@ const cacheCopy = async (request, response) => {
   return response;
 };
 
-/** Every file of the current build, from the manifest Vite writes (see vite.config.ts). */
-const buildFiles = async () => {
-  const response = await fetch(MANIFEST_URL, { cache: 'no-cache' });
-  if (!response.ok) throw new Error('asset manifest unavailable');
+/** Every file of a build, from the manifest Vite writes (see vite.config.ts). */
+const filesOf = async (manifest) => {
   const files = new Set();
-  Object.values(await response.json()).forEach((chunk) => {
+  Object.values(await manifest.json()).forEach((chunk) => {
     [chunk.file, ...(chunk.css || []), ...(chunk.assets || [])]
       // every browser with service workers reads woff2: the .woff fallbacks are never fetched
       .filter((file) => file && !file.endsWith('.woff'))
@@ -60,33 +62,38 @@ const buildFiles = async () => {
   return files;
 };
 
-/**
- * Caches what the current build needs — lazily loaded chunks too, so they work offline
- * before first use — and drops the files of older builds.
- */
-const syncBuildFiles = async () => {
-  const files = await buildFiles();
+/** Brings a build that was just found: its files, then its page. Rejects, and leaves the cached one as it is, when one of them is missing. */
+async function keepBuild(page) {
+  if (!page.ok) throw new Error('page unavailable');
+  const manifest = await fetch(MANIFEST_URL, { cache: 'no-cache' });
+  if (!manifest.ok) throw new Error('asset manifest unavailable');
+  const files = await filesOf(manifest.clone());
+  // Another version may have been put online in between, or this may be the page of a hotel network.
+  const [, entry] = /assets\/([^"']+\.js)/.exec(await page.clone().text()) || [];
+  if (!files.has(ASSETS_URL + entry)) throw new Error('the page and its files do not match');
   const cache = await caches.open(CACHE);
-  const cached = await cache.keys();
-  const cachedUrls = new Set(cached.map((request) => request.url));
+  const before = await cache.match(MANIFEST_URL);
+  const cached = (await cache.keys()).map(({ url }) => url);
+  // What an earlier attempt had time to bring is there already.
+  await Promise.all([...files].filter((url) => !cached.includes(url)).map((url) => cache.add(url)));
+  await cache.put(MANIFEST_URL, manifest);
+  await cache.put(PAGE, page);
+  if (!before) return;
+  const previous = await filesOf(before);
   await Promise.all(cached
-    .filter((request) => new URL(request.url).pathname.startsWith(ASSETS_PATH) && !files.has(request.url))
-    .map((request) => cache.delete(request)));
-  await Promise.all([...files]
-    .filter((url) => !cachedUrls.has(url))
-    .map((url) => cache.add(url).catch(() => {})));
-};
+    .filter((url) => url.startsWith(ASSETS_URL) && !files.has(url) && !previous.has(url))
+    .map((url) => cache.delete(url)));
+}
 
-/** Fresh page when online, cached page when not. */
-const handleNavigation = async (request) => {
-  try {
-    const response = await cacheCopy(request, await fetch(request));
-    if (response.ok) syncBuildFiles().catch(() => {});
-    return response;
-  } catch {
-    const cached = await caches.match(request, { ignoreSearch: true });
-    return cached || caches.match(SHELL[0]);
-  }
+const handleNavigation = async (event) => {
+  const arrival = fetch(event.request);
+  // Kept for the next time, whichever is served now. Copied as it arrives: the page would have read it.
+  event.waitUntil(arrival.then((response) => keepBuild(response.clone())).catch(() => {}));
+  const cached = await caches.match(PAGE);
+  if (!cached) return arrival;
+  const late = new Promise((resolve) => { setTimeout(resolve, PATIENCE_MS); });
+  const fresh = await Promise.race([arrival, late]).catch(() => null);
+  return fresh && fresh.ok ? fresh : cached;
 };
 
 const handleHashedAsset = async (request) => {
@@ -114,8 +121,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(handleNavigation(request));
-  } else if (url.pathname.startsWith(ASSETS_PATH)) {
+    event.respondWith(handleNavigation(event));
+  } else if (url.href.startsWith(ASSETS_URL)) {
     event.respondWith(handleHashedAsset(request));
   } else {
     event.respondWith(handleOtherFile(request));

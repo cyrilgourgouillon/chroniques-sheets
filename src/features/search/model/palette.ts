@@ -98,10 +98,11 @@ function optionEntries(entries: PaletteEntry[], options: RollOptions, data: Pale
 }
 
 /** The whole list of the themes, or of the dice, after what the sheet has under that very name: a set of dice is also a thing one carries. */
-function lookEntries(text: string, commands: PaletteEntry[], known: PaletteEntry[]): PaletteEntry[] {
+function lookEntries(text: string, commands: PaletteEntry[], known: () => PaletteEntry[]): PaletteEntry[] {
   const asked = lookNamed(text);
-  const looks = commands.filter(({ look }) => asked && look?.kind === asked);
-  const named = known.filter(({ title }) => normalized(title).includes(normalized(text).trim()));
+  if (!asked) return [];
+  const looks = commands.filter(({ look }) => look?.kind === asked);
+  const named = known().filter(({ title }) => normalized(title).includes(normalized(text).trim()));
   // They are all of the same kind, which the player has just typed.
   return looks.length ? [...rankEntries(named, text), ...looks.map((entry) => ({ ...entry, kind: '' }))] : [];
 }
@@ -136,7 +137,7 @@ export function paletteResults(input: string, context: PaletteContext): { entrie
     default: {
       const commands = commandEntries(context);
       if (!query.text) return answer(query.commandsOnly ? commands.filter(({ rank }) => rank < 12) : []);
-      const looks = lookEntries(query.text, commands, query.commandsOnly ? [] : sheetEntries(data, visible));
+      const looks = lookEntries(query.text, commands, () => (query.commandsOnly ? [] : sheetEntries(data, visible)));
       if (looks.length) return answer(looks);
       const found = rankEntries(query.commandsOnly ? commands : [...sheetEntries(data, visible, query.options.mode), ...factEntries(data), ...hitDieEntry(data), ...stateEntries(data), ...commands], query.text);
       return answer([...(query.commandsOnly ? [] : [...noteEntries(input), ...effectEntries(data, input), ...exhaustionEntries(data, input)]), ...optionEntries(found, query.options, data)], found.length ? optionsRefused(query.options) : undefined);

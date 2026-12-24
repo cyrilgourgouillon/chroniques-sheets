@@ -13,6 +13,14 @@ Où se trouve quoi, pour qui arrive dans le projet, humain ou assistant. Le [rea
 
 En mémoire, une fiche est un objet plat dont les valeurs sont des chaînes (`points_vie_actuel: "38"`). Le JSON exporté est groupé. Le passage de l’un à l’autre est dans le sérialiseur.
 
+## L’ouverture
+
+1. `index.html` montre d’abord un dé qui roule, seul : à ce moment, rien de l’application n’est arrivé. Il ne paraît que si l’attente se voit.
+2. `public/sw.js` sert la page déjà gardée si le réseau tarde plus d’une seconde, et garde la nouvelle version pour l’ouverture suivante.
+3. `src/app/lib/opening.ts` retire le dé quand la fiche est là, et retient les couleurs du thème pour la prochaine fois.
+
+Le dé est dessiné par `scripts/drawOpening.mjs` : `npm run opening` l’écrit dans `index.html`.
+
 ## Les fonctionnalités
 
 | Dossier | Ce qu’on y trouve |
@@ -69,6 +77,7 @@ Le code commun est dans `src/shared/` : `src/shared/sheet/` (modèle de la fiche
 | `chroniques-statistiques` | Statistiques complètes. | `src/features/session/model/tallyStore.ts` |
 | `chroniques-seance:<id>` | Séance en cours d’un personnage. | `src/features/session/model/sessionStore.ts` |
 | `chroniques-copies` | Date des dernières copies. | `src/features/file-actions/model/copies.ts` |
+| `chroniques-opening` | Couleurs du dé qui roule à l’ouverture. | `src/app/lib/opening.ts` |
 
 ## Les tests
 

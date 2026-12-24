@@ -247,9 +247,15 @@ export function createCollection(theme: string, set: DiceSetId) {
       finishes.set(id, material);
       return material;
     },
-    dispose(matches: (key: string) => boolean = () => true) {
+    /** Those that only last for one throw, or all there is once another set takes their place. */
+    dispose(matches?: (key: string) => boolean) {
+      if (!matches) {
+        // The shapes only: the next set draws its edges with the same shader, which would leave with the last material.
+        [...solids.values(), ...meals.values()].forEach((shape) => shape.dispose());
+        [solids, meals].forEach((shapes) => shapes.clear());
+      }
       finishes.forEach((material, id) => {
-        if (!matches(id)) return;
+        if (matches && !matches(id)) return;
         material.map?.dispose();
         material.roughnessMap?.dispose();
         material.bumpMap?.dispose();

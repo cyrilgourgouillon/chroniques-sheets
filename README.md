@@ -105,6 +105,7 @@ npm run build
 npm run preview
 npm run photos   # refait les images des jeux de dés, après un changement de leur matière
 npm run icons    # refait le favicon et les icônes de l’application, après un changement du logo
+npm run opening  # refait le dé qui roule pendant l’ouverture, dans index.html
 ```
 
 Les dépendances principales sont React 19, Vite, three.js pour le rendu des dés et cannon-es pour leur physique. ESLint applique les règles Airbnb adaptées à TypeScript

@@ -237,6 +237,8 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
     },
     destroy() {
       object.removeFromParent();
+      // The far side has a shape of its own, and the near one that of the set.
+      back?.geometry.dispose();
     },
   };
 }

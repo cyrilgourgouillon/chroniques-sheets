@@ -85,7 +85,8 @@ export default function SheetHistoryModal({ isOpen, onClose }: SheetHistoryModal
   const { actionHistory, rollback } = useSheet();
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={t('actionHistory')} closeLabel={t('closeHistory')} className="app-modal--history">
-      {actionHistory.length > 0 && (
+      {/* Each entry compares its texts: closed, none of them is to be drawn again at each letter typed. */}
+      {isOpen && actionHistory.length > 0 && (
         <ol className="history-list">
           {actionHistory.map((entry) => <HistoryEntry key={entry.id} entry={entry} rollback={rollback} />)}
         </ol>

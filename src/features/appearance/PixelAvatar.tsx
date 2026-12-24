@@ -22,7 +22,10 @@ export default function PixelAvatar({
   cat?: CatLook | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const look = useMemo(() => readLook(data), [data]);
+  const read = readLook(data);
+  const key = JSON.stringify(read);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- what they look like, not when it was read: most changes of the sheet do not show
+  const look = useMemo(() => read, [key]);
   const picture = useMemo(() => (pose.nap === undefined ? drawPortrait(look, { bust, pose }) : drawNap(look, pose.nap, cat)), [look, bust, pose, cat]);
 
   useLayoutEffect(() => {

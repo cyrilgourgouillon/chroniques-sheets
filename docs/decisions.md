@@ -30,6 +30,7 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 ## L’application
 
 - **Elle marche hors ligne.** Polices embarquées, service worker, aucun appel réseau.
+- **Un réseau lent ne retient pas la fiche.** Passé une seconde, on ouvre la version déjà là. Une nouvelle version sert alors à l’ouverture d’après, et seulement si tous ses fichiers sont arrivés.
 - **Peu de dépendances.** React, three.js et cannon-es pour les dés, et le CSS écrit à la main. Une bibliothèque de plus doit rendre un service qu’on ne peut pas écrire simplement.
 - **Le téléphone compte autant que l’ordinateur.** Une fenêtre doit tenir à l’écran sans défiler quand c’est possible.
 - **Au doigt, un d20 demande avant de se lancer.** Le menu s’ouvre sous le doigt, « Normal » au milieu : deux touches au même endroit font un jet normal. Une souris lance tout de suite, puisqu’elle a le clic droit.
