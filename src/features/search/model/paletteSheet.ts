@@ -286,12 +286,17 @@ function questEntries(data: SheetData, visible: ReadonlySet<string>): PaletteEnt
   }));
 }
 
+/** What players also call these blocks. */
+const SECTION_WORDS: Partial<Record<TileId, string>> = {
+  equipement: 'inventaire objets magiques lies equipement inventory magic items attuned gear equipment', quetes: 'missions journal log', capacites: 'aptitudes traits dons talents feats traits', sorts: 'grimoire spells spellbook', armes: 'armes weapons', header: 'histoire personnalite ideal lien defaut apparence story backstory personality ideal bond flaw',
+};
+
 const sectionEntries = (visible: ReadonlySet<string>): PaletteEntry[] => SECTIONS.filter(({ id }) => visible.has(id)).map(({ id, labelKey }) => ({
   key: `section-${id}`,
   icon: id,
   kind: t('paletteBlock'),
   title: t(labelKey),
-  words: `${inBothLanguages(labelKey)} ${inBothLanguages('paletteBlock')}`,
+  words: `${inBothLanguages(labelKey)} ${SECTION_WORDS[id] ?? ''} ${inBothLanguages('paletteBlock')}`,
   rank: 12,
   actions: showAction(id, visible, `#${sectionAnchor(id)}`).map((action) => ({ ...action, label: t('paletteGo') })),
 }));

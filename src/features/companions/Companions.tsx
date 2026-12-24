@@ -22,6 +22,8 @@ import './Companions.css';
 
 interface CompanionsProps {
   isOpen: boolean;
+  /** Starts with everybody posing. */
+  isPhoto?: boolean;
   onClose: () => void;
   /** The other characters of this device: they can sit at the table too. */
   others: readonly SheetData[];
@@ -57,7 +59,7 @@ function Companion({ sheet, onRemove }: { sheet: SheetData; onRemove: () => void
   );
 }
 
-function Table({ others, notify }: Pick<CompanionsProps, 'others' | 'notify'>) {
+function Table({ others, notify, isPhoto = false }: Pick<CompanionsProps, 'others' | 'notify' | 'isPhoto'>) {
   const { data, apply } = useSheet();
   const companions = useCompanions();
   const cat = useCat();
@@ -67,7 +69,7 @@ function Table({ others, notify }: Pick<CompanionsProps, 'others' | 'notify'>) {
   const [toast, setToast] = useState<Toast | null>(null);
   /** The portrait, when the browser would not take it: the player copies it by hand. */
   const [code, setCode] = useState<string | null>(null);
-  const [isPosing, setIsPosing] = useState(false);
+  const [isPosing, setIsPosing] = useState(isPhoto && companions.length > 0);
   const isNamed = nameOf(data) !== '';
   const isFull = companions.length >= MAX_COMPANIONS;
 
@@ -153,12 +155,12 @@ function Table({ others, notify }: Pick<CompanionsProps, 'others' | 'notify'>) {
 
 /** The friends of the table, around the same one as the character. */
 export default function Companions({
-  isOpen, onClose, others, notify,
+  isOpen, onClose, others, notify, isPhoto,
 }: CompanionsProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={t('companions')} className="app-modal--companions">
       {/* Mounted with the window: the scene only lives while it is seen. */}
-      {isOpen && <Table others={others} notify={notify} />}
+      {isOpen && <Table others={others} notify={notify} isPhoto={isPhoto} />}
     </Modal>
   );
 }

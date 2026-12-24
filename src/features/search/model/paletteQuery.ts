@@ -59,8 +59,8 @@ const HIT_POINT_VERBS: Record<string, { sign: 1 | -1; 'name': string }> = {
   temporaires: { sign: 1, name: 'temp' },
 };
 
-/** `nouveau tour` starts one: it is not a thing to add. */
-const ADD_VERB = /^(?!(?:nouveau|new)\s+(?:tour|turn|round)$)(?:ajouter|ajoute|nouveau|nouvelle|nouvel|add|new)\s+(.*)$/i;
+/** `nouveau tour`, `nouveau personnage`: the app starts these, they are no things to put in the bag. */
+const ADD_VERB = /^(?!(?:nouveau|nouvelle|new)\s+(?:tour|turn|round|perso(?:nnage)?|fiche|character|sheet|s[ée]ance|session)$)(?:ajouter|ajoute|nouveau|nouvelle|nouvel|add|new)\s+(.*)$/i;
 const REMOVE_VERB = /^(?:retirer|retire|enlever|remove)\s+(?:(\d+)\s+)?(\D.*)$/i;
 const SIGNED = /^([+\-−–])\s*(\d+)?\s*(.*)$/;
 
@@ -90,6 +90,9 @@ function takeOptions(input: string): { text: string; options: RollOptions } {
     } else return { text, options };
   }
 }
+
+/** `lancer 2d6`, `jette un d20`: the dice are enough. */
+const THROW_VERB = /^(?:lancer?|jeter?|jette|roll|throw)\s+(?:une?\s+|an?\s+)?/i;
 
 const HIT_POINTS = /^(?:(?:pv|hp|points? de vie|hit points?)\s*[=:]?\s*|=\s*)(\d+)$|^(\d+)\s*(?:pv|hp)$/;
 
@@ -130,11 +133,15 @@ export function readPaletteQuery(input: string, data: SheetData = {}): PaletteQu
   const coins = readCoins(raw);
   if (coins) return coins;
 
-  const { text, options } = takeOptions(raw);
-  const expression = withSheetValues(text, data);
-  const dice = readDiceExpression(expression);
-  if ('expression' in dice) return { type: 'dice', expression, options };
-  if (dice.error !== 'other') return { type: 'invalid-dice', reason: dice.error };
+  const readDice = (typed: string): PaletteQuery | null => {
+    const thrown = takeOptions(typed);
+    const expression = withSheetValues(thrown.text, data);
+    const read = readDiceExpression(expression);
+    if ('expression' in read) return { type: 'dice', expression, options: thrown.options };
+    return read.error === 'other' ? null : { type: 'invalid-dice', reason: read.error };
+  };
+  const dice = readDice(raw) ?? (THROW_VERB.test(raw) ? readDice(raw.replace(THROW_VERB, '')) : null);
+  if (dice) return dice;
 
   const points = HIT_POINTS.exec(normalized(raw));
   if (points) return { type: 'hit-points', points: Number(points[1] ?? points[2]) };
@@ -157,6 +164,7 @@ export function readPaletteQuery(input: string, data: SheetData = {}): PaletteQu
       type: 'amount', sign: -1, amount: Number(removal[1] ?? 1), name: removal[2].trim(),
     };
   }
+  const { text, options } = takeOptions(raw);
   return {
     type: 'text', text, options, commandsOnly: false,
   };

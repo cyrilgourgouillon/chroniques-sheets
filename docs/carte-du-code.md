@@ -28,6 +28,7 @@ En mémoire, une fiche est un objet plat dont les valeurs sont des chaînes (`po
 | `src/features/file-actions/` | Import, export, fichier lié, rappel de sauvegarde. |
 | `src/features/history/` | L’historique des modifications et leurs noms lisibles. |
 | `src/features/inventory/` | Le sac et la bourse. |
+| `src/features/json/` | Le JSON de la fiche : l’arbre, le texte, la recherche et les erreurs situées. |
 | `src/features/layout/` | La place des blocs sur la page. |
 | `src/features/magic/` | Les sorts et leurs emplacements. |
 | `src/features/navigation/` | Les chapitres sur téléphone, le tour rapide et les guides. |

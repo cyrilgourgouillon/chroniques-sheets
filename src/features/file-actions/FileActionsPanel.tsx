@@ -7,9 +7,6 @@ import { t } from '@/shared/i18n';
 import type { useLinkedFile } from './hooks/useLinkedFile';
 import './FileActionsPanel.css';
 
-const JSON_EDITOR_MIN_WIDTH = 1200;
-const canShowRawJsonEditor = (viewportWidth: number) => viewportWidth >= JSON_EDITOR_MIN_WIDTH;
-
 type LinkedFile = ReturnType<typeof useLinkedFile>;
 
 function LinkedConflict({ conflict, onKeepLocal, onLoadExternal }: {
@@ -88,13 +85,6 @@ export default function FileActionsPanel({
   const [menu, setMenu] = useState<'load' | 'save' | null>(null);
   const choices = useRef<HTMLDivElement>(null);
   const saveTrigger = useRef<HTMLButtonElement>(null);
-  const [showJsonEditor, setShowJsonEditor] = useState(() => canShowRawJsonEditor(window.innerWidth));
-
-  useEffect(() => {
-    const updateViewport = () => setShowJsonEditor(canShowRawJsonEditor(window.innerWidth));
-    window.addEventListener('resize', updateViewport);
-    return () => window.removeEventListener('resize', updateViewport);
-  }, []);
 
   useEffect(() => {
     if (!open) setMenu(null);
@@ -197,7 +187,7 @@ export default function FileActionsPanel({
               )}
             </section>
           )}
-          {hasCharacter && showJsonEditor && (
+          {hasCharacter && (
             <div className="file-tool file-actions-json-group">
               <button type="button" className="sheet-button file-tool-editor" onClick={onOpenJson}>
                 <span className="file-tool-icon" aria-hidden="true">{'{}'}</span>

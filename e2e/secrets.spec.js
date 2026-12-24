@@ -61,10 +61,10 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
     await expect(tiles.nth(index)).toContainText('avec Kaela');
   }
   await expect(secretLists.first().locator('p small')).toHaveText(Array(9).fill(/\S/));
-  await expect(secretLists.last().locator('p small')).toHaveText(Array(13).fill(/\S/));
+  await expect(secretLists.last().locator('p small')).toHaveText(Array(14).fill(/\S/));
   await expect(secretLists.first().getByText(/Il reconnaîtrait sa propre voix/)).toBeVisible();
   await expect(secretLists.last().getByText(/Il s’approche quand la table a oublié de bouger/)).toBeVisible();
-  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('3 / 25');
+  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('3 / 26');
   await expect(notebook(page)).toContainText('La recherche comprend encore 9 mots');
   await expect(notebook(page)).toContainText('Il se nourrit de vos échecs.');
   const tavern = tiles.first().getByRole('button');
@@ -164,7 +164,7 @@ test('the old code asks first, then reveals everything', async ({ page }) => {
   expect(found).not.toContain('eclipse');
   expect([memories.nox.who, memories.dog.who]).toEqual(['Isolde', 'Kaela']);
   await clickToolbarAction(page, 'Le carnet');
-  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('25 / 25');
+  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('25 / 26');
   await expect(notebook(page).getByRole('heading', { name: 'Les dés' })).toContainText('19 / 20');
   await page.keyboard.press('Escape');
 
@@ -199,19 +199,23 @@ test('the machine thinks for a while, then answers', async ({ page }) => {
   await expect(status).toHaveText('C’est bien la réponse. Il vous manque la question.');
 });
 
-test('a finger draws the old code, and its last taps press nothing', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'there is a keyboard for that');
+test('the old code can be written in the search, where there are no arrows to press', async ({ page }) => {
   await openApp(page);
-  const touch = await page.context().newCDPSession(page);
-  const [x, y] = [200, 420];
-  const draw = async (across, down) => {
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    if (across || down) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + across, y: y + down }] });
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
-  for (const [across, down] of [[0, -80], [0, -80], [0, 80], [0, 80], [-80, 0], [80, 0], [-80, 0], [80, 0], [0, 0], [0, 0]]) await draw(across, down);
-  await expect(page.getByRole('dialog', { name: 'Briser le sceau ?' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(1);
+  const seal = page.getByRole('dialog', { name: 'Briser le sceau ?' });
+  for (const code of ['haut haut bas bas gauche droite gauche droite b a', 'up up down down left right left right b a', '⬆️⬆️⬇️⬇️⬅️➡️⬅️➡️🅱️🅰️']) {
+    const search = await searchQuery(page, code);
+    // Until Enter, it is only a search that finds nothing.
+    await expect(page.locator('.palette-row')).toHaveCount(0);
+    await expect(seal).toHaveCount(0);
+    await search.press('Enter');
+    await expect(seal).toBeVisible();
+    await expect(palette(page)).toHaveCount(0);
+    await seal.getByRole('button', { name: 'Garder le mystère' }).click();
+    await expect(seal).toHaveCount(0);
+  }
+  await runCommand(page, '↑↑↓↓←→←→BA');
+  await seal.getByRole('button', { name: 'Tout débloquer' }).click();
+  await expect.poll(async () => (await finds(page)).memories?.code?.who).toBe('Kaela');
 });
 
 test('a small dog brings the ball back, as often as one likes', async ({ page }) => {

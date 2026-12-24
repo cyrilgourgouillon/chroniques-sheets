@@ -130,6 +130,12 @@ export function createTable(readLook: () => Look) {
     };
     clear = leaveNow;
     timer = window.setTimeout(leaveNow, LONGEST_MS);
+    const giveUp = (error: unknown) => {
+      console.error('Chroniques : les dés n’ont pas pu être dessinés.', error);
+      // Dice Roller shows its own, then.
+      tell(false);
+      leaveNow();
+    };
     try {
       animation = createDiceThrow(host, dice, {
         critical, reducedMotion: isStill, manual: false, power: 1, spin: 1, size: look.size, set: look.set, hasCard: false, hasConjunction,
@@ -146,14 +152,11 @@ export function createTable(readLook: () => Look) {
           host.classList.add('is-leaving');
           timer = window.setTimeout(leaveNow, FADES_MS);
         }, critical || hasConjunction ? Math.max(look.staysMs, longest) : look.staysMs);
-      }, () => {});
+      }, () => {}).catch(giveUp);
       // One click sends the dice away, even in the air.
       page.addEventListener('pointerdown', leaveNow, true);
     } catch (error) {
-      console.error('Chroniques : les dés n’ont pas pu être dessinés.', error);
-      // Dice Roller shows its own, then.
-      tell(false);
-      leaveNow();
+      giveUp(error);
     }
     return undefined;
   }

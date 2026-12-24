@@ -20,6 +20,9 @@ function editDistance(left: string, right: string) {
   return previous[right.length];
 }
 
+/** What is said between two words that matter. Not `des`: without its accent, it is also what one throws. */
+const SMALL_WORDS = new Set(['le', 'la', 'les', 'l', 'un', 'une', 'du', 'de', 'd', 'a', 'au', 'mon', 'ma', 'mes', 'et', 'the', 'an', 'my', 'of', 'to', 'and']);
+
 /** 0 for the start of the text, 1 for the start of a word, 2 inside one, then more as letters differ. Infinity without a match. */
 export function fuzzyScore(query: string, candidate: unknown) {
   const needle = normalized(query).trim();
@@ -30,13 +33,18 @@ export function fuzzyScore(query: string, candidate: unknown) {
   if (position > 0) return /[a-z0-9]/.test(haystack[position - 1]) ? 2 : 1;
 
   const words = wordsOf(haystack);
+  const said = wordsOf(needle);
+  const meant = said.filter((word) => !SMALL_WORDS.has(word));
+  const tokens = meant.length ? meant : said;
+  // Nothing but signs: there is no word in it to be close to.
+  if (!tokens.length) return Infinity;
   let total = 0;
-  for (const token of wordsOf(needle)) {
+  for (const token of tokens) {
     const best = words.reduce((closest, word) => {
       if (word.startsWith(token)) return 0;
       if (word.includes(token)) return Math.min(closest, 1);
-      // A slip on a short word would match half of the sheet.
-      return Math.abs(word.length - token.length) <= 2 && token.length > 3 ? Math.min(closest, editDistance(token, word)) : closest;
+      // A slip on a short word would match half of the sheet, and hardly anybody slips on the first letter: `soins` are no coins.
+      return Math.abs(word.length - token.length) <= 2 && token.length > 3 && word[0] === token[0] ? Math.min(closest, editDistance(token, word)) : closest;
     }, Infinity);
     if (best > (token.length <= 5 ? 1 : 2)) return Infinity;
     total += best;

@@ -124,15 +124,20 @@ export function drawSignature(context: Context, card: CardSize, right?: number) 
   context.restore();
 }
 
-/** An empty card, in the matter of the theme, once the fonts are there: a text drawn before would keep that of the system. */
-export async function startCard(canvas: HTMLCanvasElement, card: CardSize, data: SheetData) {
+/**
+ * A card in the matter of the theme, once the fonts are there: a text drawn before would keep that of the system. From
+ * then on it is painted in one go. Two calls in a row on the same canvas would otherwise mix: the second one would lay
+ * its picture with the shadows that the first one kept for its words.
+ */
+export async function paintCard(canvas: HTMLCanvasElement, card: CardSize, data: SheetData, paint: (context: Context) => void) {
   await Promise.all([`400 80px ${DISPLAY}`, `400 30px ${TEXT}`, `600 30px ${TEXT}`, `700 30px ${TEXT}`].map((font) => document.fonts.load(font)));
   const context = canvas.getContext('2d');
-  if (!context) return null;
+  if (!context) return;
+  // Also gives the context its first state back.
   Object.assign(canvas, card);
   const isMoonlit = data.theme === 'eclipse';
   if (isMoonlit) drawMoonrise(context, card);
   else drawBackground(context, card);
   drawFrame(context, card, isMoonlit ? 'rgba(236, 241, 255, .6)' : 'rgba(243, 207, 120, .55)');
-  return context;
+  paint(context);
 }

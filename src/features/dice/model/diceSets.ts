@@ -432,6 +432,9 @@ export type DiceSetId = (typeof DICE_SETS)[number]['id'];
 export const DEFAULT_DICE_SET: DiceSetId = 'gems';
 export const DICE_SET_FIELD = 'jeu_de_des';
 
+/** Those one can choose. The sheet may already hold one that this browser has not found: it keeps it. */
+export const openDiceSets = (found: readonly string[], current?: string) => DICE_SETS.filter(({ id }) => id === DEFAULT_DICE_SET || id === current || found.includes(id));
+
 /** What the d20 takes its colour from: the theme unless told otherwise, the other dice of its set, or one gem that nothing changes. */
 export const D20_COLOR_FIELD = 'couleur_d20';
 export type D20Color = 'theme' | 'set' | GemName;

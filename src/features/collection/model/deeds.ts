@@ -13,7 +13,7 @@ import {
 import type { SheetData } from '@/shared/sheet/types';
 
 /** What the collection remembers of the games, all characters together. */
-export type Deed = 'naturalOnes' | 'naturalTwenties' | 'highestBlows' | 'returns' | 'heldSpells' | 'nights' | 'longFights' | 'twists' | 'commands' | 'handThrows' | 'copies' | 'touches' | 'deathSaves' | 'narrowEscapes' | 'conjunctions' | 'afflictions' | 'lastLines' | 'themes';
+export type Deed = 'naturalOnes' | 'naturalTwenties' | 'highestBlows' | 'returns' | 'heldSpells' | 'nights' | 'longFights' | 'twists' | 'commands' | 'handThrows' | 'copies' | 'touches' | 'deathSaves' | 'narrowEscapes' | 'conjunctions' | 'afflictions' | 'lastLines' | 'jsonFixes' | 'themes';
 /** What was just done. A theme only counts the first time. */
 export type Deeds = Partial<Record<Exclude<Deed, 'themes'>, number>> & { theme?: string };
 
@@ -65,7 +65,7 @@ export const FINDS: readonly Find[] = [
     set: 'fate', earnedBy: { deed: 'twists', times: 5 }, storyKey: 'fateStory', riddleKey: 'fateRiddle',
   },
   {
-    set: 'code', earnedBy: { deed: 'commands', times: 25 }, storyKey: 'codeStory', riddleKey: 'codeRiddle',
+    set: 'code', earnedBy: { deed: 'jsonFixes', times: 5 }, storyKey: 'codeStory', riddleKey: 'codeRiddle',
   },
   {
     set: 'billiards', earnedBy: { deed: 'handThrows', times: 30 }, storyKey: 'billiardsStory', riddleKey: 'billiardsRiddle',

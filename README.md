@@ -22,6 +22,7 @@ en français et en anglais.
 - Un thème par classe, ceux des éditeurs de code les plus connus et quelques ambiances, sur tuiles claires ou sombres.
 - Des paramètres rangés en cinq sections (apparence, affichage, dés, lancers, organisation des blocs) et des raccourcis clavier (`?` pour la liste).
 - Sauvegarde auto, import/export JSON et mode hors ligne.
+- Le JSON de la fiche se lit et se modifie sur place, en arbre ou en texte, sur ordinateur comme sur téléphone (`Fichier`, ou `json` dans la recherche).
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
 
 ## Nouveautés depuis la 6.0
@@ -44,6 +45,7 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 - Le bouton « Combat » (`T`) compte les tours, les actions qu’il reste et la durée des effets.
 - La recherche (`Ctrl`/`⌘` + `K` ou `/`) comprend ce qui se dit en jeu : `-12/2`, `rapière x3`, `athlétisme dd 15`, `+empoisonné 3`, `20 po en pp`, `note Brok nous a trahis`.
 - Le bilan de séance (`S`) retient les 20, les 1, les dégâts, les soins et l’or, et tient sur une image à partager.
+- Elle répond aussi aux questions rapides (`ca`, `perception passive`, `xp`), ouvre chaque panneau et chaque réglage, et change le thème, les dés ou leur couleur avec un aperçu.
 - Les statistiques complètes, depuis le bilan ou la recherche, comptent tout depuis le premier lancer : la moyenne de chaque dé, les 1 sauvés par un avantage, la plus longue attente d’un 20. Elles se lisent comme un bloc du bestiaire, et la créature, c’est vous.
 
 ![Quatre recherches, le suivi d’un tour, un bilan de séance et le haut des statistiques complètes](docs/images/a-la-table.webp)

@@ -1,6 +1,6 @@
 import { photoOf, type CatLook, type PlaceName } from '@/features/appearance';
 import {
-  balanced, DISPLAY, drawPixels, drawSignature, PALE, startCard, TEXT, wrap, type Context,
+  balanced, DISPLAY, drawPixels, drawSignature, paintCard, PALE, TEXT, wrap, type Context,
 } from '@/features/session/cardParts';
 import { getLanguage, t } from '@/shared/i18n';
 import { nameOf } from '@/shared/sheet/companions';
@@ -34,10 +34,7 @@ export interface Sitting {
   cat: CatLook | null;
 }
 
-/** Everybody on one picture, with their names and the day, made to be sent to the table. */
-export async function drawPhoto(canvas: HTMLCanvasElement, { people, place, cat }: Sitting) {
-  const context = await startCard(canvas, PHOTO, people[0]);
-  if (!context) return;
+function drawSitting(context: Context, { people, place, cat }: Sitting) {
   context.save();
   context.beginPath();
   context.roundRect(MARGIN, MARGIN, SCENE.width, SCENE.height, 14);
@@ -58,3 +55,6 @@ export async function drawPhoto(canvas: HTMLCanvasElement, { people, place, cat 
   context.fillText(new Date().toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' }), MARGIN + 14, PHOTO.height - 62);
   drawSignature(context, PHOTO, PHOTO.width - MARGIN - 14);
 }
+
+/** Everybody on one picture, with their names and the day, made to be sent to the table. */
+export const drawPhoto = (canvas: HTMLCanvasElement, sitting: Sitting) => paintCard(canvas, PHOTO, sitting.people[0], (context) => drawSitting(context, sitting));

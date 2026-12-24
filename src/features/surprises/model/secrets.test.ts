@@ -34,7 +34,8 @@ test('the race only starts on a cry, with its three exclamation marks', () => {
 });
 
 test('the door tells of each secret still hidden, then has nothing left to say', () => {
-  const hidden = [...WORD_KEEPSAKES, ...EVENT_KEEPSAKES];
+  // The ritual is told in other words, and only now and then.
+  const hidden = [...WORD_KEEPSAKES, ...EVENT_KEEPSAKES].filter((keepsake) => keepsake !== 'ritual');
   const clues = hidden.map((_, turn) => {
     const clue = clueAt({}, turn);
     assert.ok(clue);

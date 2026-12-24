@@ -44,9 +44,12 @@ export const SECRET_CLUES: Record<WordKeepsake | EventKeepsake, Clue> = {
   race: { fr: 'Sur le pont, le magicien n’a eu le temps que d’un mot. L’écho a claqué trois fois.', en: 'On the bridge, the wizard had time for just one word. Its echo rang out three times.' },
   credits: { fr: 'On a oublié un battement tout en bas de la page.', en: 'A single beat was left at the very bottom of the page.' },
   code: { fr: 'Des mains d’enfants s’en souviennent encore. La tête, elle, a oublié depuis longtemps.', en: 'The hands of children still remember it. The head forgot long ago.' },
+  // It gives nothing away, and says where somebody might. These two places are secrets themselves: they are not named.
+  ritual: { fr: 'Le dernier secret ne s’écrit pas. Une porte le murmure aux amis patients, et le fond des verres à qui revient l’entendre.', en: 'The last secret is not written down. A door whispers it to patient friends, and the bottom of a glass to those who come back to listen.' },
 };
 
-const HIDDEN = [...WORD_KEEPSAKES, ...EVENT_KEEPSAKES];
+/** What the door tells of. It has words of its own for the ritual, and rarely says them. */
+const HIDDEN = [...WORD_KEEPSAKES, ...EVENT_KEEPSAKES].filter((keepsake) => keepsake !== 'ritual');
 
 /** One secret still to be found, another one each time that the door opens. Null when nothing is left. */
 export function clueAt(memories: Memories, turn: number): Clue | null {

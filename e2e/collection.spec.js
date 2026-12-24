@@ -46,10 +46,10 @@ test('finds dice by playing and points to the notebook for the rest', async ({ p
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')).found)).toEqual(['ember']);
 });
 
-test('rewards who uses the search, and lets a cat in after ten nights', async ({ page }) => {
+test('lets a cat in after ten nights', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
-    if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['night'], deeds: { commands: 23, nights: 9 } }));
+    if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['night'], deeds: { nights: 9 } }));
   });
   await openApp(page);
   const camp = page.getByRole('img', { name: /feu de camp/ });
@@ -57,15 +57,8 @@ test('rewards who uses the search, and lets a cat in after ten nights', async ({
   // It watches from the woods before it dares to come.
   await expect(camp).toHaveAccessibleName('Votre personnage s’endort près d’un feu de camp. Deux yeux brillent dans le bois');
   await page.getByRole('button', { name: 'Finir le repos long' }).click();
-  // Typing is not enough: only what is carried out counts.
-  await searchQuery(page, 'repos long');
-  await page.keyboard.press('Escape');
-  const code = page.getByRole('region', { name: 'Pluie de code' });
-  await expect(code).toHaveCount(0);
   await runCommand(page, 'repos long');
   await expect(camp).toHaveAccessibleName(/à côté d’un chat/);
-  await code.getByRole('button', { name: 'Les prendre' }).click();
-  await expectSaved(page, { jeu_de_des: 'code' });
 });
 
 test('a short rest is a meal, that rarely shows something else', async ({ page }) => {

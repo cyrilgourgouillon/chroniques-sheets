@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useDice } from '@/features/dice';
 import { setLanguage } from '@/shared/i18n';
+import { updatePreferences } from '@/shared/preferences';
 import { useEditing } from '@/shared/sheet/editing';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import type { NotifyStatus } from '@/shared/types/status';
@@ -43,8 +44,12 @@ export function usePaletteEffects({ notify, onReveal, onShellCommand }: PaletteE
       case 'link':
         window.open(effect.href, '_blank', 'noopener,noreferrer');
         return;
+      case 'language':
+        setLanguage(effect.language);
+        return;
       case 'preference':
-        if (effect.language) setLanguage(effect.language);
+        updatePreferences(effect.changes);
+        notify(effect.message, 'success');
         return;
       default:
         onShellCommand(effect.command, effect.value);

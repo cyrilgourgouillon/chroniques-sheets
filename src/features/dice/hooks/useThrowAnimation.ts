@@ -19,11 +19,11 @@ export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Ro
 
     import('../scene/diceThrow')
       .then(({ createDiceThrow }) => {
-        if (cancelled) return;
+        if (cancelled) return undefined;
         animation = createDiceThrow(host, dice, {
           critical: effects ? roll.critical : null, reducedMotion, manual, power, spin, size, set, hasConjunction, onRitualEnd,
         });
-        animation.play(land, onGrab);
+        return animation.play(land, onGrab);
       })
       .catch((error: unknown) => {
         console.error('The dice could not be drawn.', error);

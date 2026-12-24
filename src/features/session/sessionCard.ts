@@ -4,7 +4,7 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import type { SheetData } from '@/shared/sheet/types';
 import { t } from '@/shared/i18n';
 import {
-  DISPLAY, drawPixels, drawSignature, fit, GOLD, PALE, startCard, TEXT, wrap, type Context,
+  DISPLAY, drawPixels, drawSignature, fit, GOLD, paintCard, PALE, TEXT, wrap, type Context,
 } from './cardParts';
 import {
   countedLines, headlines, sessionDate, sessionHonor, sessionLength, type SessionStats,
@@ -103,10 +103,7 @@ function drawLines(context: Context, stats: SessionStats, top: number) {
   });
 }
 
-/** The session on a card, made to be sent to the table. */
-export async function drawSessionCard(canvas: HTMLCanvasElement, stats: SessionStats, data: SheetData) {
-  const context = await startCard(canvas, CARD, data);
-  if (!context) return;
+function drawSession(context: Context, stats: SessionStats, data: SheetData) {
   context.fillStyle = PALE;
   context.font = `600 30px ${TEXT}`;
   context.fillText(sessionDate(stats), MARGIN, 108);
@@ -150,3 +147,6 @@ export async function drawSessionCard(canvas: HTMLCanvasElement, stats: SessionS
 
   drawSignature(context, CARD);
 }
+
+/** The session on a card, made to be sent to the table. */
+export const drawSessionCard = (canvas: HTMLCanvasElement, stats: SessionStats, data: SheetData) => paintCard(canvas, CARD, data, (context) => drawSession(context, stats, data));

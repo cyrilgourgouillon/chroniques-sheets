@@ -16,9 +16,11 @@ export async function runCommand(page, command) {
   await (await searchQuery(page, command)).press('Enter');
 }
 
-/** Open the raw JSON drawer from the file menu (desktop only). */
-export async function openJsonEditor(page) {
+/** Open the JSON of the sheet from the file menu, as a text or as a tree. */
+export async function openJsonEditor(page, view = 'Texte') {
   await clickToolbarAction(page, 'Fichier');
   await page.getByRole('dialog', { name: 'Fichier' }).getByRole('button', { name: 'Ouvrir l’éditeur JSON' }).click();
-  return page.getByRole('complementary', { name: 'JSON de la fiche' });
+  const drawer = page.getByRole('complementary', { name: 'JSON de la fiche' });
+  if (view) await drawer.getByRole('radio', { name: view }).check({ force: true });
+  return drawer;
 }

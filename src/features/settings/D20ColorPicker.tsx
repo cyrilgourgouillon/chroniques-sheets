@@ -1,21 +1,15 @@
 import type { CSSProperties } from 'react';
 import {
-  D20_COLOR_FIELD, D20_COLORS, d20ColorOf, diceColorOf, DieShape, diceSetOf, hasOneColor, hasRandomDice, keepsItsD20, type D20Color, type DiceSetId,
+  D20_COLOR_FIELD, D20_COLORS, d20ColorOf, diceColorOf, DieShape, diceSetOf, hasOneColor, hasRandomDice, keepsItsD20, swatchOf, type D20Color, type DiceSetId,
 } from '@/features/dice';
-import { GEMS } from '@/features/dice/model/gems';
 import { t } from '@/shared/i18n';
 import { useSheet } from '@/shared/sheet/SheetContext';
 
-/** What a set of a single colour is recognized by, as it is found. */
-const OWN_COLORS: Partial<Record<DiceSetId, string>> = {
-  ember: '#d8480f', obsidian: '#3b2d57', fate: '#201b2b', code: '#0c9a35', paper: '#2b4a9e', phylactery: '#b3183a', kintsugi: '#5f9588', jelly: '#5cb524', forgotten: '#2e2d31',
+/** When each die of the set has its own colour, `Settings.css` gives all of them to that choice. */
+const shownColor = (color: D20Color, whole: DiceSetId | null) => {
+  const swatch = swatchOf(color, whole);
+  return swatch ? { '--die': swatch } as CSSProperties : undefined;
 };
-/** The colour that each choice shows. When each die of the set has its own, `Settings.css` gives all of them to that of the set. */
-function shownColor(color: D20Color, whole: DiceSetId | null) {
-  if (color === 'theme') return { '--die': 'var(--stone)' } as CSSProperties;
-  if (color !== 'set') return { '--die': GEMS[color].ramp[2] } as CSSProperties;
-  return whole ? { '--die': OWN_COLORS[whole] } as CSSProperties : undefined;
-}
 
 /** What the d20 of the character is dyed with, or all the dice of a set that has a single colour. The photographs of the sets follow. */
 export default function D20ColorPicker() {

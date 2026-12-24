@@ -17,6 +17,7 @@ import { castsSpells } from '@/features/magic';
 import {
   Chapters, QuickTour, TOURS, type TourId,
 } from '@/features/navigation';
+import { JsonDrawer } from '@/features/json';
 import { CommandPalette, type ShellCommand } from '@/features/search';
 import { Surprises } from '@/features/surprises';
 import { SettingsModal, type SettingsPage } from '@/features/settings';
@@ -38,7 +39,6 @@ import { openThemes } from '@/shared/theme';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { characterDetail, characterName } from '@/shared/sheet/characterLabels';
 import Toolbar from './Toolbar';
-import JsonDrawer from './JsonDrawer';
 import EmptyRoster from './EmptyRoster';
 import FirstCharacterTourPrompt from './FirstCharacterTourPrompt';
 import ImportCollectionDialog from './ImportCollectionDialog';
@@ -55,7 +55,9 @@ import { useSheetTools, type SheetTool } from './hooks/useSheetTools';
 import { confirmAction } from './lib/confirmAction';
 
 /** The tools that lead to the settings, and the page of each. */
-const SETTINGS_PAGES: Partial<Record<SheetTool, SettingsPage>> = { settings: 'appearance', layout: 'layout', 'dice-settings': 'dice' };
+const SETTINGS_PAGES: Partial<Record<SheetTool, SettingsPage>> = {
+  settings: 'appearance', 'settings-display': 'display', 'settings-dice': 'dice', 'settings-throws': 'throws', layout: 'layout', 'dice-settings': 'dice',
+};
 
 export interface RosterActions {
   select: (id: string) => void;
@@ -212,11 +214,27 @@ export default function CharacterWorkspace({
     if (latest) rollback(latest.id);
     notify(latest ? t('paletteUndone', { label: historyTitle(latest) }) : t('paletteNothingToUndo'), 'info');
   };
+  const openRoster = () => {
+    setActiveTool(null);
+    onOpenRoster();
+  };
+  const glanceAt = useCallback((selector: string | null) => reveal(selector, true), [reveal]);
+  const openJson = () => {
+    setActiveTool(null);
+    setJsonDrawerOpen(true);
+  };
   const runShellCommand = (command: ShellCommand, value = '') => {
     switch (command) {
       case 'open-tool': tools.openTool(value); break;
       case 'undo': undo(); break;
       case 'export': files.exportFile(); break;
+      case 'export-all': files.exportAll(); break;
+      case 'import': files.openPicker('character'); break;
+      case 'import-all': files.openPicker('collection'); break;
+      case 'paste': pasteCharacter(); break;
+      case 'new-character': createCharacter(); break;
+      case 'roster': openRoster(); break;
+      case 'json': openJson(); break;
       case 'guide': if (value in TOURS) openTour(value as TourId); break;
       default: operations.select(value);
     }
@@ -298,7 +316,7 @@ export default function CharacterWorkspace({
                   activeId={entry?.id ?? null}
                   data={data}
                   isOpen={rosterOpen}
-                  onOpen={() => { setActiveTool(null); onOpenRoster(); }}
+                  onOpen={openRoster}
                 />
               )}
               fileActions={{
@@ -308,7 +326,7 @@ export default function CharacterWorkspace({
                 onSave: (kind: string) => (kind === 'character' ? files.exportFile() : files.exportAll()),
                 hasCharacter: Boolean(entry),
                 onPasteCharacter: pasteCharacter,
-                onOpenJson: () => { setActiveTool(null); setJsonDrawerOpen(true); },
+                onOpenJson: openJson,
                 linkedFile,
               }}
               canUndo={actionHistory.length > 0}
@@ -320,7 +338,7 @@ export default function CharacterWorkspace({
               onOpenSettings={() => setActiveTool('settings')}
               onOpenHelp={() => setActiveTool('shortcuts')}
             />
-            {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
+            {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} onLookAt={glanceAt} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
             {emptyRoster && (
               <EmptyRoster onCreate={createCharacter} onImport={() => files.openPicker('character')} onPaste={pasteCharacter} />
             )}
@@ -357,7 +375,7 @@ export default function CharacterWorkspace({
                 />
                 <SessionSummary characterId={activeId} revision={revision} isOpen={activeTool === 'session'} onClose={() => setActiveTool(null)} notify={notify} onOpenStatistics={() => setActiveTool('statistics')} />
                 <Statistics isOpen={activeTool === 'statistics'} onClose={() => setActiveTool(null)} onOpenSession={() => setActiveTool('session')} />
-                <Companions isOpen={activeTool === 'companions'} onClose={() => setActiveTool(null)} others={otherSheets} notify={notify} />
+                <Companions isOpen={activeTool === 'companions' || activeTool === 'party-photo'} isPhoto={activeTool === 'party-photo'} onClose={() => setActiveTool(null)} others={otherSheets} notify={notify} />
                 <Notebook isOpen={activeTool === 'notebook'} onClose={() => setActiveTool(null)} />
                 <SheetHistoryModal isOpen={activeTool === 'history'} onClose={() => setActiveTool(null)} />
                 <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openTour} onTryExample={tryExample}>

@@ -17,7 +17,7 @@
 .fact-button:hover { background: var(--tint); }
 .fact-inline { display: flex; align-items: center; gap: 7px; }
 .block-paper { overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); }
-.block { scroll-margin-top: 68px; }
+.block, .block-head { scroll-margin-top: 68px; }
 .empty { color: var(--ink-light); }
 
 /* One card for each weapon, feature or spell. */
@@ -35,6 +35,10 @@
 .card-links :is(button, a) { min-height: 32px; padding: 5px 8px; border-radius: 7px; color: var(--red); font-size: 14px; font-weight: 600; text-decoration: none; }
 .card-links :is(button, a):hover { background: var(--tint); }
 .card[data-found], .ability[data-found], li[data-found] { outline: 3px solid var(--gold); outline-offset: 1px; }
+/* Inside its own edges, where the block cuts what goes past them. */
+.block-head[data-found], .block-paper [data-found] { outline-offset: -3px; }
+/* Around words that have no frame of their own. */
+.band [data-found], .story [data-found], details[data-found] { border-radius: 8px; outline-offset: 5px; }
 
 /* What it does, always at the bottom of the card and always named. */
 .acts { display: flex; flex-wrap: wrap; gap: 6px; }

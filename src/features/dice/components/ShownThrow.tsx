@@ -70,7 +70,7 @@ export default function ShownThrow({
     let stop = () => {};
     const { diceThrowPower, diceSpinPower, diceSize } = getPreferences();
     import('../scene/diceThrow').then(({ createDiceThrow }) => {
-      if (isGone || !table.current) return;
+      if (isGone || !table.current) return undefined;
       const thrown = createDiceThrow(table.current, natural === null ? oneOfEach() : [{ sides: 20, value: natural, dropped: false }], {
         critical: natural && (isCheat || natural === 1 ? 'echec' : 'reussite'),
         reducedMotion: isStill,
@@ -82,7 +82,7 @@ export default function ShownThrow({
         onTurnOver: isCheat ? () => setStage('caught') : undefined,
       });
       stop = thrown.destroy;
-      thrown.play((cardSide) => {
+      return thrown.play((cardSide) => {
         setSide(cardSide);
         setStage('landed');
       }, () => {});

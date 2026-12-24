@@ -43,6 +43,7 @@ const EVENT_TEXTS = {
   race: ['eventRace', 'eventRaceStory'],
   credits: ['eventCredits', 'eventCreditsStory'],
   code: ['eventCode', 'eventCodeStory'],
+  ritual: ['eventRitual', 'eventRitualStory'],
 } as const;
 const WORD_NAMES = {
   meow: 'wordMeow', abracadabra: 'wordAbracadabra', tavern: 'wordTavern', mimic: 'wordMimic', cheat: 'wordCheat', dracarys: 'wordDracarys', nox: 'wordNox', mellon: 'wordMellon', yeepee: 'wordYeepee', answer: 'wordAnswer', dog: 'wordDog', insult: 'wordInsult',

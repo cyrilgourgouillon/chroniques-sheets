@@ -3,6 +3,7 @@ export * from './secondD20';
 export * from './conjunction';
 export * from './diceSets';
 export * from './dye';
+export * from './swatches';
 export * from './tint';
 export * from './randomDice';
 export * from './diceTypes';

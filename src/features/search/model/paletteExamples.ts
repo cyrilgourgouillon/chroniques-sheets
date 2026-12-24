@@ -53,6 +53,7 @@ export const PALETTE_EXAMPLE_GROUPS: readonly { titleKey: TranslationKey; exampl
       { query: { fr: '+ sort boule de feu', en: '+ spell fireball' }, meaningKey: 'exampleAdd', starter: true },
       { query: { fr: 'note le baron ment', en: 'note the baron lies' }, meaningKey: 'exampleNote' },
       { query: { fr: 'quête baron terminée', en: 'quest baron completed' }, meaningKey: 'exampleQuest' },
+      { query: { fr: 'thème', en: 'theme' }, meaningKey: 'exampleTheme' },
       { query: { fr: '>', en: '>' }, meaningKey: 'exampleCommands', starter: true },
     ],
   },

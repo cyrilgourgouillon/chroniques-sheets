@@ -1,5 +1,5 @@
 import {
-  getCollection, recordDeeds, remember, type WordKeepsake,
+  getCollection, recordDeeds, remember, writeOldCode, type WordKeepsake,
 } from '@/features/collection';
 import { throwNoDie } from '@/features/dice';
 import { t } from '@/shared/i18n';
@@ -19,6 +19,10 @@ export function castWord({ keepsake, isLumos }: SpokenWord, spoken: string, who:
   }
   if (keepsake === 'nothing') {
     throwNoDie(spoken);
+    return null;
+  }
+  if (keepsake === 'code') {
+    writeOldCode();
     return null;
   }
   if (keepsake === 'forgotten') {

@@ -76,6 +76,60 @@ test('runs commands, and switches character', async ({ page }) => {
   await expect(characterName(page)).toHaveText('Kaela');
 });
 
+test('leads to every theme, and to the dice once some were found', async ({ page }) => {
+  const rows = page.locator('.palette-row');
+  await searchQuery(page, '>');
+  await expect(rows.filter({ hasText: 'Changer de thème' })).toBeVisible();
+  await expect(rows.filter({ hasText: 'Changer de dés' })).toHaveCount(0);
+  await runCommand(page, 'changer de thème');
+  await expect(rows).toHaveCount(24);
+  await expect(rows.filter({ hasText: 'Actuel' })).toHaveCount(1);
+  await rows.filter({ hasText: 'Druide' }).getByRole('gridcell').click();
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'druid');
+
+  await page.evaluate(() => localStorage.setItem('chroniques-des', JSON.stringify({ found: ['ember', 'frost'] })));
+  await page.reload();
+  await runCommand(page, 'changer de dés');
+  await expect(rows).toHaveCount(4);
+  await rows.filter({ hasText: 'Givre' }).getByRole('gridcell').click();
+  await expectSaved(page, { jeu_de_des: 'frost' });
+});
+
+test('opens the panels, the settings, the files and the characters that it names', async ({ page }) => {
+  for (const [query, title] of [['modifier les compétences', 'Compétences'], ['monnaie', 'Pièces'], ['langues', 'Maîtrises'], ['modifier la force', 'Force']]) {
+    await runCommand(page, query);
+    await expect(panel(page)).toContainText(title);
+    await page.keyboard.press('Escape');
+    await expect(panel(page)).toHaveCount(0);
+  }
+  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  for (const [query, tab] of [['paramètres des dés', 'Dés'], ['taille des dés', 'Lancers'], ['paramètres d’affichage', 'Affichage']]) {
+    await runCommand(page, query);
+    await expect(settings.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveCount(0);
+  }
+  await runCommand(page, 'réduire les animations');
+  await expect(status(page)).toHaveText('Réduire les animations : activé');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('perso_preferences')).reduceMotion)).toBe(true);
+  await runCommand(page, 'couleur des dés');
+  await runCommand(page, 'rubis');
+  await expectSaved(page, { couleur_d20: 'ruby' });
+
+  await runCommand(page, 'coller un json');
+  await expect(page.getByRole('dialog', { name: 'Ajouter depuis un JSON' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  const chooser = page.waitForEvent('filechooser');
+  await runCommand(page, 'importer');
+  await (await chooser).setFiles({ name: 'mira.json', mimeType: 'application/json', buffer: Buffer.from('{"nom_personnage":"Mira"}') });
+  await expect(characterName(page)).toHaveText('Mira');
+  const backup = page.waitForEvent('download');
+  await runCommand(page, 'exporter tous les personnages');
+  expect((await backup).suggestedFilename()).toMatch(/json$/);
+  await runCommand(page, 'personnages');
+  await expect(page.getByRole('dialog', { name: /Personnages/ })).toBeVisible();
+});
+
 test('answers to single keys, but never while typing', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a keyboard');
   await page.keyboard.press('1');

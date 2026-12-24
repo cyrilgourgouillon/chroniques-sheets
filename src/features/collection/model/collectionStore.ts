@@ -101,8 +101,8 @@ function normalizeFights(stored: unknown): Collection['fights'] {
   }));
 }
 
-/** What is counted, in the order of the finds. */
-const COUNTED: readonly Deed[] = FINDS.flatMap(({ earnedBy }) => earnedBy?.deed ?? []);
+/** What is counted, in the order of the finds. The commands give no dice, but the statistics tell of them. */
+const COUNTED: readonly Deed[] = [...FINDS.flatMap(({ earnedBy }) => earnedBy?.deed ?? []), 'commands'];
 
 /** All the pages that can be read. The cat has one, whether or not the day it came is known. */
 const countPages = ({ found, hasCat, memories: { cat, ...others } }: Pick<Collection, 'found' | 'hasCat' | 'memories'>) => found.length + Number(hasCat) + Object.keys(others).length;
@@ -119,12 +119,15 @@ export function normalizeCollection(stored: unknown): Collection {
   const counts: Record<string, unknown> = {
     ...(source.deeds && typeof source.deeds === 'object' ? source.deeds as Record<string, unknown> : {}), themes: themes.length,
   };
-  const pages = { found: FOUND_SETS.filter((set) => found.includes(set)), hasCat: source.hasCat === true, memories: normalizeMemories(source.memories) };
+  const eclipse = normalizeEclipse(source.eclipse);
+  // Whoever had called the eclipse before the ritual had its own page has it from the start.
+  const called: Memories = eclipse?.by === 'ritual' ? { ritual: { on: eclipse.on, who: eclipse.who } } : {};
+  const pages = { found: FOUND_SETS.filter((set) => found.includes(set)), hasCat: source.hasCat === true, memories: { ...called, ...normalizeMemories(source.memories) } };
   return {
     ...pages,
     cat: normalizeCat(source.cat),
     race: normalizeRace(source.race),
-    eclipse: normalizeEclipse(source.eclipse),
+    eclipse,
     lastSight: normalizeLastSight(source.lastSight),
     deeds: Object.fromEntries(COUNTED.map((deed): [Deed, unknown] => [deed, counts[deed]]).filter(([, count]) => Number.isSafeInteger(count) && Number(count) > 0)),
     themes,
@@ -203,14 +206,18 @@ export function recordDeeds(done: Deeds, who = '') {
   write(earned.includes(RAREST_SET) ? { ...collection, eclipse: { by: 'luck', ...now(who) } } : collection);
 }
 
-/** The two dice were held as they should. It only comes once. */
+/** The two dice were held as they should. The dice of the eclipse only come once, and luck may have brought them first. */
 export function callEclipse(who: string) {
   const collection = getCollection();
-  if (collection.found.includes(RAREST_SET)) return;
+  const { found, memories } = collection;
+  const memory = now(who);
+  const noted = { ...collection, memories: { ritual: memory, ...memories } };
+  if (found.includes(RAREST_SET)) {
+    if (!memories.ritual) write(noted);
+    return;
+  }
   waiting = [...waiting, RAREST_SET];
-  write({
-    ...collection, found: FOUND_SETS.filter((set) => set === RAREST_SET || collection.found.includes(set)), eclipse: { by: 'ritual', ...now(who) },
-  });
+  write({ ...noted, found: FOUND_SETS.filter((set) => set === RAREST_SET || found.includes(set)), eclipse: { by: 'ritual', ...memory } });
 }
 
 /** What a change of this character's sheet has earned, a fight that lasts included. */

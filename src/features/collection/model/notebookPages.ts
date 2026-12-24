@@ -176,8 +176,12 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
     ['You found the little heart at the foot of the sheet and gave it one final beat.', 'The credits roll through your character’s adventures and deeds as one last die leaves camp.'],
   ),
   code: page(
-    ['Un enchaînement venu d’un autre âge (↑ ↑ ↓ ↓ ← → ← → B A), tapé sur le clavier ou tracé du doigt sur l’écran, a brisé le sceau du carnet.', 'Les pages se sont ouvertes d’un coup, les dés et les compagnons avec. Une seule case est restée noire : aucun code ne l’ouvre. Le carnet peut toujours tout effacer, pour repartir de zéro.'],
-    ['A sequence from another age (↑ ↑ ↓ ↓ ← → ← → B A), typed on the keyboard or traced on the screen with a finger, broke the seal of the notebook.', 'The pages opened at once, dice and companions included. A single one stayed black: no code opens it. The notebook can always erase everything and start from scratch.'],
+    ['Un enchaînement venu d’un autre âge (↑ ↑ ↓ ↓ ← → ← → B A), tapé au clavier ou écrit dans la recherche, a brisé le sceau du carnet.', 'Les pages se sont ouvertes d’un coup, les dés et les compagnons avec. Le dernier secret, lui, est resté dans le noir : aucun code ne l’ouvre. Le carnet peut toujours tout effacer, pour repartir de zéro.'],
+    ['A sequence from another age (↑ ↑ ↓ ↓ ← → ← → B A), typed on the keyboard or written in the search, broke the seal of the notebook.', 'The pages opened at once, dice and companions included. The last secret stayed in the dark: no code opens it. The notebook can always erase everything and start from scratch.'],
+  ),
+  ritual: page(
+    ['Vous avez fait tomber la nuit d’un mot. Un personnage inspiré a gardé deux d20 dans la main, sans bouger, pendant quinze secondes.', 'Les dés se sont changés en soleil et en lune, et le jour s’est caché en plein jour. Rien n’empêche de les rappeler : ils reviennent toujours.'],
+    ['You made the night fall with a word. An inspired character kept two d20s in one hand, without moving, for fifteen seconds.', 'The dice turned into the sun and the moon, and the day went into hiding. Nothing stops you from calling them again: they always come back.'],
   ),
 };
 
@@ -226,8 +230,8 @@ export const DICE_PAGES: Record<DiceSetId, Page> = {
     ['Five times, advantage erases a 1 or disadvantage takes away a 20 on a d20 sheet roll. Free rolls do not weave these threads.', 'On a natural 20, threads of gold and silver intertwine around the die until the hour when fate closes its pattern. On a 1, the hand slips by an hour.'],
   ),
   code: page(
-    ['Vingt-cinq commandes exécutées depuis la recherche soulèvent le voile de ce monde fait de signes.', 'Sur un 20 naturel, une pluie de symboles lumineux traverse la page et tourbillonne autour du dé. Au 1, un écran bleu. La fiche aussi peut se lire comme du code, avec le thème Terminal.'],
-    ['Twenty-five commands carried out through the search lift the veil on this world of symbols.', 'On a natural 20, a rain of luminous symbols crosses the page and swirls around the die. On a 1, a blue screen. The sheet can be read as code too, with the Terminal theme.'],
+    ['Cinq champs modifiés directement dans le JSON de la fiche soulèvent le voile de ce monde fait de signes.', 'Sur un 20 naturel, une pluie de symboles lumineux traverse la page et tourbillonne autour du dé. Au 1, un écran bleu. La fiche aussi peut se lire comme du code, avec le thème Terminal.'],
+    ['Five fields changed right in the JSON of the sheet lift the veil on this world of symbols.', 'On a natural 20, a rain of luminous symbols crosses the page and swirls around the die. On a 1, a blue screen. The sheet can be read as code too, with the Terminal theme.'],
   ),
   billiards: page(
     ['Trente lancers effectués à la main, et le dé reconnaît la maîtrise du geste.', 'Au 20 naturel, le dé ouvre une partie de billard : les boules se dispersent sur le tapis. Au 1, une seule daigne bouger.'],

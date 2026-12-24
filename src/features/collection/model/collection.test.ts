@@ -284,6 +284,21 @@ test('a 1 and a 20 in the same roll of the sheet earn the rarest set, either way
   assert.deepEqual(withDeeds(NOTHING, { conjunctions: 1 }).earned, [RAREST_SET]);
 });
 
+test('whoever had already called the eclipse has the page of the ritual, and nothing else gives it', () => {
+  const eclipse = { by: 'ritual', on: '2026-12-23T10:00:00.000Z', who: 'Kaela' };
+  assert.deepEqual(normalizeCollection({ found: ['eclipse'], eclipse }).memories, { ritual: { on: eclipse.on, who: 'Kaela' } });
+  assert.deepEqual(normalizeCollection({ found: ['eclipse'], eclipse: { ...eclipse, by: 'luck' } }).memories, {});
+  const all = withEverything(NOTHING, { on: eclipse.on, who: 'Kaela' });
+  assert.equal(all.memories.ritual, undefined);
+  assert.equal(leftToFind(all), 0);
+});
+
+test('the commands are counted for the statistics, though they give no dice', () => {
+  const { collection, earned } = withDeeds(NOTHING, { commands: 30 });
+  assert.deepEqual([collection.deeds.commands, earned], [30, []]);
+  assert.equal(normalizeCollection({ deeds: { commands: 30 } }).deeds.commands, 30);
+});
+
 test('neither the box nor the old code gives the rarest set, and nobody is asked to have it', () => {
   assert.equal(GIVEN_SETS.includes(RAREST_SET), false);
   assert.equal(GIVEN_SETS.length, FOUND_SETS.length - 1);
@@ -317,12 +332,12 @@ test('three copies, or a sheet that writes itself to a file', () => {
 
 test('the opal comes with the tenth of the others, whichever they are', () => {
   const others = FOUND_SETS.filter((set) => set !== 'opal' && set !== 'code' && set !== 'frost');
-  const almost: Collection = { ...NOTHING, found: others.slice(0, 9), deeds: { commands: 24 } };
+  const almost: Collection = { ...NOTHING, found: others.slice(0, 9), deeds: { jsonFixes: 4 } };
   assert.deepEqual(withDeeds(almost, { nights: 1 }).earned, []);
-  const done = withDeeds(almost, { commands: 1 });
+  const done = withDeeds(almost, { jsonFixes: 1 });
   assert.deepEqual(done.earned, ['code', 'opal']);
   assert.equal(done.collection.found.length, 11);
-  assert.deepEqual(withDeeds(done.collection, { commands: 1 }).earned, []);
+  assert.deepEqual(withDeeds(done.collection, { jsonFixes: 1 }).earned, []);
   assert.ok(FOUND_SETS.length - 1 > SETS_BEFORE_OPAL);
 });
 
@@ -340,8 +355,8 @@ test('everything can be revealed at once, without touching what was already foun
   const started = {
     ...NOTHING, found: FOUND_SETS.slice(0, 1), memories: { nox }, deeds: { nights: 2 },
   };
-  // The black sun takes the rarest dice: it is not expected either.
-  assert.equal(leftToFind(NOTHING), GIVEN_SETS.length + KEEPSAKES.length - 1);
+  // The black sun takes the rarest dice, and the ritual calls them: they are not expected either.
+  assert.equal(leftToFind(NOTHING), GIVEN_SETS.length + KEEPSAKES.length - 2);
   assert.equal(leftToFind(started), leftToFind(NOTHING) - 2);
   const all = withEverything(started, today);
   assert.equal(all.memories.totality, undefined);

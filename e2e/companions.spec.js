@@ -102,8 +102,14 @@ test('takes a photo of the whole party, and only when there is one', async ({ pa
     return [[48, 48, 1200, 576], [300, 640, 700, 130]].map((area) => new Set(new Uint32Array(context.getImageData(...area).data.buffer)).size);
   });
   expect(Math.min(...inks)).toBeGreaterThan(20);
+  // In the very colours of the scene: a shadow over its pixels would make thousands of them.
+  expect(inks[0]).toBeLessThan(1000);
   await table(page).getByRole('button', { name: 'Retour à la table' }).click();
   await expect(table(page).getByRole('listitem')).toHaveText([/^Brok/]);
+  await page.keyboard.press('Escape');
+  // The search goes straight to it, wherever they are this time.
+  await runCommand(page, 'photo de groupe');
+  await expect(table(page).getByRole('img', { name: /^Photo de groupe : Kaela, Brok, / })).toBeVisible();
 });
 
 test('keeps only the portrait of a whole sheet, and finds the characters of this device', async ({ page }) => {

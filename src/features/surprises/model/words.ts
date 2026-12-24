@@ -1,10 +1,11 @@
 import { WORD_KEEPSAKES, type WordKeepsake } from '@/features/collection/model/keepsakes';
+import { isWrittenCode } from '@/features/collection/model/secret';
 import { isNoDie } from '@/features/dice/model/noDie';
 import { normalized } from '@/shared/utils/normalized';
 
 export interface SpokenWord {
-  /** One of the words, the cry that starts the race, a die that does not exist, or one that everybody has forgotten. */
-  keepsake: WordKeepsake | 'race' | 'nothing' | 'forgotten';
+  /** One of the words, the cry that starts the race, a die that does not exist, one that everybody has forgotten, or the old code. */
+  keepsake: WordKeepsake | 'race' | 'nothing' | 'forgotten' | 'code';
   /** The word that undoes the one of the darkness. */
   isLumos?: true;
 }
@@ -36,6 +37,8 @@ export const isWord = (keepsake: SpokenWord['keepsake']): keepsake is WordKeepsa
 
 /** Only read once the player has pressed Enter: nothing on the way there says that it exists. */
 export function readSecretWord(text: string): SpokenWord | null {
+  // Written in full, it is longer than any word.
+  if (isWrittenCode(text)) return { keepsake: 'code' };
   const spoken = normalized(text).trim();
   if (spoken.length > LONGEST) return null;
   if (CRY.test(spoken)) return { keepsake: 'race' };

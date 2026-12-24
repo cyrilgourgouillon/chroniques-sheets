@@ -14,6 +14,11 @@ describe('search', () => {
     assert.equal(fuzzyScore('feu', 'Affeurage'), 2);
   });
 
+  test('finds nothing for signs alone, unless they are written there', () => {
+    assert.equal(fuzzyScore('↑↑', 'Boule de feu'), Infinity);
+    assert.equal(fuzzyScore('+1', 'Dague +1'), 1);
+  });
+
   test('accepts words in any order and a slip of the finger', () => {
     assert.equal(fuzzyScore('feu boule', 'Boule de feu'), 3);
     assert.equal(fuzzyScore('bouclierr', 'Bouclier'), 4);

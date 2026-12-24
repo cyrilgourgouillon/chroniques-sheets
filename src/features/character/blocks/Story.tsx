@@ -18,7 +18,7 @@ export function Story() {
       {parts.length > 0 ? (
         <dl className="story">
           {parts.map(({ field, labelKey }) => (
-            <div key={field}>
+            <div key={field} data-field={field}>
               <dt>{t(labelKey)}</dt>
               <dd><Prose value={fieldText(data[field])} /></dd>
             </div>
