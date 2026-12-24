@@ -36,11 +36,21 @@ function exhaustionEntry(data: SheetData, change: 1 | -1): PaletteEntry {
   return before === after ? refused(state, t(change > 0 ? 'paletteStateAlready' : 'paletteStateNever')) : state;
 }
 
+/** `épuisement 2`: where it stands, and not by how much it changes. */
+export function exhaustionEntries(data: SheetData, input: string): PaletteEntry[] {
+  const [, name, level] = /^(\D+?)\s*(?:niveau|level)?\s*(\d)$/.exec(normalized(input).trim()) ?? [];
+  if (!name || Number(level) > MAX_EXHAUSTION || !normalized(inBothLanguages('exhaustion')).split(' ').includes(name)) return [];
+  const [before, after] = [exhaustionLevel(data), Number(level)];
+  const title = `${t('exhaustion')} ${after}`;
+  const state = entry('exhaustion-level', title, `${t('exhaustion')} : ${before} → ${after}`, (sheet) => withExhaustion(sheet, after), { detail: `${before} → ${after}`, rank: 0 });
+  return [before === after ? refused(state, t('paletteStateAlready')) : state];
+}
+
 /** Each condition, to be taken or let go, and the concentration when there is one. */
 export function stateEntries(data: SheetData): PaletteEntry[] {
   const spell = concentrationSpell(data);
   return [
-    ...(spell ? [entry('concentration', t('stopConcentratingOn', { name: spell }), t('paletteConcentrationStopped', { spell }), endConcentration, { words: inBothLanguages('concentration') })] : []),
+    ...(spell ? [entry('concentration', t('stopConcentratingOn', { name: spell }), t('paletteConcentrationStopped', { spell }), endConcentration, { words: `${inBothLanguages('concentration')} lacher rompre stop drop end` })] : []),
     ...CONDITIONS.map((condition) => conditionEntry(data, condition, !hasCondition(data, condition.value))),
     exhaustionEntry(data, 1),
   ];

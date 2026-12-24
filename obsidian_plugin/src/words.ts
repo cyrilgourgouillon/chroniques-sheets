@@ -12,10 +12,10 @@ const WORDS = {
   sets: { fr: 'Jeu de dés', en: 'Dice set' },
   random: { fr: 'Au hasard', en: 'At random' },
   randomHint: { fr: 'Un jeu différent à chaque lancer.', en: 'A different set for each throw.' },
-  colors: { fr: 'Couleur du d20', en: 'Colour of the d20' },
+  colors: { fr: 'Couleur', en: 'Colour' },
   colorsHint: {
-    fr: 'Avec les Gemmes, les Pixels et le Billard, un autre dé change aussi, pour ne pas en avoir deux de la même couleur. Avec Éclipse, rien ne change : le d20 est toujours le soleil.',
-    en: 'With the Gems, the Pixels and the Billiards, another die changes too, so that no two have the same colour. With Eclipse, nothing changes: the d20 is always the sun.',
+    fr: 'C’est celle du d20. Un jeu qui n’a qu’une couleur, comme Braise ou Phylactère, la prend en entier, avec ses effets. Avec les Gemmes, les Pixels et le Billard, un autre dé change aussi, pour ne pas en avoir deux de la même couleur. Avec Éclipse, rien ne change : le d20 est toujours le soleil.',
+    en: 'It is that of the d20. A set with a single colour, such as Ember or Phylactery, takes it as a whole, effects included. With the Gems, the Pixels and the Billiards, another die changes too, so that no two have the same colour. With Eclipse, nothing changes: the d20 is always the sun.',
   },
   effects: { fr: 'Effets des 20 et des 1 naturels', en: 'Effects of natural 20s and 1s' },
   effectsHint: {

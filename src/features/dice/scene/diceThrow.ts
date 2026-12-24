@@ -1,5 +1,6 @@
 import { conjunctionOf, moonOf, readOmens } from '../model/conjunction';
 import { diceSetNamed, pairedOff, type DiceSetId } from '../model/diceSets';
+import { tintOf } from '../model/dye';
 import { percentileDigits } from '../model/dieMesh';
 import {
   simulateThrow, THROW_STEP_MS, type SimulatedThrow, type ThrowMotion,
@@ -14,15 +15,20 @@ import {
 } from './diceLayout';
 import { createDiceStage } from './diceStage';
 import { createDieFigure, type DieFigure, type DieResult } from './dieFigure';
-import { createDieMaterials, createGuestMaterials } from './dieMaterials';
+import { createDieMaterials, createGuestMaterials, readDye } from './dieMaterials';
 import { DISASTERS } from './disasters';
 import { createGlow } from './glow';
 import { createManualThrow } from './manualThrow';
+import { setSceneTint } from './tinted';
 
 export interface ThrownDie {
   sides: number;
   value: number;
   dropped: boolean;
+  /** Its twin is already on the table. */
+  isSecond?: boolean;
+  /** A d10 that counts the tens, on its own. */
+  percentile?: 'tens';
 }
 
 export interface ThrowOptions {
@@ -107,9 +113,12 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
     });
     guests = { materials: isOwn ? undefined : others, forms, land: (faces) => forms.forEach((form, index) => form.landOn(faces[places[index]])) };
   };
+  /** Two d20 that may be held still, by night: they have to be ready as well, for as long as that lasts. */
+  const mayCall = manual && !reducedMotion && readOmens().ritual !== null && dice.length === 2 && dice.every(({ sides }) => sides === 20);
   if (pair) invite(pair);
-  const mayMeet = pair !== null || (manual && !reducedMotion && readOmens().ritual !== null);
-  const forgetRehearsal = mayMeet ? rehearseConjunction(stage, guests?.forms[1] ?? figures[pair?.[1] ?? figures.length - 1]) : undefined;
+  else if (mayCall) invite([0, 1]);
+  const mayMeet = pair !== null || mayCall;
+  const rehearsal = mayMeet ? rehearseConjunction(stage, guests?.forms[1] ?? figures[pair?.[1] ?? figures.length - 1], guests?.forms) : undefined;
 
   const readLayout = () => layoutTable(host.clientWidth, host.clientHeight, dice.length, size);
   let layout = readLayout();
@@ -164,6 +173,8 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   };
 
   const startEffect = () => {
+    // A jelly is of the flavour of its die, and paints itself.
+    setSceneTint(pair ? null : tintOf(set, readDye(host, set)), set === 'jelly');
     if (pair) {
       effect = createConjunction(stage, [figures[pair[0]], figures[pair[1]]], { forms: guests?.forms, high: hasCard ? RAISED : 0 });
       stage.canvas.dataset.criticalEffect = 'conjunction';
@@ -228,7 +239,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       return;
     }
     figures.forEach((figure) => figure.setFinish('theme'));
-    invite([0, 1]);
+    setSceneTint(null);
     guests?.forms.forEach((form, index) => form.takeAfter(figures[index]));
     // Nothing was rolled: each of them shows the best that it has.
     effect = createConjunction(stage, [figures[0], figures[1]], { forms: guests?.forms, shown: 20 });
@@ -286,6 +297,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
     }
     stage.resize(layout.unit);
   };
+  let isOver = false;
   const observer = new ResizeObserver(() => {
     resize();
     // The canvas is cleared when it is resized: draw before the browser paints it.
@@ -293,8 +305,11 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   });
 
   return {
-    play(onLand: (cardSide: CardSide) => void, onGrab: () => void) {
+    async play(onLand: (cardSide: CardSide) => void, onGrab: () => void) {
       announceLanding = onLand;
+      // They leave a little later, for nothing to stop them on their way.
+      if (rehearsal) await rehearsal.ready();
+      if (isOver) return;
       stage.show();
       resize();
       if (manual) {
@@ -323,11 +338,12 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       observer.observe(host);
     },
     destroy() {
+      isOver = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
       hand?.destroy();
       effect?.destroy();
-      forgetRehearsal?.();
+      rehearsal?.destroy();
       figures.forEach((figure) => figure.destroy());
       guests?.forms.forEach((form) => form.destroy());
       shadows.destroy();

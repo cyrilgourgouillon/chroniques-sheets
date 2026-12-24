@@ -1,7 +1,7 @@
 {
   "name": "chroniques-sheets",
   "private": true,
-  "version": "6.2.0",
+  "version": "6.3.0",
   "type": "module",
   "engines": {
     "node": ">=26.14.0 <27"
@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "photos": "node scripts/photographDice.mjs",
     "icons": "tsx scripts/drawIcons.tsx",
+    "opening": "node scripts/drawOpening.mjs",
     "test:coverage": "tsx --test --experimental-test-coverage \"src/**/*.test.ts\" \"src/**/*.test.tsx\""
   },
   "dependencies": {

@@ -9,7 +9,7 @@ import type { SheetData } from '@/shared/sheet/types';
 import type { NotifyStatus } from '@/shared/types/status';
 import type { useCharacterSheet } from '@/features/character';
 import { t } from '@/shared/i18n';
-import { characterName } from '../characterLabels';
+import { characterName } from '@/shared/sheet/characterLabels';
 import { confirmAction } from '../lib/confirmAction';
 import type { useCharacterCollection } from './useCharacterCollection';
 

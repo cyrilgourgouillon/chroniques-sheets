@@ -65,5 +65,4 @@ export const characters = {
   migrationFailed: { fr: 'La migration n’a pas pu être enregistrée. La fiche d’origine est toujours disponible.', en: 'The migration could not be saved. The original character is still available.' },
   resetCollectionPrompt: { fr: 'Mettre la sauvegarde illisible de côté et démarrer une nouvelle collection ?', en: 'Set the unreadable backup aside and start a new collection?' },
   fileLinkedElsewhere: { fr: 'Ce fichier est déjà lié à un autre personnage.', en: 'This file is already linked to another character.' },
-  loadingCharacters: { fr: 'Chargement des personnages…', en: 'Loading characters…' },
 };

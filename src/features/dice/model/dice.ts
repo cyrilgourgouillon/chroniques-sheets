@@ -90,7 +90,12 @@ export interface Roll extends RolledDice {
   success?: boolean;
   /** Each roll of a series. The dice above are then those of the whole throw. */
   strikes?: Strike[];
+  /** The roll that this one takes the place of, and the dice that were thrown since. */
+  completes?: { roll: Roll; thrown: RolledDie[] };
 }
+
+/** What falls on the table. */
+export const thrownDice = ({ dice, damage, completes }: Roll): RolledDie[] => completes?.thrown ?? [...dice, ...(damage?.dice ?? [])];
 
 /** Uniform in 1..sides. */
 export const rollDie = (sides: number) => Math.floor(Math.random() * sides) + 1;
@@ -175,13 +180,13 @@ export const doubleDice = ({ groups, modifier }: DiceExpression): DiceExpression
   modifier,
 });
 
-const isSingleD20 = ({ count, sides, keep }: DiceGroup) => count === 1 && sides === D20 && !keep;
+export const isSingleD20 = ({ count, sides, keep }: DiceGroup) => count === 1 && sides === D20 && !keep;
 
 /** Advantage applies to a check: a roll with one d20, whatever is added to it. */
 export const allowsAdvantage = ({ groups }: DiceExpression) => groups.filter(isSingleD20).length === 1;
 
 /** Advantage throws the d20 twice and keeps one of them. */
-function applyMode(expression: DiceExpression, mode: RollMode): DiceExpression {
+export function applyMode(expression: DiceExpression, mode: RollMode): DiceExpression {
   if (mode === 'normal' || !allowsAdvantage(expression)) return expression;
   const rank = mode === 'avantage' ? 'highest' : 'lowest';
   return {
@@ -268,9 +273,8 @@ const diceCount = ({ groups }: DiceExpression) => groups.reduce((sum, { count })
 export const canRepeat = ({ expression, mode = 'normal', damage }: RollRequest, count: number) => count >= 2
   && count * (diceCount(applyMode(expression, mode)) + (damage ? diceCount(damage.critical.expression) : 0)) <= MAX_SERIES_DICE;
 
-export function performRoll(request: RollRequest): Roll {
-  if (request.repeat && request.repeat > 1) return performSeries(request, request.repeat);
-  const attack = rollDice(applyMode(request.expression, request.mode ?? 'normal'));
+/** What the dice say once they lie there: whether it is enough, and the damage that comes with it, unless it has already been thrown. */
+export function readDice(request: RollRequest, attack: RolledDice, dealt?: RolledDice): Roll {
   const critical = criticalOf(attack);
   const success = reachesTarget(request, attack, critical);
   const roll: Roll = {
@@ -281,7 +285,8 @@ export function performRoll(request: RollRequest): Roll {
   if (!damage || success === false) return roll;
 
   if (damage.withAttack) {
-    const thrown = rollDice(damage.normal.expression);
+    const { dice, modifier, total } = dealt ?? rollDice(damage.normal.expression);
+    const thrown = { dice, modifier, total };
     return {
       ...roll,
       damage: { ...thrown, label: damage.normal.label },
@@ -291,6 +296,11 @@ export function performRoll(request: RollRequest): Roll {
   // A natural 1 misses: there is no damage to roll.
   if (roll.critical === 'echec') return roll;
   return { ...roll, followUp: roll.critical === 'reussite' ? damage.critical : damage.normal };
+}
+
+export function performRoll(request: RollRequest): Roll {
+  if (request.repeat && request.repeat > 1) return performSeries(request, request.repeat);
+  return readDice(request, rollDice(applyMode(request.expression, request.mode ?? 'normal')));
 }
 
 /** A d20 check against a bonus. */

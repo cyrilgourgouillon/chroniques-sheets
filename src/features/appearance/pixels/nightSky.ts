@@ -6,6 +6,8 @@ import { drawRows } from './rows';
 /** When and where each star starts to fall. */
 const FALLS = [[4, 58, 2], [13, 122, 1], [17, 92, 6], [30, 76, 1], [34, 128, 9], [41, 104, 2], [57, 46, 4]] as const;
 const SHOWER = 64;
+/** The width of the sky that these are drawn for. A wider one spreads them out. */
+const SKY = 132;
 const TRAIL = 15;
 
 /** A shower of them, that starts again. */
@@ -18,7 +20,7 @@ export function drawShootingStars(picture: PixelGrid, tick: number) {
     // Its light goes out from the tail.
     const length = age > 6 ? TRAIL - (age - 6) * 4 : Math.min(TRAIL, head + 2);
     for (let step = 0; step < length; step += 1) {
-      const x = left - head + step;
+      const x = Math.round((left * picture.width) / SKY) - head + step;
       const y = top + Math.round((head - step) * 0.45);
       const below = picture.at(x, y);
       if (below) picture.set(x, y, mix(below, rgb(step < 3 ? '#ffffff' : '#bcd4ff'), 1 - (step / (TRAIL + 2)) ** 1.6));
@@ -49,8 +51,8 @@ const BAT = [
 /** Three of them, one behind the other, across the moon. */
 export function drawBats(picture: PixelGrid, tick: number) {
   for (const [late, height, pace] of [[0, 13, 1.15], [9, 8, 1.05], [22, 18, 1.3]] as const) {
-    const now = (tick % 150) - late;
-    const x = Math.round(140 - now * pace);
+    const now = (tick % Math.round((150 * picture.width) / SKY)) - late;
+    const x = Math.round(picture.width + 8 - now * pace);
     if (now > 0) picture.stamp(BAT[Math.floor((tick + late) / 2) % 2], x, Math.round(height + Math.sin(now * 0.3) * 2));
   }
 }

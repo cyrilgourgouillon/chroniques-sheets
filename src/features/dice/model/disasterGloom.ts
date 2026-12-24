@@ -15,7 +15,7 @@ export const DISASTER_GLOOM: Partial<Record<DiceSetId, string>> = {
   glass: 'rgb(9 7 15 / .8)',
   pixels: 'rgb(12 9 21 / .7)',
   paper: 'rgb(16 16 22 / .68)',
-  phylactery: 'rgb(6 13 10 / .84)',
+  phylactery: 'rgb(16 5 8 / .84)',
   opal: 'rgb(20 22 26 / .66)',
   kintsugi: 'rgb(13 17 16 / .76)',
   jelly: 'rgb(9 16 8 / .74)',

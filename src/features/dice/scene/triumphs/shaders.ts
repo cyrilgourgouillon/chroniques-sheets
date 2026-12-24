@@ -1,6 +1,7 @@
 import {
   AdditiveBlending, DoubleSide, NormalBlending, ShaderMaterial, type IUniform,
 } from 'three';
+import { TINT, TINT_UNIFORMS } from '../tinted';
 
 /** Clouds at every scale: what fire and smoke are made of. */
 export const CLOUDS = /* glsl */`
@@ -57,7 +58,10 @@ void main() {
 /** How a surface meets what is under it: its light adds up, it covers, or its opacity only says how much it hides, whatever its light. */
 type Meeting = 'light' | 'paint' | 'veil';
 
+/** The last thing that a shader does. */
+const withTint = (fragmentShader: string) => `${TINT}\n${fragmentShader.trimEnd().slice(0, -1)}  gl_FragColor.rgb = tintOf(gl_FragColor.rgb);\n}`;
+
 /** A surface computed point by point. Its colours are those of the screen: nothing lights it. */
 export const createPainting = (fragmentShader: string, uniforms: Record<string, IUniform>, { vertexShader = VERTEX, meets = 'light' }: { vertexShader?: string; meets?: Meeting } = {}) => new ShaderMaterial({
-  fragmentShader, vertexShader, uniforms, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, blending: meets === 'light' ? AdditiveBlending : NormalBlending, premultipliedAlpha: meets === 'veil',
+  fragmentShader: withTint(fragmentShader), vertexShader, uniforms: Object.assign(uniforms, TINT_UNIFORMS), transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, blending: meets === 'light' ? AdditiveBlending : NormalBlending, premultipliedAlpha: meets === 'veil',
 });

@@ -13,14 +13,15 @@
  * the d20 takes the colour of the theme, and the die that had it gets the ruby in exchange.
  * --dice-photos shows the dice sets with that same gem: only the sheet of the current theme is loaded.
  * --dice-dye is what the 3D scene reads. The player may prefer a d20 that is like the other dice of its set, or always the same gem:
- * `data-d20` tells it, on the body.
+ * `data-d20` tells it, on the body. --dice-tint is the same for a set of a single colour, all of whose dice change together: it keeps
+ * its own until a colour is asked for, which `data-dice-color` tells.
  */
 body, body[data-d20]:where(:not([data-d20='theme'])) {
   --d4: #07905c; --d6: #1f5fe0; --d8: #8c35e0; --d10: #d9560f; --d12: #0a8fae;
 }
 
 /* What a theme does not say. It may be worn in a page that has another one, and nothing of that one should be left. */
-[data-theme] { --red: var(--stone); --d20: var(--stone); --on-d20: #fff; --corner: 14px; --night: initial; --on-band: #fff; --sunk: #000; --glint: var(--yellow); --dice-dye: var(--stone); }
+[data-theme] { --red: var(--stone); --d20: var(--stone); --on-d20: #fff; --corner: 14px; --night: initial; --on-band: #fff; --sunk: #000; --glint: var(--yellow); --dice-dye: var(--stone); --dice-tint: none; }
 
 /* Brick, leather and brass: the look of the sheet since its first day. */
 [data-theme='fighter'] {
@@ -263,6 +264,8 @@ body[data-d20='emerald'] { --d20: #07905c; --d4: #d01f45; --dice-dye: emerald; -
 body[data-d20='lagoon'] { --d20: #0a8fae; --d12: #d01f45; --dice-dye: lagoon; --dice-photos: url('../../features/dice/photos/lagoon.webp'); }
 body[data-d20='sapphire'] { --d20: #1f5fe0; --d6: #d01f45; --dice-dye: sapphire; --dice-photos: url('../../features/dice/photos/sapphire.webp'); }
 body[data-d20='amethyst'] { --d20: #8c35e0; --d8: #d01f45; --dice-dye: amethyst; --dice-photos: url('../../features/dice/photos/amethyst.webp'); }
+
+body[data-dice-color] { --dice-tint: var(--dice-dye); }
 
 /*
  * Dark tiles, for whoever plays in the evening: each class and each place has its own, tinted by its page. The squared

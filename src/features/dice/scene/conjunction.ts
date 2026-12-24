@@ -45,10 +45,11 @@ interface Traveller {
 export type Pair = readonly [sun: DieFigure, moon: DieFigure];
 
 /**
- * What the graphics card would only find out once the dice have landed, when there is no time left for it. Nothing of it
- * shows. `moon` is the die that will hide the other. Gives back how to put it all away.
+ * What the graphics card would only find out once the dice have landed, when there is no time left for it. All of it is
+ * drawn once before the throw, out of sight, with the `forms` that will take the place of the dice. `moon` is the one
+ * that will hide the other. The dice are not to leave before `ready`, and what was made for it is kept until they are done.
  */
-export function rehearseConjunction(stage: DiceStage, moon: DieFigure) {
+export function rehearseConjunction(stage: DiceStage, moon: DieFigure, forms: readonly DieFigure[] = []) {
   const kit = createEffectKit(stage.scene);
   const skin = skinOf(moon.object);
   if (skin) {
@@ -57,7 +58,9 @@ export function rehearseConjunction(stage: DiceStage, moon: DieFigure) {
     kit.addObject(new Mesh(skin.geometry, skin.material), 0, [blackout]);
     skin.material = own;
   }
-  addMeeting(createTheatre(kit, new Object3D()), {
+  const theatre = createTheatre(kit, new Object3D());
+  addStars(theatre, 1, () => 1);
+  addMeeting(theatre, {
     outline: () => 1,
     size: 1,
     side: 1,
@@ -66,10 +69,26 @@ export function rehearseConjunction(stage: DiceStage, moon: DieFigure) {
     }),
     sparks: [{ isBehind: true, glare: () => 0 }],
   });
-  kit.show(false);
-  // Without it, the first of them is only a little late.
-  stage.compile().catch(() => {});
-  return () => kit.destroy();
+  const show = (isShown: boolean) => {
+    kit.show(isShown);
+    forms.forEach((form) => form.show(isShown));
+  };
+  show(false);
+  let isOver = false;
+  return {
+    async ready() {
+      await stage.compile();
+      if (isOver) return;
+      show(true);
+      stage.rehearse();
+      show(false);
+      await stage.isReady();
+    },
+    destroy() {
+      isOver = true;
+      kit.destroy();
+    },
+  };
 }
 
 /**

@@ -5,12 +5,12 @@ import { createPortal } from 'react-dom';
 import { t } from '@/shared/i18n';
 import { getPreferences } from '@/shared/preferences';
 import { prefersStillness } from '@/shared/utils/stillness';
+import { useSetColors } from '../hooks/useSetColors';
 import { useShowThrow } from '../hooks/useThrowShown';
 import { useVisibleViewport } from '../hooks/useVisibleViewport';
+import { rollDie } from '../model/dice';
 import type { DiceSetId } from '../model/diceSets';
-import { DISASTER_GLOOM } from '../model/disasterGloom';
-import { TRIUMPH_LIGHT } from '../model/triumphLight';
-import type { CardSide } from '../scene/diceThrow';
+import type { CardSide, ThrownDie } from '../scene/diceThrow';
 import SetNumber from './SetNumber';
 import { CardTitle } from './ThrowResultCard';
 
@@ -21,14 +21,28 @@ interface ShownThrowProps {
   set: DiceSetId;
   /** What the card says of this throw. */
   title: string;
-  /** What it lands on. */
-  natural?: 1 | 20;
+  /** What it lands on. Null for the whole set, which lands as it likes. */
+  natural?: 1 | 20 | null;
   /** Said once the die has turned over onto its 1, for a 20 that was not deserved. */
   caught?: string;
   onEnd: () => void;
 }
 
-/** A d20 that lands on its 20, or on its 1, for show: it is written nowhere, neither in the log nor in what the game remembers. */
+/** What a die alone is worth here. A whole set only comes to be seen. */
+function criticalOf(natural: 1 | 20 | null) {
+  if (natural === null) return undefined;
+  return natural === 1 ? 'echec' : 'reussite';
+}
+
+/** One of each, as they come in their box: seven dice, one of which is a d10 that counts the tens. */
+const oneOfEach = (): ThrownDie[] => [
+  ...[4, 6, 8, 10, 12, 20].map((sides) => ({ sides, value: rollDie(sides), dropped: false })),
+  {
+    sides: 10, value: rollDie(10), dropped: false, percentile: 'tens',
+  },
+];
+
+/** A d20 that lands on its 20, or on its 1, or a whole set, for show: it is written nowhere, neither in the log nor in what the game remembers. */
 export default function ShownThrow({
   set, title, natural = 20, caught, onEnd,
 }: ShownThrowProps) {
@@ -42,8 +56,9 @@ export default function ShownThrow({
   const isCheat = caught !== undefined;
   const isSettled = stage === (isCheat ? 'caught' : 'landed');
   const shown = stage === 'caught' ? 1 : natural;
-  const critical = shown === 1 ? 'echec' : 'reussite';
+  const critical = criticalOf(shown);
   const holdTime = isStill ? STILL_HOLD_MS : HOLD_MS;
+  const { light, dressCard } = useSetColors(set);
 
   useVisibleViewport(overlay, true);
   useShowThrow(true);
@@ -55,9 +70,9 @@ export default function ShownThrow({
     let stop = () => {};
     const { diceThrowPower, diceSpinPower, diceSize } = getPreferences();
     import('../scene/diceThrow').then(({ createDiceThrow }) => {
-      if (isGone || !table.current) return;
-      const thrown = createDiceThrow(table.current, [{ sides: 20, value: natural, dropped: false }], {
-        critical: isCheat || natural === 1 ? 'echec' : 'reussite',
+      if (isGone || !table.current) return undefined;
+      const thrown = createDiceThrow(table.current, natural === null ? oneOfEach() : [{ sides: 20, value: natural, dropped: false }], {
+        critical: natural && (isCheat || natural === 1 ? 'echec' : 'reussite'),
         reducedMotion: isStill,
         manual: false,
         power: diceThrowPower / 100,
@@ -67,7 +82,7 @@ export default function ShownThrow({
         onTurnOver: isCheat ? () => setStage('caught') : undefined,
       });
       stop = thrown.destroy;
-      thrown.play((cardSide) => {
+      return thrown.play((cardSide) => {
         setSide(cardSide);
         setStage('landed');
       }, () => {});
@@ -106,16 +121,16 @@ export default function ShownThrow({
   }, []);
 
   return createPortal(
-    <div ref={overlay} className="dice-overlay" popover="manual" style={{ '--dice-result-hold': `${holdTime}ms`, '--triumph': TRIUMPH_LIGHT[set], '--gloom': DISASTER_GLOOM[set] } as CSSProperties}>
+    <div ref={overlay} className="dice-overlay" popover="manual" style={{ '--dice-result-hold': `${holdTime}ms`, ...light } as CSSProperties}>
       <div className="dice-backdrop" data-set={set} data-settled={isSettled} data-critique={isSettled ? critical : undefined} aria-hidden="true" />
       <div className="dice-flash" data-settled={isSettled} data-critique={isSettled ? critical : undefined} data-still={isStill || undefined}>
         <div ref={table} className="dice-flight" data-sides={20} />
         {stage !== 'thrown' && (
-          <div key={stage} className="dice-flash-result" data-side={side} data-set={set} aria-hidden="true">
-            {isSettled && <div className="dice-critical-title"><span>{t(critical === 'echec' ? 'criticalFailureTitle' : 'criticalHitTitle')}</span></div>}
+          <div key={stage} ref={dressCard} className="dice-flash-result" data-side={side} data-set={set} aria-hidden="true">
+            {isSettled && critical && <div className="dice-critical-title"><span>{t(critical === 'echec' ? 'criticalFailureTitle' : 'criticalHitTitle')}</span></div>}
             <div className="result-card">
               <CardTitle set={set}>{stage === 'caught' ? caught : title}</CardTitle>
-              <div className="result-totals"><div><strong className="dice-flash-total"><SetNumber set={set} value={shown} /></strong></div></div>
+              {shown !== null && <div className="result-totals"><div><strong className="dice-flash-total"><SetNumber set={set} value={shown} /></strong></div></div>}
             </div>
           </div>
         )}

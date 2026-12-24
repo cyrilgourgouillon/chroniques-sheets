@@ -5,7 +5,7 @@ import {
   between, clamp01, easeOut, envelope, TAU,
 } from '../criticalEffect';
 import {
-  createCoin, createCrown, createJewel, createMound, HEAP, heightAt, paintHeap, paintStamp, spreadAt,
+  createCoin, createCrown, createJewel, createMound, HEAP, heightAt, paintHeap, paintStamp, spreadAt, untidy,
 } from './hoard';
 import { addGlints, addRays, paintSpot } from './props';
 import { once, paintDisc } from '../textures';
@@ -69,9 +69,9 @@ export const dragon: Triumph = (theatre) => {
     // Evenly spread, as the seeds of a sunflower are.
     const share = (index + 0.5) / count;
     const angle = index * 2.39996 + between(-0.2, 0.2);
-    // A few have rolled further than the others.
-    const strays = !isStone && index % 13 === 0 ? between(0.5, 1.9) : 0;
-    const away = (HEAP.near + 0.3 + (HEAP.far * 0.86 - HEAP.near - 0.5) * Math.sqrt(share) ** (isStone ? 1.1 : 1.25)) * spreadAt(angle) + strays;
+    // A few have rolled further than the others. One in twelve: at this angle from each other, they go all around.
+    const strays = !isStone && index % 12 === 0 ? between(0.5, 1.9) : 0;
+    const away = (HEAP.near + 0.3 + (HEAP.far * 0.86 - HEAP.near - 0.5) * Math.sqrt(share) ** (isStone ? 1.1 : 1.25)) * spreadAt(angle) + untidy() * share + strays;
     // It lies on the slope of the heap, more or less.
     slope.set(Math.cos(angle), Math.sin(angle), 0).multiplyScalar((heightAt(away - 0.1) - heightAt(away + 0.1)) * 3.2);
     slope.add(new Vector3(between(-0.42, 0.42), between(-0.42, 0.42), 1)).normalize();

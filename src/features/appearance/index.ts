@@ -17,10 +17,13 @@ export {
 } from './pixels/visit';
 export { PACE_MS, showPixels } from './showPixels';
 export {
-  bedOf, DAY_SIGHTS, NIGHT_SIGHTS, sightOf, type DaySight, type NightSight,
+  bedOf, DAY_SIGHTS, friendOf, NIGHT_SIGHTS, PARTY_SIGHTS, scramble, sightOf, type DaySight, type NightSight, type PartySight,
 } from './pixels/sights';
 export { stillOf } from './stillOf';
 export { FROG_LASTS } from './pixels/frog';
 export { AT_REST, type Pose } from './pixels/portrait';
 export { fameOf, readLook } from './avatarLook';
 export { default as MovingPicture } from './MovingPicture';
+export { default as PartyScene, describeParty, type Toast } from './PartyScene';
+export { photoOf } from './partyPhoto';
+export { type PlaceName } from './pixels/party/party';

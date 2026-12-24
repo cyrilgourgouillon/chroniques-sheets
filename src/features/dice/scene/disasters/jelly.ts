@@ -4,8 +4,9 @@ import {
   between, clamp01, envelope, TAU,
 } from '../criticalEffect';
 import { paintTexture } from '../textures';
+import { inSceneColor } from '../tinted';
 import {
-  createCube, jellyOf, lootOf, paintDrop, pressed,
+  createCube, GREEN, jellyOf, lootOf, paintDrop, pressed,
 } from '../triumphs/jelly';
 import { ease } from '../triumphs/sky';
 import type { Span, Triumph } from '../triumphs/theatre';
@@ -23,16 +24,16 @@ const paintOne = () => paintTexture(256, (context, radius) => {
   const { actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = context.measureText('1');
   context.lineJoin = 'round';
   context.lineWidth = radius * 0.2;
-  context.strokeStyle = 'rgb(240 255 200 / 0.9)';
+  context.strokeStyle = inSceneColor('rgb(240 255 200 / 0.9)');
   context.strokeText('1', 0, (ascent - descent) / 2);
-  context.fillStyle = '#123e09';
+  context.fillStyle = inSceneColor('#123e09');
   context.fillText('1', 0, (ascent - descent) / 2);
 });
 
 /** What it leaves behind, wet and shiny. */
 const paintTrail = () => paintTexture(256, (context, radius) => {
   const wet = context.createLinearGradient(0, -radius / 2, 0, radius / 2);
-  ([[0, 'rgb(130 210 60 / 0)'], [0.12, 'rgb(96 176 36 / 0.5)'], [0.3, 'rgb(150 226 80 / 0.42)'], [0.42, 'rgb(236 255 190 / 0.5)'], [0.54, 'rgb(140 216 70 / 0.38)'], [0.88, 'rgb(84 160 30 / 0.5)'], [1, 'rgb(84 160 30 / 0)']] as const).forEach(([at, tone]) => wet.addColorStop(at, tone));
+  ([[0, 'rgb(130 210 60 / 0)'], [0.12, 'rgb(96 176 36 / 0.5)'], [0.3, 'rgb(150 226 80 / 0.42)'], [0.42, 'rgb(236 255 190 / 0.5)'], [0.54, 'rgb(140 216 70 / 0.38)'], [0.88, 'rgb(84 160 30 / 0.5)'], [1, 'rgb(84 160 30 / 0)']] as const).forEach(([at, tone]) => wet.addColorStop(at, inSceneColor(tone)));
   context.fillStyle = wet;
   context.fillRect(-radius, -radius / 2, radius * 2, radius);
 }, 128);
@@ -76,7 +77,7 @@ export const digested: Triumph = (theatre) => {
   });
   theatre.sheet({ map: paintShade(0.62), order: 1, z: 0.014 }, (seconds, span) => ({ x: courseAt(seconds, span).left + 0.3, y: -0.34, width: CUBE * 1.62 }));
 
-  const [matter, shape] = [jellyOf(theatre), createCube(0.16)];
+  const [matter, shape] = [jellyOf(theatre, GREEN.map(inSceneColor)), createCube(0.16)];
   const cube = new Mesh(shape, matter);
   theatre.put(cube, { order: 3 }, [shape, matter], (seconds, span) => {
     const { left, reaching } = courseAt(seconds, span);

@@ -3,23 +3,67 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Color } from 'three';
 import {
-  D20_COLORS, d20ColorOf, DICE_SETS, gemOfDie, keepsItsD20,
+  askedColorOf, D20_COLORS, d20ColorOf, DICE_SETS, diceColorOf, gemOfDie, hasOneColor, keepsItsD20,
 } from './diceSets';
+import { hueOfDye, NO_DYE, tintOf } from './dye';
 import {
   diceSetOf, drawOtherDice, hasRandomDice, RANDOM_DICE, randomDiceFor, setRandomPool,
 } from './randomDice';
 import { closestGem, GEMS } from './gems';
+import { channelsOfHex, hueOf, recolored } from './tint';
 
 const colorsOf = ({ ramp, metal, edge = [] }: ReturnType<typeof gemOfDie>) => [...ramp, ...metal, ...edge];
 
-test('in every set but that of the sun, the d20 carries a colour of the theme, and only it changes with the theme', () => {
+const gapOf = (one: number, other: number) => Math.min(Math.abs(one - other), 360 - Math.abs(one - other));
+
+test('in every set but that of the sun, the d20 carries a colour of the theme', () => {
   for (const { id } of DICE_SETS) {
     if (id === 'eclipse') continue; // eslint-disable-line no-continue -- nothing dyes the sun
     for (const { hue, ramp } of Object.values(GEMS)) {
-      assert.ok(colorsOf(gemOfDie(id, 20, hue)).some((color) => (ramp as readonly string[]).includes(color)), `${id} ${hue}`);
+      const colors = colorsOf(gemOfDie(id, 20, hue));
+      // The very colour of the gem, or the matter of the set turned to its hue.
+      assert.ok(colors.some((color) => (ramp as readonly string[]).includes(color)) || gapOf(hueOf(channelsOfHex(colors[3])), hueOf(channelsOfHex(ramp[2]))) < 6, `${id} ${hue}`);
     }
-    if (id !== 'gems') assert.deepEqual(gemOfDie(id, 8, 0), gemOfDie(id, 8, 218));
   }
+});
+
+test('the other dice only follow in a set of a single colour, and then all of them do', () => {
+  const whole = DICE_SETS.map(({ id }) => id).filter(hasOneColor);
+  assert.deepEqual(whole, ['ember', 'obsidian', 'fate', 'code', 'paper', 'phylactery', 'kintsugi', 'jelly', 'forgotten']);
+  for (const { id } of DICE_SETS) {
+    if (whole.includes(id)) {
+      assert.deepEqual(gemOfDie(id, 8), gemOfDie(id, 12), id);
+      assert.deepEqual(gemOfDie(id, 8, 218), gemOfDie(id, 12, 218), id);
+      assert.notDeepEqual(gemOfDie(id, 8, 0), gemOfDie(id, 8, 218), id);
+    } else if (id !== 'gems') assert.deepEqual(gemOfDie(id, 8, 0), gemOfDie(id, 8, 218), id);
+  }
+});
+
+test('a set of a single colour keeps it until another one is asked for', () => {
+  assert.deepEqual([diceColorOf({}, 'code'), diceColorOf({}, 'gems'), diceColorOf({}, 'frost')], ['set', 'theme', 'theme']);
+  assert.deepEqual([askedColorOf({}), diceColorOf({ couleur_d20: 'theme' }, 'code'), diceColorOf({ couleur_d20: 'sapphire' }, 'code')], [undefined, 'theme', 'sapphire']);
+  assert.deepEqual([tintOf('code', NO_DYE), tintOf('frost', 'ruby')], [null, null]);
+});
+
+test('its scenes and its card take the hue of the gem, and nothing else of them changes', () => {
+  const tint = tintOf('kintsugi', 'sapphire');
+  const [glaze, gold] = ['#7fb3a2', '#eb9a12'].map((color) => recolored(color, tint));
+  // The gold still mends, whatever the glaze.
+  assert.equal(gold, '#eb9a12');
+  assert.ok(gapOf(hueOf(channelsOfHex(glaze)), hueOf(channelsOfHex(GEMS.sapphire.ramp[2]))) < 8, glaze);
+  const [before, after] = ['#7fb3a2', glaze].map((color) => channelsOfHex(color)).map((channels) => [Math.max(...channels), Math.min(...channels)]);
+  assert.deepEqual(after, before);
+  // Everything a style may write, and nothing that only looks like it.
+  const written = "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 90 60'%3E%3Cpath stroke='%2300ff60' d='M0 22L14 30'/%3E\"), rgb(0 255 96 / .5), #00ff60, #ffffff";
+  const turned = recolored(written, tintOf('code', 'ruby'));
+  assert.ok(turned.includes("viewBox='0 0 90 60'") && turned.includes('M0 22L14 30') && turned.endsWith('#ffffff'));
+  assert.ok(!turned.includes('00ff60') && !turned.includes('0 255 96'));
+  assert.match(recolored('34 240 104', tintOf('code', 'ruby')), /^\d+ \d+ \d+$/);
+});
+
+test('the hue of a dye is the one that the 3D scene has always read', () => {
+  for (const color of ['#974940', '#0b63ce', '#7a5f00', '#30f8a1', '#808080']) assert.ok(Math.abs((hueOfDye(color) ?? -1) - new Color(color).getHSL({ h: 0, s: 0, l: 0 }).h * 360) < 1e-6, color);
+  assert.deepEqual([hueOfDye(NO_DYE), hueOfDye(''), hueOfDye('amber')], [undefined, undefined, GEMS.amber.hue]);
 });
 
 test('without the theme, the d20 is one of its set, and no other die has its colour', () => {

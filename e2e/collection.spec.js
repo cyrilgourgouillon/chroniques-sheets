@@ -46,10 +46,10 @@ test('finds dice by playing and points to the notebook for the rest', async ({ p
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')).found)).toEqual(['ember']);
 });
 
-test('rewards who uses the search, and lets a cat in after ten nights', async ({ page }) => {
+test('lets a cat in after ten nights', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
-    if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['night'], deeds: { commands: 23, nights: 9 } }));
+    if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['night'], deeds: { nights: 9 } }));
   });
   await openApp(page);
   const camp = page.getByRole('img', { name: /feu de camp/ });
@@ -57,15 +57,8 @@ test('rewards who uses the search, and lets a cat in after ten nights', async ({
   // It watches from the woods before it dares to come.
   await expect(camp).toHaveAccessibleName('Votre personnage s’endort près d’un feu de camp. Deux yeux brillent dans le bois');
   await page.getByRole('button', { name: 'Finir le repos long' }).click();
-  // Typing is not enough: only what is carried out counts.
-  await searchQuery(page, 'repos long');
-  await page.keyboard.press('Escape');
-  const code = page.getByRole('region', { name: 'Pluie de code' });
-  await expect(code).toHaveCount(0);
   await runCommand(page, 'repos long');
   await expect(camp).toHaveAccessibleName(/à côté d’un chat/);
-  await code.getByRole('button', { name: 'Les prendre' }).click();
-  await expectSaved(page, { jeu_de_des: 'code' });
 });
 
 test('a short rest is a meal, that rarely shows something else', async ({ page }) => {
@@ -293,6 +286,13 @@ test('shows a natural 20 and a natural 1 to who asks, and counts them nowhere', 
   await expect(page.locator('.dice-overlay .dice-flash-total')).toHaveText('1');
   await page.keyboard.press('Enter');
   await expect(page.locator('.dice-overlay')).toHaveCount(0);
+  // One of each: seven dice, their name, and nothing that looks like a result.
+  await page.getByRole('button', { name: 'Voir le jeu entier' }).click();
+  await expect(page.locator('.dice-overlay canvas[data-dice-count="7"]')).toBeVisible();
+  await expect(card).toHaveText('Essai : Givre');
+  await expect(page.locator('.dice-overlay canvas')).not.toHaveAttribute('data-critical-effect');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.dice-overlay')).toHaveCount(0);
   await page.keyboard.press('Escape');
   const { found, deeds } = await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')));
   expect([found, deeds]).toEqual([['frost'], { naturalOnes: 9, naturalTwenties: 9 }]);
@@ -334,6 +334,44 @@ test('gives the d20 the colour of its dice, or of a gem, for this character', as
   await color('Thème').check({ force: true });
   await expect.poll(photo).toBe('emerald');
   await expectSaved(page, { couleur_d20: 'theme' });
+});
+
+test('gives a set of a single colour the one that is asked for, down to its natural 20', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['code', 'steel'] }));
+  });
+  await openApp(page);
+  await openSettings(page, 'Dés');
+  await sets(page).getByRole('radio', { name: 'Pluie de code' }).check({ force: true });
+  const colors = page.getByRole('radiogroup', { name: 'Couleur des dés' });
+  const photo = () => page.locator('.set-photo[data-set="code"] i').evaluate((image) => /([a-z]+)[^/]*\.webp/.exec(getComputedStyle(image).backgroundImage)?.[1]);
+  /** The light behind the 20 of the set: which of red, green and blue it has the most of. */
+  const light = async () => {
+    await page.getByRole('button', { name: 'Voir le 20 naturel' }).click();
+    const overlay = page.locator('.dice-overlay');
+    await expect(overlay.locator('.result-card')).toBeVisible();
+    const found = await overlay.evaluate((element) => {
+      const card = getComputedStyle(element.querySelector('.dice-flash-result'));
+      const strongest = (channels) => ['red', 'green', 'blue'][channels.indexOf(Math.max(...channels))];
+      const total = card.getPropertyValue('--card-total').trim();
+      return [strongest(element.style.getPropertyValue('--triumph').split(' ').map(Number)), strongest([1, 3, 5].map((at) => Number.parseInt(total.slice(at, at + 2), 16)))];
+    });
+    await page.keyboard.press('Escape');
+    await expect(overlay).toHaveCount(0);
+    return found;
+  };
+  // Whatever the theme, it stays as it was found.
+  await expect(colors.getByRole('radio', { name: 'Par défaut' })).toBeChecked();
+  expect(await photo()).toBe('own');
+  expect(await light()).toEqual(['green', 'green']);
+  await colors.getByRole('radio', { name: 'Saphir' }).check({ force: true });
+  await expect.poll(photo).toBe('sapphire');
+  expect(await light()).toEqual(['blue', 'blue']);
+  await expectSaved(page, { couleur_d20: 'sapphire' });
+  // With dice that have several colours, the same choice only goes to the d20.
+  await sets(page).getByRole('radio', { name: 'Acier' }).check({ force: true });
+  await expect(page.getByRole('radiogroup', { name: 'Couleur du d20' }).getByRole('radio', { name: 'Saphir' })).toBeChecked();
 });
 
 test('takes other dice for each throw, for who leaves it to chance', async ({ page }) => {

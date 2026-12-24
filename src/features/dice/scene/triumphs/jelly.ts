@@ -19,7 +19,7 @@ import {
 } from './theatre';
 
 /** The colours of a jelly that nobody has given any flavour. */
-export const GREEN = gemOfDie('jelly', 6, 0).ramp;
+export const GREEN = gemOfDie('jelly', 6).ramp;
 /** The same colour, seen through by this much. */
 const clear = (hex: string, share: number) => `rgb(${channelsOf(hex)} / ${share})`;
 
@@ -50,9 +50,15 @@ export const paintJelly = ([, deep, plain, pale, light]: readonly string[] = GRE
 });
 
 /** What a cube of it is made of, and what was in there. */
-export const jellyOf = (theatre: Pick<Theatre, 'reflections'>, ramp = GREEN) => matterOf(theatre, {
-  map: paintJelly(ramp), transparent: true, roughness: 0.07, envMapIntensity: 1.5, emissive: ramp[2], emissiveIntensity: 0.3, depthWrite: false,
-});
+export const jellyOf = (theatre: Pick<Theatre, 'reflections'>, ramp = GREEN) => {
+  const map = paintJelly(ramp);
+  const jelly = matterOf(theatre, {
+    map, transparent: true, roughness: 0.07, envMapIntensity: 1.5, emissive: ramp[2], emissiveIntensity: 0.3, depthWrite: false,
+  });
+  // Painted for this one alone: it leaves with it.
+  jelly.addEventListener('dispose', () => map.dispose());
+  return jelly;
+};
 export const lootOf = (theatre: Pick<Theatre, 'reflections'>) => matterOf(theatre, {
   vertexColors: true, roughness: 0.28, metalness: 0.25, envMapIntensity: 1.8, side: DoubleSide,
 });

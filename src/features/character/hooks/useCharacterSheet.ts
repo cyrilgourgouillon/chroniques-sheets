@@ -1,4 +1,4 @@
-import { d20ColorOf } from '@/features/dice/model';
+import { askedColorOf } from '@/features/dice/model';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { t } from '@/shared/i18n';
 import {
@@ -219,8 +219,13 @@ export function useCharacterSheet({
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
   }, [theme]);
 
-  const d20Color = d20ColorOf(data);
-  useEffect(() => { document.body.dataset.d20 = d20Color; }, [d20Color]);
+  const diceColor = askedColorOf(data);
+  useEffect(() => {
+    document.body.dataset.d20 = diceColor ?? 'theme';
+    // Until a colour is asked for, the sets that have a single one keep it.
+    if (diceColor) document.body.dataset.diceColor = diceColor;
+    else delete document.body.dataset.diceColor;
+  }, [diceColor]);
 
   return {
     data,

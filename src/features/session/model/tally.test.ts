@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  checkRequest, expressionRequest, performRoll, type RollRequest,
+  checkRequest, expressionRequest, performRoll, withSecondD20, type ForgottenMode, type RollRequest,
 } from '@/features/dice/model';
 import { parseSheet } from '@/shared/sheet/model';
 import {
@@ -60,6 +60,28 @@ test('tells what an advantage saved, and what a disadvantage spoiled', () => {
   // Typed by hand, it is an advantage all the same. Two d20 that add up are not.
   assert.equal(after(emptyTally(NOON), expressionRequest('2d20kh1'), [1, 20]).rescues, 1);
   assert.equal(after(emptyTally(NOON), expressionRequest('2d20'), [1, 20]).advantages, 0);
+});
+
+test('an advantage remembered too late counts as one, in a single roll', () => {
+  const { random } = Math;
+  const late = (mode: ForgottenMode, first: number, second: number) => {
+    const faces = [first, second];
+    Math.random = () => (faces.shift()! - 0.5) / 20;
+    try {
+      const roll = performRoll(check());
+      return withRoll(withRoll(emptyTally(NOON), roll, NOON), withSecondD20(roll, mode), NOON);
+    } finally {
+      Math.random = random;
+    }
+  };
+  // Whatever the order of the dice, the count is that of a roll made with advantage from the start.
+  for (const [mode, first, second] of [['avantage', 1, 20], ['avantage', 9, 4], ['desavantage', 20, 6], ['desavantage', 5, 1]] as const) {
+    const [asked, remembered] = [after(emptyTally(NOON), check(mode), [first, second]), late(mode, first, second)];
+    const apart = {
+      highest: 0, longestStreak: 0, longestDrought: 0, mostDice: 0,
+    };
+    assert.deepEqual({ ...remembered, ...apart }, { ...asked, ...apart }, `${mode} ${first} ${second}`);
+  }
 });
 
 test('remembers the longest wait for a 20, and the longest run of them', () => {

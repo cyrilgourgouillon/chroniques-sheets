@@ -284,7 +284,7 @@ test('keeps a stale draft after another tab deletes its character', async ({ pag
 
 
 test('flushes the JSON drawer before switching and keeps the other character unchanged', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium-desktop', 'JSON editor is desktop-only');
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'elsewhere, the JSON covers the page');
   await openApp(page);
   await upload(page, 'Importer un personnage', '{"nom_personnage":"Mira"}');
   await expect(characterName(page)).toHaveText('Mira');
@@ -303,8 +303,7 @@ test('flushes the JSON drawer before switching and keeps the other character unc
   await expect(characterName(page)).toHaveText('Kaela JSON');
 });
 
-test('lets an invalid JSON draft block browser back navigation', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium-desktop', 'JSON editor is desktop-only');
+test('lets an invalid JSON draft block browser back navigation', async ({ page }) => {
   await openApp(page);
   const kaelaUrl = page.url();
   await upload(page, 'Importer un personnage', '{"nom_personnage":"Mira"}');

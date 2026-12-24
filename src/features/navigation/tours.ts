@@ -175,6 +175,7 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         points: [
           { fr: 'Un clic droit sur n’importe quel bonus fait la même chose.', en: 'A right-click on any bonus does the same.' },
           { fr: 'Au clavier : V pour l’avantage, X pour le désavantage.', en: 'On the keyboard: V for advantage, X for disadvantage.' },
+          { fr: 'Oublié ? Sous le résultat, « J’avais l’avantage » ajoute le second d20.', en: 'Forgot? Under the result, “I had advantage” adds the second d20.' },
         ],
       },
       {
@@ -183,6 +184,10 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         on: 'touch',
         title: { fr: '« Avec avantage »', en: '“With advantage”' },
         text: { fr: 'Touchez un bonus : il propose normal, avantage ou désavantage avant de lancer.', en: 'Tap a bonus: it offers normal, advantage, or disadvantage before it rolls.' },
+        points: [
+          { fr: 'Deux touches au même endroit : un jet normal.', en: 'Two taps at the same place: a normal roll.' },
+          { fr: 'Oublié ? Sous le résultat, « J’avais l’avantage » ajoute le second d20.', en: 'Forgot? Under the result, “I had advantage” adds the second d20.' },
+        ],
       },
       {
         target: '.search',
@@ -439,6 +444,9 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         chapter: 'histoire',
         title: { fr: 'Racontez-le', en: 'Tell their story' },
         text: { fr: 'Personnalité, idéal, lien, défaut : de quoi vous en souvenir d’une séance à l’autre.', en: 'Personality, ideal, bond, flaw: enough to remember them from one session to the next.' },
+        points: [
+          { fr: '« Compagnons », dessous, réunit les portraits de vos amis autour d’une table.', en: '“Party”, below, gathers the portraits of your friends around a table.' },
+        ],
       },
       {
         target: MENU,

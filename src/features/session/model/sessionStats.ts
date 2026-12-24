@@ -66,8 +66,7 @@ function damageOf({
   return isDamage ? { dealt: total - (request.alreadyDealt ?? 0), best: total, source: request.weaponName ?? sourceOf(request.label) } : null;
 }
 
-/** What the dice add to the session. */
-export function rollContribution(roll: Roll): Contribution & { bestHit?: BestHit } {
+function worthOf(roll: Roll): Contribution & { bestHit?: BestHit } {
   const checks = roll.dice.filter(({ sides, dropped }) => sides === D20 && !dropped).map(({ value }) => value);
   const damage = damageOf(roll);
   return {
@@ -79,6 +78,14 @@ export function rollContribution(roll: Roll): Contribution & { bestHit?: BestHit
     damageDealt: Math.max(0, damage?.dealt ?? 0),
     ...(damage && damage.best > 0 ? { bestHit: { total: damage.best, source: damage.source } } : {}),
   };
+}
+
+/** What the dice add to the session. A roll that completes another one, already counted, only adds what has changed. */
+export function rollContribution(roll: Roll): Contribution & { bestHit?: BestHit } {
+  if (!roll.completes) return worthOf(roll);
+  const [{ bestHit, ...worth }, known] = [worthOf(roll), worthOf(roll.completes.roll)];
+  const changes = Object.fromEntries(COUNTERS.map((counter) => [counter, (worth[counter] ?? 0) - (known[counter] ?? 0)]));
+  return { ...changes, ...(bestHit ? { bestHit } : {}) };
 }
 
 const SPELL_SLOT = /^emplacement_sort_\d+_\d+$/;

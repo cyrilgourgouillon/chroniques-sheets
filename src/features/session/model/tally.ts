@@ -1,4 +1,4 @@
-import type { Roll } from '@/features/dice/model';
+import { thrownDice, type Roll } from '@/features/dice/model';
 import {
   emptyCounters, rollContribution, withContribution, type BestHit, type Counter,
 } from './sessionStats';
@@ -89,10 +89,14 @@ const dayOf = (when: Date) => `${when.getFullYear()}-${when.getMonth() + 1}-${wh
 /** The game that goes on past midnight still belongs to the night. */
 const SUNRISE = 6;
 
-/** Adds a roll and everything that fell with it. */
+/** The d20 of a roll that count. */
+const keptD20 = ({ dice }: Roll) => dice.filter(({ sides, dropped }) => sides === D20 && !dropped).map(({ value }) => value);
+
+/** Adds a roll and everything that fell with it. When it completes another one, only the dice thrown since are new. */
 export function withRoll(tally: Tally, roll: Roll, now: number): Tally {
   const when = new Date(now);
-  const thrown = [...roll.dice, ...(roll.damage?.dice ?? [])];
+  const isNew = Number(!roll.completes);
+  const thrown = thrownDice(roll);
   const { bestHit, ...contribution } = rollContribution(roll);
   const faces = [...tally.faces];
   const dice = { ...tally.dice };
@@ -110,12 +114,16 @@ export function withRoll(tally: Tally, roll: Roll, now: number): Tally {
     dicePoints: tally.dicePoints + thrown.reduce((sum, { value }) => sum + value, 0),
     mostDice: Math.max(tally.mostDice, thrown.length),
     highest: Math.max(tally.highest, ...(roll.strikes?.map(({ result }) => result.total) ?? [roll.total])),
-    week: tally.week.map((rolls, day) => rolls + Number(day === when.getDay())),
-    afterMidnight: tally.afterMidnight + Number(when.getHours() < SUNRISE),
+    week: tally.week.map((rolls, day) => rolls + (day === when.getDay() ? isNew : 0)),
+    afterMidnight: tally.afterMidnight + (when.getHours() < SUNRISE ? isNew : 0),
     days: tally.days + Number(tally.lastDay !== dayOf(when)),
     lastDay: dayOf(when),
   };
-  return roll.dice.filter(({ sides, dropped }) => sides === D20 && !dropped).reduce((sum, { value }) => withRun(sum, value), pairsOf(roll).reduce(withPair, counted));
+  const paired = pairsOf(roll).reduce(withPair, counted);
+  if (!roll.completes) return keptD20(roll).reduce(withRun, paired);
+  // The first d20 has already had its say: the run only changes if a 20 has come, or gone.
+  const [had, has] = [roll.completes.roll, roll].map((one) => keptD20(one).includes(D20));
+  return had === has ? paired : withRun(paired, has ? D20 : 0);
 }
 
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);

@@ -11,8 +11,52 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./src/shared/ui/common/favicon.svg?no-inline" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <!-- What shows until the app is there: see src/app/lib/opening.ts. The die is drawn by `npm run opening`. -->
+    <style>
+      :root { --opening-a: #4d3323; --opening-b: #171e1b; --opening-gem: #a0472f; }
+      #opening {
+        --die: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAAYCAQAAAC/rLyGAAACAklEQVR42u2Y4ZGDIBCFUwN1bC3WQiUUQzFphxtDjMi+B7uJ3tzcxP1nPsi+D6OR2+17vHeE4qPXuo739nOxmrXujggrfS/xIt7fz4ULVlvZyhKhHRENX+Pj3+unjkmm0BufS57xx2ZqQ+MI/Yj4HHEO7+unBt1HpJLKUhYjnx81mF83c4yABoULedTPFhnziK78Aro58vlVdMmwni0AGhRO4aUI5BG9B9ahA9STGprzWQkCS8AEscihmdTGs7nlVWO+j7wM+NTUjM9dkSUOKmgfuA+Q1NRrCQ2cyMyMzyQyC5yhnhmfPYJSV/0q/z9BeSBIekHryQSKB05DPYjHP0UmaBZ550PzY9cJKi2Aj1RR1094nv5MkDgExaGgcLi7JYeg5BAUQdXzogVtANdz/ILtc8/10yqKShF+BPDISGhVgXi9AJGW2AXNA3uun+N97VNBml9IJXiFzvQQQZHoYYET0cP5O2kLCdpn01d2zy+D0v249PxNQTKpIz/Tc4EgcQiaB2Ax2d9KOU2QOASx+YGicUN7BMwKeNGwx7Up6vsJQz2IH+nRHT2GCBWEXyetcc/mBb4Oh4EegTzXI/yd3tYMX+fx9oiX9/YTwL0nDLc89MN9snkWzO3rCLbtMg/v7WeXJCWYN8xio8a4q+jAXxHsG65e3tfPb+yQf7fsv4f1+AGPuUWBH4uZrQAAAABJRU5ErkJggg==);
+        position: fixed; z-index: 10000; inset: 0; display: grid; align-content: center; justify-items: center;
+        background: linear-gradient(160deg, var(--opening-a), var(--opening-b)); color: #fff; font: 600 16px/1.4 'DM Sans', system-ui, sans-serif; text-align: center;
+      }
+      /* Nothing moves in when the app opens at once. */
+      #opening > * { animation: opening-in 240ms 320ms both; }
+      #opening i { width: 96px; height: 120px; }
+      #opening i::before {
+        content: ''; display: block; width: 96px; height: 96px; background: var(--die) 0 0 / 576px 96px var(--opening-gem); background-blend-mode: hard-light;
+        -webkit-mask: var(--die) 0 0 / 576px 96px; mask: var(--die) 0 0 / 576px 96px; image-rendering: pixelated; animation: opening-rolls 660ms steps(6) infinite, opening-hops 660ms steps(1) infinite;
+      }
+      #opening i::after { content: ''; display: block; width: 64px; height: 8px; margin: 12px auto 0; background: rgb(0 0 0 / .34); animation: opening-shade 660ms steps(1) infinite; }
+      #opening p { margin: 10px 0 0; }
+      /* The language of the last visit. */
+      html:not([lang='en']) #opening [lang='en'], html[lang='en'] #opening [lang='fr'] { display: none; }
+      /* Something went wrong on the way. */
+      #opening a { margin-top: 22px; color: inherit; font-weight: 400; animation-delay: 12s; }
+      @keyframes opening-in { from { opacity: 0; visibility: hidden; } }
+      @keyframes opening-rolls { to { background-position-x: -576px, 0; -webkit-mask-position: -576px 0; mask-position: -576px 0; } }
+      @keyframes opening-hops { 0% { translate: 0 0; } 17% { translate: 0 -12px; } 34%, 50% { translate: 0 -20px; } 67% { translate: 0 -12px; } 84% { translate: 0 0; } }
+      @keyframes opening-shade { 17%, 67% { scale: .86 1; } 34%, 50% { scale: .74 1; } 0%, 84% { scale: 1; } }
+      @media (prefers-reduced-motion: reduce) { #opening i::before, #opening i::after { animation: none; } }
+      html[data-still] #opening i::before, html[data-still] #opening i::after { animation: none; }
+    </style>
+    <script>
+      try {
+        const page = document.documentElement;
+        const colors = JSON.parse(localStorage.getItem('chroniques-opening') || '{}');
+        Object.keys(colors).forEach((name) => { if (/^#[0-9a-f]{3,8}$/i.test(colors[name])) page.style.setProperty('--opening-' + name, colors[name]); });
+        if (localStorage.getItem('chroniques-language') === 'en') page.lang = 'en';
+        if (JSON.parse(localStorage.getItem('perso_preferences') || '{}').reduceMotion) page.dataset.still = '';
+      } catch (error) { /* It opens in the colours of the first day. */ }
+    </script>
   </head>
   <body>
+    <div id="opening" role="status">
+      <i aria-hidden="true"></i>
+      <p lang="fr">On lance les dés…</p>
+      <p lang="en">Rolling the dice…</p>
+      <a href="" lang="fr">Rien ne vient ? Recharger la page</a>
+      <a href="" lang="en">Nothing yet? Reload the page</a>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

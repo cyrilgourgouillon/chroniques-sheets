@@ -14,6 +14,7 @@ import BareDice from './BareDice';
 import DiceFavorites from './DiceFavorites';
 import NextRollPicker from './NextRollPicker';
 import RollResult from './RollResult';
+import SecondD20 from './SecondD20';
 
 interface DiceTrayProps {
   isOpen: boolean;
@@ -122,6 +123,7 @@ export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayPr
                 <button type="button" className="quiet" onClick={() => { if (lastRoll.followUp) roll(lastRoll.followUp, { inTray: true }); }}>{followUpLabel(lastRoll)}</button>
               )}
             </div>
+            <SecondD20 roll={lastRoll} />
           </div>
         ) : <p className="hint">{t(rolling ? 'diceRolling' : 'diceEmpty')}</p>}
         <div className="visually-hidden" role="status" aria-atomic="true">

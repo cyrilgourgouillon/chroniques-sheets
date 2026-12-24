@@ -13,7 +13,7 @@ import {
 import type { SheetData } from '@/shared/sheet/types';
 
 /** What the collection remembers of the games, all characters together. */
-export type Deed = 'naturalOnes' | 'naturalTwenties' | 'highestBlows' | 'returns' | 'heldSpells' | 'nights' | 'longFights' | 'twists' | 'commands' | 'handThrows' | 'copies' | 'touches' | 'deathSaves' | 'narrowEscapes' | 'conjunctions' | 'afflictions' | 'lastLines' | 'themes';
+export type Deed = 'naturalOnes' | 'naturalTwenties' | 'highestBlows' | 'returns' | 'heldSpells' | 'nights' | 'longFights' | 'twists' | 'commands' | 'handThrows' | 'copies' | 'touches' | 'deathSaves' | 'narrowEscapes' | 'conjunctions' | 'afflictions' | 'lastLines' | 'jsonFixes' | 'themes';
 /** What was just done. A theme only counts the first time. */
 export type Deeds = Partial<Record<Exclude<Deed, 'themes'>, number>> & { theme?: string };
 
@@ -65,7 +65,7 @@ export const FINDS: readonly Find[] = [
     set: 'fate', earnedBy: { deed: 'twists', times: 5 }, storyKey: 'fateStory', riddleKey: 'fateRiddle',
   },
   {
-    set: 'code', earnedBy: { deed: 'commands', times: 25 }, storyKey: 'codeStory', riddleKey: 'codeRiddle',
+    set: 'code', earnedBy: { deed: 'jsonFixes', times: 5 }, storyKey: 'codeStory', riddleKey: 'codeRiddle',
   },
   {
     set: 'billiards', earnedBy: { deed: 'handThrows', times: 30 }, storyKey: 'billiardsStory', riddleKey: 'billiardsRiddle',
@@ -129,9 +129,18 @@ function countTwists({ dice, strikes }: Roll) {
 
 export function deedsOfRoll(roll: Roll, { theme, isByHand }: { theme: string; isByHand: boolean }): Deeds {
   const eligible = roll.request.fromSheet === true && roll.request.expression.groups.filter(({ sides }) => sides === D20).reduce((count, group) => count + group.count, 0) === 1;
-  const { failures, triumphs } = eligible ? rollContribution(roll) : {};
+  // Nothing is taken back once it is done, and what a completed roll had already done does not count twice.
+  const { failures = 0, triumphs = 0 } = eligible ? rollContribution(roll) : {};
+  const known = roll.completes?.roll;
   return {
-    naturalOnes: failures, naturalTwenties: triumphs, highestBlows: countHighestBlows(roll), twists: eligible ? countTwists(roll) : 0, conjunctions: eligible && conjunctionOf(roll.dice) ? 1 : 0, handThrows: isByHand ? 1 : 0, theme,
+    naturalOnes: eligible ? Math.max(0, failures) : undefined,
+    naturalTwenties: eligible ? Math.max(0, triumphs) : undefined,
+    highestBlows: Math.max(0, countHighestBlows(roll) - (known ? countHighestBlows(known) : 0)),
+    twists: eligible ? countTwists(roll) : 0,
+    // The two of them have to fall together.
+    conjunctions: eligible && !known && conjunctionOf(roll.dice) ? 1 : 0,
+    handThrows: isByHand ? 1 : 0,
+    theme,
   };
 }
 

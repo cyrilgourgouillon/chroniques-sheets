@@ -67,15 +67,15 @@ export function CardTitle({ set, children }: { set: DiceSetId; children: ReactNo
 
 /** The result, as a small block of the sheet, in the matter of the dice. Screen readers get it from the announcement instead. */
 export default function ThrowResultCard({
-  roll, side, set, onFollowUp,
-}: { roll: Roll; side: CardSide; set: DiceSetId; onFollowUp: () => void }) {
+  roll, side, set, onDress, onFollowUp, children,
+}: { roll: Roll; side: CardSide; set: DiceSetId; onDress?: (card: HTMLElement | null) => void; onFollowUp: () => void; children?: ReactNode }) {
   const {
     request, critical, damage, followUp, strikes, success,
   } = roll;
   const { target } = request;
   const mode = ROLL_MODES.find(({ value }) => value === request.mode && value !== 'normal');
   return (
-    <div className="dice-flash-result" data-side={side} data-set={set}>
+    <div ref={onDress} className="dice-flash-result" data-side={side} data-set={set}>
       {critical && (
         <div className="dice-critical-title" aria-hidden="true">
           <span>{t(critical === 'reussite' ? 'criticalHitTitle' : 'criticalFailureTitle')}</span>
@@ -107,6 +107,7 @@ export default function ThrowResultCard({
             {followUpLabel(roll)}
           </button>
         )}
+        {children}
       </div>
     </div>
   );

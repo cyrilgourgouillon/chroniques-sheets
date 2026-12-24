@@ -1,7 +1,7 @@
 import {
   clickToolbarAction, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, rename, test,
 } from './fixtures.js';
-import { runCommand } from './helpers/commands.js';
+import { runCommand, searchQuery } from './helpers/commands.js';
 import { nextRolls } from './helpers/dice.js';
 
 /* Everything that is found by playing, with the very gesture that finds it, then read again after a reload. */
@@ -60,9 +60,11 @@ test('dragon: the tenth natural 20, on a roll of the sheet only', async ({ page 
 test('obsidian: the fifth blow that could not hit harder', async ({ page, isMobile }) => {
   await start(page, { deeds: { highestBlows: 4 } });
   const strike = async () => {
-    await page.getByRole('button', { name: /^Lancer Épée longue · dégâts, / }).click();
+    const damage = page.getByRole('button', { name: /^Lancer Épée longue · dégâts, / });
+    if (!isMobile) return damage.click();
     // A finger is asked which damage it wants.
-    if (isMobile) await page.getByRole('menuitem', { name: 'Normal' }).click();
+    await damage.tap();
+    return page.getByRole('menuitem', { name: 'Normal' }).tap();
   };
   await land(page, [[7, 8]], strike);
   await land(page, [[8, 8]], strike);
@@ -239,8 +241,10 @@ test('eclipse: two dice held still in the dark, for an inspired character', asyn
   await page.mouse.up();
   // The light comes back, and nothing was rolled.
   await expect(page.locator('.night-veil')).toHaveCount(0);
-  const { eclipse, deeds } = await stored(page);
+  const { eclipse, deeds, memories } = await stored(page);
   expect([eclipse.by, eclipse.who, deeds]).toEqual(['ritual', 'Kaela', { naturalOnes: 3 }]);
+  // It has a page of its own among the secrets.
+  expect(memories.ritual.who).toBe('Kaela');
   // It is not spent: only the player decides when it is.
   await expectSaved(page, { inspiration: 'true' });
   await expectFound(page, 'Éclipse', 'eclipse');
@@ -271,20 +275,24 @@ test('jelly: the fourth effect on a character, whatever it is', async ({ page })
   await expectFound(page, 'Gelée', 'jelly');
 });
 
-test('forgotten: the last line of the help is no command', async ({ page }) => {
+test('forgotten: the last line of the help has to be typed', async ({ page }) => {
   await start(page, {});
   const help = page.getByRole('dialog', { name: 'Aide et raccourcis' });
   await clickToolbarAction(page, 'Aide et raccourcis');
-  // Right after the others, as if it were one of them.
-  const last = help.locator('.shortcuts-examples li').last().getByRole('button');
-  await expect(last).toHaveText(/^\?\?\?Personne n’est jamais allé aussi loin/);
-  await last.click();
-  await expect(help).toHaveCount(0);
+  // Right after the others, but this one does not answer to a click.
+  const last = help.locator('.shortcuts-examples li').last();
+  await expect(last).toHaveText(/^fouiller sous la poussièrePersonne n’est jamais allé aussi loin/);
+  await expect(last.getByRole('button')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const search = await searchQuery(page, 'fouiller au fond du tiroir');
+  // Nothing says that it means something, until it is sent.
+  await expect(page.locator('.palette [role=grid]')).toHaveCount(0);
+  expect((await stored(page)).deeds?.lastLines ?? 0).toBe(0);
+  await search.press('Enter');
   await expectFound(page, 'L’Oublié', 'forgotten');
   await page.keyboard.press('Escape');
   await clickToolbarAction(page, 'Aide et raccourcis');
-  await expect(help.locator('.shortcuts-examples li').last()).toHaveText('L’OubliéIl attendait ici. Il n’attend plus');
-  await expect(help.locator('.shortcuts-examples li').last().getByRole('button')).toHaveCount(0);
+  await expect(last).toHaveText('L’OubliéIl attendait ici. Il n’attend plus');
 });
 
 test('opal: comes with the tenth of the others', async ({ page }) => {
@@ -433,7 +441,7 @@ test('the notebook has a badge while something in it is unread, and only then', 
   await expect(menuBadge).toHaveCount(0);
 });
 
-test('the tavern and the door may tell of the ritual, to who does not have the dice yet', async ({ page }) => {
+test('the tavern and the door may tell of the ritual, to who has not done it yet', async ({ page }) => {
   // The visits are counted from the hour: at this one, the next is one of the few that hear of it.
   const NEXT_IS_RARE = new Date((Math.floor(Date.UTC(2026, 11, 24) / 60_000 / 300) * 300 - 1) * 60_000);
   await page.clock.setFixedTime(NEXT_IS_RARE);
@@ -446,9 +454,16 @@ test('the tavern and the door may tell of the ritual, to who does not have the d
   await page.reload();
   await runCommand(page, 'mellon');
   await expect(said).toContainText('compte jusqu’à quinze');
-  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ found: ['eclipse'] })), STORE);
+  // Luck may have brought the dice: that is not to know how to call them.
+  const have = (finds) => page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [STORE, finds]);
+  await have({ found: ['eclipse'] });
   await page.reload();
   await runCommand(page, 'taverne');
+  await expect(said).toContainText('Un voyageur inspiré a éteint toutes les lampes');
+  await have({ found: ['eclipse'], memories: { ritual: { on: '2026-12-24T10:00:00.000Z', who: 'Kaela' } } });
+  await page.reload();
+  await runCommand(page, 'taverne');
+  await expect(said).toBeVisible();
   await expect(said).not.toContainText('voyageur inspiré');
 });
 

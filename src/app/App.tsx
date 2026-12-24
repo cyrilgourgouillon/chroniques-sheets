@@ -19,6 +19,8 @@ import { characterIdFromRoute, characterPath } from './characterRoutes';
 import { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useStatusMessage } from './hooks/useStatusMessage';
 import { confirmAction } from './lib/confirmAction';
+import { endOpening } from './lib/opening';
+import NotebookNotice from './NotebookNotice';
 
 export default function App() {
   const language = useLanguage();
@@ -97,6 +99,9 @@ export default function App() {
     else delete document.documentElement.dataset.reduceMotion;
   }, [reduceMotion]);
 
+  // The die that rolls while the app opens hides the page until it wears its theme, which the sheet has seen to just before.
+  useEffect(() => { if (!roster.loading) endOpening(); }, [roster.loading]);
+
   // Before the page is painted: a flash of pale tiles is what one wanted to avoid.
   useLayoutEffect(() => {
     if (darkTiles) document.documentElement.dataset.tiles = 'dark';
@@ -171,7 +176,7 @@ export default function App() {
 
   return (
     <>
-      {roster.loading ? <p role="status">{t('loadingCharacters')}</p> : (
+      {!roster.loading && (
         <CharacterWorkspace
           key={activeId ?? 'empty'}
           activeId={activeId}
@@ -227,13 +232,14 @@ export default function App() {
           </div>
         )}
         {notebookNotice.message && (
-          <div key={notebookNotice.message} id="notebook-notice" className="discovery-notice" role="status">
-            <Icon name="notebook" />
-            <div>
-              <strong>{t('notebookNoticeTitle')}</strong>
-              <p>{notebookNotice.message}</p>
-            </div>
-          </div>
+          <NotebookNotice
+            key={notebookNotice.message}
+            message={notebookNotice.message}
+            onOpen={() => {
+              setRosterOpen(false);
+              rosterActions.current?.openNotebook();
+            }}
+          />
         )}
       </div>
       <Modal

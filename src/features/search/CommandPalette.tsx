@@ -5,9 +5,12 @@ import {
   hasNotebook, recordDeeds, useCollection, type WordKeepsake,
 } from '@/features/collection';
 import { useDice } from '@/features/dice';
-import { castWord, readSecretWord, SecretStage } from '@/features/surprises';
+import {
+  castWord, isWord, readSecretWord, SecretStage,
+} from '@/features/surprises';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { t, useLanguage } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { orderedTiles } from '@/shared/sheet/tileLayout';
@@ -64,18 +67,19 @@ export default function CommandPalette({
   const collection = useCollection();
   const { found: foundDice } = collection;
   const isNotebookFound = hasNotebook(collection);
+  const preferences = usePreferences();
   // The component stays mounted: nothing is searched while it is closed.
   const { groups, message } = useMemo(() => {
     if (!isOpen) return { groups: NO_GROUPS, message: '' };
     const context: PaletteContext = {
-      data, visible, lastChange, lastRoll, characters, themes, foundDice, isNotebookFound,
+      data, visible, lastChange, lastRoll, characters, themes, foundDice, isNotebookFound, preferences,
     };
     if (!query.trim()) return { groups: paletteHome(context, memories), message: '' };
     const results = paletteResults(query, context);
     return { groups: results.entries.length ? [{ entries: results.entries }] : NO_GROUPS, message: results.message };
     // The texts of the entries follow the language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, data, visible, lastChange, lastRoll, characters, themes, foundDice, isNotebookFound, query, memories, language]);
+  }, [isOpen, data, visible, lastChange, lastRoll, characters, themes, foundDice, isNotebookFound, preferences, query, memories, language]);
   const entries = groups.flatMap((group) => group.entries);
   const row = Math.min(position.row, Math.max(0, entries.length - 1));
   const chosen: PaletteEntry | undefined = entries[row];
@@ -134,9 +138,11 @@ export default function CommandPalette({
       const memory = { query, entryKey: entry.key, actionId: action.id };
       setMemories((current) => [memory, ...current.filter(({ entryKey }) => entryKey !== entry.key)].slice(0, MAX_MEMORIES));
     }
-    if (stayOpen && effect.type === 'change') type('');
+    // Several themes can be tried in a row, and the list stays where it is.
+    if (stayOpen && effect.type === 'change') {
+      if (!entry.look) type('');
     // Opening a tool takes the place of the palette, which closes it already.
-    else if (!(effect.type === 'shell' && effect.command === 'open-tool')) onClose();
+    } else if (!(effect.type === 'shell' && effect.command === 'open-tool')) onClose();
     runEffect(effect);
   };
 
@@ -149,7 +155,7 @@ export default function CommandPalette({
       event.preventDefault();
       const { keepsake: word } = secret;
       const hasScene = castWord(secret, query, fieldText(data.nom_personnage), notify) !== null;
-      if (word !== 'race' && word !== 'nothing' && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
+      if (isWord(word) && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
       else onClose();
       return;
     }

@@ -47,6 +47,34 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
     ['Pendant un repos court, quelque chose de transparent a traversé la prairie, sans se presser.', 'Un cube gélatineux passe derrière votre personnage. Un casque, un os et une épée flottent dedans : tout ce qui reste de ceux qui n’ont pas levé les yeux de leur repas.'],
     ['During a short rest, something see-through crossed the meadow, in no hurry at all.', 'A gelatinous cube goes by behind your character. A helmet, a bone and a sword float inside: all that is left of those who did not look up from their meal.'],
   ),
+  snow: page(
+    ['Un soir où la neige avait effacé la route de l’auberge, vos compagnons vous attendaient dehors, de la neige jusqu’à la taille.', 'Il en tombe sur toutes les têtes, et le bonhomme de neige a été invité aussi. La scène revient certains soirs d’hiver, ou avec les dés de Givre.'],
+    ['One evening when the snow had wiped out the road to the inn, your party was waiting for you outside, up to the waist in it.', 'It falls on every head, and the snowman was invited too. The scene comes back on some winter evenings, or with the Frost dice.'],
+  ),
+  bivouac: page(
+    ['Vous aviez perdu la moitié de vos forces. Vos compagnons ont monté les tentes et allumé un feu, sans poser de questions.', 'Un tronc sert de table, et une chouette monte la garde. La scène revient de temps en temps, quand votre personnage est mal en point.'],
+    ['You had lost half your strength. Your party put up the tents and lit a fire, without asking any questions.', 'A trunk serves as a table, and an owl keeps watch. The scene comes back now and then, when your character is in a bad way.'],
+  ),
+  village: page(
+    ['Inspiré, et sans une égratignure : il fallait fêter ça. Le village avait déjà sorti les fanions et les tourtes.', 'Un feu d’artifice éclate derrière les toits, et les confettis finissent dans les chopes. La scène revient de temps en temps, les jours où tout va bien.'],
+    ['Inspired, and without a scratch: that called for a party. The village had already brought out the bunting and the pies.', 'Fireworks burst behind the roofs, and the confetti ends up in the mugs. The scene comes back now and then, on days when all is well.'],
+  ),
+  dungeon: page(
+    ['Vous avez cherché vos compagnons en plein combat. Ils étaient là où vous les aviez laissés : cernés.', 'Deux gobelins, un cube et beaucoup trop d’yeux. Les armes sont sorties, les chopes sont restées à l’auberge. La scène revient tant qu’un combat est en cours.'],
+    ['You looked for your party in the middle of a fight. They were right where you had left them: surrounded.', 'Two goblins, one cube, and far too many eyes. The weapons are out, the mugs stayed at the inn. The scene comes back as long as a fight goes on.'],
+  ),
+  peak: page(
+    ['Un banc complet, un combat engagé, et un trésor qui n’était à personne. Tout le monde a souri pour le souvenir.', 'Quelqu’un, derrière, n’était pas prévu sur l’image. Il lui arrive même de rugir. La scène revient dans les combats d’une grande tablée.'],
+    ['A full bench, a fight under way, and a treasure that belonged to nobody. Everybody smiled for the souvenir.', 'Somebody, behind, was not meant to be in the picture. It even roars now and then. The scene comes back in the fights of a large party.'],
+  ),
+  baths: page(
+    ['Vous étiez à bout de forces. Vos compagnons vous ont emmené plus haut dans la montagne, là où l’eau sort chaude des rochers.', 'Une serviette pliée sur chaque tête, un canard en bois qui prend son temps et un macaque qui était là avant vous. La scène revient de temps en temps, tant que votre personnage est épuisé.'],
+    ['You were at the end of your strength. Your party took you further up the mountain, where the water comes hot out of the rocks.', 'A folded towel on every head, a wooden duck in no hurry, and a macaque who was there before you. The scene comes back now and then, for as long as your character is exhausted.'],
+  ),
+  totality: page(
+    ['Les dés d’Éclipse en main, vous avez rejoint vos compagnons sur une colline. Ils avaient apporté un pique-nique et des lunettes en carton.', 'Le soleil disparaît, les tournesols ne savent plus où regarder et la poule est allée se coucher. La scène revient de temps en temps, avec ces dés-là.'],
+    ['With the Eclipse dice in hand, you met your party on a hill. They had brought a picnic and cardboard glasses.', 'The sun goes out, the sunflowers no longer know where to look, and the hen has gone to bed. The scene comes back now and then, with those very dice.'],
+  ),
   cat: page(
     ['Dix repos longs ont suffi pour qu’une petite présence, jusque-là cachée dans les bois, vous accorde sa confiance.', 'Ce compagnon partage désormais vos haltes et vos nuits. Vous pouvez lui donner un nom, choisir son pelage et son collier.'],
     ['Ten long rests were enough for a little presence, once hidden in the woods, to trust you.', 'This companion now shares your halts and nights. Give it a name, choose its coat and collar.'],
@@ -148,8 +176,12 @@ export const MEMORY_PAGES: Record<Keepsake, Page> = {
     ['You found the little heart at the foot of the sheet and gave it one final beat.', 'The credits roll through your character’s adventures and deeds as one last die leaves camp.'],
   ),
   code: page(
-    ['Un enchaînement venu d’un autre âge (↑ ↑ ↓ ↓ ← → ← → B A), tapé sur le clavier ou tracé du doigt sur l’écran, a brisé le sceau du carnet.', 'Les pages se sont ouvertes d’un coup, les dés et les compagnons avec. Une seule case est restée noire : aucun code ne l’ouvre. Le carnet peut toujours tout effacer, pour repartir de zéro.'],
-    ['A sequence from another age (↑ ↑ ↓ ↓ ← → ← → B A), typed on the keyboard or traced on the screen with a finger, broke the seal of the notebook.', 'The pages opened at once, dice and companions included. A single one stayed black: no code opens it. The notebook can always erase everything and start from scratch.'],
+    ['Un enchaînement venu d’un autre âge (↑ ↑ ↓ ↓ ← → ← → B A), tapé au clavier ou écrit dans la recherche, a brisé le sceau du carnet.', 'Les pages se sont ouvertes d’un coup, les dés et les compagnons avec. Le dernier secret, lui, est resté dans le noir : aucun code ne l’ouvre. Le carnet peut toujours tout effacer, pour repartir de zéro.'],
+    ['A sequence from another age (↑ ↑ ↓ ↓ ← → ← → B A), typed on the keyboard or written in the search, broke the seal of the notebook.', 'The pages opened at once, dice and companions included. The last secret stayed in the dark: no code opens it. The notebook can always erase everything and start from scratch.'],
+  ),
+  ritual: page(
+    ['Vous avez fait tomber la nuit d’un mot. Un personnage inspiré a gardé deux d20 dans la main, sans bouger, pendant quinze secondes.', 'Les dés se sont changés en soleil et en lune, et le jour s’est caché en plein jour. Rien n’empêche de les rappeler : ils reviennent toujours.'],
+    ['You made the night fall with a word. An inspired character kept two d20s in one hand, without moving, for fifteen seconds.', 'The dice turned into the sun and the moon, and the day went into hiding. Nothing stops you from calling them again: they always come back.'],
   ),
 };
 
@@ -198,8 +230,8 @@ export const DICE_PAGES: Record<DiceSetId, Page> = {
     ['Five times, advantage erases a 1 or disadvantage takes away a 20 on a d20 sheet roll. Free rolls do not weave these threads.', 'On a natural 20, threads of gold and silver intertwine around the die until the hour when fate closes its pattern. On a 1, the hand slips by an hour.'],
   ),
   code: page(
-    ['Vingt-cinq commandes exécutées depuis la recherche soulèvent le voile de ce monde fait de signes.', 'Sur un 20 naturel, une pluie de symboles lumineux traverse la page et tourbillonne autour du dé. Au 1, un écran bleu. La fiche aussi peut se lire comme du code, avec le thème Terminal.'],
-    ['Twenty-five commands carried out through the search lift the veil on this world of symbols.', 'On a natural 20, a rain of luminous symbols crosses the page and swirls around the die. On a 1, a blue screen. The sheet can be read as code too, with the Terminal theme.'],
+    ['Cinq champs modifiés directement dans le JSON de la fiche soulèvent le voile de ce monde fait de signes.', 'Sur un 20 naturel, une pluie de symboles lumineux traverse la page et tourbillonne autour du dé. Au 1, un écran bleu. La fiche aussi peut se lire comme du code, avec le thème Terminal.'],
+    ['Five fields changed right in the JSON of the sheet lift the veil on this world of symbols.', 'On a natural 20, a rain of luminous symbols crosses the page and swirls around the die. On a 1, a blue screen. The sheet can be read as code too, with the Terminal theme.'],
   ),
   billiards: page(
     ['Trente lancers effectués à la main, et le dé reconnaît la maîtrise du geste.', 'Au 20 naturel, le dé ouvre une partie de billard : les boules se dispersent sur le tapis. Au 1, une seule daigne bouger.'],
@@ -234,8 +266,8 @@ export const DICE_PAGES: Record<DiceSetId, Page> = {
     ['Four effects applied to your characters, all of them together: a condition, a level of exhaustion, a spell or anything you add by hand. The same one may count several times.', 'Nothing is painted: you really see through it, and what it swallowed is inside. On a natural 20, it splits in two, again and again, until all of them burst. It swallows what is left, gets enormous, leaps, and falls back: some of it ends up on the screen. On a 1, a larger cube comes by, and digests.'],
   ),
   forgotten: page(
-    ['Dans la fenêtre « Aide et raccourcis », la dernière ligne ne disait pas à quoi elle servait : trois points d’interrogation, et une invitation. Derrière, il y avait ce dé noir, celui que tous les autres jeux mettent de côté.', 'Il est noir sous la poussière, et seuls les chiffres de son d20 ont gardé leur couleur : celle du thème. Au 20 naturel, il secoue tout ça, et il brille comme au premier jour. Au 1, plus personne ne pense à lui, et le vent l’emporte.'],
-    ['In the “Help and shortcuts” window, the last line did not say what it was for: three question marks, and an invitation. Behind it was this black die, the one that every other set leaves aside.', 'It is black under the dust, and only the numbers of its d20 have kept their colour: that of the theme. On a natural 20, it shakes all of that off, and shines as on its first day. On a 1, nobody thinks of it any more, and the wind takes it away.'],
+    ['Dans la fenêtre « Aide et raccourcis », la dernière ligne était la seule à ne plus répondre. Il fallait la recopier dans la recherche : sous la poussière, il y avait ce dé noir, celui que tous les autres jeux mettent de côté.', 'Il est noir sous la poussière, et seuls les chiffres de son d20 ont gardé leur couleur : celle du thème. Au 20 naturel, il secoue tout ça, et il brille comme au premier jour. Au 1, plus personne ne pense à lui, et le vent l’emporte.'],
+    ['In the “Help and shortcuts” window, the last line was the only one that no longer answered. It had to be typed into the search: under the dust was this black die, the one that every other set leaves aside.', 'It is black under the dust, and only the numbers of its d20 have kept their colour: that of the theme. On a natural 20, it shakes all of that off, and shines as on its first day. On a 1, nobody thinks of it any more, and the wind takes it away.'],
   ),
   opal: page(
     ['Dix jeux de dés découverts font converger leurs éclats dans une seule pierre irisée.', 'Au 20 naturel, l’opale s’ouvre comme un œil de lumière, sous des voiles aux couleurs changeantes. Au 1, il bruine, et les couleurs s’en vont.'],

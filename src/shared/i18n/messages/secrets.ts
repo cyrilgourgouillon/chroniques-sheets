@@ -15,7 +15,7 @@ export const secrets = {
   sealKeep: { fr: 'Garder le mystère', en: 'Keep the mystery' },
   sealBreak: { fr: 'Tout débloquer', en: 'Unlock everything' },
   sealBroken: { fr: 'Le sceau est brisé. Toutes les pages du carnet sont à vous.', en: 'The seal is broken. Every page of the notebook is yours.' },
-  sealBrokenButOne: { fr: 'Le sceau est brisé. Les pages du carnet sont à vous, sauf une.', en: 'The seal is broken. The pages of the notebook are yours, except one.' },
+  sealBrokenButOne: { fr: 'Le sceau est brisé. Les pages du carnet sont à vous, sauf celles du dernier secret.', en: 'The seal is broken. The pages of the notebook are yours, except those of the last secret.' },
   sealNothingLeft: { fr: 'Le vieux code marche encore, mais vous aviez déjà tout trouvé.', en: 'The old code still works, but you had already found everything.' },
   secretMeow: { fr: '{name} a entendu.', en: '{name} heard you.' },
   secretMeowShy: { fr: 'Le lierre a frémi.', en: 'The ivy rustled.' },

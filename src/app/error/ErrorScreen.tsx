@@ -1,6 +1,7 @@
 import {
   useEffect, useRef, useState,
 } from 'react';
+import { endOpening } from '@/app/lib/opening';
 import { t } from '@/shared/i18n';
 import { downloadRawFile } from '@/shared/sheet/model';
 import { version as APP_VERSION } from '../../../package.json';
@@ -64,6 +65,7 @@ export default function ErrorScreen({ error, componentStack }: ErrorScreenProps)
   const [characters] = useState(() => storedCharacters(window.location.hash));
   const [backup] = useState(() => backupFile() !== null);
   const [copied, setCopied] = useState(false);
+  useEffect(endOpening, []);
   useEffect(() => {
     heading.current?.focus();
     rememberCrash();

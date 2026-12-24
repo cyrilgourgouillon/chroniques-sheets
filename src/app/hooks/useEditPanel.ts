@@ -30,6 +30,7 @@ interface EditPanelOptions {
   apply: (transform: (current: SheetData) => SheetData) => void;
   onOpen: () => void;
   onItemAdded: (title: string) => void;
+  onOpenCompanions: () => void;
 }
 
 export function useEditPanel(options: EditPanelOptions) {
@@ -54,6 +55,7 @@ export function useEditPanel(options: EditPanelOptions) {
         if (list === 'inventaire' && title) latest.current.onItemAdded(title);
         else open({ kind: 'row', list, row }, true, before);
       },
+      openCompanions: () => latest.current.onOpenCompanions(),
     };
   }, []);
 

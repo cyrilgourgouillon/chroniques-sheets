@@ -47,8 +47,8 @@
 .gem-picker label:hover .shape { rotate: 30deg; }
 .gem-picker b { font-size: 13px; font-weight: 500; white-space: nowrap; }
 /* All of them at once: it depends on the dice. */
-.gem-picker [data-color='set'] .shape { border-radius: 2px; background: conic-gradient(from 20deg, #d9560f, #d01f45, #8c35e0, #1f5fe0, #0a8fae, #07905c, #d9560f); clip-path: polygon(50% 2%, 92% 26%, 92% 74%, 50% 98%, 8% 74%, 8% 26%); }
-.gem-picker [data-color='set'] polygon { fill: none; stroke: none; }
+.gem-picker:not([data-whole]) [data-color='set'] .shape { border-radius: 2px; background: conic-gradient(from 20deg, #d9560f, #d01f45, #8c35e0, #1f5fe0, #0a8fae, #07905c, #d9560f); clip-path: polygon(50% 2%, 92% 26%, 92% 74%, 50% 98%, 8% 74%, 8% 26%); }
+.gem-picker:not([data-whole]) [data-color='set'] polygon { fill: none; stroke: none; }
 .gem-picker input:checked + span { outline: 3px solid var(--red); outline-offset: -1px; background: var(--tint); }
 .gem-picker input:checked ~ b { color: var(--red); font-weight: 700; }
 .gem-picker input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -1px; }

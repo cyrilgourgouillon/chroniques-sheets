@@ -1,6 +1,10 @@
+import type { CSSProperties } from 'react';
+import {
+  DieShape, RANDOM_DICE, SetPhoto, swatchOf,
+} from '@/features/dice';
 import Icon from '@/shared/ui/common/Icon';
 import ShortcutKeys from '@/shared/ui/common/ShortcutKeys';
-import type { PaletteAction, PaletteEntry } from './model';
+import type { PaletteAction, PaletteEntry, PaletteLook } from './model';
 
 interface PaletteRowProps {
   entry: PaletteEntry;
@@ -14,13 +18,23 @@ interface PaletteRowProps {
 /** The input keeps the focus: the caret never leaves what is being typed. */
 const keepFocus = (event: React.MouseEvent) => event.preventDefault();
 
+/** The colours of a theme with the gem of its d20, a photograph of the dice, or a die of that colour. */
+function Look({ look }: { look: PaletteLook }) {
+  if (look.kind === 'theme') return <span className="palette-look" data-theme={look.value} data-sides={20}><DieShape sides={20} facets /></span>;
+  if (look.kind === 'color') {
+    const swatch = swatchOf(look.value, look.whole);
+    return <span className="palette-look" data-mixed={!swatch || undefined} data-sides={20} style={swatch ? { '--die': swatch } as CSSProperties : undefined}><DieShape sides={20} facets /></span>;
+  }
+  return <span className="palette-look">{look.value === RANDOM_DICE ? <Icon name="reroll" /> : <SetPhoto set={look.value} />}</span>;
+}
+
 /** One result: its first action fills the row, the others follow while the row is chosen. */
 export default function PaletteRow({
   entry, activeCell, cellId, onChoose, onRun,
 }: PaletteRowProps) {
   const [first, ...others] = entry.actions;
   return (
-    <div role="row" className="palette-row" aria-selected={activeCell !== null} onPointerMove={() => { if (activeCell === null) onChoose(0); }}>
+    <div role="row" className="palette-row" data-worn={entry.isWorn || undefined} aria-selected={activeCell !== null} onPointerMove={() => { if (activeCell === null) onChoose(0); }}>
       <button
         type="button"
         role="gridcell"
@@ -32,10 +46,10 @@ export default function PaletteRow({
         onMouseDown={keepFocus}
         onClick={() => onRun(first)}
       >
-        <span className="palette-icon"><Icon name={entry.icon} /></span>
+        {entry.look ? <Look look={entry.look} /> : <span className="palette-icon"><Icon name={entry.icon} /></span>}
         <span className="palette-text">
           <strong>{entry.title}</strong>
-          <small>{[entry.kind, entry.detail].filter(Boolean).join(' · ')}</small>
+          {(entry.kind || entry.detail) && <small>{[entry.kind, entry.detail].filter(Boolean).join(' · ')}</small>}
         </span>
         {entry.shortcut && <ShortcutKeys keys={entry.shortcut} />}
         <span className="palette-action">

@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { setLanguage, t } from '@/shared/i18n';
+import { readSecretWord } from '@/features/surprises/model/words';
+import { D20_COLORS, DICE_SETS } from '@/features/dice/model';
+import { DEFAULT_PREFERENCES } from '@/shared/preferences';
+import { withCompanion } from '@/shared/sheet/companions';
 import { SECTIONS } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
+import { openThemes } from '@/shared/theme';
 import { paletteHome, paletteResults } from './palette';
 import type { PaletteContext } from './paletteCommands';
 import type { PaletteEntry } from './paletteTypes';
@@ -414,6 +419,124 @@ test('a dice set is only named once it was found, even to who types its name', (
       assert.deepEqual(sets(name, ['ember']), []);
       assert.deepEqual(sets(name, ['bone']), ['dice-set-bone']);
       assert.deepEqual([sets(t('randomDice')), sets(t('randomDice'), ['bone'])], [[], ['dice-set-random']]);
+    }
+  } finally {
+    setLanguage('fr');
+  }
+});
+
+describe('what the sheet and its dice wear', () => {
+  const themes = openThemes([]);
+  const foundDice = DICE_SETS.map(({ id }) => id);
+  const keys = (query: string, overrides: Partial<PaletteContext> = {}) => search(query, { themes, foundDice, ...overrides }).map(({ key }) => key);
+
+  test('its name brings the whole list, however long, in both languages', () => {
+    try {
+      for (const [language, theme, dice] of [['fr', 'thème', 'jeu de dés'], ['en', 'theme', 'dice set']] as const) {
+        setLanguage(language);
+        assert.deepEqual(keys(`${theme} `), themes.map(({ value }) => `theme-${value}`));
+        assert.deepEqual(keys(`> ${theme}`), themes.map(({ value }) => `theme-${value}`));
+        assert.deepEqual(keys(dice), [...foundDice, 'random'].map((id) => `dice-set-${id}`));
+      }
+    } finally {
+      setLanguage('fr');
+    }
+  });
+
+  test('the commands are listed with the others, and lead to these lists', () => {
+    for (const [key, list] of [['command-theme', 'theme-fighter'], ['command-dice-set', 'dice-set-gems']]) {
+      const effect = search('>', { themes, foundDice }).find((entry) => entry.key === key)?.actions[0].effect;
+      assert.ok(effect?.type === 'complete', key);
+      assert.equal(keys(effect.query)[0], list);
+    }
+    assert.deepEqual([keys('changer de thème')[0], keys('changer de dés')[0]], ['command-theme', 'command-dice-set']);
+  });
+
+  test('many dice never hide the commands about dice', () => {
+    assert.deepEqual(keys('dés').slice(0, 2).sort(), ['command-dice', 'command-dice-set']);
+  });
+
+  test('what is worn says so, and cannot be put on twice', () => {
+    const data = { ...SHEET, theme: 'wizard', jeu_de_des: 'random' };
+    const worn = (query: string) => search(query, { themes, foundDice, data }).filter(({ isWorn }) => isWorn).map(({ key, actions: [action] }) => [key, action.label, action.disabled]);
+    assert.deepEqual(worn('thème'), [['theme-wizard', 'Actuel', true]]);
+    assert.deepEqual(worn('jeu de dés'), [['dice-set-random', 'Actuel', true]]);
+  });
+
+  test('before the first find, nothing says that dice can be changed', () => {
+    assert.deepEqual(keys('jeu de dés', { foundDice: [] }), []);
+    assert.ok(!keys('>', { foundDice: [] }).includes('command-dice-set'));
+  });
+
+  test('a thing of that name comes before the list', () => {
+    const data = { ...SHEET, inventaire2_nom: 'Jeu de dés pipés' };
+    assert.deepEqual(search('jeu de dés', { themes, foundDice, data }).slice(0, 2).map(({ title }) => title), ['Jeu de dés pipés', 'Gemmes']);
+  });
+});
+
+describe('what players ask for, in their own words', () => {
+  const data = withCompanion({
+    ...SHEET, classe_armure: '17', vitesse: '9 m', px: '6500', caracteristique_incantation: 'sagesse',
+  }, { nom_personnage: 'Brok', classe: 'Guerrier' });
+  /** What Enter would carry out. */
+  const first = (query: string) => search(query, { data, foundDice: ['ember'], themes: openThemes([]) })[0]?.key;
+  const asks: Record<'fr' | 'en', readonly (readonly [query: string, key: string])[]> = {
+    fr: [
+      ['importer', 'command-import'], ['nouveau personnage', 'command-new-character'], ['nouvelle séance', 'command-session'], ['aide', 'command-shortcuts'], ['langues', 'command-proficiencies'], ['personnages', 'command-roster'],
+      ['ca', 'fact-armor-class'], ['classe d’armure', 'fact-armor-class'], ['xp', 'fact-experience'], ['perception passive', 'fact-passive-perception'], ['dd des sorts', 'fact-spell-dc'], ['perception', 'skill-perception'],
+      ['modifier les compétences', 'command-skills'], ['modifier la force', 'command-ability-force'], ['monnaie', 'command-coins'], ['personnalité', 'command-story'], ['notes du sac', 'command-bag-notes'], ['ordonner les sorts', 'command-order-sorts'], ['inventaire', 'section-equipement'],
+      ['paramètres des dés', 'command-dice-settings'], ['taille des dés', 'command-throw-settings'], ['mode sombre', 'command-dark-tiles'], ['animations', 'command-reduce-motion'], ['effets critiques', 'command-critical-effects'], ['lancer à la main', 'command-manual-throw'], ['couleur des dés', 'dice-color-theme'],
+      ['coller un json', 'command-paste'], ['json', 'command-json'], ['exporter tous les personnages', 'command-export-all'], ['lier un fichier', 'command-file'], ['photo de groupe', 'command-party-photo'],
+      ['lancer 2d6', 'dice'], ['jette un d20', 'dice'], ['épuisement 2', 'state-exhaustion-level'],
+    ],
+    en: [
+      ['import', 'command-import'], ['new character', 'command-new-character'], ['new session', 'command-session'], ['help', 'command-shortcuts'], ['ac', 'fact-armor-class'], ['armor class', 'fact-armor-class'], ['spell dc', 'fact-spell-dc'], ['edit skills', 'command-skills'], ['money', 'command-coins'], ['inventory', 'section-equipement'],
+      ['dark mode', 'command-dark-tiles'], ['dice size', 'command-throw-settings'], ['dice color', 'dice-color-theme'], ['paste json', 'command-paste'], ['group photo', 'command-party-photo'], ['roll 2d6', 'dice'], ['exhaustion 2', 'state-exhaustion-level'],
+    ],
+  };
+  for (const language of ['fr', 'en'] as const) {
+    test(`leads where they expect: ${language}`, () => {
+      try {
+        setLanguage(language);
+        assert.deepEqual(asks[language].map(([query]) => [query, first(query)]), asks[language]);
+      } finally {
+        setLanguage('fr');
+      }
+    });
+  }
+
+  test('a setting is turned over at once, and says how it stands', () => {
+    const [entry] = search('réduire les animations', { preferences: { ...DEFAULT_PREFERENCES, reduceMotion: true } });
+    assert.deepEqual([entry.detail, entry.actions[0].label], ['Activé', 'Désactiver']);
+    const { effect } = entry.actions[0];
+    assert.deepEqual(effect.type === 'preference' && effect.changes, { reduceMotion: false });
+    // A theme that has its own tiles leaves no choice.
+    assert.deepEqual(search('tuiles sombres', { data: { ...SHEET, theme: 'darkula' } }), []);
+  });
+
+  test('exhaustion is set to a level, and to none that does not exist', () => {
+    assert.equal(run('épuisement 2').epuisement, '2');
+    assert.deepEqual(search('épuisement 7').map(({ key }) => key).filter((key) => key === 'state-exhaustion-level'), []);
+  });
+
+  test('the colour of the dice is offered with them all, and never for a sun', () => {
+    const keys = (dice: string) => search('couleur des dés', { data: { ...SHEET, jeu_de_des: dice } }).map(({ key }) => key);
+    assert.equal(keys('gems').length, D20_COLORS.length);
+    assert.deepEqual(keys('eclipse').filter((key) => key.startsWith('dice-color')), []);
+  });
+});
+
+test('no command ever hints at a secret word', () => {
+  // Not the English cry: it is also what every button says.
+  const words = ['miaou', 'meow', 'pss pss', 'abracadabra', 'taverne', 'tavern', 'mimique', 'mimic', 'tricher', 'cheat', 'dracarys', 'nox', 'lumos', 'mellon', 'yeepee', 'pixel', 'insulte', 'insult', 'fuyez !!!', 'fouiller sous la poussière', 'dig under the dust', 'haut haut bas bas gauche droite gauche droite b a', 'up up down down left right left right b a'];
+  try {
+    for (const language of ['fr', 'en'] as const) {
+      setLanguage(language);
+      for (const word of words) {
+        assert.ok(readSecretWord(word), word);
+        // Something the player wrote may look like one: that says nothing.
+        assert.deepEqual(search(word, { isNotebookFound: true }).filter(({ key }) => key.startsWith('command-')).map(({ title }) => title), [], `${language} ${word}`);
+      }
     }
   } finally {
     setLanguage('fr');

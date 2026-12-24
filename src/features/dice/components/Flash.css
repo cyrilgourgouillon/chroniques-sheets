@@ -150,6 +150,12 @@
 .dice-follow-up { width: calc(100% - 24px); min-height: 44px; margin: 0 12px 12px; pointer-events: auto; }
 .dice-follow-up .shape { --die: var(--on-red); width: 21px; height: 21px; }
 .dice-follow-up .shape path { stroke: var(--red); }
+/* Remembered a second too late. Quiet: most rolls have nothing to add. */
+.second-d20 { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 12px 11px; pointer-events: auto; color: var(--card-note, var(--ink-light)); font-size: 14.5px; }
+.second-d20 button { min-height: 36px; padding: 3px 11px; border: 1px solid color-mix(in oklab, currentColor 38%, transparent); border-radius: 9px; color: inherit; font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.second-d20 button:is(:hover, :focus-visible) { border-color: currentColor; background: color-mix(in oklab, currentColor 11%, transparent); }
+.tray-last .second-d20 { justify-content: flex-start; margin: 8px 6px 0; }
+@media (pointer: coarse) { .second-d20 button { min-height: 44px; } }
 
 @media (max-height: 479px) {
   .dice-flash-result { bottom: max(12px, env(safe-area-inset-bottom)); }

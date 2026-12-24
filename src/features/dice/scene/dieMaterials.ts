@@ -12,7 +12,7 @@ import {
 } from './facePainters';
 import { paintMark, type FaceMark } from './numerals';
 import { surfaceColor, type Paintings } from './paint';
-import { diceSetNamed, type DiceSetId } from '../model/diceSets';
+import { diceSetNamed, hasOneColor, type DiceSetId } from '../model/diceSets';
 import {
   RESIN, SMOKE, type Gem, type Matter,
 } from '../model/gems';
@@ -39,24 +39,28 @@ const FINISHERS: Partial<Record<Matter['grain'], (paintings: Paintings, faces: D
 /** The colour of a face, from 0 to 255, from which dark numerals read better than bright ones. */
 const PALE = 150;
 
-function createCanvas(width: number, height: number) {
+function createCanvas(width: number, height: number, settings?: CanvasRenderingContext2DSettings) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d', settings);
   if (!context) throw new Error('Canvas 2D unavailable');
   return context;
 }
 
-/** The matter, continuous from one face to the next because it is computed in the solid. */
+/**
+ * The matter, continuous from one face to the next because it is computed in the solid. Each face has a sample of its
+ * own, never painted again and kept off the graphics card: a browser may copy a canvas late, and a shared one would
+ * then lend a face the matter of another.
+ */
 function paintMatter(context: CanvasRenderingContext2D, faces: DieFace[], shade: ReturnType<typeof createGemShader>, { grain, clarity = 0 }: Matter) {
   const atlas = faceAtlas(faces);
   const size = FINE_GRAINS.includes(grain) ? FINE_SAMPLE_SIZE : SAMPLE_SIZE;
-  const sample = createCanvas(size, size);
-  const pixels = sample.createImageData(size, size);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
   faces.forEach((_, index) => {
+    const sample = createCanvas(size, size, { willReadFrequently: true });
+    const pixels = sample.createImageData(size, size);
     for (let row = 0; row < size; row += 1) {
       for (let column = 0; column < size; column += 1) {
         const color = shade(atlas.point(index, (column + 0.5) / size, (row + 0.5) / size));
@@ -243,9 +247,15 @@ export function createCollection(theme: string, set: DiceSetId) {
       finishes.set(id, material);
       return material;
     },
-    dispose(matches: (key: string) => boolean = () => true) {
+    /** Those that only last for one throw, or all there is once another set takes their place. */
+    dispose(matches?: (key: string) => boolean) {
+      if (!matches) {
+        // The shapes only: the next set draws its edges with the same shader, which would leave with the last material.
+        [...solids.values(), ...meals.values()].forEach((shape) => shape.dispose());
+        [solids, meals].forEach((shapes) => shapes.clear());
+      }
       finishes.forEach((material, id) => {
-        if (!matches(id)) return;
+        if (matches && !matches(id)) return;
         material.map?.dispose();
         material.roughnessMap?.dispose();
         material.bumpMap?.dispose();
@@ -258,11 +268,14 @@ export function createCollection(theme: string, set: DiceSetId) {
 
 let collection: ReturnType<typeof createCollection> | undefined;
 
-/** What the d20 is dyed with: see `themes.css`. */
-const readDye = (host: HTMLElement) => getComputedStyle(host).getPropertyValue('--dice-dye').trim();
+/** What the d20 is dyed with, or all of a set that has a single colour: see `themes.css`. A page that does not tell them apart gives the same to both. */
+export function readDye(host: HTMLElement, set: DiceSetId) {
+  const styles = getComputedStyle(host);
+  return ((hasOneColor(set) && styles.getPropertyValue('--dice-tint').trim()) || styles.getPropertyValue('--dice-dye')).trim();
+}
 
 export function createDieMaterials(host: HTMLElement, set: DiceSetId) {
-  const theme = readDye(host);
+  const theme = readDye(host, set);
   if (collection?.theme !== theme || collection.set !== set) {
     collection?.dispose();
     collection = createCollection(theme, set);
@@ -277,7 +290,7 @@ export function createDieMaterials(host: HTMLElement, set: DiceSetId) {
 
 /** Those of another set, for dice that only come on stage for a moment. */
 export function createGuestMaterials(host: HTMLElement, set: DiceSetId): DieMaterials {
-  const guests = createCollection(readDye(host), set);
+  const guests = createCollection(readDye(host, set), set);
   return { ...guests, destroy: () => guests.dispose() };
 }
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import {
   clickToolbarAction, expect, expectSaved, openApp, test,
 } from './fixtures.js';
+import { openJsonEditor } from './helpers/commands.js';
 
 const STORE = 'chroniques-des';
 const settings = (page) => page.getByRole('dialog', { name: 'Paramètres de la fiche' });
@@ -55,11 +56,19 @@ test('says nothing of the themes to be found, then offers the one that comes wit
 
 test('the card of the dice says that a theme comes with them', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await startWith(page, { deeds: { commands: 24 } });
-  await page.keyboard.press('/');
-  await page.keyboard.type('+1 pv');
-  await page.keyboard.press('Enter');
+  await startWith(page, { deeds: { jsonFixes: 4 } });
+  const drawer = await openJsonEditor(page, 'Arbre');
+  await drawer.getByRole('button', { name: /^life / }).click();
+  await drawer.getByRole('button', { name: /^Modifier level/ }).click();
+  await drawer.getByRole('textbox').press('Enter');
+  // Looking is not enough: only what is changed counts.
+  await expect(page.getByRole('region', { name: 'Pluie de code' })).toHaveCount(0);
+  await drawer.getByRole('button', { name: /^Modifier level/ }).click();
+  await drawer.getByRole('textbox').fill('6');
+  await drawer.getByRole('textbox').press('Enter');
   await expect(page.getByRole('region', { name: 'Pluie de code' })).toContainText('Un thème vient avec : Terminal.');
+  await page.getByRole('button', { name: 'Les prendre' }).click();
+  await expectSaved(page, { jeu_de_des: 'code', niveau: '6' });
 });
 
 test('darkens the tiles of every character of this browser, and keeps the paper white', async ({ page }) => {

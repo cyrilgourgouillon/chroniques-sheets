@@ -1,4 +1,5 @@
 import { isFlagged } from '@/features/character/model';
+import { CompanionNames } from '@/features/companions';
 import { t } from '@/shared/i18n';
 import { useEditing } from '@/shared/sheet/editing';
 import { fieldText } from '@/shared/sheet/fieldText';
@@ -17,13 +18,14 @@ export function Story() {
       {parts.length > 0 ? (
         <dl className="story">
           {parts.map(({ field, labelKey }) => (
-            <div key={field}>
+            <div key={field} data-field={field}>
               <dt>{t(labelKey)}</dt>
               <dd><Prose value={fieldText(data[field])} /></dd>
             </div>
           ))}
         </dl>
       ) : <p className="empty">{t('emptyStory')}</p>}
+      <CompanionNames />
     </Block>
   );
 }

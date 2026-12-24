@@ -1,0 +1,18 @@
+/* A rest has just been taken: a warm light goes over the band, and what came back lights up. */
+[data-rested] .band::after { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 214 120 / .5) 48%, rgb(255 244 205 / .62) 52%, transparent 70%); pointer-events: none; animation: rested-light 1.25s ease-in-out both; }
+[data-rested] .hp-bar i { transition: width 1s cubic-bezier(.3, .7, .3, 1) 80ms; }
+[data-rested] .who-portrait .pixel-avatar { animation: rested-glow 2s ease-out backwards; }
+[data-rested] .bead[data-full]::before { animation: rested-bead 620ms ease-out 340ms backwards; }
+@keyframes rested-light { from { translate: -100% 0; } to { translate: 100% 0; } }
+@keyframes rested-glow { 0% { box-shadow: 0 0 0 0 rgb(255 214 110 / 0); } 22% { box-shadow: 0 0 0 4px #ffd66e, 0 0 38px 12px rgb(255 205 96 / .85); } 60% { box-shadow: 0 0 0 3px rgb(255 214 110 / .8), 0 0 26px 8px rgb(255 205 96 / .5); } 100% { box-shadow: 0 0 0 0 rgb(255 214 110 / 0); } }
+@keyframes rested-bead { 0% { scale: .5; } 45% { scale: 1.45; box-shadow: 0 0 12px 3px color-mix(in srgb, var(--bead) 70%, #ffe7ac); } 100% { scale: 1; } }
+
+/* Nothing moves for who asked for it: a ring around the portrait says it. */
+[data-reduce-motion='true'][data-rested] .band::after { content: none; }
+[data-reduce-motion='true'][data-rested] :is(.hp-bar i, .bead::before) { transition: none; animation: none; }
+[data-reduce-motion='true'][data-rested] .who-portrait .pixel-avatar { box-shadow: 0 0 0 4px #ffd66e; animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-rested] .band::after { content: none; }
+  [data-rested] :is(.hp-bar i, .bead::before) { transition: none; animation: none; }
+  [data-rested] .who-portrait .pixel-avatar { box-shadow: 0 0 0 4px #ffd66e; animation: none; }
+}

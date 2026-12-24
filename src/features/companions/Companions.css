@@ -1,0 +1,125 @@
+/* The friends of the table: the scene first, as large as the window lets it be, then who sits there. */
+.app-modal.app-modal--companions { width: fit-content; }
+.companions { --room: calc(min(820px, 100dvh - 32px) - 102px); --scene: min(800px, 100vw - 74px, (var(--room) - 236px) * 2.0833); display: grid; width: var(--scene); gap: 14px; }
+
+.companions-side { display: grid; min-width: 0; align-content: start; gap: 12px; }
+.companions-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; }
+/* A larger party: the faces and the names are enough. */
+.companions-list:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.companions-list:has(> :nth-child(4)) .companion { gap: 7px; }
+.companions-list:has(> :nth-child(4)) .companion-who strong { font-size: 15px; }
+.companions-list:has(> :nth-child(4)) .companion-remove { width: 24px; }
+.companions-list:has(> :nth-child(4)) small { display: none; }
+.companion { display: flex; min-width: 0; min-height: 56px; align-items: center; gap: 9px; padding: 5px 4px 5px 6px; border: 1px solid var(--border); border-radius: 11px; background: var(--paper); }
+.companion .pixel-avatar { width: 44px; }
+.companion-who { display: grid; min-width: 0; flex: 1; }
+.companion-who :is(strong, small) { overflow: hidden; }
+.companion-who small { text-overflow: ellipsis; white-space: nowrap; }
+.companion-who strong { display: -webkit-box; font-size: 15.5px; line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.companion-who small { color: var(--note); font-size: 13.5px; }
+.companion-remove { display: grid; width: 32px; height: 40px; flex: none; border-radius: 8px; color: var(--ink-light); place-items: center; }
+.companion-remove:hover { background: var(--tint); color: var(--red); }
+.companion-remove .line-icon { width: 16px; height: 16px; stroke-width: 2.2; }
+.companion[data-leaving] { flex-wrap: wrap; gap: 4px 6px; padding: 5px 8px; border-color: var(--red); }
+.companion[data-leaving] .companion-who { flex-basis: 100%; }
+.companion[data-leaving] button { min-height: 28px; flex: 1; padding: 1px 8px; border-radius: 7px; font-size: 14px; font-weight: 600; }
+.companion .danger { background: #a3271f; color: #fff; }
+.companions-alone { font: 400 17px/1.5 var(--body-font); }
+
+.companions-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.companions-acts button { min-height: 44px; padding: 6px 18px; border-radius: 11px; font-size: 16px; }
+.companions .secondary { border: 1px solid var(--border); background: var(--paper); font-weight: 600; }
+.companions .secondary:hover:not(:disabled) { border-color: var(--red); }
+.companions .hint { margin: 0; }
+.companions textarea { min-width: 0; padding: 8px 12px; border: 1px solid color-mix(in oklab, var(--ink-light) 55%, var(--paper)); border-radius: 10px; background: var(--paper); font: 400 14px/1.4 var(--ui-font); overflow-wrap: anywhere; resize: none; }
+.companions-code { display: grid; gap: 5px; font-weight: 600; }
+
+/* A photo of the table: its card in the place of the scene, and the light that took it. */
+.party-photo { position: relative; display: block; width: min(100%, (var(--room) - 62px) * 1.4897); margin-inline: auto; overflow: hidden; aspect-ratio: 1296 / 870; border-radius: 12px; box-shadow: 0 10px 34px rgba(20, 8, 18, .4); }
+.party-photo canvas { display: block; width: 100%; height: 100%; }
+.party-photo::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; animation: photo-flash 520ms ease-out; pointer-events: none; }
+@keyframes photo-flash { from { opacity: .9; } }
+.companions--photo .companions-acts { justify-content: center; }
+
+.invite { display: grid; gap: 11px; }
+.invite > p { line-height: 1.45; }
+.invite-code { display: flex; align-items: stretch; gap: 8px; }
+.invite-code textarea { flex: 1; }
+.invite-code button { padding: 6px 16px; border-radius: 10px; }
+.invite-own { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.invite-own > span { margin-right: 4px; color: var(--ink-light); font-size: 14.5px; font-weight: 600; }
+.invite-own button { display: flex; align-items: center; gap: 7px; padding: 3px 12px 3px 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); font-weight: 600; }
+.invite-own button:is(:hover, [aria-pressed='true']) { border-color: var(--red); }
+.invite-own button[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--red); }
+.invite-own .pixel-avatar { width: 32px; }
+.invite-status { min-height: 24px; font-weight: 600; }
+.invite-status[data-problem] { color: var(--alarm); }
+
+/* Beside the name of the character: only the faces. */
+.companion-faces { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 9px; border-radius: 8px; }
+.companion-faces .pixel-avatar { width: 32px; }
+.companion-faces:hover .pixel-avatar { filter: brightness(1.15); }
+/* Nobody yet: the same call as for a condition. */
+.companion-faces-none { min-height: 30px; margin-top: 9px; padding: 2px 12px 2px 9px; border: 1px dashed color-mix(in srgb, var(--on-band) 55%, transparent); border-radius: 15px; font-size: 14px; font-weight: 500; }
+/* A sign for the eye alone: the name of the button is already whole. */
+.companion-faces-none::before { content: '+' / ''; margin-right: 5px; }
+.companion-faces-none:hover { background: color-mix(in srgb, var(--sunk) 50%, transparent); }
+/* In their story, with their names. */
+.companion-names { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.companion-names h3 { flex-basis: 100%; color: var(--red); font-size: 14px; font-weight: 700; }
+.companion-names button { display: flex; min-height: 40px; align-items: center; gap: 7px; padding: 3px 12px 3px 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); font-weight: 600; }
+.companion-names button:hover { border-color: var(--red); }
+.companion-names .pixel-avatar { width: 32px; }
+.companion-names .companion-names-invite { padding-inline: 14px; border-style: dashed; background: none; color: var(--red); }
+
+.rest-friend { margin-top: -4px; }
+
+@media (max-width: 760px) {
+  .companion-faces-none { min-height: 38px; padding-inline: 11px 14px; border-radius: 19px; }
+  .app-modal.app-modal--companions { width: 100%; }
+  .companions { --room: calc(92dvh - 98px - env(safe-area-inset-bottom)); --scene: 100%; gap: 12px; }
+  .companions-list.companions-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .companion { min-height: 52px; gap: 7px; padding-block: 3px; }
+  .companion .pixel-avatar { width: 40px; }
+  .companion-who strong { font-size: 15px; }
+  .companion-who small { display: none; }
+  .companions-acts button { flex: 1 1 calc(50% - 8px); padding-inline: 10px; }
+  .companions-acts .primary { flex-basis: 100%; }
+  .companions textarea { font-size: 16px; }
+  .invite-code { flex-wrap: wrap; }
+  .invite-code textarea { flex-basis: 100%; }
+  .invite-code button { min-height: 44px; flex: 1; }
+}
+/* Upright and short, the words go before the faces do. A touch on a head is enough for a toast. */
+@media (max-width: 760px) and (max-height: 720px) {
+  .companions { gap: 10px; }
+  .companions-side { gap: 10px; }
+  .companions :is(.hint, .companions-cheer) { display: none; }
+  .companion { min-height: 48px; padding-block: 1px; }
+  .companions-acts.companions-acts button { flex: 1 1 0; padding-inline: 6px; font-size: 14.5px; line-height: 1.2; }
+}
+/* On a screen that lies down, who sits there comes beside the scene. */
+@media (max-height: 620px) and (min-width: 560px) {
+  .companions { --side-room: 58px; --scene: min((100vw - 60px) * .56, var(--room) * 2.0833); width: min(980px, 100vw - var(--side-room)); grid-template-columns: var(--scene) minmax(0, 1fr); align-items: start; }
+  .companions-list.companions-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .companion { min-height: 44px; padding-block: 0; }
+  .companion .pixel-avatar { width: 32px; }
+  .companion-who strong { font-size: 14.5px; line-height: 1.15; }
+  .companion-remove { width: 26px; }
+  .companions-acts.companions-acts button { min-height: 40px; flex: 1 1 0; padding: 4px 6px; font-size: 14px; line-height: 1.2; }
+  .companions :is(.hint, .companions-cheer) { display: none; }
+  /* A photo is less wide than its table. */
+  .companions--photo { width: fit-content; grid-template-columns: auto 190px; }
+  .companions--photo .party-photo { width: calc(var(--room) * 1.4897); max-width: calc(100vw - 256px); }
+  .companions--photo .companions-acts { flex-direction: column; }
+  .companions--photo .companions-acts.companions-acts button { flex: none; }
+}
+@media (max-height: 620px) and (min-width: 560px) and (max-width: 760px) { .companions { --side-room: 28px; } }
+/* Three on a line, each on two lines at most. */
+@media (max-width: 350px), (max-height: 620px) and (min-width: 560px) and (max-width: 760px) {
+  .companions-acts.companions-acts button { padding-inline: 4px; font-size: 13px; }
+  .companion { gap: 5px; padding-inline: 4px 1px; }
+  .companion .pixel-avatar { width: 32px; }
+  .companion-who strong { font-size: 13.5px; }
+  .companion-remove { width: 24px; }
+}

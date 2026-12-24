@@ -34,5 +34,5 @@ export const RITUAL = {
 /** One visit out of so many. More often behind the door: one has to say the word again each time. */
 const TOLD_EVERY: Record<keyof typeof RITUAL, number> = { tavern: 25, door: 12 };
 
-/** Whether this visit is the one. Never for who has the dice already. */
-export const tellsRitual = (place: keyof typeof RITUAL, visit: number, hasDice: boolean) => !hasDice && visit % TOLD_EVERY[place] === 0;
+/** Whether this visit is the one. Never for who has done it already. */
+export const tellsRitual = (place: keyof typeof RITUAL, visit: number, isDone: boolean) => !isDone && visit % TOLD_EVERY[place] === 0;

@@ -55,6 +55,8 @@ interface EditDrawerProps {
   /** Puts the sheet back as it was when the panel opened. */
   onCancel: () => void;
   onClose: () => void;
+  /** A rest has just been taken. */
+  onRested: (kind: 'long' | 'short') => void;
 }
 
 const TITLES: Partial<Record<EditTarget['kind'], TranslationKey>> = {
@@ -175,7 +177,7 @@ function RemoveRow({ target, onRemoved }: { target: Extract<EditTarget, { kind: 
 
 /** One subject at a time, beside what it changes: the sheet follows every keystroke. */
 export default function EditDrawer({
-  target, side, isNew, trail, backFrom, onGoTo, onGoBack, onAddRow, onCancel, onClose,
+  target, side, isNew, trail, backFrom, onGoTo, onGoBack, onAddRow, onCancel, onClose, onRested,
 }: EditDrawerProps) {
   const { data, apply } = useSheet();
   const panel = useRef<HTMLElement>(null);
@@ -206,6 +208,7 @@ export default function EditDrawer({
   const finish = () => {
     if (target.kind === 'longRest') apply(afterLongRest, restAction('long'));
     if (target.kind === 'shortRest') apply(afterShortRest, restAction('short'));
+    if (isRest) onRested(target.kind === 'longRest' ? 'long' : 'short');
     if (target.kind === 'levelUp' && next) {
       apply((sheet) => afterLevelUp(sheet, { sides: levelDraft.sides, hitPoints: levelDraftHitPoints(levelDraft) }));
       setTypedLevel(null);

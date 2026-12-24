@@ -34,7 +34,7 @@ export function CheckDie({
       className={`check check--${size}`}
       quiet={quiet}
       modes={ROLL_MODES}
-      onRoll={(mode) => rollCheck(label, bonus, mode, onReveal && { onReveal: ({ total }) => onReveal(total) })}
+      onRoll={(mode) => rollCheck(label, bonus, mode, onReveal && { isFinal: true, onReveal: ({ total }) => onReveal(total) })}
     >
       <DieShape sides={20} />
       <b>{formatModifier(bonus)}</b>

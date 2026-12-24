@@ -6,9 +6,13 @@ import { INK } from './layers';
 import { PixelGrid } from './PixelGrid';
 import { AT_REST, drawCharacter, type Look } from './portrait';
 import { drawRows } from './rows';
+import { SHARED_REST } from './camp';
 import type { DaySight } from './sights';
 
 const HALT = { width: 132, height: 64 };
+/** With a friend, whatever is on the right moves aside, and a second stump makes a second table. */
+const ASIDE = SHARED_REST.width - HALT.width;
+const NEXT_SEAT = 60;
 const GROUND = 42;
 /** Where the drawing of the character is laid, and the first row that the stump hides. */
 const GUEST = { left: 19, top: 17, hidden: 37 };
@@ -22,16 +26,17 @@ const CHEWED = 26;
 export const BITES = 4;
 
 const CLOUDS = [[4, 5, 15], [40, 10, 11], [66, 3, 18], [92, 15, 12]] as const;
+const MORE_CLOUDS = [[128, 6, 16], [170, 12, 11]] as const;
 
-function sky() {
-  const picture = new PixelGrid(HALT.width, HALT.height);
+function sky(width: number) {
+  const picture = new PixelGrid(width, HALT.height);
   picture.fade(0, GROUND, ['#4a8fd0', '#6fb2e2', '#a4d6ee', '#e4f0dc', '#fbe9b8']);
   return picture;
 }
 
 function drawClouds(picture: PixelGrid, tick: number) {
-  for (const [start, y, width] of CLOUDS) {
-    const x = ((start + tick / 12 + 20) % (HALT.width + 20)) - 20;
+  for (const [start, y, width] of picture.width > HALT.width ? [...CLOUDS, ...MORE_CLOUDS] : CLOUDS) {
+    const x = ((start + tick / 12 + 20) % (picture.width + 20)) - 20;
     const left = Math.floor(x);
     picture.rect(left + 3, y, width - 7, 1, '#ffffff');
     picture.rect(left + 1, y + 1, width - 3, 1, '#ffffff');
@@ -41,12 +46,8 @@ function drawClouds(picture: PixelGrid, tick: number) {
 }
 
 /** On the right, with the branch where birds like to sit. */
-function drawOak(picture: PixelGrid) {
-  // Its shade on the grass.
-  picture.fill(88, 46, 44, 12, (x, y) => {
-    const below = picture.at(x, y);
-    return below && Math.hypot((x - 116) / 26, (y - 51) / 5) < 1 ? mix(below, rgb('#1c4a3c'), 0.45) : null;
-  });
+function oak() {
+  const picture = new PixelGrid(HALT.width, HALT.height);
   picture.fill(106, 6, 22, 47, (x, y) => {
     const flare = y > 44 ? Math.round((y - 44) ** 1.5 * 0.32) : 0;
     const left = 111 - flare;
@@ -73,12 +74,14 @@ function drawOak(picture: PixelGrid) {
     if (isWoven(x, y, light + 0.1)) return '#9ccc52';
     return isWoven(x, y, light + 0.62) ? '#5c9f45' : '#357445';
   });
+  return picture;
 }
 
 /** Hills, a glade and an old oak, in front of the sky. */
-function land() {
-  const picture = new PixelGrid(HALT.width, HALT.height);
-  const hill = (base: number, rise: (x: number) => number, slope: string, crest: string) => picture.fill(0, 0, HALT.width, base, (x, y) => {
+function land(width: number) {
+  const picture = new PixelGrid(width, HALT.height);
+  const aside = width - HALT.width;
+  const hill = (base: number, rise: (x: number) => number, slope: string, crest: string) => picture.fill(0, 0, width, base, (x, y) => {
     const depth = y - Math.round(base - rise(x));
     if (depth < 0) return null;
     return depth < 2 && isWoven(x, y, depth ? 0.5 : 1) ? crest : slope;
@@ -94,7 +97,7 @@ function land() {
   picture.rect(83, 14, 1, 4, '#7a8fa6');
   picture.rect(80, 14, 3, 2, '#d2605a');
   hill(GROUND + 1, (x) => 8 + 4 * Math.sin(x * 0.07 + 2.6), '#5da06c', '#8fc673');
-  for (const [x, height] of [[-1, 17], [7, 12], [15, 15], [70, 11], [77, 14], [84, 10]] as const) {
+  for (const [x, height] of [[-1, 17], [7, 12], [15, 15], [70, 11], [77, 14], [84, 10], ...(aside ? [[131, 12], [139, 16], [147, 11]] : [])]) {
     picture.fill(x - 5, GROUND - height, 11, height + 1, (column, y) => {
       const distance = Math.hypot((column - x) / 5, (y - (GROUND - height + 5)) / 5.5);
       if (distance < 1) return column > x && y < GROUND - height + 5 && (column + y) % 2 ? '#62a457' : '#3f8353';
@@ -102,21 +105,28 @@ function land() {
     });
   }
   picture.fade(GROUND, HALT.height, ['#8cc85a', '#5fa650', '#3d8149']);
-  for (let x = 1; x < HALT.width; x += 4) {
+  for (let x = 1; x < width; x += 4) {
     picture.set(x, GROUND + ((x * 5) % 4), '#b5e072');
     picture.set(x + 2, GROUND + 7 + ((x * 3) % 13), '#4c944c');
   }
-  for (const [x, y, petal] of [[8, 56, '#ffffff'], [13, 60, '#ffd75e'], [79, 48, '#ffffff'], [92, 58, '#f29ac0'], [99, 54, '#ffffff'], [104, 61, '#ffd75e']] as const) {
+  for (const [left, y, petal] of [[8, 56, '#ffffff'], [13, 60, '#ffd75e'], [79, 48, '#ffffff'], [92, 58, '#f29ac0'], [99, 54, '#ffffff'], [104, 61, '#ffd75e']] as const) {
+    const x = left > 20 ? left + aside : left;
     picture.dots(petal, [x, y - 1], [x - 1, y], [x + 1, y], [x, y + 1]);
     picture.set(x, y, petal === '#ffd75e' ? '#d9822b' : '#ffd75e');
   }
-  drawOak(picture);
+  // The shade of the oak on the grass.
+  picture.fill(88 + aside, 46, 44, 12, (x, y) => {
+    const below = picture.at(x, y);
+    return below && Math.hypot((x - aside - 116) / 26, (y - 51) / 5) < 1 ? mix(below, rgb('#1c4a3c'), 0.45) : null;
+  });
+  picture.stamp(oak(), aside);
   return picture;
 }
 
 /** An old stump, broad enough for a meal. */
-function drawTable(picture: PixelGrid) {
-  const { center, top, reach } = TABLE;
+function drawTable(picture: PixelGrid, aside = 0) {
+  const { top, reach } = TABLE;
+  const center = TABLE.center + aside;
   picture.fill(center - reach - 3, top + 4, reach * 2 + 7, HALT.height - top - 4, (x, y) => {
     const edge = reach - 1 + (y > 59 ? (y - 59) * 1.4 : 0) - Math.abs(x - center + 0.5);
     if (edge < 0) return null;
@@ -183,9 +193,9 @@ function loafAfter(bites: number) {
 const LOAVES = Array.from({ length: BITES + 1 }, (_, bites) => loafAfter(bites));
 
 /** The hand that holds the bread, in front of the character. */
-function drawHand(picture: PixelGrid, { skin, shirt }: Look, y: number) {
-  picture.fill(45, y + 4, 9, TABLE.top + 6 - y, (x, row) => {
-    const middle = 49 + Math.round((row - y - 4) * 0.35);
+function drawHand(picture: PixelGrid, { skin, shirt }: Look, y: number, aside: number) {
+  picture.fill(45 + aside, y + 4, 9, TABLE.top + 6 - y, (x, row) => {
+    const middle = 49 + aside + Math.round((row - y - 4) * 0.35);
     const side = Math.abs(x - middle);
     if (side > 3 || row > TABLE.top + 4) return null;
     if (side === 3 || row === y + 4) return INK;
@@ -194,31 +204,36 @@ function drawHand(picture: PixelGrid, { skin, shirt }: Look, y: number) {
   });
 }
 
-function drawMeal(picture: PixelGrid, look: Look, { bites, since, hasCheese }: { bites: number; since: number; hasCheese: boolean }) {
-  if (hasCheese) picture.stamp(CHEESE, 50, TABLE.top - 2);
-  picture.stamp(MUG, 58, TABLE.top - 3);
+interface Meal { bites: number; since: number; hasCheese?: boolean; aside?: number }
+
+function drawMeal(picture: PixelGrid, look: Look, {
+  bites, since, hasCheese = true, aside = 0,
+}: Meal) {
+  if (hasCheese) picture.stamp(CHEESE, 50 + aside, TABLE.top - 2);
+  picture.stamp(MUG, 58 + aside, TABLE.top - 3);
   const isLifted = since < 9;
   const eaten = LOAVES[since < BITTEN ? bites - 1 : bites] ?? LOAVES[0];
   if (!isLifted) {
-    picture.stamp(eaten, 30, TABLE.top - 1);
+    picture.stamp(eaten, 30 + aside, TABLE.top - 1);
     return;
   }
   const height = [47, 43, 41, 40, 40, 40, 40, 43, 46][since];
-  picture.stamp(eaten, 40, height - 1);
-  drawHand(picture, look, height - 1);
+  picture.stamp(eaten, 40 + aside, height - 1);
+  drawHand(picture, look, height - 1, aside);
 }
 
 /** Crumbs, for as long as the mouth is full. */
-function drawCrumbs(picture: PixelGrid, since: number) {
+function drawCrumbs(picture: PixelGrid, since: number, aside = 0) {
   if (since < BITTEN || since > BITTEN + 12) return;
   for (const [x, start] of [[41, 0], [46, 2], [43, 5], [48, 6]] as const) {
     const age = since - BITTEN - start;
-    if (age >= 0 && age < 6) picture.set(x + (age % 2), 40 + age * 2, age < 3 ? '#ffe2a6' : '#d99a54');
+    if (age >= 0 && age < 6) picture.set(x + aside + (age % 2), 40 + age * 2, age < 3 ? '#ffe2a6' : '#d99a54');
   }
 }
 
-function drawSteam(picture: PixelGrid, tick: number) {
-  for (const [x, start] of [[60, 0], [63, 7]] as const) {
+function drawSteam(picture: PixelGrid, tick: number, aside = 0) {
+  for (const [left, start] of [[60, 0], [63, 7]] as const) {
+    const x = left + aside;
     const age = (tick + start) % 14;
     const below = picture.at(x + (Math.floor(age / 3) % 2), TABLE.top - 5 - age);
     if (below && age < 10) picture.set(x + (Math.floor(age / 3) % 2), TABLE.top - 5 - age, mix(below, rgb('#ffffff'), 0.75 - age * 0.06));
@@ -229,7 +244,7 @@ function drawSteam(picture: PixelGrid, tick: number) {
 function drawLeaves(picture: PixelGrid, tick: number) {
   for (const [x, start, leaf] of [[104, 0, '#c9d65a'], [92, 31, '#e0a63f'], [122, 52, '#9ccc52']] as const) {
     const age = (tick + start) % 74;
-    const left = Math.round(x - age * 0.28 + Math.sin(age * 0.35) * 3);
+    const left = Math.round(x + picture.width - HALT.width - age * 0.28 + Math.sin(age * 0.35) * 3);
     if (age < 40) picture.rect(left, 16 + age, age % 4 < 2 ? 2 : 1, 1, leaf);
   }
 }
@@ -259,29 +274,30 @@ const CROW_FLYING = [
 export const CROW_PERCHED = drawRows(['.ooo....', 'keobo...', '.ooobo..', '.olbbbo.', '.oobbboo', '..oooooo', '...k.koo'], CROW_COLORS);
 const SCRAP = drawRows(['yy', 'yd'], FOOD);
 
-/** Where the crow goes, and when it gets there. */
-const CROW_WAY = [[0, 136, 14], [14, 59, 40], [24, 59, 40], [40, 97, 16]] as const;
+/** Where the crow goes, and when it gets there: from the right, to the cheese, then to the oak. */
+const crowWay = (aside: number) => [[0, 136 + aside, 14], [14, 59, 40], [24, 59, 40], [40, 97 + aside, 16]] as const;
 const STEALS = 20;
 
 /** It lands by the cheese, takes it, and goes to eat it on the branch. */
 function drawCrow(picture: PixelGrid, tick: number) {
   const now = Math.max(0, tick - 10);
   if (tick < 10) return;
-  const last = CROW_WAY[CROW_WAY.length - 1];
+  const way = crowWay(picture.width - HALT.width);
+  const last = way[way.length - 1];
   const hasCheese = now >= STEALS;
-  if (now >= last[0] || (now >= CROW_WAY[1][0] && now < CROW_WAY[2][0])) {
+  if (now >= last[0] || (now >= way[1][0] && now < way[2][0])) {
     const isHome = now >= last[0];
-    const [x, y] = isHome ? [last[1], last[2]] : [CROW_WAY[1][1], CROW_WAY[1][2]];
+    const [x, y] = isHome ? [last[1], last[2]] : [way[1][1], way[1][2]];
     const isPecking = !isHome && now > 16 && now < STEALS;
     picture.stamp(CROW_PERCHED, x, y + (isPecking ? 1 : 0));
     if (hasCheese) picture.stamp(SCRAP, x - 1, y + 2);
     return;
   }
-  const leg = CROW_WAY.findIndex(([at], index) => now >= at && now < CROW_WAY[index + 1][0]);
-  const [from, to] = [CROW_WAY[leg], CROW_WAY[leg + 1]];
-  const way = (now - from[0]) / (to[0] - from[0]);
+  const leg = way.findIndex(([at], index) => now >= at && now < way[index + 1][0]);
+  const [from, to] = [way[leg], way[leg + 1]];
+  const share = (now - from[0]) / (to[0] - from[0]);
   const flying = CROW_FLYING[Math.floor(tick / 2) % 2];
-  const [x, y] = [from[1] + (to[1] - from[1]) * way, from[2] + (to[2] - from[2]) * way - Math.sin(way * Math.PI) * 4].map(Math.round);
+  const [x, y] = [from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share - Math.sin(share * Math.PI) * 4].map(Math.round);
   // It turns around to go back to the oak.
   const isBack = to[1] > from[1];
   picture.stamp(isBack ? flying.mirrored() : flying, x, y);
@@ -303,10 +319,10 @@ const SWALLOWED = [
 ] as const;
 
 /** Where the cube is at a moment. It starts over, a good while later. */
-const cubeAt = (tick: number) => Math.round(CUBE.from - (tick % CUBE.every) * CUBE.pace);
+const cubeAt = (tick: number, width: number) => Math.round(CUBE.from + width - HALT.width - (tick % Math.round((CUBE.every * width) / HALT.width)) * CUBE.pace);
 
 /** It goes by without a hurry. One can see everything through it, the oak and its last meal. */
-export function drawCube(picture: PixelGrid, tick: number, left = cubeAt(tick), feet = CUBE.feet) {
+export function drawCube(picture: PixelGrid, tick: number, left = cubeAt(tick, picture.width), feet = CUBE.feet) {
   // It gathers itself, then lets itself go.
   const beat = Math.sin(tick * 0.42);
   const [wide, high] = [CUBE.size + Math.round(beat * 1.6), CUBE.size - Math.round(beat * 1.4)];
@@ -373,13 +389,37 @@ interface HaltMoment {
   sight?: DaySight | null;
 }
 
-/** The character has a bite to eat in the middle of the day. Each picture then comes at the pace of its tick. */
-export function setUpHalt(look: Look) {
-  const [above, below] = [sky(), land()];
+/** Somebody behind a stump, who looks up from time to time, and is happy with a full mouth. */
+function setUpGuest(look: Look, aside = 0) {
   // Out of the way: nobody eats with a sword in hand.
   const [awake, blinking, happy] = (['open', 'shut', 'happy'] as const).map((eyes) => drawCharacter(look, { pose: { ...AT_REST, eyes }, isArmed: false, light: DAYLIGHT }));
-  const table = new PixelGrid(HALT.width, HALT.height);
+  /** Returns how low they sit, as they breathe or chew. */
+  return (picture: PixelGrid, tick: number, since: number) => {
+    const isChewing = since >= BITTEN && since < CHEWED;
+    let character = tick % 37 ? awake : blinking;
+    if (since < CHEWED) character = since < BITTEN - 1 ? awake : happy;
+    const sunk = isChewing ? Math.floor(since / 2) % 2 : Math.floor(tick / 10) % 2;
+    picture.fill(GUEST.left + aside, GUEST.top, character.width, GUEST.hidden, (x, y) => character.at(x - GUEST.left - aside, y - GUEST.top - sunk));
+    return sunk;
+  };
+}
+
+/** A friend has a bite every so often, whatever the character does. */
+const HUNGRY_EVERY = 84;
+const biteOf = (tick: number) => {
+  const now = tick + HUNGRY_EVERY - 30;
+  return { bites: (Math.floor(now / HUNGRY_EVERY) % BITES) + 1, since: now % HUNGRY_EVERY };
+};
+
+/** The character has a bite to eat in the middle of the day, maybe with a `friend`. Each picture then comes at the pace of its tick. */
+export function setUpHalt(look: Look, friend: Look | null = null) {
+  const { width } = friend ? SHARED_REST : HALT;
+  const [above, below] = [sky(width), land(width)];
+  const own = setUpGuest(look);
+  const other = friend && setUpGuest(friend, NEXT_SEAT);
+  const table = new PixelGrid(width, HALT.height);
   drawTable(table);
+  if (friend) drawTable(table, NEXT_SEAT);
   return ({
     tick, bites, since = Infinity, cat = null, sight = null,
   }: HaltMoment) => {
@@ -389,19 +429,22 @@ export function setUpHalt(look: Look) {
     picture.stamp(below);
     if (sight === 'dragon') drawDragonShadow(picture, tick);
     if (sight === 'cube') drawCube(picture, tick);
-    const isChewing = since >= BITTEN && since < CHEWED;
-    let character = tick % 37 ? awake : blinking;
-    if (since < CHEWED) character = since < BITTEN - 1 ? awake : happy;
-    const sunk = isChewing ? Math.floor(since / 2) % 2 : Math.floor(tick / 10) % 2;
-    picture.fill(GUEST.left, GUEST.top, character.width, GUEST.hidden, (x, y) => character.at(x - GUEST.left, y - GUEST.top - sunk));
+    const sunk = own(picture, tick, since);
+    const theirs = biteOf(tick);
+    other?.(picture, tick + 11, theirs.since);
     if (sight === 'butterfly' && since >= CHEWED) drawButterfly(picture, tick, sunk);
     picture.stamp(table);
     // The loaf is over: the next bite starts another one.
     drawMeal(picture, look, { bites: bites ? ((bites - 1) % BITES) + 1 : 0, since, hasCheese: sight !== 'crow' || tick < 10 + STEALS });
     drawSteam(picture, tick);
     drawCrumbs(picture, since);
+    if (friend) {
+      drawMeal(picture, friend, { ...theirs, aside: NEXT_SEAT });
+      drawSteam(picture, tick + 5, NEXT_SEAT);
+      drawCrumbs(picture, theirs.since, NEXT_SEAT);
+    }
     if (cat) {
-      const guest = sittingCat(cat, tick, 75, 61);
+      const guest = sittingCat(cat, tick, 75 + (friend ? ASIDE : 0), 61);
       picture.stamp(guest.picture, guest.x, guest.y);
     }
     if (sight === 'crow') drawCrow(picture, tick);

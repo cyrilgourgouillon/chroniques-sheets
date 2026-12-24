@@ -7,11 +7,13 @@ import { readHitPoints } from '@/shared/sheet/model';
 import { additionEntries, amountEntries, exactHitPointEntry } from './paletteAmounts';
 import { exchangeEntries } from './paletteCoins';
 import { commandEntries, type PaletteContext } from './paletteCommands';
+import { factEntries } from './paletteFacts';
+import { lookNamed } from './paletteLooks';
 import { noteEntries } from './paletteNotes';
 import { readPaletteQuery, type RollOptions } from './paletteQuery';
 import { hitDieEntry, namesSlots } from './paletteReserves';
 import { sheetEntries } from './paletteSheet';
-import { namesStateList, stateEntries } from './paletteStates';
+import { exhaustionEntries, namesStateList, stateEntries } from './paletteStates';
 import { effectEntries } from './paletteTurn';
 import type { PaletteAction, PaletteEntry } from './paletteTypes';
 import {
@@ -46,7 +48,9 @@ function withNamedActionFirst(entry: PaletteEntry, query: string): PaletteEntry 
 function rankEntries(entries: PaletteEntry[], query: string): PaletteEntry[] {
   const needle = normalized(query).trim();
   return entries.map((entry) => {
-    const byTitle = fuzzyScore(query, entry.title);
+    if (entry.aliases?.includes(needle)) return { entry, score: -1 };
+    // A theme or some dice may be called like something of the sheet, which matters more.
+    const byTitle = fuzzyScore(query, entry.title) + (entry.look ? 1 : 0);
     const byWords = fuzzyScore(query, `${entry.title} ${entry.words ?? ''} ${entry.actions.map(({ label }) => label).join(' ')}`) + 2;
     const score = Math.min(byTitle, byWords);
     if (Number.isFinite(score)) return { entry: withNamedActionFirst(entry, query), score };
@@ -93,6 +97,16 @@ function optionEntries(entries: PaletteEntry[], options: RollOptions, data: Pale
   });
 }
 
+/** The whole list of the themes, or of the dice, after what the sheet has under that very name: a set of dice is also a thing one carries. */
+function lookEntries(text: string, commands: PaletteEntry[], known: () => PaletteEntry[]): PaletteEntry[] {
+  const asked = lookNamed(text);
+  if (!asked) return [];
+  const looks = commands.filter(({ look }) => look?.kind === asked);
+  const named = known().filter(({ title }) => normalized(title).includes(normalized(text).trim()));
+  // They are all of the same kind, which the player has just typed.
+  return looks.length ? [...rankEntries(named, text), ...looks.map((entry) => ({ ...entry, kind: '' }))] : [];
+}
+
 /** What the typed text can do right now. `message` says why nothing can. */
 export function paletteResults(input: string, context: PaletteContext): { entries: PaletteEntry[]; message: string } {
   const { data, visible } = context;
@@ -123,8 +137,10 @@ export function paletteResults(input: string, context: PaletteContext): { entrie
     default: {
       const commands = commandEntries(context);
       if (!query.text) return answer(query.commandsOnly ? commands.filter(({ rank }) => rank < 12) : []);
-      const found = rankEntries(query.commandsOnly ? commands : [...sheetEntries(data, visible, query.options.mode), ...hitDieEntry(data), ...stateEntries(data), ...commands], query.text);
-      return answer([...(query.commandsOnly ? [] : [...noteEntries(input), ...effectEntries(data, input)]), ...optionEntries(found, query.options, data)], found.length ? optionsRefused(query.options) : undefined);
+      const looks = lookEntries(query.text, commands, () => (query.commandsOnly ? [] : sheetEntries(data, visible)));
+      if (looks.length) return answer(looks);
+      const found = rankEntries(query.commandsOnly ? commands : [...sheetEntries(data, visible, query.options.mode), ...factEntries(data), ...hitDieEntry(data), ...stateEntries(data), ...commands], query.text);
+      return answer([...(query.commandsOnly ? [] : [...noteEntries(input), ...effectEntries(data, input), ...exhaustionEntries(data, input)]), ...optionEntries(found, query.options, data)], found.length ? optionsRefused(query.options) : undefined);
     }
   }
 }
@@ -140,7 +156,7 @@ function recall(memories: PaletteMemory[], known: PaletteEntry[], context: Palet
   return memories.flatMap(({ query, entryKey, actionId }) => {
     const entry = known.find(({ key }) => key === entryKey) ?? paletteResults(query, context).entries.find(({ key }) => key === entryKey);
     const action = entry?.actions.find(({ id }) => id === actionId);
-    return entry && action ? [{ ...entry, actions: [action, ...entry.actions.filter(({ id }) => id !== actionId)] }] : [];
+    return entry && action && !entry.isWorn ? [{ ...entry, actions: [action, ...entry.actions.filter(({ id }) => id !== actionId)] }] : [];
   });
 }
 

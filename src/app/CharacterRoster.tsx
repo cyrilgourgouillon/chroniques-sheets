@@ -6,7 +6,7 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import type { CharacterEntry } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import Modal from '@/shared/ui/common/Modal';
-import { characterDetail, characterName } from './characterLabels';
+import { characterDetail, characterName } from '@/shared/sheet/characterLabels';
 import './CharacterRoster.css';
 
 interface RosterLauncherProps {

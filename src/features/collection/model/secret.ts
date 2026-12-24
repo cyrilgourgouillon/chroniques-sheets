@@ -1,3 +1,5 @@
+import { normalized } from '@/shared/utils/normalized';
+
 /** An old one. Everybody who knows it learnt it from somebody else. */
 const CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
 /** From here on, the keys belong to the code, not to the shortcuts of the page. */
@@ -18,18 +20,21 @@ export function readCode(before: readonly string[], key: string) {
   return { keys, isCommitted: length >= COMMITTED, isComplete: length === CODE.length };
 }
 
-/** Shorter than this, the finger only touched the screen. Longer than that, it drew something. */
-const TAP_WITHIN_PX = 12;
-const SWIPE_FROM_PX = 36;
+/** Each step of it in words, in either language, as an arrow, or as an emoji. */
+const STEPS = {
+  up: '(?:haut|up|[\\^↑⇧⇑▲⬆🔼👆☝])',
+  down: '(?:bas|down|[v↓⇩⇓▼⬇🔽👇])',
+  left: '(?:gauche|left|[<←⇦⇐◀⬅👈])',
+  right: '(?:droite?|right|[>→⇨⇒▶➡👉])',
+  b: '[bⓑ🅱]',
+  a: '[aⓐ🅰]',
+} as const;
+/** What may stand between two steps, with the marks that some keyboards add to an emoji: its style and its skin. */
+const GAP = '[\\s,;.+/|–—\\-\\u{FE0F}\\u{1F3FB}-\\u{1F3FF}]*';
+const WRITTEN = new RegExp(`^${(['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'] as const).map((step) => STEPS[step]).join(GAP)}${GAP}(?:start)?$`, 'u');
 
-/** Without a keyboard, a finger draws the arrows, and two taps stand for the letters. Null when it did neither. */
-export function keyOfTouch(across: number, down: number, before: string | undefined) {
-  const [width, height] = [Math.abs(across), Math.abs(down)];
-  if (Math.max(width, height) < TAP_WITHIN_PX) return before === 'b' ? 'a' : 'b';
-  if (Math.max(width, height) < SWIPE_FROM_PX) return null;
-  if (width > height) return across > 0 ? 'arrowright' : 'arrowleft';
-  return down > 0 ? 'arrowdown' : 'arrowup';
-}
+/** Whether the old code is written there, from the first step to the last: a phone has no arrows to press. */
+export const isWrittenCode = (text: string) => WRITTEN.test(normalized(text).trim());
 
 /** As many as its faces, one after the other. */
 const TAPS = 20;

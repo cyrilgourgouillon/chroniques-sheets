@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  DEFAULT_DICE_SET, DICE_SET_FIELD, DICE_SETS, diceSetOf, hasRandomDice, RANDOM_DICE, SetPhoto,
+  DEFAULT_DICE_SET, DICE_SET_FIELD, diceSetOf, hasRandomDice, openDiceSets, RANDOM_DICE, SetPhoto,
 } from '@/features/dice';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { t } from '@/shared/i18n';
@@ -28,7 +28,7 @@ export default function DiceSetPicker() {
     if (isFoundTheme(fieldText(data.theme))) update('theme', DEFAULT_THEME);
     setIsForgotten(true);
   });
-  const sets = DICE_SETS.filter(({ id }) => id === DEFAULT_DICE_SET || id === chosen || found.includes(id));
+  const sets = openDiceSets(found, chosen);
   if (sets.length < 2) return isForgotten ? <p className="hint" role="status">{t('collectionForgotten')}</p> : null;
   const missing = GIVEN_SETS.filter((set) => !found.includes(set)).length;
   const story = FINDS.find(({ set }) => set === chosen);

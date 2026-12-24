@@ -39,9 +39,9 @@ function Meow() {
 
 function Tavern() {
   const language = useLanguage();
-  const hasDice = useCollection().found.includes(RAREST_SET);
+  const isDone = useCollection().memories.ritual !== undefined;
   const [turn, setTurn] = useState(() => { visits += 1; return visits; });
-  const rumour = tellsRitual('tavern', turn, hasDice) ? RITUAL.tavern : RUMOURS[turn % RUMOURS.length];
+  const rumour = tellsRitual('tavern', turn, isDone) ? RITUAL.tavern : RUMOURS[turn % RUMOURS.length];
   return (
     <>
       <MovingPicture className="secret-scene" label={t('secretTavernScene')} draw={drawTavern} stillAt={3} />
@@ -99,16 +99,16 @@ function Dracarys() {
 function Mellon() {
   const language = useLanguage();
   const { memories, found } = useCollection();
-  const hasDice = found.includes(RAREST_SET);
+  const isDone = memories.ritual !== undefined;
   // The door itself is found in the meantime: the clue does not change under the eyes of the player.
   const [clue] = useState(() => {
     visits += 1;
-    return tellsRitual('door', visits, hasDice) ? RITUAL.door : clueAt({ ...memories, mellon: { on: '', who: '' } }, visits);
+    return tellsRitual('door', visits, isDone) ? RITUAL.door : clueAt({ ...memories, mellon: { on: '', who: '' } }, visits);
   });
   return (
     <>
       <MovingPicture className="secret-scene" label={t('secretDoor')} draw={drawDoor} stillAt={DOOR_OPEN} />
-      <p role="status">{clue ? clue[language] : t(hasDice ? 'secretNothingLeft' : 'secretOneLeft')}</p>
+      <p role="status">{clue ? clue[language] : t(isDone && found.includes(RAREST_SET) ? 'secretNothingLeft' : 'secretOneLeft')}</p>
     </>
   );
 }

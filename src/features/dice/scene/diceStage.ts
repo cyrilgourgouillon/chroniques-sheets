@@ -1,11 +1,15 @@
 import {
   DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer, type Texture,
 } from 'three';
+import { pause } from '@/shared/utils/idle';
 import { CLOCK } from './depths';
 import { createStudioLight } from './studioLight';
 
 /** Camera height relative to the table: far enough to keep the numerals near the edges readable. */
 export const CAMERA_HEIGHT = 1.7;
+/** How often one asks the graphics card whether it is done, and for how long at most. */
+const FENCE_CHECK_MS = 12;
+const LONGEST_WAIT_MS = 1200;
 
 let sharedRenderer: WebGLRenderer | undefined;
 let sharedReflections: Texture | undefined;
@@ -43,6 +47,16 @@ export function createDiceStage(host: HTMLElement) {
   const light = new DirectionalLight(0xfff3e0, 1.6);
   light.position.set(-0.55, 0.75, 1.3);
   scene.add(light);
+  /**
+   * Draws all that shows once, out of sight. A browser may wait for that to send the pictures and to finish the shaders,
+   * compiled or not: Safari does.
+   */
+  const rehearse = () => {
+    camera.position.z = CAMERA_HEIGHT * 4;
+    camera.updateProjectionMatrix();
+    renderer.setSize(1, 1);
+    renderer.render(scene, camera);
+  };
 
   return {
     scene,
@@ -70,18 +84,32 @@ export function createDiceStage(host: HTMLElement) {
     },
     /** Compiles what the scene holds, hidden or not, while the rest goes on. */
     compile: () => renderer.compileAsync(scene, camera),
+    rehearse,
+    /** Once the graphics card has done all that it was asked, or has taken too long to be waited for. */
+    async isReady() {
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!fence) return;
+      gl.flush();
+      const from = performance.now();
+      while (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - from < LONGEST_WAIT_MS) {
+        // eslint-disable-next-line no-await-in-loop -- waits for the graphics card, and leaves the page alone meanwhile
+        await pause(FENCE_CHECK_MS);
+      }
+      gl.deleteSync(fence);
+    },
     /** Compiles and loads what the scene holds, out of sight. The shaders compile without holding the page. */
     async prepare() {
-      camera.position.z = CAMERA_HEIGHT * 4;
-      camera.updateProjectionMatrix();
       await renderer.compileAsync(scene, camera);
-      // A throw has taken the canvas in the meantime.
-      if (canvas.isConnected) return;
-      renderer.setSize(1, 1);
-      renderer.render(scene, camera);
+      // A throw may have taken the canvas in the meantime.
+      if (!canvas.isConnected) rehearse();
     },
     destroy() {
+      // Another throw may have taken it already.
+      if (canvas.parentElement !== host) return;
       canvas.remove();
+      // Out of the page, it would keep the memory of a whole screen until the next throw, which gives it its size again.
+      renderer.setSize(1, 1);
     },
   };
 }

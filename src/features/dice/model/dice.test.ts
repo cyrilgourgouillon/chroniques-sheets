@@ -5,6 +5,7 @@ import {
   rollDie, writeDiceExpression, type ExpressionOptions, type Roll,
 } from './dice';
 import { announceRoll } from './rollText';
+import { forgottenModes, withSecondD20 } from './secondD20';
 
 function withRandomValues<T>(values: number[], callback: () => T): T {
   const originalRandom = Math.random;
@@ -206,5 +207,52 @@ describe('attacks', () => {
     assert.equal(canRepeat(attack(true), 8), true);
     assert.equal(canRepeat(expressionRequest('40d6')!, 2), true);
     assert.equal(canRepeat(expressionRequest('40d6')!, 3), false);
+  });
+});
+
+describe('an advantage remembered too late', () => {
+  const thrown = (input: string, faces: [value: number, sides: number][], options?: ExpressionOptions) => withRandomValues(faces.map(([value, sides]) => face(value, sides)), () => rollExpression(input, options));
+  const completed = (roll: Roll, mode: 'avantage' | 'desavantage', ...faces: [value: number, sides: number][]) => withRandomValues(faces.map(([value, sides]) => face(value, sides)), () => withSecondD20(roll, mode));
+
+  test('throws one more d20, and leaves the first one as it fell', () => {
+    const roll = withRandomValues([face(7, 20)], () => performRoll(checkRequest('Test', 3)));
+    const better = completed(roll, 'avantage', [15, 20]);
+    assert.deepEqual([values(better), keptValues(better), better.total, better.request.mode], [[7, 15], [15], 18, 'avantage']);
+    assert.deepEqual(better.completes, { roll, thrown: [{ sides: 20, value: 15, dropped: false }] });
+    const same = completed(roll, 'avantage', [2, 20]);
+    assert.deepEqual([keptValues(same), same.total], [[7], 10]);
+    assert.deepEqual([keptValues(completed(roll, 'desavantage', [2, 20])), completed(roll, 'desavantage', [2, 20]).total], [[2], 5]);
+    // On a tie, the die that has just fallen is the one that counts.
+    assert.deepEqual(completed(roll, 'avantage', [7, 20]).dice.map(({ dropped }) => dropped), [true, false]);
+  });
+
+  test('is only offered for a check rolled normally, and where it can change something', () => {
+    assert.deepEqual(forgottenModes(thrown('1d20+3', [[7, 20]])), ['avantage', 'desavantage']);
+    assert.deepEqual(forgottenModes(thrown('1d20+3', [[20, 20]])), ['desavantage']);
+    assert.deepEqual(forgottenModes(thrown('1d20+3', [[1, 20]])), ['avantage']);
+    assert.deepEqual(forgottenModes(thrown('1d20', [[7, 20], [8, 20]], { mode: 'avantage' })), []);
+    assert.deepEqual(forgottenModes(thrown('2d6', [[3, 6]])), []);
+    assert.deepEqual(forgottenModes(completed(thrown('1d20', [[7, 20]]), 'avantage', [3, 20])), []);
+    assert.deepEqual(forgottenModes(performRoll({ ...checkRequest('Test'), repeat: 3 })), []);
+  });
+
+  test('keeps the other dice of the roll, wherever the d20 is', () => {
+    const roll = thrown('1d4+1d20+2', [[3, 4], [9, 20]]);
+    const better = completed(roll, 'avantage', [16, 20]);
+    assert.deepEqual([values(better), better.total, better.request.formula], [[3, 9, 16], 21, 'd4 + 2d20kh1 + 2']);
+  });
+
+  test('an attack that hits at last brings its damage, and one that misses loses it', () => {
+    const damage = { normal: expressionRequest('1d8+3')!, critical: expressionRequest('1d8+3', { critical: true })!, withAttack: true };
+    const request = { ...checkRequest('Épée', 5), damage, target: { kind: 'armor' as const, value: 15 } };
+    const missed = withRandomValues([face(4, 20)], () => performRoll(request));
+    assert.deepEqual([missed.success, missed.damage], [false, undefined]);
+    const hit = completed(missed, 'avantage', [12, 20], [6, 8]);
+    assert.deepEqual([hit.success, hit.damage?.total, hit.completes?.thrown.map(({ value }) => value)], [true, 9, [12, 6]]);
+    // The damage of the first throw is not thrown again.
+    const landed = withRandomValues([face(12, 20), face(6, 8)], () => performRoll(request));
+    const critical = completed(landed, 'avantage', [20, 20]);
+    assert.deepEqual([critical.critical, critical.damage?.total, critical.completes?.thrown.length, critical.followUp?.alreadyDealt], ['reussite', 9, 1, 9]);
+    assert.deepEqual([completed(landed, 'desavantage', [3, 20]).success, completed(landed, 'desavantage', [3, 20]).damage], [false, undefined]);
   });
 });

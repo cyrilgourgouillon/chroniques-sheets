@@ -1,7 +1,7 @@
 import {
   useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref,
 } from 'react';
-import { useCharacterSheet } from '@/features/character';
+import { useCharacterSheet, useRested } from '@/features/character';
 import {
   currentRound, endingText, hasInspiration, nextTurn, startFight, withInspiration,
 } from '@/features/character/model';
@@ -9,6 +9,7 @@ import {
   CatVisit, DiceGift, hasNews, hasNotebook, LastLine, Notebook, useCollection,
 } from '@/features/collection';
 import { TurnTracker } from '@/features/combat';
+import { Companions } from '@/features/companions';
 import { DiceDock, DiceFlash, DiceProvider } from '@/features/dice';
 import { EditDrawer } from '@/features/editing';
 import { usePageColumns } from '@/features/layout';
@@ -16,6 +17,7 @@ import { castsSpells } from '@/features/magic';
 import {
   Chapters, QuickTour, TOURS, type TourId,
 } from '@/features/navigation';
+import { JsonDrawer } from '@/features/json';
 import { CommandPalette, type ShellCommand } from '@/features/search';
 import { Surprises } from '@/features/surprises';
 import { SettingsModal, type SettingsPage } from '@/features/settings';
@@ -35,15 +37,14 @@ import SheetProvider from '@/shared/sheet/SheetProvider';
 import { t } from '@/shared/i18n';
 import { openThemes } from '@/shared/theme';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
+import { characterDetail, characterName } from '@/shared/sheet/characterLabels';
 import Toolbar from './Toolbar';
-import JsonDrawer from './JsonDrawer';
 import EmptyRoster from './EmptyRoster';
 import FirstCharacterTourPrompt from './FirstCharacterTourPrompt';
 import ImportCollectionDialog from './ImportCollectionDialog';
 import PasteCharacterDialog from './PasteCharacterDialog';
 import SaveRecovery from './SaveRecovery';
 import SheetPage from './SheetPage';
-import { characterDetail, characterName } from './characterLabels';
 import { RosterLauncher } from './CharacterRoster';
 import type { useCharacterCollection } from './hooks/useCharacterCollection';
 import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
@@ -52,9 +53,12 @@ import { useEditPanel } from './hooks/useEditPanel';
 import { useReveal } from './hooks/useReveal';
 import { useSheetTools, type SheetTool } from './hooks/useSheetTools';
 import { confirmAction } from './lib/confirmAction';
+import { rememberOpeningColors } from './lib/opening';
 
 /** The tools that lead to the settings, and the page of each. */
-const SETTINGS_PAGES: Partial<Record<SheetTool, SettingsPage>> = { settings: 'appearance', layout: 'layout', 'dice-settings': 'dice' };
+const SETTINGS_PAGES: Partial<Record<SheetTool, SettingsPage>> = {
+  settings: 'appearance', 'settings-display': 'display', 'settings-dice': 'dice', 'settings-throws': 'throws', layout: 'layout', 'dice-settings': 'dice',
+};
 
 export interface RosterActions {
   select: (id: string) => void;
@@ -63,6 +67,7 @@ export interface RosterActions {
   paste: () => void;
   duplicate: () => void;
   remove: () => void;
+  openNotebook: () => void;
 }
 
 interface CharacterWorkspaceProps {
@@ -106,6 +111,8 @@ export default function CharacterWorkspace({
   const tools = useSheetTools();
   const { activeTool, setActiveTool, closeTool } = tools;
   const diceSettingsOpen = activeTool === 'dice-settings';
+  // However one gets there, the notice that called to the notebook has nothing left to say, and would lie over it.
+  useEffect(() => { if (activeTool === 'notebook') notify('', 'info', { icon: 'notebook' }); }, [activeTool, notify]);
   const reveal = useReveal(setChapter);
   const transition = useRosterTransition();
   const { busy } = transition;
@@ -125,6 +132,8 @@ export default function CharacterWorkspace({
   const {
     data, getDraft, update, apply, theme, replace, actionHistory, rollback, saveState, revision, flush, discardDraft,
   } = sheet;
+
+  useEffect(rememberOpeningColors, [theme]);
 
   const { found } = useCollection();
   const themes = useMemo(() => openThemes(found, theme), [found, theme]);
@@ -173,10 +182,12 @@ export default function CharacterWorkspace({
     apply,
     onOpen: () => setActiveTool(null),
     onItemAdded: (title) => notify(t('paletteAdded', { name: title }), 'success'),
+    onOpenCompanions: () => setActiveTool('companions'),
   });
   const otherCharacters = useMemo(() => Object.values(collection.characters)
     .filter(({ id }) => id !== activeId)
     .map(({ id, data: other }) => ({ id, label: characterName(other), detail: characterDetail(other) })), [activeId, collection.characters]);
+  const otherSheets = useMemo(() => Object.values(collection.characters).filter(({ id }) => id !== activeId).map(({ data: other }) => other), [activeId, collection.characters]);
   const createCharacter = () => { add({}); };
   const pasteCharacter = () => setPasteCharacterOpen(true);
 
@@ -187,6 +198,7 @@ export default function CharacterWorkspace({
     paste: pasteCharacter,
     duplicate: () => { add(getDraft()); },
     remove: operations.remove,
+    openNotebook: () => setActiveTool('notebook'),
   }));
 
   const openTour = (next: TourId) => {
@@ -205,11 +217,27 @@ export default function CharacterWorkspace({
     if (latest) rollback(latest.id);
     notify(latest ? t('paletteUndone', { label: historyTitle(latest) }) : t('paletteNothingToUndo'), 'info');
   };
+  const openRoster = () => {
+    setActiveTool(null);
+    onOpenRoster();
+  };
+  const glanceAt = useCallback((selector: string | null) => reveal(selector, true), [reveal]);
+  const openJson = () => {
+    setActiveTool(null);
+    setJsonDrawerOpen(true);
+  };
   const runShellCommand = (command: ShellCommand, value = '') => {
     switch (command) {
       case 'open-tool': tools.openTool(value); break;
       case 'undo': undo(); break;
       case 'export': files.exportFile(); break;
+      case 'export-all': files.exportAll(); break;
+      case 'import': files.openPicker('character'); break;
+      case 'import-all': files.openPicker('collection'); break;
+      case 'paste': pasteCharacter(); break;
+      case 'new-character': createCharacter(); break;
+      case 'roster': openRoster(); break;
+      case 'json': openJson(); break;
       case 'guide': if (value in TOURS) openTour(value as TourId); break;
       default: operations.select(value);
     }
@@ -257,6 +285,12 @@ export default function CharacterWorkspace({
     if (rosterOpen) onRosterDraftChange(data);
   }, [data, onRosterDraftChange, rosterOpen]);
 
+  const shine = useRested();
+  const showRest = (kind: 'long' | 'short') => {
+    shine();
+    notify(t(kind === 'long' ? 'longRestTaken' : 'shortRestTaken'), 'success');
+  };
+
   const closeSearch = useCallback(() => closeTool('search'), [closeTool]);
 
   return (
@@ -285,7 +319,7 @@ export default function CharacterWorkspace({
                   activeId={entry?.id ?? null}
                   data={data}
                   isOpen={rosterOpen}
-                  onOpen={() => { setActiveTool(null); onOpenRoster(); }}
+                  onOpen={openRoster}
                 />
               )}
               fileActions={{
@@ -295,7 +329,7 @@ export default function CharacterWorkspace({
                 onSave: (kind: string) => (kind === 'character' ? files.exportFile() : files.exportAll()),
                 hasCharacter: Boolean(entry),
                 onPasteCharacter: pasteCharacter,
-                onOpenJson: () => { setActiveTool(null); setJsonDrawerOpen(true); },
+                onOpenJson: openJson,
                 linkedFile,
               }}
               canUndo={actionHistory.length > 0}
@@ -307,7 +341,7 @@ export default function CharacterWorkspace({
               onOpenSettings={() => setActiveTool('settings')}
               onOpenHelp={() => setActiveTool('shortcuts')}
             />
-            {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
+            {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} onLookAt={glanceAt} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
             {emptyRoster && (
               <EmptyRoster onCreate={createCharacter} onImport={() => files.openPicker('character')} onPaste={pasteCharacter} />
             )}
@@ -334,7 +368,7 @@ export default function CharacterWorkspace({
                   }}
                   onToggleDice={() => tools.toggleTool('dice')}
                 />
-                {panel && <EditDrawer {...panel} onGoTo={goTo} onGoBack={goBack} onAddRow={addRow} onCancel={cancel} onClose={tour ? stayOpen : closePanel} />}
+                {panel && <EditDrawer {...panel} onGoTo={goTo} onGoBack={goBack} onAddRow={addRow} onCancel={cancel} onClose={tour ? stayOpen : closePanel} onRested={showRest} />}
                 <SettingsModal
                   openAt={(activeTool && SETTINGS_PAGES[activeTool]) ?? null}
                   onClose={() => setActiveTool(diceSettingsOpen ? 'dice' : null)}
@@ -344,10 +378,11 @@ export default function CharacterWorkspace({
                 />
                 <SessionSummary characterId={activeId} revision={revision} isOpen={activeTool === 'session'} onClose={() => setActiveTool(null)} notify={notify} onOpenStatistics={() => setActiveTool('statistics')} />
                 <Statistics isOpen={activeTool === 'statistics'} onClose={() => setActiveTool(null)} onOpenSession={() => setActiveTool('session')} />
+                <Companions isOpen={activeTool === 'companions' || activeTool === 'party-photo'} isPhoto={activeTool === 'party-photo'} onClose={() => setActiveTool(null)} others={otherSheets} notify={notify} />
                 <Notebook isOpen={activeTool === 'notebook'} onClose={() => setActiveTool(null)} />
                 <SheetHistoryModal isOpen={activeTool === 'history'} onClose={() => setActiveTool(null)} />
                 <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openTour} onTryExample={tryExample}>
-                  <LastLine onFind={() => setActiveTool(null)} />
+                  <LastLine />
                 </ShortcutsHelp>
                 <DiceFlash />
                 <DiceGift characterId={activeId} notify={notify} />

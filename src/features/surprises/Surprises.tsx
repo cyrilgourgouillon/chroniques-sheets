@@ -4,7 +4,7 @@ import {
 import { fameOf } from '@/features/appearance';
 import { hasInspiration } from '@/features/character/model';
 import {
-  callEclipse, findEverything, leftToFind, RAREST_SET, remember, useCollection, useOldCode,
+  callEclipse, findEverything, hasNews, leftToFind, RAREST_SET, remember, useCollection, useOldCode,
 } from '@/features/collection';
 import {
   isJailed, onNoDie, setOmens, useDice,
@@ -30,7 +30,7 @@ const Race = lazy(() => import('./race/Race'));
 const TOLD_AFTER_MS = 4200;
 const NOTEBOOK_NOTICE_MS = 10_000;
 /** Nobody speaks over them. */
-const QUIET: readonly string[] = ['box', 'credits', 'grave', 'nothing', 'race'];
+const QUIET: readonly string[] = ['box', 'credits', 'grave', 'nothing', 'race', 'ritual'];
 
 /** Watches for what nobody was told about, and writes it in the notebook. */
 export default function Surprises({ notify }: { notify: NotifyStatus }) {
@@ -41,7 +41,8 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
     memories, hasCat, found,
   } = collection;
   const { isRacing, isDark } = useMagic();
-  const hasEclipse = found.includes(RAREST_SET);
+  /** Both of what no code gives. */
+  const hasLast = found.includes(RAREST_SET) && memories.ritual !== undefined;
   const isInspired = hasInspiration(data);
   const who = fieldText(data.nom_personnage);
   const isDieJailed = !rolling && isJailed(log);
@@ -51,6 +52,8 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
   // Subsequent sets already have their own gift card.
   const pages = Object.keys(memories).filter((keepsake) => !QUIET.includes(keepsake)).length + Number(found.length > 0);
   const announcedPages = useRef(pages);
+  /** Nothing to announce to who has just been there. */
+  const isUnread = hasNews(collection);
   const firstNoticeUntil = useRef(0);
   const [isSealShown, setIsSealShown] = useState(false);
   /** The formula of a die that nobody has ever seen. */
@@ -73,7 +76,7 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
     announcedPages.current = Infinity;
     findEverything(who);
     launchFireworks();
-    notify(t(hasEclipse ? 'sealBroken' : 'sealBrokenButOne'), 'info', { icon: 'star' });
+    notify(t(hasLast ? 'sealBroken' : 'sealBrokenButOne'), 'info', { icon: 'star' });
   };
 
   // By night, two dice may be held for long enough to bring the sun and the moon together. The dice are told, and nobody else.
@@ -97,7 +100,7 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
     hadCat.current = hasCat;
   }, [hasCat, who]);
   useEffect(() => {
-    if (pages <= announcedPages.current) {
+    if (pages <= announcedPages.current || !isUnread) {
       if (pages < announcedPages.current) firstNoticeUntil.current = 0;
       announcedPages.current = pages;
       return undefined;
@@ -113,7 +116,7 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
       notify(t(isFirst ? 'notebookFound' : 'notebookPage'), 'info', { icon: 'notebook', durationMs: NOTEBOOK_NOTICE_MS });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [pages, notify]);
+  }, [pages, isUnread, notify]);
 
   return (
     <>
@@ -121,7 +124,7 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
       <Fireworks />
       <Grave notify={notify} />
       {noDie !== null && <NoDie formula={noDie} who={who} onEnd={() => setNoDie(null)} />}
-      <Seal isOpen={isSealShown} left={left} isOneKept={!hasEclipse} onBreak={breakSeal} onClose={() => setIsSealShown(false)} />
+      <Seal isOpen={isSealShown} left={left} isOneKept={!hasLast} onBreak={breakSeal} onClose={() => setIsSealShown(false)} />
       {isRacing && <Suspense><Race onClose={() => setRacing(false)} /></Suspense>}
     </>
   );

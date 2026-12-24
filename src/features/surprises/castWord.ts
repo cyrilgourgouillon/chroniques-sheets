@@ -1,4 +1,6 @@
-import { remember, type WordKeepsake } from '@/features/collection';
+import {
+  getCollection, recordDeeds, remember, writeOldCode, type WordKeepsake,
+} from '@/features/collection';
 import { throwNoDie } from '@/features/dice';
 import { t } from '@/shared/i18n';
 import type { NotifyStatus } from '@/shared/types/status';
@@ -17,6 +19,15 @@ export function castWord({ keepsake, isLumos }: SpokenWord, spoken: string, who:
   }
   if (keepsake === 'nothing') {
     throwNoDie(spoken);
+    return null;
+  }
+  if (keepsake === 'code') {
+    writeOldCode();
+    return null;
+  }
+  if (keepsake === 'forgotten') {
+    if (getCollection().found.includes('forgotten')) notify(t('onlyDust'), 'info');
+    recordDeeds({ lastLines: 1 }, who);
     return null;
   }
   remember(keepsake, who);

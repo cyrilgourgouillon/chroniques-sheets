@@ -4,7 +4,7 @@ import { Choice, Section, Switch } from '@/shared/ui/fields/Fields';
 import { DiceSetPicker } from '@/features/collection';
 import { LayoutBoard, type PageColumns } from '@/features/layout';
 import {
-  diceSetOf, drawOtherDice, hasRandomDice, TriumphButton,
+  diceSetOf, drawOtherDice, hasOneColor, hasRandomDice, TriumphButton,
 } from '@/features/dice';
 import { updatePreferences, usePreferences } from '@/shared/preferences';
 import { setLanguage, t, useLanguage } from '@/shared/i18n';
@@ -71,7 +71,7 @@ function Dice() {
   const { data } = useSheet();
   return (
     <>
-      <Section title={t('d20Color')}>
+      <Section title={t(!hasRandomDice(data) && hasOneColor(diceSetOf(data)) ? 'diceColor' : 'd20Color')}>
         <D20ColorPicker />
         <TriumphButton set={hasRandomDice(data) ? drawOtherDice : diceSetOf(data)} />
       </Section>
