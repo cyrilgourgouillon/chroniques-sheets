@@ -1,4 +1,5 @@
 import { isFlagged } from '@/features/character/model';
+import { CompanionNames } from '@/features/companions';
 import { t } from '@/shared/i18n';
 import { useEditing } from '@/shared/sheet/editing';
 import { fieldText } from '@/shared/sheet/fieldText';
@@ -24,6 +25,7 @@ export function Story() {
           ))}
         </dl>
       ) : <p className="empty">{t('emptyStory')}</p>}
+      <CompanionNames />
     </Block>
   );
 }

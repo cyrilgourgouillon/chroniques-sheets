@@ -19,7 +19,7 @@ import {
 } from './theatre';
 
 /** The colours of a jelly that nobody has given any flavour. */
-export const GREEN = gemOfDie('jelly', 6, 0).ramp;
+export const GREEN = gemOfDie('jelly', 6).ramp;
 /** The same colour, seen through by this much. */
 const clear = (hex: string, share: number) => `rgb(${channelsOf(hex)} / ${share})`;
 

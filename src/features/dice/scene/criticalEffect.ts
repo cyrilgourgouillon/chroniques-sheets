@@ -2,6 +2,7 @@ import {
   AdditiveBlending, Color, DoubleSide, InstancedMesh, Mesh, MeshBasicMaterial, NormalBlending, PlaneGeometry,
   type Blending, type BufferGeometry, type Object3D, type Scene, type Texture,
 } from 'three';
+import { tinted } from './tinted';
 
 /** The visible table in pixels, and the size of one die radius. */
 export interface EffectView {
@@ -42,9 +43,9 @@ export function createEffectKit(scene: Scene) {
     color = 0xffffff, map = null, additive = false, opacity = 1,
   }: Paint) => {
     const blending: Blending = additive ? AdditiveBlending : NormalBlending;
-    const material = new MeshBasicMaterial({
+    const material = tinted(new MeshBasicMaterial({
       color, map, blending, opacity, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false,
-    });
+    }));
     disposables.push(material);
     if (map) disposables.push(map);
     return material;

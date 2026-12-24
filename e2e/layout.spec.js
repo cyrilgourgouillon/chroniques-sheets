@@ -1,5 +1,5 @@
 import {
-  clickToolbarAction, expect, expectSaved, openApp, openSettings, readActiveCharacter, rename, restingBox, test,
+  clickToolbarAction, expect, expectSaved, openApp, openChapter, openSettings, readActiveCharacter, rename, restingBox, test,
 } from './fixtures.js';
 
 const settings = (page) => page.getByRole('dialog', { name: 'Paramètres de la fiche' });
@@ -10,6 +10,18 @@ const blocks = (page, zone) => board(page).getByRole('region', { name: zone, exa
 const bandIsBlue = (page) => page.locator('#sheet-band > canvas').evaluate((canvas) => {
   const [red, , blue] = canvas.getContext('2d').getImageData(canvas.width * 0.7, canvas.height / 2, 1, 1).data;
   return blue > red;
+});
+
+test('nothing of the abilities is cut on the smallest phones', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a phone alone is that narrow');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openApp(page);
+  await openChapter(page, 'Tests');
+  const past = await page.locator('.ability').evaluateAll((cards) => cards.flatMap((card) => {
+    const edge = card.getBoundingClientRect().right;
+    return [...card.querySelectorAll('*')].filter((part) => part.getBoundingClientRect().right > edge).map((part) => part.textContent);
+  }));
+  expect(past).toEqual([]);
 });
 
 test('keeps the theme with the character and reduced motion with the browser', async ({ page }) => {

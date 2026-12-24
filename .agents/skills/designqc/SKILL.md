@@ -1,9 +1,9 @@
 ---
+name: designqc
 description: Screenshot-based design review of the running app via openwolf designqc
-argument-hint: [--url <url>] [--routes <routes>]
 ---
 
-Arguments: $ARGUMENTS
+Arguments: whatever the user gave along with the name of this skill.
 
 Evaluate and improve the design/UI of this app:
 

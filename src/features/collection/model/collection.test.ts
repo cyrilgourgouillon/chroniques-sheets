@@ -5,7 +5,7 @@ import {
 } from '@/features/character/model';
 import { weaponRolls } from '@/features/combat/model';
 import {
-  checkRequest, expressionRequest, performRoll, type Roll, type RollRequest,
+  checkRequest, expressionRequest, performRoll, withSecondD20, type Roll, type RollRequest,
 } from '@/features/dice/model';
 import {
   afterConcentrationSave, changeHitPoints, concentrateOn, getSheetActionMergeKey, getSheetChanges, recordSheetAction, setHitPoints, type SheetHistoryEntry,
@@ -69,6 +69,25 @@ test('the second d20 counts when it takes a 1 or a 20 away', () => {
   assert.equal(twists('normal', 1), 0);
   const series = rolled({ ...checkRequest('Test', 0, 'avantage'), repeat: 3 }, [1, 20], [9, 20], [12, 20], [9, 20], [15, 20], [1, 20]);
   assert.equal(deedsOfRoll(series, ON_SCREEN).twists, 2);
+});
+
+test('a second d20 thrown afterwards changes everything too, but nothing falls together', () => {
+  const late = (first: number, second: number) => {
+    const roll = rolled(checkRequest('Test'), [first, 20]);
+    const { random } = Math;
+    Math.random = () => (second - 0.5) / 20;
+    try {
+      return deedsOfRoll(withSecondD20(roll, 'avantage'), ON_SCREEN);
+    } finally {
+      Math.random = random;
+    }
+  };
+  const {
+    naturalOnes, naturalTwenties, twists, conjunctions,
+  } = late(1, 20);
+  assert.deepEqual([naturalOnes, naturalTwenties, twists, conjunctions], [0, 1, 1, 0]);
+  // The 1 that fell first was counted when it did.
+  assert.deepEqual([late(1, 1).naturalOnes, late(12, 5).naturalTwenties], [0, 0]);
 });
 
 test('a blow is at its highest when all its damage dice are, however it is thrown', () => {
@@ -321,9 +340,11 @@ test('everything can be revealed at once, without touching what was already foun
   const started = {
     ...NOTHING, found: FOUND_SETS.slice(0, 1), memories: { nox }, deeds: { nights: 2 },
   };
-  assert.equal(leftToFind(NOTHING), GIVEN_SETS.length + KEEPSAKES.length);
+  // The black sun takes the rarest dice: it is not expected either.
+  assert.equal(leftToFind(NOTHING), GIVEN_SETS.length + KEEPSAKES.length - 1);
   assert.equal(leftToFind(started), leftToFind(NOTHING) - 2);
   const all = withEverything(started, today);
+  assert.equal(all.memories.totality, undefined);
   assert.equal(leftToFind(all), 0);
   assert.deepEqual([all.memories.nox, all.memories.dog, all.hasCat], [nox, today, true]);
   // Nothing was earned: the counts go on from where they were.

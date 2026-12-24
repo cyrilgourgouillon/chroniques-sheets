@@ -75,6 +75,82 @@ test.describe('results', () => {
     await expect(announced(page)).toHaveText('Force · test : 7');
   });
 
+  test('adds the second d20 of an advantage remembered too late, and counts a single roll', async ({ page }) => {
+    const late = (mode) => flash(page).getByRole('button', { name: `J’avais ${mode} : lancer le second d20` });
+    const attack = page.getByRole('button', { name: 'Lancer Épée longue · attaque, +6' });
+    await nextRolls(page, [[7, 20]]);
+    await attack.click();
+    await expect(announced(page)).toHaveText('Épée longue · attaque : 13');
+    await nextRolls(page, [[16, 20]]);
+    await late('l’avantage').click();
+    await expect(announced(page)).toHaveText('Épée longue · attaque : 22');
+    // The first one stays as it fell, set aside, and there is nothing more to remember.
+    await expect(flash(page).locator('.fallen-die')).toHaveText(['7', '16']);
+    await expect(flash(page).locator('.fallen-die[data-dropped]')).toHaveText('7');
+    await expect(late('le désavantage')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+
+    // An advantage does nothing for a 20. From the tray, once the result is gone.
+    await nextRolls(page, [[20, 20]]);
+    await attack.click();
+    await expect(announced(page)).toHaveText('Épée longue · attaque : 26, Critique');
+    await expect(late('l’avantage')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    const tray = await openDice(page);
+    await nextRolls(page, [[4, 20]]);
+    await tray.getByRole('button', { name: 'J’avais le désavantage : lancer le second d20' }).click();
+    await expect(tray.locator('.tray-last strong')).toHaveText('10');
+    await expect(tray.locator('.tray-log summary')).toHaveText('Historique des jets2');
+  });
+
+  test('never completes a roll that has already changed the sheet', async ({ page }) => {
+    const life = page.getByRole('group', { name: 'Points de vie' });
+    await life.getByRole('textbox', { name: 'Points de vie à retirer ou à rendre' }).fill('99');
+    await life.getByRole('button', { name: 'Dégâts' }).click();
+    await nextRolls(page, [[7, 20]]);
+    await page.locator('.death-roll').click();
+    await expect(announced(page)).toHaveText('Sauvegarde contre la mort : 7');
+    await expect(flash(page).locator('.second-d20')).toHaveCount(0);
+  });
+
+  test('asks a finger how to roll, with the normal roll under it', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'a mouse has its right click');
+    await openChapter(page, 'Tests');
+    const check = page.getByRole('button', { name: 'Lancer Force · test, +3' });
+    const menu = page.getByRole('menu');
+    await check.tap();
+    await expect(menu.getByRole('menuitem')).toHaveText(['Avantage', 'Normal', 'Désavantage']);
+    await nextRolls(page, [[4, 20], [15, 20]]);
+    await menu.getByRole('menuitem', { name: 'Avantage', exact: true }).tap();
+    await expect(announced(page)).toHaveText('Force · test : 18');
+    await page.keyboard.press('Enter');
+
+    // Twice at the same place, wherever that is: it never rolls with another mode.
+    await check.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await check.boundingBox();
+    const finger = [x + width / 2, y + height / 2];
+    await page.touchscreen.tap(...finger);
+    await expect(menu).toBeVisible();
+    await nextRolls(page, [[4, 20]]);
+    await page.touchscreen.tap(...finger);
+    await expect(announced(page)).toHaveText('Force · test : 7');
+    await page.keyboard.press('Enter');
+
+    // At the bottom of the screen, where there is no room around the finger, no mode lies under it.
+    const low = page.getByRole('button', { name: /^Lancer Persuasion, / });
+    await low.evaluate((die) => {
+      const { top, height: tall } = die.getBoundingClientRect();
+      window.scrollBy({ top: top + tall / 2 - (window.innerHeight - 82), behavior: 'instant' });
+    });
+    const die = await low.boundingBox();
+    const edge = die.y + die.height / 2;
+    await page.touchscreen.tap(die.x + die.width / 2, edge);
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThan(edge);
+  });
+
   test('throws the d20 without its show, for who prefers it that way', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const effects = page.getByRole('switch', { name: /^Effets du 20 et du 1 naturels/ });

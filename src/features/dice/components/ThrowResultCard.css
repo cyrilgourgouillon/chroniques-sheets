@@ -10,6 +10,7 @@
   --card-round: 14px;
   --card-title: #fff;
   --card-font: 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --glint: var(--yellow);
   --card-wound: #a3271f;
   --card-triumph: #7a4c00;
   --card-die: var(--card-line);
@@ -137,7 +138,7 @@
 }
 .dice-flash-result[data-set='code'] .result-card > header { font-family: Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace; font-size: 16px; }
 .dice-flash-result[data-set='code'] .result-card > header::after { display: inline-block; width: .55em; height: 1.05em; margin-left: .35em; background: currentColor; vertical-align: -.18em; animation: card-cursor 1.06s steps(1) infinite; content: ''; }
-.dice-flash-result[data-set='code'] .dice-flash-total { filter: drop-shadow(0 0 7px rgb(61 255 128 / .65)); }
+.dice-flash-result[data-set='code'] .dice-flash-total { filter: drop-shadow(0 0 7px rgb(var(--triumph) / .65)); }
 @keyframes card-cursor { 50% { opacity: 0; } }
 
 /* The cloth, between its cushions. The total is written as on a ball. */
@@ -194,16 +195,16 @@
 .dice-flash-result[data-set='paper'] .result-card > header::after { display: block; height: 5px; margin: 3px 12% 0; border-block: 1.5px solid rgb(31 58 134 / .75); border-radius: 50% / 100%; content: ''; }
 .dice-flash-result[data-set='paper'] .set-emblem { left: 34px; }
 
-/* Somebody is in there, and the light is theirs. */
+/* Somebody is in there, and the light is theirs. Everything is red already: a natural 1 has no blood left. */
 .dice-flash-result[data-set='phylactery'] {
-  --ink: #e3fdf1; --ink-light: #93d3b7; --border: #17573f; --yellow: #8df5c4;
-  --card-line: #2fa071; --card-round: 9px;
-  --card-paper: radial-gradient(86% 74% at 50% 116%, rgb(56 224 150 / .5), rgb(20 110 78 / .22) 52%, transparent 78%), #050f0c;
-  --card-band: linear-gradient(90deg, #030b08, #0e5038 50%, #030b08);
-  --card-title: #d4ffea; --card-note: #bdf0d8; --card-total: #8dfac6; --card-die: #12805a; --card-wound: #ff9a92; --card-triumph: #c5ff9a;
+  --ink: #ffe9ec; --ink-light: #d9a3ac; --border: #5a1a28; --yellow: #ff9db0;
+  --card-line: #b02a44; --card-round: 9px;
+  --card-paper: radial-gradient(86% 74% at 50% 116%, rgb(238 34 72 / .5), rgb(120 12 36 / .24) 52%, transparent 78%), #10060a;
+  --card-band: linear-gradient(90deg, #0c0406, #5e1024 50%, #0c0406);
+  --card-title: #ffe0e5; --card-note: #f2c4cc; --card-total: #ff8ea3; --card-die: #a01c38; --card-wound: #d8cdd0; --card-triumph: #ffd9a0;
 }
-.dice-flash-result[data-set='phylactery'] .result-card { outline: 1px solid rgb(47 160 113 / .5); outline-offset: -6px; }
-.dice-flash-result[data-set='phylactery'] .dice-flash-total { filter: drop-shadow(0 0 9px rgb(70 240 160 / .6)); }
+.dice-flash-result[data-set='phylactery'] .result-card { outline: 1px solid color-mix(in srgb, var(--card-line) 50%, transparent); outline-offset: -6px; }
+.dice-flash-result[data-set='phylactery'] .dice-flash-total { filter: drop-shadow(0 0 9px rgb(var(--triumph) / .6)); }
 
 /* Milk, and all the colours that wait for the light to turn. */
 .dice-flash-result[data-set='opal'] {
@@ -306,5 +307,5 @@ html[data-reduce-motion='true'] .dice-flash-result::before, html[data-reduce-mot
 /* Those that are of the colour of the d20, when it is not that of the theme. That of the set: ruby, lime, old ivory. */
 body[data-d20]:where(:not([data-d20='theme'], [data-d20='set'])) .dice-flash-result:is([data-set='pixels'], [data-set='jelly'], [data-set='forgotten']) { --stone: color-mix(in oklab, var(--d20) 82%, #000); }
 body[data-d20='set'] .dice-flash-result[data-set='pixels'] { --stone: #d01f45; }
-body[data-d20='set'] .dice-flash-result[data-set='jelly'] { --stone: #2f7d17; }
-body[data-d20='set'] .dice-flash-result[data-set='forgotten'] { --stone: #b5a688; }
+body:where(:not([data-dice-color]), [data-dice-color='set']) .dice-flash-result[data-set='jelly'] { --stone: #2f7d17; }
+body:where(:not([data-dice-color]), [data-dice-color='set']) .dice-flash-result[data-set='forgotten'] { --stone: #b5a688; }

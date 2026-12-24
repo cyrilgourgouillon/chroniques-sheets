@@ -1,0 +1,50 @@
+# Origine et décisions
+
+Ce que le code ne dit pas de lui-même : d’où vient l’application, et les choix qu’il ne faut pas défaire sans y penser. Une ligne par choix suffit. Quand l’un d’eux change, corrigez-le ici au lieu d’en ajouter un autre à la suite.
+
+## D’où elle vient
+
+Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche de personnage D&D 5e, en français, qui tient entièrement dans le navigateur, sans compte ni serveur, et voyage en fichier JSON. Elle est publiée sur GitHub Pages le jour même.
+
+| Version | Date | Ce qui change |
+| --- | --- | --- |
+| 1.x | septembre et octobre 2026 | Avatar, colonnes à arranger, actions rapides. |
+| 2.0.0 | 27 octobre 2026 | Passage à TypeScript. |
+| 3.0.0 | 5 décembre 2026 | Code rangé par fonctionnalité, premiers tests dans un vrai navigateur, éditeur JSON. L’anglais arrive en 3.2.0. |
+| 4.0.0 | 7 décembre 2026 | Plusieurs personnages. Le nom « Chroniques Sheets » suit en 4.1.1, le guide du format JSON en 4.2.1. |
+| 5.0.0 | 19 décembre 2026 | Plusieurs dés lancés à la main d’un seul geste. Ils passent à three.js en 5.2.0. |
+| 6.0.0 | 22 décembre 2026 | Une seule page remplace la fiche et le résumé de combat. |
+| 6.1.x | 22 et 23 décembre 2026 | Jeux de dés à gagner, carnet, suivi du combat. |
+| 6.2.0 | 24 décembre 2026 | Thèmes, statistiques complètes, guides, plugin Obsidian. |
+| 6.3.0 | | Compagnons de table. |
+
+## Les données d’abord
+
+- **Tout reste chez la personne qui joue.** Ni compte, ni serveur, ni mesure d’audience. Partager, c’est envoyer un fichier ou un texte.
+- **Une fiche ancienne s’ouvre toujours.** Tous les formats passés restent importables, et ce qu’on ne reconnaît pas est conservé si possible. Un nouveau champ se garde en texte, pour qu’une version plus ancienne le transporte sans le comprendre.
+- **La fiche propose, la personne décide.** Les valeurs calculées s’effacent devant celles qu’on saisit. Un repos ou un niveau montre ce qu’il change avant de valider, et tout peut s’annuler.
+- **Un avantage oublié s’ajoute, il ne relance pas.** Le premier d20 garde sa valeur, et le jet n’est compté qu’une fois. Rien n’est proposé quand le résultat a déjà changé la fiche, comme une sauvegarde contre la mort.
+- **Le confort appartient au navigateur, pas à la fiche.** Langue, animations et taille des dés ne voyagent pas avec un personnage.
+- **Rien d’inventé.** Un compagnon n’affiche ni points de vie ni état : sans synchronisation, ce serait faux au bout d’un tour.
+
+## L’application
+
+- **Elle marche hors ligne.** Polices embarquées, service worker, aucun appel réseau.
+- **Peu de dépendances.** React, three.js et cannon-es pour les dés, et le CSS écrit à la main. Une bibliothèque de plus doit rendre un service qu’on ne peut pas écrire simplement.
+- **Le téléphone compte autant que l’ordinateur.** Une fenêtre doit tenir à l’écran sans défiler quand c’est possible.
+- **Au doigt, un d20 demande avant de se lancer.** Le menu s’ouvre sous le doigt, « Normal » au milieu : deux touches au même endroit font un jet normal. Une souris lance tout de suite, puisqu’elle a le clic droit.
+- **Les dés 3D montrent un résultat, ils ne le décident pas.** Le nombre est tiré d’abord, puis le dé est préparé pour tomber dessus.
+
+## L’allure
+
+- **Le portrait et les scènes sont en pixel art, dessinés par le code.** Pas d’images à télécharger. Seules les photos des jeux de dés sont des fichiers, refaits avec `npm run photos`.
+- **Des animations courtes, qui ne bloquent rien.** Deux secondes suffisent pour dire qu’un repos est fini. Avec moins d’animations demandées, une image fixe dit la même chose.
+- **Un jeu de dés d’une seule couleur la garde tant qu’on n’en demande pas une autre.** Ensuite, tout suit : les dés, le 20, le 1 et la carte. Les scènes sont écrites une fois, dans la teinte du jeu, et recolorées au moment du dessin. Seule cette teinte bouge : l’or qui répare reste de l’or.
+- **Aucun effet ne coûte plus cher que le 20 naturel du Trésor de dragon.** On mesure sur un téléphone ralenti avant de livrer.
+
+## Ce qui ne s’annonce pas
+
+- **Un secret ne se devine pas à l’interface.** La recherche ne propose jamais un mot secret, et le carnet n’existe pas avant la première trouvaille. Ensuite, une tuile « ? » tient la place de chacun.
+- **Un thème qui manque ne se montre pas.** Ni case vide, ni compteur.
+- **La documentation ne dévoile rien.** Pas de liste des secrets ni de façon de les trouver, ici ou dans le readme. Les images laissent un « ? » à la place.
+- **Ce qui dépend des dés les plus rares ne compte pas dans « tout trouvé ».** Personne n’est censé les avoir.

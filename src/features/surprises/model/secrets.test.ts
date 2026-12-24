@@ -23,6 +23,11 @@ test('a secret word is read whole, whatever its capitals and its punctuation', (
   for (const text of ['', 'gg', 'yee', 'pixels', 'pixel art', 'miaous', 'pss', '142', 'taverniers', 'insultes', 'd20', '10d6', 'p'.repeat(4000)]) assert.equal(keepsakeOf(text), undefined, text.slice(0, 20));
 });
 
+test('the forgotten die is found by whoever goes and looks for it, in their own words', () => {
+  for (const text of ['fouiller sous la poussière', 'Fouiller en dessous de la poussière', 'fouiller au fond du tiroir', 'fouille la poussière !', 'dig under the dust', 'look at the bottom of the drawer']) assert.equal(keepsakeOf(text), 'forgotten', text);
+  for (const text of ['???', 'poussière', 'fouiller', 'fouiller le coffre', 'un tiroir', 'dust']) assert.equal(keepsakeOf(text), undefined, text);
+});
+
 test('the race only starts on a cry, with its three exclamation marks', () => {
   for (const text of ['fuyez !!!', 'Fuyez!!!', ' FUYEZ  !!! ', 'run!!!']) assert.equal(keepsakeOf(text), 'race', text);
   for (const text of ['fuyez', 'fuyez !', 'fuyez !!', 'fuyez !!!!', 'fuyez ?!!', 'vous fuyez !!!', 'fuyez pauvres fous !!!']) assert.equal(keepsakeOf(text), undefined, text);

@@ -9,16 +9,17 @@ import { createPortal } from 'react-dom';
 import { useDice } from '../context/DiceContext';
 import type { LoggedRoll } from '../hooks/useDiceTray';
 import { useDiceWarmUp } from '../hooks/useDiceWarmUp';
+import { useSetColors } from '../hooks/useSetColors';
 import { useThrowAnimation } from '../hooks/useThrowAnimation';
 import { useShowThrow, useThrowShown } from '../hooks/useThrowShown';
 import { useVisibleViewport } from '../hooks/useVisibleViewport';
 import { CONJUNCTION_MS, showsConjunction } from '../model/conjunction';
-import { d20ColorOf, type DiceSetId } from '../model/diceSets';
+import { askedColorOf, type DiceSetId } from '../model/diceSets';
 import { diceSetOf, hasRandomDice, randomDiceFor } from '../model/randomDice';
 import { announceRoll } from '../model/rollText';
-import { DISASTER_GLOOM } from '../model/disasterGloom';
-import { TRIUMPH_LIGHT } from '../model/triumphLight';
+import { forgottenModes } from '../model/secondD20';
 import type { CardSide } from '../scene/diceThrow';
+import SecondD20 from './SecondD20';
 import ThrowResultCard from './ThrowResultCard';
 
 const RESULT_HOLD_MS = 3200;
@@ -26,6 +27,8 @@ const RESULT_HOLD_MS = 3200;
 const CRITICAL_HOLD_MS = 4560;
 /** Leaves time to read the attack and roll its damage. */
 const FOLLOW_UP_HOLD_MS = 6000;
+/** Leaves time to remember an advantage. */
+const SECOND_THOUGHTS_HOLD_MS = 4600;
 
 interface ThrowSettings {
   dismissOnClick: boolean;
@@ -39,7 +42,7 @@ interface ThrowSettings {
   set: DiceSetId;
 }
 
-const isFollowUp = ({ target }: Event) => target instanceof Element && target.closest('.dice-follow-up') !== null;
+const isFollowUp = ({ target }: Event) => target instanceof Element && target.closest('.dice-follow-up, .second-d20') !== null;
 
 export default function DiceFlash() {
   const { lastRoll } = useDice();
@@ -48,7 +51,7 @@ export default function DiceFlash() {
   const thrown = lastRoll && hasRandomDice(data) ? randomDiceFor(lastRoll.id) : undefined;
   const set = thrown ?? diceSetOf(data);
   // The next ones are only made ready once those on the table are gone.
-  useDiceWarmUp(`${fieldText(data.theme)} ${d20ColorOf(data)}`, isShown ? set : diceSetOf(data));
+  useDiceWarmUp(`${fieldText(data.theme)} ${askedColorOf(data) ?? ''}`, isShown ? set : diceSetOf(data));
   const preferences = usePreferences();
   const still = preferences.reduceMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   if (!lastRoll) return null;
@@ -82,10 +85,13 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
     effects, manual, power, spin, size, set,
   }] = useState(settings);
   const { dismissOnClick } = settings;
-  const [hasConjunction] = useState(() => effects && !reduceMotion && showsConjunction(roll, set));
+  const { light, dressCard } = useSetColors(set);
+  // Two dice that did not fall together do not stop the sky.
+  const [hasConjunction] = useState(() => effects && !reduceMotion && !roll.completes && showsConjunction(roll, set));
   const resultOnly = roll.inTray && reduceMotion && !manual;
   const settled = resultOnly || landed;
-  let holdTime = roll.critical && effects && !reduceMotion ? CRITICAL_HOLD_MS : RESULT_HOLD_MS;
+  let holdTime = roll.isFinal || !forgottenModes(roll).length ? RESULT_HOLD_MS : SECOND_THOUGHTS_HOLD_MS;
+  if (roll.critical && effects && !reduceMotion) holdTime = CRITICAL_HOLD_MS;
   if (roll.followUp) holdTime = FOLLOW_UP_HOLD_MS;
   if (hasConjunction) holdTime = CONJUNCTION_MS;
   const scene = useRef<HTMLDivElement>(null);
@@ -193,8 +199,11 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
             roll={roll}
             side={cardSide}
             set={set}
+            onDress={dressCard}
             onFollowUp={() => { if (roll.followUp) rollAgain(roll.followUp, { inTray: roll.inTray }); }}
-          />
+          >
+            <SecondD20 roll={roll} />
+          </ThrowResultCard>
         )}
         {(!roll.inTray || manual) && (
           <p role="status" className="visually-hidden">{settled ? announceRoll(roll) : ''}</p>
@@ -208,7 +217,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
       )}
     </>
   );
-  const style = { '--dice-result-hold': `${holdTime}ms`, '--triumph': TRIUMPH_LIGHT[set], '--gloom': DISASTER_GLOOM[set] } as CSSProperties;
+  const style = { '--dice-result-hold': `${holdTime}ms`, ...light } as CSSProperties;
 
   return createPortal(
     manual ? (

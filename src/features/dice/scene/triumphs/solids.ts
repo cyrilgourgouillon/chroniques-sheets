@@ -1,10 +1,11 @@
 import {
   Color, InstancedMesh, MeshStandardMaterial, Object3D, type BufferGeometry, type Material, type MeshStandardMaterialParameters,
 } from 'three';
+import { tinted } from '../tinted';
 import type { Span, Theatre } from './theatre';
 
 /** What solid things are made of: they take the light of the studio, as the dice do. */
-export const matterOf = ({ reflections }: Pick<Theatre, 'reflections'>, look: MeshStandardMaterialParameters) => new MeshStandardMaterial({ envMap: reflections, ...look });
+export const matterOf = ({ reflections }: Pick<Theatre, 'reflections'>, look: MeshStandardMaterialParameters) => tinted(new MeshStandardMaterial({ envMap: reflections, ...look }));
 
 interface Solid {
   geometry: BufferGeometry;

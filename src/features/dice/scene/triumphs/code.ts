@@ -24,12 +24,8 @@ export const paintColumn = () => paintTexture(CELL.width * DOT, (context, radius
   }
 }, SIGNS * CELL.height * DOT);
 
-/** The rain almost stops in the air, long enough to walk around the die, then falls again. */
-const [SLOWS, GOES_ON] = [1.2, 2];
-const warped = (seconds: number) => {
-  if (seconds < SLOWS) return seconds;
-  return SLOWS + (Math.min(seconds, GOES_ON) - SLOWS) * 0.1 + Math.max(0, seconds - GOES_ON);
-};
+/** When the blow goes through the rain, which never stops falling: a pause looks like a picture that hangs. */
+const STRIKES = 1.2;
 
 /** The page shows what it is made of, and somebody has to be followed. */
 export const code: Triumph = (theatre) => {
@@ -43,7 +39,7 @@ export const code: Triumph = (theatre) => {
       const long = SIGNS * 0.42 * size;
       // Sign after sign, as on an old screen.
       const step = 0.42 * size;
-      const distance = Math.floor(((Math.floor(warped(seconds) * FRAMES_A_SECOND) / FRAMES_A_SECOND - start) * speed) / step) * step;
+      const distance = Math.floor(((Math.floor(seconds * FRAMES_A_SECOND) / FRAMES_A_SECOND - start) * speed) / step) * step;
       if (distance < 0) return null;
       const span = height + long * 2;
       return {
@@ -55,7 +51,7 @@ export const code: Triumph = (theatre) => {
     colors: [0x1dff62, 0x0c9a35, 0xe6ffec], additive: true, size: [0.08, 0.24], speed: [6, 17], weight: 0, drag: 2.8, spin: 0, order: 5,
   }, 1.9);
   addShockwave(theatre, {
-    at: SLOWS, light: '60 255 130', reach: 28, lasts: 0.9,
+    at: STRIKES, light: '60 255 130', reach: 28, lasts: 0.9,
   });
   // It hops across, and does not look back.
   theatre.swarm(4, {

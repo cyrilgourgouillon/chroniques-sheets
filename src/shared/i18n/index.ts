@@ -8,6 +8,7 @@ import { characters } from './messages/characters';
 import { collection } from './messages/collection';
 import { combat } from './messages/combat';
 import { common } from './messages/common';
+import { companions } from './messages/companions';
 import { conditions } from './messages/conditions';
 import { dice } from './messages/dice';
 import { editing } from './messages/editing';
@@ -50,6 +51,7 @@ const messages = {
   ...collection,
   ...combat,
   ...common,
+  ...companions,
   ...conditions,
   ...dice,
   ...editing,

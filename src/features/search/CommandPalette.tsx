@@ -5,7 +5,9 @@ import {
   hasNotebook, recordDeeds, useCollection, type WordKeepsake,
 } from '@/features/collection';
 import { useDice } from '@/features/dice';
-import { castWord, readSecretWord, SecretStage } from '@/features/surprises';
+import {
+  castWord, isWord, readSecretWord, SecretStage,
+} from '@/features/surprises';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { t, useLanguage } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
@@ -149,7 +151,7 @@ export default function CommandPalette({
       event.preventDefault();
       const { keepsake: word } = secret;
       const hasScene = castWord(secret, query, fieldText(data.nom_personnage), notify) !== null;
-      if (word !== 'race' && word !== 'nothing' && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
+      if (isWord(word) && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
       else onClose();
       return;
     }

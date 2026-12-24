@@ -129,9 +129,18 @@ function countTwists({ dice, strikes }: Roll) {
 
 export function deedsOfRoll(roll: Roll, { theme, isByHand }: { theme: string; isByHand: boolean }): Deeds {
   const eligible = roll.request.fromSheet === true && roll.request.expression.groups.filter(({ sides }) => sides === D20).reduce((count, group) => count + group.count, 0) === 1;
-  const { failures, triumphs } = eligible ? rollContribution(roll) : {};
+  // Nothing is taken back once it is done, and what a completed roll had already done does not count twice.
+  const { failures = 0, triumphs = 0 } = eligible ? rollContribution(roll) : {};
+  const known = roll.completes?.roll;
   return {
-    naturalOnes: failures, naturalTwenties: triumphs, highestBlows: countHighestBlows(roll), twists: eligible ? countTwists(roll) : 0, conjunctions: eligible && conjunctionOf(roll.dice) ? 1 : 0, handThrows: isByHand ? 1 : 0, theme,
+    naturalOnes: eligible ? Math.max(0, failures) : undefined,
+    naturalTwenties: eligible ? Math.max(0, triumphs) : undefined,
+    highestBlows: Math.max(0, countHighestBlows(roll) - (known ? countHighestBlows(known) : 0)),
+    twists: eligible ? countTwists(roll) : 0,
+    // The two of them have to fall together.
+    conjunctions: eligible && !known && conjunctionOf(roll.dice) ? 1 : 0,
+    handThrows: isByHand ? 1 : 0,
+    theme,
   };
 }
 

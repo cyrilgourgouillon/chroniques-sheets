@@ -3,6 +3,7 @@ import { weaponDamageRoll, weaponDetails } from '@/features/combat/model';
 import { parseDiceExpression } from '@/features/dice/model';
 import { isCantrip } from '@/features/magic/model';
 import { SKILLS } from '@/shared/sheet/abilities';
+import { readCompanions } from '@/shared/sheet/companions';
 import { purseValue, readPurse } from '@/shared/sheet/currency';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { inventoryQuantity, listRowCount } from '@/shared/sheet/model';
@@ -50,6 +51,7 @@ export function possessionsOf(data: SheetData) {
     features: rowsOf(data, CLASS_FEATURES, (row) => CLASS_FEATURES.field(row)).length,
     skills: { known: skills.filter(({ isKnown }) => isKnown).length, total: skills.length },
     bestSkill: skills.reduce((most, one) => (one.bonus > most.bonus ? one : most)),
+    companions: readCompanions(data).length,
     copper,
     copperWeight: copper * COIN_WEIGHT,
     words,

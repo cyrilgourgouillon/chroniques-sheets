@@ -11,7 +11,7 @@ import { pendingConcentrationSave } from '@/shared/sheet/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
 import Logo from '@/shared/ui/common/Logo';
-import { characterName } from './characterLabels';
+import { characterName } from '@/shared/sheet/characterLabels';
 
 interface ToolbarProps {
   hasCharacter: boolean;

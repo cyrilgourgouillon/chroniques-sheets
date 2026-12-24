@@ -92,6 +92,28 @@ export const INVENTORY = multiFieldList('inventaire', 1, 'inventaire', ['nom', '
 
 export const MAGIC_ITEMS = singleFieldList('liens_magiques', 3, 'lien_magique');
 
+/** Friends of the table: what their own sheet says of who they are, and nothing else of it. */
+export const COMPANIONS = multiFieldList('compagnons', 1, 'compagnon', [
+  'nom',
+  'classe',
+  'niveau',
+  'espece',
+  'avatar_gender',
+  'avatar_race',
+  'avatar_skin_color',
+  'avatar_hair_style',
+  'avatar_beard_style',
+  'avatar_hair_color',
+  'avatar_shirt_color',
+  'avatar_shirt_style',
+  'avatar_trousers_color',
+  'avatar_trousers_style',
+  'avatar_weapon',
+  'avatar_hat_color',
+  'avatar_hat_style',
+  'avatar_scene',
+]);
+
 /** Quests are never removed, only folded away — `replie` is that fold state. */
 export const QUESTS = multiFieldList('quetes', 2, 'quete', [
   'titre',

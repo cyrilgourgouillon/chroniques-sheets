@@ -3,18 +3,12 @@ import {
   scale, unit, dot, type Vector,
 } from '../model/dieMesh';
 import { gemOfDie, type DiceSetId } from '../model/diceSets';
+import { hueOfDye, NO_DYE } from '../model/dye';
 import {
-  chipsAt, GEM_NAMES, GEMS, marble, RESIN, type Gem, type Matter,
+  chipsAt, marble, RESIN, type Gem, type Matter,
 } from '../model/gems';
 
-/** What `--dice-dye` says when the d20 is like the other dice of its set. */
-export const NO_DYE = 'none';
-
-const hueOfDye = (dye: string) => {
-  if (dye === NO_DYE) return undefined;
-  const gem = GEM_NAMES.find((name) => name === dye);
-  return gem ? GEMS[gem].hue : new Color(dye).getHSL({ h: 0, s: 0, l: 0 }).h * 360;
-};
+export { NO_DYE };
 
 /** The gem of a die, for a `dye` which is the accent of a theme, the name of a gem, or `none`. */
 export const pickGem = (set: DiceSetId, sides: number, dye: string, isSecond = false): Gem => gemOfDie(set, sides, hueOfDye(dye), isSecond);

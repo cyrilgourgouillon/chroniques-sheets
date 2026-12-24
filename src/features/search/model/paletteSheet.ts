@@ -119,7 +119,13 @@ function checkEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<stri
     const save = roll('death-save', t('deathSave'), inBothLanguages('deathSave'), 0);
     others.push({
       ...save,
-      actions: save.actions.map((action) => (action.effect.type === 'roll' ? { ...action, value: undefined, effect: { ...action.effect, afterRoll: afterDeathSave, actionKey: DEATH_SAVE_ACTION } } : action)),
+      actions: save.actions.map((action) => (action.effect.type === 'roll' ? {
+        ...action,
+        value: undefined,
+        effect: {
+          ...action.effect, afterRoll: afterDeathSave, actionKey: DEATH_SAVE_ACTION, isFinal: true,
+        },
+      } : action)),
     });
   }
   return [...others, ...abilities, ...skills];

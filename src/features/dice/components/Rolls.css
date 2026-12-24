@@ -25,23 +25,24 @@
 .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 2px 10px 2px 7px; border-radius: 9px; background: color-mix(in oklab, var(--die) 9%, var(--paper)); font-weight: 700; text-align: start; }
 .chip:hover { background: color-mix(in oklab, var(--die) 19%, var(--paper)); }
 /* Shows what a natural 20 does, as often as one likes. */
-.triumph-buttons { display: flex; flex-wrap: wrap; gap: 8px 10px; }
-.triumph-button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 5px 16px 5px 12px; border: 1px solid color-mix(in oklab, var(--gold) 70%, transparent); border-radius: 10px; background: var(--paper); font-size: 15px; font-weight: 600; }
+.triumph-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.triumph-button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 7px; padding: 5px 12px 5px 9px; border: 1px solid color-mix(in oklab, var(--gold) 70%, transparent); border-radius: 10px; background: var(--paper); font-size: 14.5px; font-weight: 600; }
 .triumph-button:hover { border-color: var(--red); background: var(--tint); }
 .triumph-button .shape { --die: var(--d20); width: 24px; height: 24px; transition: rotate 420ms cubic-bezier(.2, .8, .3, 1.2); }
 .triumph-button:hover .shape { rotate: 60deg; }
 .triumph-button--failure .shape { --die: #5a6076; }
 .triumph-button--failure:hover .shape { rotate: -24deg; }
-/* On a phone, both of them on one line. */
-@media (max-width: 480px) { .triumph-buttons { gap: 8px; } .triumph-button { gap: 6px; padding-inline: 8px 11px; font-size: 14px; } }
+/* On a phone, two of them on one line, and the whole set under them. */
+@media (max-width: 480px) { .triumph-button { flex: 1 1 auto; gap: 6px; padding-inline: 8px 11px; font-size: 14px; } .triumph-button--whole { flex-basis: 100%; } }
 .chip .shape { width: 20px; height: 20px; flex: none; }
 .chip-dice { white-space: nowrap; }
 .chip-name { max-width: 128px; overflow: hidden; color: var(--ink-light); font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .chip:is(button) { cursor: pointer; }
 
-/* The right click of a roll: its other modes. */
+/* The right click of a roll, or its tap: its other modes. */
 .roll-mode-menu { position: fixed; z-index: 130; display: grid; min-width: 172px; gap: 2px; padding: 5px; border: 1px solid var(--border); border-radius: 10px; background: var(--parch); box-shadow: 0 10px 30px rgba(20, 8, 18, .3); color: var(--ink); }
-.roll-mode-option { min-height: 36px; padding: 5px 12px; border-radius: 7px; font-size: 14px; font-weight: 600; text-align: start; }
+.roll-mode-title { max-width: 210px; padding: 5px 12px 3px; overflow: hidden; color: var(--ink-light); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.roll-mode-option { min-height: 36px; padding: 5px 12px; border-radius: 7px; font-size: 14px; font-weight: 600; text-align: start; touch-action: manipulation; }
 .roll-mode-option:is(:hover, :focus-visible) { outline: 0; background: var(--tint); }
 .roll-mode-option[data-mode='avantage'] { color: var(--success); }
 .roll-mode-option[data-mode='desavantage'] { color: var(--failure); }
@@ -61,5 +62,5 @@
   .check--s { --size: 40px; }
   .check--s b { font-size: 14px; }
   .chip { min-height: 42px; padding-inline: 9px 12px; }
-  .roll-mode-option { min-height: 46px; }
 }
+@media (pointer: coarse) { .roll-mode-option { min-height: 48px; font-size: 16px; } }

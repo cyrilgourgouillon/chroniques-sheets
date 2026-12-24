@@ -2,6 +2,7 @@ import {
   useEffect, useMemo, useRef,
 } from 'react';
 import { t } from '@/shared/i18n';
+import { nameOf } from '@/shared/sheet/companions';
 import type { SheetData } from '@/shared/sheet/types';
 import { prefersStillness } from '@/shared/utils/stillness';
 import { readLook } from './avatarLook';
@@ -24,11 +25,13 @@ interface HaltProps {
   /** Hit dice spent since the panel opened. */
   bites: number;
   sight?: DaySight | null;
+  /** Who eats at the next table. */
+  friend?: SheetData | null;
 }
 
 /** The character sits down for a meal while the player spends hit dice: each of them is a bite. */
 export default function Halt({
-  data, cat = null, onCat, bites, sight = null,
+  data, cat = null, onCat, bites, sight = null, friend = null,
 }: HaltProps) {
   const latest = useRef({ bites, bittenAt: -Infinity });
   const clock = useRef(0);
@@ -37,18 +40,20 @@ export default function Halt({
   }, [bites]);
   // Healing changes the sheet at each bite: the scene goes on.
   const look = useMemo(() => readLook(data), [data]);
-  const halt = useMemo(() => setUpHalt(look), [look]);
+  const halt = useMemo(() => setUpHalt(look, friend && readLook(friend)), [look, friend]);
   const draw = useMemo(() => (tick: number) => {
     clock.current = tick;
     return halt({
       tick, bites: latest.current.bites, since: tick - latest.current.bittenAt, cat, sight,
     });
   }, [halt, cat, sight]);
-  const label = [t(cat ? 'haltWithCat' : 'haltDescription'), ...(sight ? [t(SIGHT_KEYS[sight])] : [])].join('. ');
+  const label = [t(cat ? 'haltWithCat' : 'haltDescription'), ...(sight ? [t(SIGHT_KEYS[sight])] : []), ...(friend ? [t('haltCompanion', { name: nameOf(friend) })] : [])].join('. ');
   return (
-    <div className="rest-stage">
+    <div className="rest-stage" data-shared={friend ? 'day' : undefined}>
       <MovingPicture className="rest-scene" label={label} draw={draw} stillAt={STILL_AT} />
-      {cat && onCat && <button type="button" className="spot-cat" data-day aria-label={t('meetCat')} title={t('meetCat')} onClick={onCat} />}
+      <div className="rest-spots">
+        {cat && onCat && <button type="button" className="spot-cat" data-day aria-label={t('meetCat')} title={t('meetCat')} onClick={onCat} />}
+      </div>
     </div>
   );
 }

@@ -1,9 +1,9 @@
 ---
+name: reframe
 description: OpenWolf's design brain — pick/migrate UI frameworks or audit/fix UI against the anti-generic design principles
-argument-hint: [migrate [framework] | audit [target] | fix [target]]
 ---
 
-Arguments: $ARGUMENTS
+Arguments: whatever the user gave along with the name of this skill.
 
 Read the **Knowledge base** at the end of this file first — it contains the **Design Principles
 (anti-generic mandate)**, the framework knowledge base, and the migration prompts.

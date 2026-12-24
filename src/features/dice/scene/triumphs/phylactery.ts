@@ -6,6 +6,7 @@ import {
 } from '../criticalEffect';
 import { jaggedLine, paintBeam, type Point } from '../ribbons';
 import { once, paintTexture } from '../textures';
+import { tinted } from '../tinted';
 import {
   addMist, addShockwave, paintRuneBand, paintRunes, paintSeal, paintStar,
 } from './decor';
@@ -22,9 +23,9 @@ const UPWARDS = new Vector3(0, 0, 1);
 const paintSoul = () => paintTexture(128, (context, radius) => {
   context.scale(radius / 100, radius / 100);
   const light = context.createLinearGradient(0, -84, 0, 98);
-  light.addColorStop(0, 'rgb(214 255 230 / 0.92)');
-  light.addColorStop(0.35, 'rgb(120 240 170 / 0.6)');
-  light.addColorStop(1, 'rgb(40 200 120 / 0)');
+  light.addColorStop(0, 'rgb(255 228 232 / 0.92)');
+  light.addColorStop(0.35, 'rgb(255 140 160 / 0.6)');
+  light.addColorStop(1, 'rgb(214 30 66 / 0)');
   context.fillStyle = light;
   context.beginPath();
   context.moveTo(-38, -36);
@@ -38,9 +39,9 @@ const paintSoul = () => paintTexture(128, (context, radius) => {
     context.translate(x, y);
     context.scale(wide, high);
     const hollow = context.createRadialGradient(0, 0, 0.1, 0, 0, 1);
-    hollow.addColorStop(0, 'rgb(2 26 16 / 0.95)');
-    hollow.addColorStop(0.55, 'rgb(2 26 16 / 0.8)');
-    hollow.addColorStop(1, 'rgb(2 26 16 / 0)');
+    hollow.addColorStop(0, 'rgb(34 3 10 / 0.95)');
+    hollow.addColorStop(0.55, 'rgb(34 3 10 / 0.8)');
+    hollow.addColorStop(1, 'rgb(34 3 10 / 0)');
     context.fillStyle = hollow;
     context.fillRect(-1, -1, 2, 2);
     context.restore();
@@ -52,8 +53,8 @@ const TRAIL = 14;
 /** They leave one after the other, all at the same pace: the circle stays round. */
 const [APART, PACE] = [0.13, 2.5];
 
-export const runesOnce = once(() => paintRunes('96 246 160'));
-export const starOnce = once(() => paintStar('96 246 160'));
+export const runesOnce = once(() => paintRunes('255 84 112'));
+export const starOnce = once(() => paintStar('255 84 112'));
 
 interface Procession {
   placeOf: (index: number, seconds: number) => { x: number; y: number };
@@ -70,7 +71,7 @@ export function addSouls({ swarm }: Theatre, {
   placeOf, shine, trail, isPulled = false,
 }: Procession) {
   swarm(SOULS * TRAIL, {
-    map: paintSpot('70 236 146', 0.15), additive: true, order: 3, z: 1.7,
+    map: paintSpot('255 58 92', 0.15), additive: true, order: 3, z: 1.7,
   }, (piece) => {
     const [index, rank] = [Math.floor(piece / TRAIL), piece % TRAIL];
     return (seconds) => {
@@ -101,7 +102,7 @@ void main() {
   if (left < 0.) discard;
   vec4 line = texture2D(uMap, vUv);
   float hot = uDrawn < 1. ? exp(-left * 26.) : 0.;
-  gl_FragColor = vec4(mix(line.rgb, vec3(.9, 1., .94), hot * .8) * (1. + 2.2 * hot), line.a * uLight);
+  gl_FragColor = vec4(mix(line.rgb, vec3(1., .93, .94), hot * .8) * (1. + 2.2 * hot), line.a * uLight);
 }`;
 
 /** When the circle is closed, when the star is, when the spell is cast, and when it is over. */
@@ -124,8 +125,8 @@ const BANDS = [
     reach: 3, high: 0.38, lean: [0.35, -0.95], pace: 1.25, late: 0.2,
   },
 ] as const;
-const bandOnce = once(() => Object.assign(paintRuneBand('150 255 200'), { wrapS: RepeatWrapping }));
-const sealOnce = once(() => paintSeal('120 252 178'));
+const bandOnce = once(() => Object.assign(paintRuneBand('255 176 190'), { wrapS: RepeatWrapping }));
+const sealOnce = once(() => paintSeal('255 120 142'));
 
 /** A spell, from its first line to its last word: the glyph draws itself, its branches light up, and the die takes all of it. */
 export const phylactery: Triumph = (theatre) => {
@@ -140,7 +141,7 @@ export const phylactery: Triumph = (theatre) => {
     };
   });
   addMist(theatre, 14, {
-    light: '40 190 110', reach: [2, 5.4], from: 0, to: 3.6, strength: 0.3,
+    light: '196 26 58', reach: [2, 5.4], from: 0, to: 3.6, strength: 0.3,
   });
 
   // The two circles, the one in the other, that do not turn the same way.
@@ -158,7 +159,7 @@ export const phylactery: Triumph = (theatre) => {
       circle.rotation.z = Math.max(0, seconds - TRACED_AT) * pace;
     });
   });
-  const beam = paintBeam('rgb(236 255 244)', 'rgb(70 236 146');
+  const beam = paintBeam('rgb(255 240 243)', 'rgb(255 58 92');
   const share = (span: Span) => fitted(CIRCLE, span) / CIRCLE;
   const lit = (seconds: number) => 1 - ease((seconds - ENDS) / 0.4);
   theatre.thread(STAR, {
@@ -188,21 +189,21 @@ export const phylactery: Triumph = (theatre) => {
     return { drawn: struck > 0 ? 1 : 0, size: share(span), opacity: struck * (Math.floor(seconds * 26) % 2 === rank ? 1 : 0.18) };
   }));
   theatre.sheet({
-    map: paintSpot('190 255 218', 0.14), additive: true, order: 4, z: 1.2,
+    map: paintSpot('255 214 222', 0.14), additive: true, order: 4, z: 1.2,
   }, (seconds) => ({ width: 3 + 7 * easeOut((seconds - CAST + 0.05) / 0.4), opacity: 0.95 * envelope(seconds, [STARRED, CAST, CAST + 0.06, CAST + 0.6]) }));
   addShockwave(theatre, {
-    at: CAST, light: '110 255 170', reach: 26, lasts: 0.85,
+    at: CAST, light: '255 108 134', reach: 26, lasts: 0.85,
   });
-  addRays(theatre, ['96 246 160', '196 255 222'], 0.62, CAST);
+  addRays(theatre, ['255 84 112', '255 214 222'], 0.62, CAST);
 
   // The words themselves, that go round it: they pass behind the die, then in front of it.
   const letters = bandOnce();
   BANDS.forEach(({
     reach, high, lean: [leanX, leanY], pace, late,
   }) => {
-    const words = new MeshBasicMaterial({
+    const words = tinted(new MeshBasicMaterial({
       map: letters, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, toneMapped: false,
-    });
+    }));
     const band = new Mesh(new CylinderGeometry(reach, reach, high, 80, 1, true).rotateX(TAU / 4), words);
     const spin = new Quaternion();
     theatre.put(band, { order: 6, z: 1 }, [band.geometry, words, letters], (seconds, span) => {
@@ -233,7 +234,7 @@ export const phylactery: Triumph = (theatre) => {
   // What the lines throw as they are drawn, then what goes up with the spell.
   const embers = 90;
   theatre.swarm(embers, {
-    map: paintSpot('170 255 206', 0.3), additive: true, order: 5, z: 0.3,
+    map: paintSpot('255 190 202', 0.3), additive: true, order: 5, z: 0.3,
   }, (index) => {
     const isDrawn = index < 34;
     const start = isDrawn ? (index / 34) * TRACED_AT : CAST + ((index - 34) / 56) * 1.4;

@@ -1,5 +1,5 @@
 import {
-  clickToolbarAction, editCard, expect, finishPanel, openApp, openChapter, panel, revealToolbarActions, test,
+  clickToolbarAction, editCard, expect, finishPanel, openApp, openChapter, openSettings, panel, restingBox, revealToolbarActions, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 import { nextRolls } from './helpers/dice.js';
@@ -50,6 +50,7 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
   await expect(notice).toBeVisible();
 
   await clickToolbarAction(page, 'Le carnet');
+  await expect(notice).toHaveCount(0);
   // Discoveries stay in order and the remaining secrets each get a clue, for who asks for it.
   await showClues(page);
   const secretLists = notebook(page).locator('.postcards--secrets');
@@ -99,6 +100,40 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
   await expect(notice).not.toBeVisible();
 });
 
+test('the notice of a new page opens the notebook, even over a window', async ({ page, isMobile }) => {
+  await withFinds(page, { found: ['ember'], memories: { mellon: { on: '2026-12-22T10:00:00.000Z', who: 'Isolde' } } });
+  await openApp(page);
+  const notice = page.locator('#notebook-notice');
+  await runCommand(page, 'yeepee');
+  await openSettings(page, 'Dés');
+  await expect(notice).toContainText('Une page de plus dans le carnet', { timeout: 9000 });
+  // Nothing outside of the window answers by itself: this goes through to it.
+  // It takes a moment before it answers, for who was about to press something else.
+  await expect(notice.locator('[data-settled]')).toBeVisible();
+  const { x, y, width, height } = await restingBox(notice);
+  if (isMobile) await page.touchscreen.tap(x + width / 2, y + height / 2);
+  else await page.mouse.click(x + width / 2, y + height / 2);
+  await expect(notebook(page)).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Paramètres de la fiche' })).toBeHidden();
+  await page.keyboard.press('Escape');
+
+  // Without any window, it is a button like any other.
+  await runCommand(page, 'nox');
+  await notice.getByRole('button', { name: /Une page de plus dans le carnet/ }).press('Enter', { timeout: 9000 });
+  await expect(notebook(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Whoever goes there first is not told of what they have just seen.
+  await runCommand(page, 'abracadabra');
+  await page.keyboard.press('Escape');
+  await clickToolbarAction(page, 'Le carnet');
+  await expect(notebook(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(4600);
+  await expect(notice).toHaveCount(0);
+});
+
 test('the old code asks first, then reveals everything', async ({ page }) => {
   await withFinds(page, { found: ['ember'], memories: { nox: { on: '2026-12-22T10:00:00.000Z', who: 'Isolde' } } });
   await openApp(page);
@@ -107,8 +142,8 @@ test('the old code asks first, then reveals everything', async ({ page }) => {
   };
   const seal = page.getByRole('dialog', { name: 'Briser le sceau ?' });
   await typeCode();
-  // Seventeen sets, nine sights with the cat, twenty-three secrets. The code itself does not count: it has just been found.
-  await expect(seal).toContainText('Il en reste 49');
+  // Seventeen sets, fifteen sights with the cat, twenty-three secrets. The code itself does not count: it has just been found.
+  await expect(seal).toContainText('Il en reste 55');
   await expect(seal).toContainText('Tous, sauf un');
   // The letters of the code opened nothing else.
   await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -125,7 +160,7 @@ test('the old code asks first, then reveals everything', async ({ page }) => {
   await expect(seal).toHaveCount(0);
   await expect(page.locator('#secret-notice')).toContainText('Le sceau est brisé');
   const { found, hasCat, memories } = await finds(page);
-  expect([found.length, hasCat, Object.keys(memories).length]).toEqual([18, true, 34]);
+  expect([found.length, hasCat, Object.keys(memories).length]).toEqual([18, true, 40]);
   expect(found).not.toContain('eclipse');
   expect([memories.nox.who, memories.dog.who]).toEqual(['Isolde', 'Kaela']);
   await clickToolbarAction(page, 'Le carnet');
@@ -379,7 +414,7 @@ test('rolls the credits of the character behind the heart of the footer', async 
 test('thanks who has found everything, and gathers everybody around the fire', async ({ page }) => {
   const words = ['meow', 'abracadabra', 'tavern', 'mimic', 'cheat', 'dracarys', 'nox', 'mellon', 'yeepee', 'answer', 'dog', 'insult'];
   const events = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'whelp', 'nothing', 'grave', 'race'];
-  const sights = ['shootingStars', 'fullMoon', 'northernLights', 'bloodMoon', 'dragon', 'crow', 'butterfly', 'cube'];
+  const sights = ['shootingStars', 'fullMoon', 'northernLights', 'bloodMoon', 'dragon', 'crow', 'butterfly', 'cube', 'snow', 'bivouac', 'village', 'dungeon', 'peak', 'baths'];
   const memories = Object.fromEntries(['cat', ...words, ...events, ...sights].map((keepsake, index) => [keepsake, { on: `2026-12-20T10:00:${10 + index}.000Z`, who: 'Kaela' }]));
   const found = ['ember', 'dragon', 'obsidian', 'bone', 'frost', 'night', 'steel', 'fate', 'code', 'billiards', 'glass', 'pixels', 'paper', 'phylactery', 'opal', 'kintsugi', 'jelly', 'forgotten'];
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -16,7 +16,7 @@ export const TRIUMPH_LIGHT: Record<DiceSetId, string> = {
   glass: '214 150 255',
   pixels: '255 108 170',
   paper: '96 134 230',
-  phylactery: '84 236 146',
+  phylactery: '255 84 112',
   opal: '232 176 255',
   kintsugi: '255 204 96',
   jelly: '236 240 222',

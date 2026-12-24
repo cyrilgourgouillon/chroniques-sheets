@@ -1,10 +1,10 @@
-import type { WordKeepsake } from '@/features/collection/model/keepsakes';
+import { WORD_KEEPSAKES, type WordKeepsake } from '@/features/collection/model/keepsakes';
 import { isNoDie } from '@/features/dice/model/noDie';
 import { normalized } from '@/shared/utils/normalized';
 
 export interface SpokenWord {
-  /** One of the words, the cry that starts the race, or a die that does not exist. */
-  keepsake: WordKeepsake | 'race' | 'nothing';
+  /** One of the words, the cry that starts the race, a die that does not exist, or one that everybody has forgotten. */
+  keepsake: WordKeepsake | 'race' | 'nothing' | 'forgotten';
   /** The word that undoes the one of the darkness. */
   isLumos?: true;
 }
@@ -24,10 +24,15 @@ const WORDS: readonly [pattern: RegExp, word: SpokenWord][] = [
   [/^42$/, { keepsake: 'answer' }],
   [/^pixel$/, { keepsake: 'dog' }],
   [/^(?:insulte(?:[ -]moi)?|insult(?: me)?)$/, { keepsake: 'insult' }],
+  // Under the dust or at the bottom of the drawer: what counts is to go and look.
+  [/^(?:fouill(?:er?|ez)|dig|search|look|rummage)\b[a-z -]*\b(?:poussiere|tiroir|dust|drawer)s?$/, { keepsake: 'forgotten' }],
 ];
 /** Said in earnest, or not at all: here the punctuation counts. */
 const CRY = /^(?:fuyez|run)\s*!{3}$/;
 const LONGEST = 40;
+
+/** Those that the notebook keeps as words. */
+export const isWord = (keepsake: SpokenWord['keepsake']): keepsake is WordKeepsake => WORD_KEEPSAKES.some((word) => word === keepsake);
 
 /** Only read once the player has pressed Enter: nothing on the way there says that it exists. */
 export function readSecretWord(text: string): SpokenWord | null {

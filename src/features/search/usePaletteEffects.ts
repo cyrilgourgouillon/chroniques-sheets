@@ -21,8 +21,10 @@ export function usePaletteEffects({ notify, onReveal, onShellCommand }: PaletteE
   return useCallback((effect: Exclude<PaletteEffect, { type: 'complete' }>) => {
     switch (effect.type) {
       case 'roll': {
-        const { request, afterRoll, actionKey } = effect;
-        roll(request, afterRoll && { onReveal: ({ total }) => apply((current) => afterRoll(current, total), actionKey) });
+        const {
+          request, afterRoll, actionKey, isFinal,
+        } = effect;
+        roll(request, afterRoll && { isFinal, onReveal: ({ total }) => apply((current) => afterRoll(current, total), actionKey) });
         return;
       }
       case 'change':

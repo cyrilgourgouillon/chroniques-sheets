@@ -4,6 +4,7 @@ import type { SheetData } from '@/shared/sheet/types';
 import {
   closestGem, GEM_NAMES, GEMS, RESIN, type Gem, type GemName, type Matter,
 } from './gems';
+import { recolored, tintTowards } from './tint';
 
 const GOLD = ['#4a1f00', '#b06200', '#fdb022', '#ffd84e', '#fffbe0'];
 const GOLD_EDGE = ['#b45600', '#ffb01c', '#fff0a4'];
@@ -55,6 +56,20 @@ const dyed = (theme: Gem, ramp: readonly string[]): Gem => ({
   hue: theme.hue, ramp, metal: [theme.ramp[1], theme.ramp[1], theme.ramp[0], theme.ramp[1]], stain: dyeOf(theme), halo: ramp[ramp.length - 1],
 });
 
+const [CODE_HUE, SOUL_HUE] = [[140, 45], [348, 40]] as const;
+const CODE: Gem = {
+  hue: 140, ramp: SCREEN, metal: ['#ffffff', '#d2ffdd', '#5dff8f', '#eafff0'], edge: SCREEN_EDGE,
+};
+const SOUL: Gem = { hue: 348, ramp: ['#070305', '#210812', '#6a0a24', '#ee2248', '#ffe0e4'], metal: ['#ffffff', '#ffe6ea', '#ff9db0', '#fff2f4'] };
+/** The very same matter, of another hue: as its scenes are. */
+const turned = (own: Gem, ownHue: readonly [hue: number, reach: number]) => ({ hue, ramp }: Gem): Gem => {
+  const tint = tintTowards(ramp[2], ownHue);
+  const [toned, metal, edge] = [own.ramp, own.metal, own.edge].map((colors) => colors?.map((color) => recolored(color, tint)));
+  return {
+    hue, ramp: toned ?? [], metal: metal ?? [], edge,
+  };
+};
+
 interface DiceSet {
   id: string;
   nameKey: TranslationKey;
@@ -63,6 +78,10 @@ interface DiceSet {
   others: (sides: number, theme: GemName) => Gem;
   /** The d20 carries the colour of the theme, unless it is the sun. */
   d20: (theme: Gem) => Gem;
+  /** A set of a single colour, which the player may change for all of its dice at once: its hue in degrees, and how far from it a colour of its scenes is still its own. */
+  ownHue?: readonly [hue: number, reach: number];
+  /** Its other dice in the colour of a gem, when they are not quite as its d20. */
+  inGem?: (gem: Gem) => Gem;
   /** It is the same one whatever the theme, and whatever the player prefers. */
   hasOwnD20?: boolean;
   /** The second d20 of an advantage, when it is not twice the same. */
@@ -94,6 +113,11 @@ const MENDING = ['#6b3d06', '#eb9a12', '#ffd04c', '#fffbe0'];
 
 const JELLY = ['#1f6a10', '#4aa81c', '#86d934', '#bdf268', '#f0ffc4'];
 const JELLY_EDGE = ['#5cb524', '#a2e84a', '#e6ffae'];
+
+/** A jelly of the colour of a gem. */
+const flavoured = ({ hue, ramp }: Gem): Gem => ({
+  hue, ramp: [ramp[1], ramp[2], ramp[2], paled(ramp[2], 0.04), paled(ramp[2], 0.16)], metal: [ramp[1], ramp[0], ramp[0], ramp[0]], halo: paled(ramp[4], 0.6), edge: [ramp[2], paled(ramp[2], 0.3), paled(ramp[2], 0.62)], cast: [ramp[2]],
+});
 
 const OLD_BLACK = ['#08080a', '#131316', '#1f1f23', '#2e2d31', '#454348'];
 /** Its corners have seen better days. */
@@ -147,6 +171,7 @@ export const DICE_SETS = [
   {
     id: 'ember',
     nameKey: 'emberDice',
+    ownHue: [22, 50],
     matter: {
       grain: 'cracks', hand: 'forge', roughness: 0.62, metalness: 0, inkMetalness: 0.1, clearing: 2.4, gloss: 0.12, glow: 1.2, inside: 'lava', flakes: { count: 0, size: 1 },
     },
@@ -173,6 +198,7 @@ export const DICE_SETS = [
   {
     id: 'obsidian',
     nameKey: 'obsidianDice',
+    ownHue: [262, 55],
     matter: {
       grain: 'glass', roughness: 0.07, metalness: 0.1, inkMetalness: 0.6, clearing: 1.6, gloss: 1, glow: 0.35, hasSoftEdges: true, flakes: { count: 6, size: 0.7, color: '#d9ccff' },
     },
@@ -238,6 +264,7 @@ export const DICE_SETS = [
   {
     id: 'fate',
     nameKey: 'fateDice',
+    ownHue: [42, 24],
     matter: {
       grain: 'halves', roughness: 0.2, metalness: 0, inkMetalness: 0.2, clearing: 1.7, gloss: 1, glow: 0.3, flakes: { count: 12, size: 0.8, color: THREAD },
     },
@@ -252,16 +279,12 @@ export const DICE_SETS = [
   {
     id: 'code',
     nameKey: 'codeDice',
+    ownHue: CODE_HUE,
     matter: {
       grain: 'code', hand: 'terminal', roughness: 0.12, metalness: 0, inkMetalness: 0, clearing: 2.4, gloss: 1, glow: 1.25, flakes: { count: 0, size: 1 },
     },
-    others: () => ({
-      hue: 140, ramp: SCREEN, metal: ['#ffffff', '#d2ffdd', '#5dff8f', '#eafff0'], edge: SCREEN_EDGE,
-    }),
-    // The code of the theme takes over that of the die.
-    d20: ({ hue, ramp }) => ({
-      hue, ramp: SCREEN, metal: ['#ffffff', ramp[4], ramp[3], '#ffffff'], edge: SCREEN_EDGE, stain: [SCREEN[0], ramp[2], ramp[3], ramp[4], '#ffffff'],
-    }),
+    others: () => CODE,
+    d20: turned(CODE, CODE_HUE),
   },
   {
     id: 'billiards',
@@ -302,10 +325,12 @@ export const DICE_SETS = [
   {
     id: 'paper',
     nameKey: 'paperDice',
+    ownHue: [222, 40],
     matter: {
       grain: 'paper', hand: 'pen', roughness: 0.94, metalness: 0, inkMetalness: 0, clearing: 0, gloss: 0.02, glow: 0.34, flakes: { count: 0, size: 1 },
     },
     others: () => ({ hue: 222, ramp: PAPER, metal: PEN }),
+    inGem: (gem) => ({ hue: gem.hue, ramp: PAPER, metal: [gem.ramp[2], gem.ramp[1], gem.ramp[1]] }),
     // The ink of the theme has run a little.
     d20: (theme) => ({
       hue: theme.hue, ramp: PAPER, metal: [theme.ramp[2], theme.ramp[1], theme.ramp[1]], stain: [paled(theme.ramp[2], 0.42), paled(theme.ramp[2], 0.6), paled(theme.ramp[2], 0.76), paled(theme.ramp[2], 0.9)],
@@ -314,16 +339,12 @@ export const DICE_SETS = [
   {
     id: 'phylactery',
     nameKey: 'phylacteryDice',
+    ownHue: SOUL_HUE,
     matter: {
       grain: 'soul', numerals: 'seal', hand: 'runes', roughness: 0.08, metalness: 0, inkMetalness: 0, clearing: 1.3, gloss: 1, glow: 1.05, inside: 'soul', isSeamless: true, flakes: { count: 0, size: 1 },
     },
-    others: () => ({
-      hue: 168, ramp: ['#030409', '#0a1624', '#0d4a55', '#27c9a4', '#dcfff3'], metal: ['#ffffff', '#e2fff6', '#8ff0d4', '#f2fffb'],
-    }),
-    // The soul that it holds has the colour of the theme.
-    d20: ({ hue, ramp }) => ({
-      hue, ramp: ['#030409', '#0c0d1a', ramp[1], ramp[3], paled(ramp[4], 0.5)], metal: ['#ffffff', paled(ramp[4], 0.55), ramp[4], '#ffffff'],
-    }),
+    others: () => SOUL,
+    d20: turned(SOUL, SOUL_HUE),
   },
   {
     id: 'opal',
@@ -342,6 +363,7 @@ export const DICE_SETS = [
   {
     id: 'kintsugi',
     nameKey: 'kintsugiDice',
+    ownHue: [160, 40],
     matter: {
       grain: 'mended', roughness: 0.13, metalness: 0, inkMetalness: 0.1, clearing: 0.62, gloss: 0.7, glow: 0.42, inside: 'gilt', relief: 1.8, flakes: { count: 0, size: 1 },
     },
@@ -356,21 +378,22 @@ export const DICE_SETS = [
   {
     id: 'jelly',
     nameKey: 'jellyDice',
+    ownHue: [96, 45],
     matter: {
       grain: 'jelly', roughness: 0.1, metalness: 0, inkMetalness: 0, clearing: 1.1, gloss: 1, glow: 0.62, clarity: 0.48, isJelly: true, flakes: { count: 9, size: 2.1, color: '#f4ffd6' },
     },
     others: () => ({
       hue: 96, ramp: JELLY, metal: ['#215c12', '#123e09', '#082204', '#1a4c0f'], halo: '#efffc6', edge: JELLY_EDGE, cast: ['#7ac42c'],
     }),
+    inGem: flavoured,
     // Of the flavour of the theme, and it has swallowed a diamond.
-    d20: (theme) => ({
-      hue: theme.hue, ramp: [theme.ramp[1], theme.ramp[2], theme.ramp[2], paled(theme.ramp[2], 0.04), paled(theme.ramp[2], 0.16)], metal: [theme.ramp[1], theme.ramp[0], theme.ramp[0], theme.ramp[0]], halo: paled(theme.ramp[4], 0.6), edge: [theme.ramp[2], paled(theme.ramp[2], 0.3), paled(theme.ramp[2], 0.62)], stain: ['#ffffff'], cast: [theme.ramp[2]],
-    }),
+    d20: (theme) => ({ ...flavoured(theme), stain: ['#ffffff'] }),
   },
   {
     // The one that every other set leaves aside. Nobody has looked after it for years.
     id: 'forgotten',
     nameKey: 'forgottenDice',
+    ownHue: [40, 0],
     matter: {
       grain: 'dust', roughness: 0.86, metalness: 0, inkMetalness: 0.1, clearing: 1.2, gloss: 0.06, glow: 0.4, flakes: { count: 0, size: 1 },
     },
@@ -413,7 +436,9 @@ export const DICE_SET_FIELD = 'jeu_de_des';
 export const D20_COLOR_FIELD = 'couleur_d20';
 export type D20Color = 'theme' | 'set' | GemName;
 export const D20_COLORS: readonly D20Color[] = ['theme', 'set', ...GEM_NAMES];
-export const d20ColorOf = (data: SheetData): D20Color => D20_COLORS.find((color) => color === fieldText(data[D20_COLOR_FIELD])) ?? 'theme';
+/** What the player has asked for, if anything. */
+export const askedColorOf = (data: SheetData) => D20_COLORS.find((color) => color === fieldText(data[D20_COLOR_FIELD]));
+export const d20ColorOf = (data: SheetData): D20Color => askedColorOf(data) ?? 'theme';
 
 export const diceSetNamed = (id: unknown): DiceSet => DICE_SETS.find((set) => set.id === id) ?? DICE_SETS[0];
 
@@ -429,13 +454,19 @@ export function pairedOff<Die extends { sides: number }>(id: DiceSetId, dice: re
   return dice.map((die, index) => (seconds.includes(index) ? { ...die, isSecond: true } : die));
 }
 
+/** All of its dice have the same colour, and may take another one together. */
+export const hasOneColor = (id: DiceSetId) => diceSetNamed(id).ownHue !== undefined;
+/** The colour of the d20 of a character. A set of a single colour keeps its own as long as nobody asks for another one. */
+export const diceColorOf = (data: SheetData, set: DiceSetId): D20Color => askedColorOf(data) ?? (hasOneColor(set) ? 'set' : 'theme');
+
 export const keepsItsD20 = (id: DiceSetId) => Boolean(diceSetNamed(id).hasOwnD20);
 
-/** What a die of the set is made of, for a theme of this hue. Without one, the d20 is like the others. */
+/** What a die of the set is made of, for a theme of this hue. Without one, the d20 is like the others. In a set of a single colour, the others follow the d20. */
 export function gemOfDie(id: DiceSetId, sides: number, themeHue?: number, isSecond = false): Gem {
   const set = diceSetNamed(id);
   if (isSecond && set.second) return set.second;
   // None of the other gems is the ruby: it is free for the d20.
   const theme = themeHue === undefined ? 'ruby' : closestGem(themeHue);
+  if (set.ownHue && themeHue !== undefined && sides !== 20) return (set.inGem ?? set.d20)(GEMS[theme]);
   return sides === 20 && (themeHue !== undefined || set.hasOwnD20) ? set.d20(GEMS[theme]) : set.others(sides, theme);
 }

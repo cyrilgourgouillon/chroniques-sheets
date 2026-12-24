@@ -1,8 +1,21 @@
+import type { PartySight } from '@/features/appearance/pixels/sights';
 import {
   EVENT_KEEPSAKES, WORD_KEEPSAKES, type EventKeepsake, type Memories, type WordKeepsake,
 } from './keepsakes';
 
 type Clue = Record<'fr' | 'en', string>;
+
+/** Where the party was never found yet. They evoke the state that leads there, and never give the rule. */
+export const PARTY_CLUES: Record<PartySight, Clue> = {
+  snow: { fr: 'Ce soir-là, il faisait si froid que les dés collaient aux doigts.', en: 'That evening, it was so cold that the dice stuck to one’s fingers.' },
+  bivouac: { fr: 'À moitié debout, on ne marche plus jusqu’à l’auberge.', en: 'With only half of you standing, the inn is too far to walk.' },
+  village: { fr: 'On n’entre à la fête qu’en pleine forme, et avec une bonne étoile.', en: 'The fair only lets in those in fine form, and under a lucky star.' },
+  dungeon: { fr: 'Là où l’on compte les tours, plus personne ne compte les chopes.', en: 'Where they count the rounds, nobody is drinking.' },
+  peak: { fr: 'Là-haut aussi, on compte les tours. À trois, on redescend. À cinq, on sourit.', en: 'Up there too, they count the rounds. Three of them climb down. Five of them smile.' },
+  baths: { fr: 'Quand on n’en peut vraiment plus, il reste l’eau chaude.', en: 'When there is really nothing left in you, there is still hot water.' },
+  // Not a word about which dice.
+  totality: { fr: 'Celle-ci ne dépend pas de la route, mais de ce que vous avez en main.', en: 'This one does not depend on the road, but on what you hold.' },
+};
 
 /** What the notebook and the door tell of the secrets still to be found. */
 export const SECRET_CLUES: Record<WordKeepsake | EventKeepsake, Clue> = {
@@ -30,7 +43,7 @@ export const SECRET_CLUES: Record<WordKeepsake | EventKeepsake, Clue> = {
   grave: { fr: 'Sur la colline, les pierres portent les noms de ceux que la troisième chance a abandonnés.', en: 'On the hill, the stones bear the names of those whose third chance failed them.' },
   race: { fr: 'Sur le pont, le magicien n’a eu le temps que d’un mot. L’écho a claqué trois fois.', en: 'On the bridge, the wizard had time for just one word. Its echo rang out three times.' },
   credits: { fr: 'On a oublié un battement tout en bas de la page.', en: 'A single beat was left at the very bottom of the page.' },
-  code: { fr: 'Haut, haut… La suite se transmet de manette en manette depuis des générations.', en: 'Up, up… The rest has been handed down from gamepad to gamepad for generations.' },
+  code: { fr: 'Des mains d’enfants s’en souviennent encore. La tête, elle, a oublié depuis longtemps.', en: 'The hands of children still remember it. The head forgot long ago.' },
 };
 
 const HIDDEN = [...WORD_KEEPSAKES, ...EVENT_KEEPSAKES];

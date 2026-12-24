@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { t } from '@/shared/i18n';
+import { nameOf } from '@/shared/sheet/companions';
 import { fieldText } from '@/shared/sheet/fieldText';
 import type { SheetData } from '@/shared/sheet/types';
 import { readLook } from './avatarLook';
@@ -29,17 +30,19 @@ interface CampfireProps {
   /** How close the cat has come, from 0 to 1, as long as it only watches. */
   watcher?: number;
   sight?: NightSight | null;
+  /** Who sleeps on the other side of the fire. */
+  friend?: SheetData | null;
 }
 
 /** The character settles by the fire while the player reads what the night gives back. A cat may come too. */
 export default function Campfire({
-  data, cat = null, bed: wanted = 'fire', onCat, onTreat, watcher, sight = null,
+  data, cat = null, bed: wanted = 'fire', onCat, onTreat, watcher, sight = null, friend = null,
 }: CampfireProps) {
   const fire = useRef({ pokes: 0, pokedAt: -Infinity });
   const clock = useRef(0);
   const bed = wanted === 'head' && !['', 'none'].includes(fieldText(data.avatar_hat_style)) ? 'blanket' : wanted;
   const draw = useMemo(() => {
-    const camp = setUpCamp(readLook(data));
+    const camp = setUpCamp(readLook(data), friend && readLook(friend));
     return (tick: number) => {
       clock.current = tick;
       const { pokes, pokedAt } = fire.current;
@@ -55,22 +58,25 @@ export default function Campfire({
         sincePoke: tick - pokedAt,
       });
     };
-  }, [data, cat, bed, watcher, sight]);
+  }, [data, cat, bed, watcher, sight, friend]);
   const label = [
     t(cat ? CAT_KEYS[bed] : 'campfireDescription'),
     ...(!cat && watcher !== undefined ? [t('campfireWatched')] : []),
     ...(sight ? [t(SIGHT_KEYS[sight])] : []),
+    ...(friend ? [t('restCompanion', { name: nameOf(friend) })] : []),
   ].join('. ');
   const poke = () => {
     fire.current = { pokes: fire.current.pokes + 1, pokedAt: clock.current };
     if (fire.current.pokes === POKES.offered) onTreat?.();
   };
   return (
-    <div className="rest-stage">
+    <div className="rest-stage" data-shared={friend ? 'night' : undefined}>
       {/* Shown still, everybody is asleep already. */}
       <MovingPicture className="rest-scene" label={label} draw={draw} stillAt={CURLS_UP} />
-      {onTreat && <button type="button" className="spot-fire" tabIndex={-1} aria-label={t('pokeFire')} onClick={poke} />}
-      {cat && onCat && <button type="button" className="spot-cat" data-bed={bed} aria-label={t('meetCat')} title={t('meetCat')} onClick={onCat} />}
+      <div className="rest-spots">
+        {onTreat && <button type="button" className="spot-fire" tabIndex={-1} aria-label={t('pokeFire')} onClick={poke} />}
+        {cat && onCat && <button type="button" className="spot-cat" data-bed={bed} aria-label={t('meetCat')} title={t('meetCat')} onClick={onCat} />}
+      </div>
     </div>
   );
 }

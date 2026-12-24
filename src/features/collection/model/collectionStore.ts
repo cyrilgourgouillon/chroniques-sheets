@@ -10,7 +10,7 @@ import {
   deedsOfChange, FINDS, followFight, FOUND_SETS, GIVEN_SETS, isLongFight, NIGHTS_BEFORE_CAT, RAREST_SET, SETS_BEFORE_OPAL, type Deed, type Deeds, type Fight,
 } from './deeds';
 import {
-  EVENT_KEEPSAKES, KEEPSAKES, normalizeMemories, SIGHT_KEEPSAKES, WORD_KEEPSAKES, type Keepsake, type Memories, type Memory,
+  COMMON_KEEPSAKES, EVENT_KEEPSAKES, KEEPSAKES, normalizeMemories, SIGHT_KEEPSAKES, WORD_KEEPSAKES, type Keepsake, type Memories, type Memory,
 } from './keepsakes';
 
 /** The dice belong to who plays, not to a character: they stay in this browser. */
@@ -175,7 +175,7 @@ let current: Collection | undefined;
 /** The sets just earned, until they are shown. */
 let waiting: readonly DiceSetId[] = [];
 
-function getCollection(): Collection {
+export function getCollection(): Collection {
   current ??= readStored();
   return current;
 }
@@ -261,9 +261,9 @@ const withGiven = (found: readonly DiceSetId[]) => FOUND_SETS.filter((set) => GI
 
 export const findEverySet = () => write({ ...getCollection(), found: withGiven(getCollection().found) });
 
-/** What the notebook still hides: dice, sights, the cat and the secrets. The rarest dice are apart: nobody is expected to have them. */
+/** What the notebook still hides: dice, sights, the cat and the secrets. The rarest dice are apart, with what they show: nobody is expected to have them. */
 export const leftToFind = ({ found, hasCat, memories }: Collection) => (
-  GIVEN_SETS.filter((set) => !found.includes(set)).length + KEEPSAKES.filter((keepsake) => !memories[keepsake] && !(keepsake === 'cat' && hasCat)).length
+  GIVEN_SETS.filter((set) => !found.includes(set)).length + COMMON_KEEPSAKES.filter((keepsake) => !memories[keepsake] && !(keepsake === 'cat' && hasCat)).length
 );
 
 /** All of it at once. What was already found keeps its date and its witness, and nothing is counted as earned. */
@@ -271,7 +271,7 @@ export const withEverything = (collection: Collection, memory: Memory): Collecti
   ...collection,
   found: withGiven(collection.found),
   hasCat: true,
-  memories: { ...Object.fromEntries(KEEPSAKES.map((keepsake) => [keepsake, memory])), ...collection.memories },
+  memories: { ...Object.fromEntries(COMMON_KEEPSAKES.map((keepsake) => [keepsake, memory])), ...collection.memories },
 });
 
 export function findEverything(who: string) {

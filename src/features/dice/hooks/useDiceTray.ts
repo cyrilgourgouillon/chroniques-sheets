@@ -4,6 +4,7 @@ import {
 import {
   checkRequest, expressionRequest, performRoll, type ExpressionOptions, type Roll, type RollMode, type RollRequest,
 } from '../model/dice';
+import { withSecondD20, type ForgottenMode } from '../model/secondD20';
 
 const LOG_LENGTH = 10;
 
@@ -11,10 +12,15 @@ export interface LoggedRoll extends Roll {
   id: number;
   /** Rolled from the tray, which then announces the result itself. */
   inTray: boolean;
+  isFinal?: boolean;
+  /** The roll that it completes, which leaves the history once this one has landed. */
+  replaces?: number;
 }
 
 interface ThrowOptions {
   inTray?: boolean;
+  /** The total changes the sheet: once it is read, it is too late for a second d20. */
+  isFinal?: boolean;
   /** Runs once the player has seen the result. Never runs for a throw that is cancelled. */
   onReveal?: (roll: Roll) => void;
 }
@@ -57,33 +63,47 @@ export function useDiceTray() {
     current.notify();
   }, []);
 
-  const roll = useCallback((request: RollRequest, { inTray = false, onReveal }: ThrowOptions = {}) => {
+  const cast = useCallback((entry: Omit<LoggedRoll, 'id'>, onReveal?: ThrowOptions['onReveal']) => {
     // A new throw interrupts the previous one, whose dice were already cast.
     settle();
     sequence.current += 1;
     const id = sequence.current;
-    const entry: LoggedRoll = { ...performRoll(request), id, inTray };
     if (onReveal) awaited.current = { id, notify: () => onReveal(entry) };
     setHistory((current) => ({
       ...current,
-      log: [entry, ...current.log].slice(0, LOG_LENGTH + 1),
+      log: [{ ...entry, id }, ...current.log].slice(0, LOG_LENGTH + 1),
       pendingId: id,
       displayId: id,
     }));
   }, [settle]);
 
+  const roll = useCallback((request: RollRequest, { inTray = false, isFinal, onReveal }: ThrowOptions = {}) => {
+    cast({ ...performRoll(request), inTray, isFinal }, onReveal);
+  }, [cast]);
+
+  /** What the roll has cost is already paid. */
+  const addD20 = useCallback((known: LoggedRoll, mode: ForgottenMode) => {
+    cast({ ...withSecondD20(known, mode), inTray: known.inTray, replaces: known.id });
+  }, [cast]);
+
   const rollCheck = useCallback((label: string, bonus: number, mode?: RollMode, options?: ThrowOptions) => {
     roll(checkRequest(label, bonus, mode), options);
   }, [roll]);
 
-  const rollExpression = useCallback((input: string, { inTray, onReveal, ...options }: ExpressionOptions & ThrowOptions = {}) => {
+  const rollExpression = useCallback((input: string, {
+    inTray, isFinal, onReveal, ...options
+  }: ExpressionOptions & ThrowOptions = {}) => {
     const request = expressionRequest(input, options);
-    if (request) roll(request, { inTray, onReveal });
+    if (request) roll(request, { inTray, isFinal, onReveal });
   }, [roll]);
 
   const reveal = useCallback((id: number, isByHand = false) => {
     setHistory((current) => (current.pendingId === id ? {
-      ...current, log: current.log.slice(0, LOG_LENGTH), pendingId: null, thrownByHand: isByHand ? id : current.thrownByHand,
+      ...current,
+      // Not before: giving up the throw brings the first roll back.
+      log: current.log.filter((entry) => entry.id !== current.log[0].replaces).slice(0, LOG_LENGTH),
+      pendingId: null,
+      thrownByHand: isByHand ? id : current.thrownByHand,
     } : current));
     settle(id);
   }, [settle]);
@@ -112,8 +132,9 @@ export function useDiceTray() {
       roll,
       rollCheck,
       rollExpression,
+      addD20,
       clear,
     }),
-    [log, pendingId, displayId, thrownByHand, reveal, cancel, roll, rollCheck, rollExpression, clear],
+    [log, pendingId, displayId, thrownByHand, reveal, cancel, roll, rollCheck, rollExpression, addD20, clear],
   );
 }

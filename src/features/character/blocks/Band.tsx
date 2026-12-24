@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import {
   characterLevel, currentRound, derivedPassivePerception, endFight, hasEarnedLevel, initiativeBonus, maxHitDice, nextLevel, proficiencyBonus, remainingHitDice, startFight,
 } from '@/features/character/model';
+import { CompanionFaces } from '@/features/companions';
 import { CheckDie } from '@/features/dice';
 import { t } from '@/shared/i18n';
 import { useEditing } from '@/shared/sheet/editing';
@@ -58,6 +59,7 @@ export default function Band({ theme }: { theme: string }) {
               {[read('espece'), read('historique'), read('alignement')].filter(Boolean).join(', ')}
               <button type="button" className="quiet" aria-label={t('editIdentity')} onClick={() => edit({ kind: 'identity' })}>{t('modify')}</button>
             </p>
+            <CompanionFaces />
           </div>
         </div>
         <HitPoints />

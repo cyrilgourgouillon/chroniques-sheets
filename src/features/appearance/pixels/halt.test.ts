@@ -6,7 +6,7 @@ import { CURLS_UP, STRAY } from './cat';
 import { BITES, setUpHalt } from './halt';
 import type { PixelGrid } from './PixelGrid';
 import {
-  bedOf, DAY_SIGHTS, NIGHT_SIGHTS, REST_PER_SIGHT, sightOf,
+  bedOf, DAY_SIGHTS, friendOf, NIGHT_SIGHTS, REST_PER_SIGHT, sightOf,
 } from './sights';
 
 const difference = (one: PixelGrid, other: PixelGrid) => one.pixels.filter((pixel, index) => String(pixel) !== String(other.pixels[index])).length;
@@ -100,4 +100,28 @@ test('the cat most often sleeps by the fire, and hardly ever on a head', () => {
   const [fire, blanket, head] = (['fire', 'blanket', 'head'] as const).map((bed) => beds.filter((own) => own === bed).length / beds.length);
   assert.ok(fire > blanket && blanket > head && head > 0.05, `${fire} ${blanket} ${head}`);
   assert.equal(bedOf('Isolde|31'), bedOf('Isolde|31'));
+});
+
+test('a friend makes the rest wider, and hides nothing of what it shows', () => {
+  const look = readLook({});
+  for (const { value } of AVATAR_RACES) {
+    const friend = readLook({ avatar_race: value });
+    const [halt, camp] = [setUpHalt(look, friend), setUpCamp(look, friend)];
+    const [day, night] = [halt({ tick: STILL_AT, bites: 1, cat: STRAY }), camp({ tick: CURLS_UP, asleep: true, cat: 'fire' })];
+    for (const picture of [day, night]) {
+      assert.deepEqual([picture.width, picture.height], [198, 64]);
+      assert.ok(picture.pixels.every(Boolean), value);
+    }
+  }
+  const [halt, camp] = [setUpHalt(look, look), setUpCamp(look, look)];
+  for (const sight of DAY_SIGHTS) assert.ok(difference(halt({ tick: STILL_AT, bites: 0 }), halt({ tick: STILL_AT, bites: 0, sight })) > 10, sight);
+  for (const sight of NIGHT_SIGHTS) assert.ok(difference(camp({ tick: CURLS_UP, asleep: true }), camp({ tick: CURLS_UP, asleep: true, sight })) > 10, sight);
+});
+
+test('each friend comes along in turn, and nobody when there is none', () => {
+  const friends = ['Brok', 'Hesper', 'Sylve'];
+  const came = Array.from({ length: 300 }, (_, night) => friendOf(friends, `long|Isolde|38|5d8|${night}`));
+  for (const friend of friends) assert.ok(came.filter((one) => one === friend).length > 60, friend);
+  assert.equal(friendOf(friends, 'long|Isolde'), friendOf(friends, 'long|Isolde'));
+  assert.equal(friendOf([], 'long|Isolde'), null);
 });

@@ -19,6 +19,7 @@ import { roomFor, tossed } from '../disasters/mishaps';
 import { createDieGeometry } from '../dieGeometry';
 import type { DiceStage } from '../diceStage';
 import type { DieFigure } from '../dieFigure';
+import { spreadAt } from './hoard';
 import { breakDie } from './pieces';
 import { pop, thrown } from './theatre';
 import { HIDDEN, MOON, uncovered } from './totality';
@@ -266,4 +267,15 @@ test('what is thrown slows down and falls, what pops goes past its size and come
   assert.ok(later.y < soon.y && soon.y < 0);
   assert.deepEqual([pop(-1), pop(0), Math.round(pop(1) * 1000)], [0, 0, 1000]);
   assert.ok(pop(0.6) > 1);
+});
+
+test('the hoard spreads in a round, without a flat side', () => {
+  const step = 1e-3;
+  for (let degree = 0; degree < 360; degree += 1) {
+    const angle = (degree * Math.PI) / 180;
+    const [last, here, next] = [-step, 0, step].map((off) => spreadAt(angle + off));
+    const [slope, bend] = [(next - last) / (2 * step), (next - 2 * here + last) / step ** 2];
+    // A circle of the same size bends by 1, and a wall by 0.
+    assert.ok((here ** 2 + 2 * slope ** 2 - here * bend) / (here ** 2 + slope ** 2) ** 1.5 > 0.5, `${degree}°`);
+  }
 });

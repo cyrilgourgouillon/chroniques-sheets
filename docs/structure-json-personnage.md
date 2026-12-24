@@ -1,6 +1,6 @@
 # Créer un personnage en JSON pour Chroniques Sheets
 
-Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe et l’exporte Chroniques Sheets 5.0.0. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
+Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importent et l’exportent Chroniques Sheets 5.0.0 et les versions suivantes. Ce qui est arrivé plus tard est signalé. Il suffit d’un éditeur de texte et des règles de votre table. Choisissez d’abord le niveau, la classe, l’espèce et l’historique, puis reportez les scores, maîtrises, points de vie et ressources accordés par ces choix. La fiche calcule les bonus et les totaux décrits ci-dessous à partir de ces données. Le nom de la classe est un libellé. Les choix de création restent à faire selon les règles de votre partie.
 
 ## Créer et importer le fichier
 
@@ -10,7 +10,7 @@ Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importe 
 
 Une fiche peut commencer avec seulement `{"character":{"identity":{"characterName":"Iris"}}}`. Gardez au moins un bloc reconnu à la racine (`character`, `life`, `characteristics`, `spellSlots`, `equipment`, `proficiencies` ou `settings`). Ainsi, les tableaux comme `weapons` et `classFeatures` sont lus comme faisant partie d’une fiche groupée.
 
-Pour partir d’une fiche complète, importez [exemple-personnage.json](exemple-personnage.json) : Isolde Brumefer, tieffeline barde de niveau 7, avec ses armes, capacités, sorts, objets et quêtes.
+Pour partir d’une fiche complète, importez [exemple-personnage.json](exemple-personnage.json) : Isolde Brumefer, tieffeline barde de niveau 7, avec ses armes, capacités, sorts, objets, quêtes et trois compagnons de table.
 
 ### Exemple à copier
 
@@ -81,6 +81,10 @@ Pour partir d’une fiche complète, importez [exemple-personnage.json](exemple-
     "inventory": [{ "nom": "Grimoire", "quantite": "1" }]
   },
   "quests": [{ "titre": "Retrouver le grimoire perdu", "statut": "en_cours" }],
+  "companions": [{
+    "nom": "Brok", "classe": "Guerrier", "niveau": "1", "espece": "Nain",
+    "avatar_gender": "male", "avatar_beard_style": "braided", "avatar_shirt_style": "mail", "avatar_shirt_color": "steel", "avatar_weapon": "axe"
+  }],
   "notes": { "notes": "Demander conseil à la bibliothécaire." },
   "settings": { "theme": "wizard" }
 }
@@ -92,7 +96,7 @@ Cet exemple donne un bonus de maîtrise de +2, une sauvegarde d’Intelligence d
 
 - Les champs ordinaires sont des **chaînes**. Écrivez `"15"` pour un score et `"true"` ou `"false"` pour une case. À l’import, un nombre JSON fini ou un booléen JSON dans un champ ordinaire est converti en chaîne. Les exceptions structurées sont indiquées ci-dessous.
 - Une clé facultative peut être omise. Évitez `null`, les objets et les tableaux dans les champs ordinaires. Laissez les champs de surcharge absents ou à `""` pour bénéficier du calcul automatique. `"0"` compte comme une valeur renseignée.
-- Les listes de fiches sont des tableaux ordonnés. Les lignes sont des objets, sauf `character.traits` et `equipment.magicItems`, qui contiennent des chaînes. Chaque liste de lignes accepte jusqu’à 200 entrées. Une liste de lignes explicite vide laisse une ligne vierge dans l’interface. Si elle est omise, le nombre de lignes initial est de 6 armes, 8 capacités, 8 sorts, 1 objet d’inventaire, 3 liens magiques ou 2 quêtes. Les traits omis donnent un tableau vide à l’export.
+- Les listes de fiches sont des tableaux ordonnés. Les lignes sont des objets, sauf `character.traits` et `equipment.magicItems`, qui contiennent des chaînes. Chaque liste de lignes accepte jusqu’à 200 entrées. Une liste de lignes explicite vide laisse une ligne vierge dans l’interface. Si elle est omise, le nombre de lignes initial est de 6 armes, 8 capacités, 8 sorts, 1 objet d’inventaire, 3 liens magiques ou 2 quêtes. Les traits omis donnent un tableau vide à l’export. `companions` fait exception : huit entrées au plus, et rien à l’export quand il n’y en a aucune.
 
 ## Métadonnées
 
@@ -104,7 +108,7 @@ Le bloc `metadata` est facultatif à l’import individuel. L’application le r
 | `classe` | Copie de `character.identity.class`, ou `""`. |
 | `niveau` | Copie de `life.level`, ou `""`. |
 | `theme` | Copie de `settings.theme`, ou `"fighter"`. |
-| `version` | Version de l’application, ici `"6.2.0"`. Un fichier d’avant la 6.0.0 s’ouvre avec toutes ses armes, ses capacités et ses sorts en vue et dépliés : leur `combat` à `"false"` et leur `replie` à `"true"` sont retirés, parce que le premier ne rangeait encore rien. Sans version, la fiche est lue telle quelle. |
+| `version` | Version de l’application, ici `"6.3.0"`. Un fichier d’avant la 6.0.0 s’ouvre avec toutes ses armes, ses capacités et ses sorts en vue et dépliés : leur `combat` à `"false"` et leur `replie` à `"true"` sont retirés, parce que le premier ne rangeait encore rien. Sans version, la fiche est lue telle quelle. |
 | `formatVersion` | Version du format individuel, `"2.0"`. |
 | `generatedAt` | Date et heure UTC au format ISO 8601. Ajoutées au téléchargement. |
 
@@ -463,6 +467,7 @@ Pour construire un avatar cohérent à partir d’une description ou d’un ques
 5. Vérifiez chaque code dans les tableaux de cette section. Ne remplacez pas les codes par des libellés traduits, des couleurs hexadécimales ou des valeurs inventées. Si un détail n’est pas configurable (par exemple une cicatrice ou une couleur d’yeux), écrivez-le dans `character.appearance.description`.
 6. Conservez les valeurs existantes lors d’une modification partielle d’un avatar. Pour une fiche neuve, les clés non nécessaires peuvent être omises.
 7. Vérifiez séparément la cohérence de l’équipement réel et des statistiques de combat avec les règles de la table.
+8. Pour les amis du personnage, voyez [Compagnons de table](#compagnons-de-table) : les codes sont les mêmes, les noms de clés changent.
 
 ## Niveau et vitalité
 
@@ -697,6 +702,92 @@ Dans la colonne « Lanceur complet », les nombres indiquent le total de chaque 
 
 Les pièces se convertissent aux taux des règles : 1 pp = 10 po, 1 po = 10 pa, 1 pe = 5 pa, 1 pa = 10 pc. L’application fait la monnaie quand un paiement manque de pièces. Elle garde sinon chaque sorte de pièce telle qu’elle est saisie.
 
+### Compagnons de table
+
+Depuis la 6.3.0, `companions` réunit les amis du personnage. On les voit sous son nom, dans la fenêtre « Compagnons » (`C`) et pendant les repos. La liste est facultative, à la racine de la fiche, au même niveau que `quests`. Les huit premières lignes qui ont un nom sont lues, dans l’ordre où chacun s’assoit.
+
+Un compagnon ne porte que ce qui se voit à table : ni points de vie, ni équipement, ni notes. Ajoutez un personnage jouable comme une fiche à part, pas ici.
+
+| Clé dans `companions[]` | Même valeur que | Rôle |
+| --- | --- | --- |
+| `nom` | `character.identity.characterName` | Nom affiché. **Obligatoire** : sans lui, la ligne est ignorée. Si le même revient deux fois, seul le premier est lu. |
+| `classe` | `character.identity.class` | Classe affichée. Choisit aussi le décor du portrait quand `avatar_scene` est absent. |
+| `niveau` | `life.level` | Niveau affiché. Choisit aussi le métal du cadre. |
+| `espece` | `character.identity.species` | Choisit le modèle quand `avatar_race` est absent. |
+| `avatar_race` | `avatar.race` | Modèle du portrait. |
+| `avatar_gender` | `avatar.gender` | Silhouette. |
+| `avatar_skin_color` | `avatar.skinColor` | Couleur de peau. |
+| `avatar_hair_style`, `avatar_hair_color` | `avatar.hairStyle`, `avatar.hairColor` | Coiffure et sa couleur. |
+| `avatar_beard_style` | `avatar.beardStyle` | Barbe. |
+| `avatar_shirt_style`, `avatar_shirt_color` | `avatar.shirtStyle`, `avatar.shirtColor` | Haut et sa couleur. |
+| `avatar_trousers_style`, `avatar_trousers_color` | `avatar.trousersStyle`, `avatar.trousersColor` | Bas et sa couleur. |
+| `avatar_hat_style`, `avatar_hat_color` | `avatar.hatStyle`, `avatar.hatColor` | Couvre-chef et sa couleur. |
+| `avatar_weapon` | `avatar.weapon` | Arme décorative. |
+| `avatar_scene` | `avatar.scene` | Décor du portrait. |
+
+Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configurer-lavatar), avec les mêmes valeurs par défaut. Ce fragment est à placer à la racine de la fiche.
+
+```json
+{
+  "companions": [
+    {
+      "nom": "Grolda Pied-de-Fer",
+      "classe": "Barbare",
+      "niveau": "6",
+      "espece": "Naine",
+      "avatar_gender": "female",
+      "avatar_race": "dwarf",
+      "avatar_hair_style": "braids",
+      "avatar_hair_color": "copper",
+      "avatar_shirt_style": "vest",
+      "avatar_shirt_color": "crimson",
+      "avatar_trousers_style": "kilt",
+      "avatar_trousers_color": "brown",
+      "avatar_weapon": "axe",
+      "avatar_scene": "steppe"
+    },
+    { "nom": "Thalion", "classe": "Rôdeur", "espece": "Elfe" }
+  ]
+}
+```
+
+#### Partager un portrait
+
+« Partager mon portrait » copie une petite fiche, sur une seule ligne, avec les clés habituelles du format groupé et non celles de `companions[]`. C’est ce qu’on colle dans « Inviter un compagnon », un ami à la fois. Une fiche entière marche aussi : seules les clés de cet exemple en sont gardées.
+
+```json
+{
+  "character": {
+    "identity": { "characterName": "Zibeline Toctoc", "class": "Artificière", "species": "Gnome" },
+    "appearance": {
+      "avatar": {
+        "gender": "female",
+        "race": "gnome",
+        "hairStyle": "bun",
+        "hairColor": "pink",
+        "shirtStyle": "doublet",
+        "shirtColor": "ocean",
+        "trousersStyle": "cargo",
+        "trousersColor": "brown",
+        "hatStyle": "beret",
+        "hatColor": "crimson",
+        "scene": "forge"
+      }
+    }
+  },
+  "life": { "level": "6" }
+}
+```
+
+#### Consignes de génération d’un compagnon (manuelle ou par IA)
+
+1. Demandez où il va servir. Pour une fiche à importer, écrivez une ligne de `companions[]`. Pour un texte à coller dans « Inviter un compagnon », écrivez une fiche réduite, une par compagnon.
+2. Donnez toujours un nom, différent de celui des autres et de celui du personnage.
+3. Suivez les [consignes de génération d’un avatar](#7-consignes-de-génération-dun-avatar-manuelle-ou-par-ia) pour le portrait, sans mélanger les deux écritures : `hairStyle` dans une fiche, `avatar_hair_style` dans `companions[]`.
+4. N’ajoutez ni points de vie, ni caractéristiques, ni équipement : ils ne seraient pas gardés.
+
+### Quêtes
+
 Chaque ligne de `quests` est un objet.
 
 | Clé dans `quests[]` | Saisie ou calcul |
@@ -722,7 +813,7 @@ Depuis la 6.0.0, la fiche tient sur une seule page, sans repli ni affichage comp
 | --- | --- |
 | `theme` | `fighter` (défaut), `rogue`, `wizard`, `druid`, `paladin`, `necromancer`, `barbarian`, `assassin`, `bard`, `monk`, `warlock`, `ranger`, puis `cleric`, `sorcerer`, `artificer`, `vigil`, `feywild`, `hells`, `storm`, `darkula`, `monokai`, `solarized`, `commit`, `synthwave`, `copybook`, `terminal`, `obsidian`, `night`, `kintsugi` et `eclipse` (depuis la 6.2.0). Les six derniers se débloquent avec leurs dés : `paper` pour `copybook`, `code` pour `terminal`, et le jeu du même nom pour les autres. Un thème reçu avec un fichier s’affiche même s’il n’a pas encore été trouvé dans ce navigateur. |
 | `diceSet` | Dés du personnage (depuis la 6.1.0) : `gems` (défaut), `ember`, `dragon`, `obsidian`, `bone`, `frost`, `night`, `steel`, `fate`, `code`, `billiards`, `glass`, `pixels`, `paper`, `phylactery`, `opal`, puis `kintsugi`, `jelly`, `forgotten` et `eclipse` (depuis la 6.2.0). `random` (depuis la 6.2.0) en prend un différent à chaque lancer, parmi ceux trouvés dans ce navigateur. Un jeu reçu avec un fichier s’utilise même s’il n’a pas encore été trouvé dans ce navigateur. Un code inconnu donne `gems`. |
-| `d20Color` | Couleur du d20 (depuis la 6.2.0) : `theme` (défaut) lui donne celle du thème, `set` lui laisse celle de son jeu de dés, et `ruby`, `amber`, `emerald`, `lagoon`, `sapphire` ou `amethyst` une gemme qui ne change pas avec le thème. Sans effet avec `eclipse`, dont le d20 est toujours le soleil. |
+| `d20Color` | Couleur du d20 (depuis la 6.2.0), ou de tous les dés d’un jeu qui n’a qu’une couleur (depuis la 6.3.0) : `ember`, `obsidian`, `fate`, `code`, `paper`, `phylactery`, `kintsugi`, `jelly` et `forgotten`, qui gardent la leur si le champ est absent. Avec les autres jeux, `theme` (défaut) donne au d20 celle du thème, `set` lui laisse celle de son jeu de dés, et `ruby`, `amber`, `emerald`, `lagoon`, `sapphire` ou `amethyst` une gemme qui ne change pas avec le thème. Sans effet avec `eclipse`, dont le d20 est toujours le soleil. |
 | `textAreaMode` | `edit` (défaut) pour écrire, `visual` pour l’aperçu. |
 | `compactWeapons` | `"true"` pour l’affichage compact des armes. Désactivé par défaut. |
 | `compactSpells` | `"true"` pour l’affichage compact des sorts. Désactivé par défaut. |

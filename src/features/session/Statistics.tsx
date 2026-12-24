@@ -331,6 +331,7 @@ function StatBlock({ tally }: { tally: Tally }) {
             { labelKey: 'statSkills', value: `${own.skills.known} / ${own.skills.total}` },
             { labelKey: 'statBestSkill', value: t(own.bestSkill.labelKey), note: formatModifier(own.bestSkill.bonus) },
             count('statItems', own.items),
+            count('openCompanions', own.companions),
             count('statCopper', own.copper, t('statCopperWeight', { weight: about(own.copperWeight) })),
             count('statWords', own.words, own.pages >= 1 ? t((language === 'fr' ? own.pages < 2 : about(own.pages) === '1') ? 'statPage' : 'statPages', { pages: about(own.pages) }) : undefined),
           )}

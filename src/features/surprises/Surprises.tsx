@@ -4,7 +4,7 @@ import {
 import { fameOf } from '@/features/appearance';
 import { hasInspiration } from '@/features/character/model';
 import {
-  callEclipse, findEverything, leftToFind, RAREST_SET, remember, useCollection, useOldCode,
+  callEclipse, findEverything, hasNews, leftToFind, RAREST_SET, remember, useCollection, useOldCode,
 } from '@/features/collection';
 import {
   isJailed, onNoDie, setOmens, useDice,
@@ -51,6 +51,8 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
   // Subsequent sets already have their own gift card.
   const pages = Object.keys(memories).filter((keepsake) => !QUIET.includes(keepsake)).length + Number(found.length > 0);
   const announcedPages = useRef(pages);
+  /** Nothing to announce to who has just been there. */
+  const isUnread = hasNews(collection);
   const firstNoticeUntil = useRef(0);
   const [isSealShown, setIsSealShown] = useState(false);
   /** The formula of a die that nobody has ever seen. */
@@ -97,7 +99,7 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
     hadCat.current = hasCat;
   }, [hasCat, who]);
   useEffect(() => {
-    if (pages <= announcedPages.current) {
+    if (pages <= announcedPages.current || !isUnread) {
       if (pages < announcedPages.current) firstNoticeUntil.current = 0;
       announcedPages.current = pages;
       return undefined;
@@ -113,7 +115,7 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
       notify(t(isFirst ? 'notebookFound' : 'notebookPage'), 'info', { icon: 'notebook', durationMs: NOTEBOOK_NOTICE_MS });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [pages, notify]);
+  }, [pages, isUnread, notify]);
 
   return (
     <>

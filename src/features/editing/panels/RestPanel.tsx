@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  bedOf, Campfire, DAY_SIGHTS, Halt, NIGHT_SIGHTS, sightOf,
+  bedOf, Campfire, DAY_SIGHTS, friendOf, Halt, NIGHT_SIGHTS, sightOf,
 } from '@/features/appearance';
 import {
   afterHitDie, afterLongRest, afterShortRest, HIT_DIE_FIELD, HIT_DIE_SIZES, hitDieExpression, hitDieSides, maxHitDice, remainingHitDice,
@@ -10,6 +10,7 @@ import {
 } from '@/features/collection';
 import { DieShape, useDice, useThrowShown } from '@/features/dice';
 import { t } from '@/shared/i18n';
+import { nameOf, readCompanions } from '@/shared/sheet/companions';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { readHitPoints } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
@@ -76,19 +77,32 @@ function useSight<Sight extends Keepsake>(sights: readonly Sight[], kind: 'long'
   return { sight, who, nights };
 }
 
+/** Who comes along, if there is anybody. The same until the panel closes. */
+function useFriend(kind: 'long' | 'short', nights: number) {
+  const { data } = useSheet();
+  return useState(() => friendOf(readCompanions(data), `${kind}|${seedOf(data, nights)}`))[0];
+}
+
 function LongRestScene({ onCat }: { onCat: () => void }) {
   const { data } = useSheet();
   const cat = useCat();
   const { sight, who, nights } = useSight(NIGHT_SIGHTS, 'long');
   // The night it joins, it is still shy.
   const [bed] = useState(() => (nights > NIGHTS_BEFORE_CAT ? bedOf(seedOf(data, nights)) : 'fire'));
-  return <Campfire data={data} cat={cat} bed={bed} watcher={nearnessOfCat(nights)} sight={sight} onCat={onCat} onTreat={() => remember('marshmallow', who)} />;
+  const friend = useFriend('long', nights);
+  return (
+    <>
+      <Campfire data={data} cat={cat} bed={bed} watcher={nearnessOfCat(nights)} sight={sight} friend={friend} onCat={onCat} onTreat={() => remember('marshmallow', who)} />
+      {friend && <p className="aside rest-friend">{t('restCompanion', { name: nameOf(friend) })}</p>}
+    </>
+  );
 }
 
 function ShortRest({ onCat }: { onCat: () => void }) {
   const { data } = useSheet();
   const cat = useCat();
-  const { sight } = useSight(DAY_SIGHTS, 'short');
+  const { sight, nights } = useSight(DAY_SIGHTS, 'short');
+  const friend = useFriend('short', nights);
   const [spent, setSpent] = useState(0);
   const isThrowShown = useThrowShown();
   // Nobody would see a bite behind the dice: it waits for them to leave the table.
@@ -96,7 +110,8 @@ function ShortRest({ onCat }: { onCat: () => void }) {
   if (!isThrowShown && bites !== spent) setBites(spent);
   return (
     <>
-      <Halt data={data} cat={cat} onCat={onCat} bites={bites} sight={sight} />
+      <Halt data={data} cat={cat} onCat={onCat} bites={bites} sight={sight} friend={friend} />
+      {friend && <p className="aside rest-friend">{t('haltCompanion', { name: nameOf(friend) })}</p>}
       <HitDice onHealed={() => setSpent((count) => count + 1)} />
     </>
   );

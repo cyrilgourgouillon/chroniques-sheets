@@ -6,5 +6,5 @@ export { default as Notebook } from './Notebook';
 export { useOldCode } from './hooks/useOldCode';
 export { clueAt } from './model/clues';
 export {
-  callEclipse, countFinds, findEverything, FOUND_SETS, hasFoundAll, hasNews, hasNotebook, leftToFind, LINKED_FILE, changeCat, nearnessOfCat, NIGHTS_BEFORE_CAT, readTaps, recordDeeds, recordRace, RAREST_SET, remember, usedCode, useCat, useCollection, type Cat, type EventKeepsake, type Keepsake, type WordKeepsake,
+  callEclipse, countFinds, findEverything, FOUND_SETS, getCollection, hasFoundAll, hasNews, hasNotebook, leftToFind, LINKED_FILE, changeCat, nearnessOfCat, NIGHTS_BEFORE_CAT, readTaps, recordDeeds, recordRace, RAREST_SET, remember, usedCode, useCat, useCollection, type Cat, type EventKeepsake, type Keepsake, type WordKeepsake,
 } from './model';

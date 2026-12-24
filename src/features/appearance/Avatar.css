@@ -45,13 +45,31 @@
 }
 
 .rest-stage { position: relative; }
+/* With a friend, the picture is half as wide again: what answers stays by the fire, or goes with the oak. */
+.rest-stage[data-shared] .rest-scene { aspect-ratio: 198 / 64; }
+.rest-spots { position: absolute; inset: 0; pointer-events: none; }
+.rest-stage[data-shared='night'] .rest-spots { right: calc(100% / 3); }
+.rest-stage[data-shared='day'] .rest-spots { left: calc(100% / 3); }
 /* What answers when it is touched, by its place in the picture. */
-.rest-stage button { position: absolute; border-radius: 10px; }
+.rest-spots button { position: absolute; border-radius: 10px; pointer-events: auto; }
 .spot-fire { inset: 52% 18% 2% 63.5%; }
 .spot-cat { inset: 68% 36.5% 1% 47%; cursor: pointer; }
 .spot-cat[data-bed='blanket'] { inset: 74% 49.5% 1% 31%; }
 .spot-cat[data-bed='head'] { inset: 18% 57% 58% 23%; }
 .spot-cat[data-day] { inset: 68% 32% 3% 56%; }
+
+/* The party, wherever it is. */
+.party { position: relative; aspect-ratio: 200 / 96; border-radius: 12px; }
+.party-scene { display: block; width: 100%; height: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; }
+.party-scene canvas { display: block; width: 100%; height: 100%; }
+/* Each head answers. Its name shows above. */
+.party-seat { position: absolute; border-radius: 10px; }
+.party-seat span { position: absolute; z-index: 1; bottom: calc(100% + 2px); left: 50%; width: max-content; max-width: 190px; overflow: hidden; padding: 3px 10px; border-radius: 8px; background: #241320; color: #ffe9c0; font-size: 14px; font-weight: 600; line-height: 1.35; opacity: 0; pointer-events: none; text-overflow: ellipsis; white-space: nowrap; }
+.party-seat:hover { z-index: 1; }
+.party-seat:hover span, .party-seat:focus-visible span { opacity: 1; }
+.party-seat--free { display: grid; color: #ffe9c0; place-items: center; }
+.party-seat--free .line-icon { width: 34px; height: 34px; padding: 6px; border: 2px dashed currentcolor; border-radius: 50%; background: #241320; stroke-width: 2.2; }
+.party-seat--free:hover .line-icon { border-style: solid; background: #4a2530; }
 
 .cat-home { aspect-ratio: 96 / 34; }
 .spot-home { inset: 30% 32% 4%; cursor: pointer; }

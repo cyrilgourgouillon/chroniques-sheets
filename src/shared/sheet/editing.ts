@@ -15,6 +15,8 @@ export interface Editing {
   edit: (target: EditTarget) => void;
   /** Opens the panel of a new row, its name already filled when it is known. */
   add: (list: RowListKey, title?: string, quantity?: number) => void;
+  /** The window where the friends of the character sit. */
+  openCompanions: () => void;
 }
 
 export const EditingContext = createContext<Editing | null>(null);

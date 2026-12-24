@@ -357,6 +357,53 @@
     "magicItems": ["Luth de la Muse : focaliseur, +1 aux DD de charme"],
     "notes": "Sac à dos, tente et lanterne chez l’aubergiste du **Chat qui boite**.\n\nCostume de comtesse dans le double fond du coffre."
   },
+  "companions": [
+    {
+      "nom": "Brok Trois-Tonneaux",
+      "classe": "Guerrier",
+      "niveau": "7",
+      "espece": "Nain",
+      "avatar_gender": "male",
+      "avatar_race": "dwarf",
+      "avatar_beard_style": "braided",
+      "avatar_hair_color": "copper",
+      "avatar_shirt_color": "steel",
+      "avatar_shirt_style": "mail",
+      "avatar_weapon": "axe",
+      "avatar_hat_color": "steel",
+      "avatar_hat_style": "helmet"
+    },
+    {
+      "nom": "Dame Hesper",
+      "classe": "Magicienne",
+      "niveau": "7",
+      "espece": "Elfe",
+      "avatar_gender": "female",
+      "avatar_race": "elf",
+      "avatar_hair_style": "long",
+      "avatar_hair_color": "ice",
+      "avatar_shirt_color": "navy",
+      "avatar_shirt_style": "robe",
+      "avatar_weapon": "staff",
+      "avatar_hat_color": "navy",
+      "avatar_hat_style": "wizard"
+    },
+    {
+      "nom": "Sylve Rousseronce",
+      "classe": "Rôdeuse",
+      "niveau": "6",
+      "espece": "Halfeline",
+      "avatar_gender": "female",
+      "avatar_race": "halfling",
+      "avatar_hair_style": "braids",
+      "avatar_hair_color": "chestnut",
+      "avatar_shirt_color": "moss",
+      "avatar_shirt_style": "cape",
+      "avatar_weapon": "bow",
+      "avatar_hat_color": "moss",
+      "avatar_hat_style": "hood"
+    }
+  ],
   "quests": [
     {
       "titre": "Le luth de Maraline",

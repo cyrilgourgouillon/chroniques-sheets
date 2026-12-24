@@ -2,13 +2,14 @@ import {
   useEffect, useMemo, useRef, useState,
 } from 'react';
 import {
-  Campfire, DAY_SIGHTS, Halt, NIGHT_SIGHTS, PixelPicture, readLook, sitting, stillOf, type DaySight, type NightSight,
+  Campfire, DAY_SIGHTS, Halt, NIGHT_SIGHTS, PARTY_SIGHTS, PartyScene, PixelPicture, readLook, sitting, stillOf, type DaySight, type NightSight, type PartySight,
 } from '@/features/appearance';
 import {
   DEFAULT_DICE_SET, DICE_SET_FIELD, DICE_SETS, diceSetOf, hasRandomDice, SetPhoto, TriumphButton, type DiceSetId,
 } from '@/features/dice';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { t, useLanguage } from '@/shared/i18n';
+import { readCompanions } from '@/shared/sheet/companions';
 import { DEFAULT_THEME } from '@/shared/sheet/defaults';
 import { useEditing } from '@/shared/sheet/editing';
 import { fieldText } from '@/shared/sheet/fieldText';
@@ -20,13 +21,13 @@ import { Switch } from '@/shared/ui/fields/Fields';
 import {
   countFinds, EVENT_KEEPSAKES, FINDS, forgetCollection, leftToFind, markRead, RAREST_SET, showClues, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type Collection, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
 } from './model';
-import { SECRET_CLUES } from './model/clues';
+import { PARTY_CLUES, SECRET_CLUES } from './model/clues';
 import { DICE_PAGES, IVY_PAGE, MEMORY_PAGES } from './model/notebookPages';
 import { IVY_KEEPSAKE_ICON, KEEPSAKE_ICONS } from './pixels/keepsakeIcons';
 import SealedSet from './SealedSet';
 
 const SIGHT_NAMES = {
-  shootingStars: 'cardShootingStars', fullMoon: 'cardFullMoon', northernLights: 'cardNorthernLights', bloodMoon: 'cardBloodMoon', dragon: 'cardDragon', crow: 'cardCrow', butterfly: 'cardButterfly', cube: 'cardCube',
+  shootingStars: 'cardShootingStars', fullMoon: 'cardFullMoon', northernLights: 'cardNorthernLights', bloodMoon: 'cardBloodMoon', dragon: 'cardDragon', crow: 'cardCrow', butterfly: 'cardButterfly', cube: 'cardCube', snow: 'cardSnow', bivouac: 'cardBivouac', village: 'cardVillage', dungeon: 'cardDungeon', peak: 'cardPeak', baths: 'cardBaths', totality: 'cardTotality',
 } as const;
 const EVENT_TEXTS = {
   jail: ['eventJail', 'eventJailStory'],
@@ -57,6 +58,7 @@ type OpenDiscovery = (discovery: Discovery) => void;
 const isSight = (id: Keepsake): id is SightKeepsake => SIGHT_KEEPSAKES.some((sight) => sight === id);
 const isEvent = (id: Keepsake): id is EventKeepsake => EVENT_KEEPSAKES.some((event) => event === id);
 const isNightSight = (sight: SightKeepsake): sight is NightSight => NIGHT_SIGHTS.some((night) => night === sight);
+const isPartySight = (sight: SightKeepsake): sight is PartySight => PARTY_SIGHTS.some((place) => place === sight);
 
 /** What was found, in the order it was, then what is still to be. */
 function byDiscovery<Kind extends Keepsake>(keepsakes: readonly Kind[], memories: Memories) {
@@ -108,8 +110,15 @@ function Sights({ onOpen }: { onOpen: OpenDiscovery }) {
   const { memories } = useCollection();
   const cat = useCat();
   const when = useWhen();
-  const look = useMemo(() => readLook(data), [data]);
-  const pictures = useMemo(() => Object.fromEntries(SIGHT_KEEPSAKES.filter((sight) => memories[sight]).map((sight) => [sight, stillOf(look, sight)])), [look, memories]);
+  const language = useLanguage();
+  const pictures = useMemo(() => {
+    const [look, friends] = [readLook(data), readCompanions(data).map(readLook)];
+    return Object.fromEntries(SIGHT_KEEPSAKES.filter((sight) => memories[sight]).map((sight) => [sight, stillOf(look, sight, friends)]));
+  }, [data, memories]);
+  const clueOf = (sight: SightKeepsake) => {
+    if (isPartySight(sight)) return PARTY_CLUES[sight][language];
+    return t(isNightSight(sight) ? 'cardByNight' : 'cardByDay');
+  };
   return (
     <ul className="postcards">
       {byDiscovery(SIGHT_KEEPSAKES, memories).map((sight) => {
@@ -122,7 +131,7 @@ function Sights({ onOpen }: { onOpen: OpenDiscovery }) {
                 <b>{t(SIGHT_NAMES[sight])}</b>
                 <small>{when(memory)}</small>
               </button>
-            ) : <Unknown clue={t(isNightSight(sight) ? 'cardByNight' : 'cardByDay')} />}
+            ) : <Unknown clue={clueOf(sight)} />}
           </li>
         );
       })}
@@ -236,6 +245,7 @@ function DiscoveryPage({ discovery, onOpen, onBack }: { discovery: Discovery; on
   const cat = useCat();
   const collection = useCollection();
   const { memories, race, eclipse } = collection;
+  const party = useMemo(() => [data, ...readCompanions(data)], [data]);
   const { edit } = useEditing();
   const language = useLanguage();
   const when = useWhen();
@@ -274,7 +284,8 @@ function DiscoveryPage({ discovery, onOpen, onBack }: { discovery: Discovery; on
     if (isSight(keepsake)) {
       title = t(SIGHT_NAMES[keepsake]);
       plate = 'scene';
-      illustration = isNightSight(keepsake) ? <Campfire data={data} cat={cat} sight={keepsake} /> : <Halt data={data} cat={cat} bites={0} sight={DAY_SIGHTS.find((day): day is DaySight => day === keepsake)} />;
+      if (isPartySight(keepsake)) illustration = <PartyScene people={party} place={keepsake} cat={cat} />;
+      else illustration = isNightSight(keepsake) ? <Campfire data={data} cat={cat} sight={keepsake} /> : <Halt data={data} cat={cat} bites={0} sight={DAY_SIGHTS.find((day): day is DaySight => day === keepsake)} />;
     } else if (keepsake === 'cat') {
       title = cat?.name || t('theCat');
       plate = 'cat';

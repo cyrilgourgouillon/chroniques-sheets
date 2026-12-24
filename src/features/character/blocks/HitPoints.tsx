@@ -61,7 +61,7 @@ function DeathSaves() {
         className="death-roll"
         modes={ROLL_MODES}
         disabled={over}
-        onRoll={(mode) => rollCheck(t('deathSave'), 0, mode, { onReveal: ({ total }) => apply((sheet) => afterDeathSave(sheet, total), DEATH_SAVE_ACTION) })}
+        onRoll={(mode) => rollCheck(t('deathSave'), 0, mode, { isFinal: true, onReveal: ({ total }) => apply((sheet) => afterDeathSave(sheet, total), DEATH_SAVE_ACTION) })}
       >
         <DieShape sides={20} facets />
         {t('rollTheSave')}

@@ -7,3 +7,20 @@ This project uses OpenWolf for context management. Read and follow .wolf/OPENWOL
 # Verification before commits
 
 Before creating a commit, use the Node version in `.nvmrc` and run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and the complete Playwright suite with `CI=1 npm run test:e2e`. Fix any failures and verify the full stack before committing.
+
+# Finding your way
+
+A D&D 5e character sheet that lives in the browser: React, TypeScript, no server. The interface is in French, with an English option. Code and comments are in English, the documentation is in French.
+
+- `docs/carte-du-code.md`: where everything is, and which files to touch to add something. Read it before searching the whole repository.
+- `docs/decisions.md`: where the application comes from, and the choices not to undo by accident.
+- `docs/structure-json-personnage.md`: the format of a sheet, field by field.
+- `src/styles/README.md`: how the styles are organised.
+- `.agents/skills/`: the skills, shared by every agent. Those of `.claude/skills/` only point to them.
+
+# Rules that are easy to miss
+
+- Every text goes in `src/shared/i18n/messages/`, in French and in English.
+- A new field of the sheet is also documented, and added to `docs/exemple-personnage.json`.
+- Nothing in the interface, the documentation or the pictures gives a secret away.
+- Never add a dependency, a picture or a font without asking.

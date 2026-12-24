@@ -4,6 +4,7 @@ import {
 import { spellSlotRows } from '@/features/magic/model';
 import { t, type TranslationKey } from '@/shared/i18n';
 import { ABILITIES, SKILLS } from '@/shared/sheet/abilities';
+import { nameOf, readCompanions } from '@/shared/sheet/companions';
 import { COIN_TYPES } from '@/shared/sheet/currency';
 import { fieldText } from '@/shared/sheet/fieldText';
 import type { SheetHistoryEntry } from '@/shared/sheet/model';
@@ -121,6 +122,7 @@ const LIST_OF_PREFIX: Record<string, RowListKey> = {
 /** Written along with another field, for older versions. */
 const SHADOW_FIELD = /^(concentration_dd|arme\d+_degats|sort\d+_cantrip|capacite_utilisee\d+|capacite\d+_(innee|repos_court|repos_long|recup_.+)|\w+_replie|\w+_lignes)$/;
 const SPELL_SLOT = /^emplacement_sort_(\d+)_\d+$/;
+const COMPANION_FIELD = /^compagnon\d+_/;
 
 function readable(value: unknown, { isFlag, isAmount }: { isFlag: boolean; isAmount: boolean }): string {
   if (isFlag) return t(value === true || value === 'true' ? 'yes' : 'no');
@@ -153,6 +155,11 @@ function nameChange(change: Change, before: SheetData, after: SheetData): NamedC
     });
   }
   if (field.startsWith('avatar_')) return { id: 'avatar', subject: t('portrait') };
+  if (COMPANION_FIELD.test(field)) {
+    const [then, now] = [before, after].map((sheet) => readCompanions(sheet).map(nameOf).join(', '));
+    // The same ones, but one of them has a new portrait.
+    return { id: 'compagnons', subject: t('companions'), ...(then === now ? { detail: t('portrait') } : { before: then, after: now }) };
+  }
   if (field === 'durees') return counted(field, t('durations'), (sheet) => characterStates(sheet).filter(({ rounds }) => rounds !== null).map(stateLabel).join(', '));
   if (field === 'etats') return counted(field, t('states'), (sheet) => activeConditions(sheet).map(({ labelKey }) => t(labelKey)).join(', '));
 

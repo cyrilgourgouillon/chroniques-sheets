@@ -8,8 +8,10 @@ import { paintTexture } from '../textures';
 
 /** From the die to the last coins, in die radii. */
 export const HEAP = { near: 1.05, far: 4.5 };
-/** Nobody has tidied it: it goes further on some sides than on others. */
-export const spreadAt = (angle: number) => 1 + 0.09 * Math.sin(angle * 3 + 0.8) + 0.07 * Math.sin(angle * 5 + 2.6);
+/** Hardly more on some sides than on others: any deeper, and a hollow in the outline looks like a wall that stops the coins. */
+export const spreadAt = (angle: number) => 1 + 0.02 * Math.sin(angle * 3 + 0.8) + 0.007 * Math.sin(angle * 5 + 2.6);
+/** Nobody has tidied it: how far each coin is from where it should have stopped. */
+export const untidy = () => between(-0.24, 0.24);
 /** How high the gold is piled up, this far from the die. It leaves its place to the die, and thins out at the edge. */
 export const heightAt = (away: number) => 0.92 * clamp01((away - 0.7) / 0.7) * (1 - clamp01((away - 1.5) / 2.9) ** 1.3);
 
@@ -55,7 +57,7 @@ export const paintHeap = () => paintTexture(1024, (context, radius) => {
   for (let coin = 0; coin < 1500; coin += 1) {
     const depth = coin / 1500;
     const angle = Math.random() * TAU;
-    const away = (HEAP.near * 0.8 + (HEAP.far * 0.86 - HEAP.near * 0.8 - 0.3) * Math.random() ** 0.72) * spreadAt(angle);
+    const away = (HEAP.near * 0.8 + (HEAP.far * 0.86 - HEAP.near * 0.8 - 0.3) * Math.random() ** 0.72) * spreadAt(angle) + untidy() * 0.7;
     const size = between(0.27, 0.38) * share;
     // The last ones, at the edge, lie on the table.
     context.save();

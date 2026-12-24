@@ -2,6 +2,7 @@ import {
   getLanguage, inBothLanguages, t, type TranslationKey,
 } from '@/shared/i18n';
 import type { EditTarget } from '@/shared/sheet/editing';
+import { nameOf, readCompanions } from '@/shared/sheet/companions';
 import type { SheetData } from '@/shared/sheet/types';
 import type { IconName } from '@/shared/ui/common/Icon';
 import { hasInspiration, nextLevel } from '@/features/character/model';
@@ -95,6 +96,9 @@ export function commandEntries({
     }),
     command('appearance', 'character', {
       titleKey: 'editAppearance', words: 'portrait avatar', shortcut: ['A'], effect: panel('portrait'),
+    }),
+    command('companions', 'companions', {
+      titleKey: 'openCompanions', words: `ami amis groupe tablee inviter partager portrait friends party invite share ${readCompanions(data).map(nameOf).join(' ')}`, shortcut: ['C'], effect: shell('open-tool', 'companions'),
     }),
     command('layout', 'emplacements_sorts', {
       titleKey: 'paletteLayout', words: 'disposition ordre colonnes masquer afficher blocs layout panels move hide', shortcut: ['B'], effect: shell('open-tool', 'layout'),

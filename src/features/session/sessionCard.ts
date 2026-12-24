@@ -1,12 +1,11 @@
 import { drawAvatar } from '@/features/appearance';
 import { characterLevel } from '@/features/character/model';
-import { paintResin } from '@/features/character/model/resin';
 import { fieldText } from '@/shared/sheet/fieldText';
 import type { SheetData } from '@/shared/sheet/types';
 import { t } from '@/shared/i18n';
 import {
-  HEXAGON, LIT_FACETS, LOGO_COLORS, STAR, STAR_SCALE,
-} from '@/shared/ui/common/logoShapes';
+  DISPLAY, drawPixels, drawSignature, fit, GOLD, PALE, startCard, TEXT, wrap, type Context,
+} from './cardParts';
 import {
   countedLines, headlines, sessionDate, sessionHonor, sessionLength, type SessionStats,
 } from './model';
@@ -14,89 +13,9 @@ import {
 export const CARD = { width: 1080, height: 1350 };
 const MARGIN = 76;
 const AVATAR_PIXEL = 8;
-const GOLD = '#f3cf78';
-const PALE = 'rgba(255, 255, 255, .78)';
-const DISPLAY = 'Marcellus, Georgia, serif';
-const TEXT = "'DM Sans', 'Segoe UI', sans-serif";
-
-type Context = CanvasRenderingContext2D;
-
-/** The words of a text, on as many lines as the width asks for. */
-function wrap(context: Context, text: string, width: number) {
-  return text.split(/\s+/).reduce<string[]>((lines, word) => {
-    const last = lines.at(-1);
-    const longer = last === undefined ? word : `${last} ${word}`;
-    if (last !== undefined && context.measureText(longer).width > width) return [...lines, word];
-    return [...lines.slice(0, -1), longer];
-  }, []);
-}
-
-/** Two lines of nearly the same length read better than a word left alone. */
-function balanced(context: Context, lines: string[]) {
-  if (lines.length !== 2) return lines;
-  const words = lines.join(' ').split(' ');
-  const widest = (parts: string[]) => Math.max(...parts.map((part) => context.measureText(part).width));
-  return words.slice(1).map((_, index) => [words.slice(0, index + 1).join(' '), words.slice(index + 1).join(' ')])
-    .reduce((best, parts) => (widest(parts) < widest(best) ? parts : best), lines);
-}
-
-/** The largest size at which the text fits in its lines. */
-function fit(context: Context, text: string, {
-  family, sizes, width, most,
-}: { family: string; sizes: readonly number[]; width: number; most: number }) {
-  for (const size of sizes) {
-    context.font = `400 ${size}px ${family}`;
-    const lines = wrap(context, text, width);
-    if (size === sizes[sizes.length - 1] || (lines.length <= most && lines.every((line) => context.measureText(line).width <= width))) return { size, lines: balanced(context, lines.slice(0, most)) };
-  }
-  return { size: sizes[0], lines: [text] };
-}
-
-/** The page of the Eclipse theme: the edge of the moon, and the light that goes past it. */
-function drawMoonrise(context: Context) {
-  context.fillStyle = '#030304';
-  context.fillRect(0, 0, CARD.width, CARD.height);
-  const [x, y, radius] = [CARD.width / 2, CARD.height + 1010, 1160];
-  const glow = context.createRadialGradient(x, y, radius, x, y, radius + 520);
-  [[0, 'rgba(255, 255, 255, .95)'], [0.02, 'rgba(226, 234, 255, .5)'], [0.16, 'rgba(190, 206, 255, .2)'], [0.5, 'rgba(150, 170, 230, .06)'], [1, 'rgba(150, 170, 230, 0)']]
-    .forEach(([stop, color]) => glow.addColorStop(stop as number, color as string));
-  context.fillStyle = glow;
-  context.beginPath();
-  context.arc(x, y, radius + 520, 0, Math.PI * 2);
-  context.arc(x, y, radius, 0, Math.PI * 2, true);
-  context.fill();
-}
-
-function drawFrame(context: Context, color: string) {
-  context.strokeStyle = color;
-  context.lineWidth = 3;
-  context.beginPath();
-  context.roundRect(28, 28, CARD.width - 56, CARD.height - 56, 30);
-  context.stroke();
-}
-
-function drawBackground(context: Context) {
-  const resin = document.createElement('canvas');
-  paintResin(resin, document.body, { width: 270, height: 338 });
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = 'high';
-  context.drawImage(resin, 0, 0, CARD.width, CARD.height);
-  const veil = context.createLinearGradient(0, 0, 0, CARD.height);
-  veil.addColorStop(0, 'rgba(12, 6, 16, .3)');
-  veil.addColorStop(0.45, 'rgba(12, 6, 16, .5)');
-  veil.addColorStop(1, 'rgba(12, 6, 16, .8)');
-  context.fillStyle = veil;
-  context.fillRect(0, 0, CARD.width, CARD.height);
-  drawFrame(context, 'rgba(243, 207, 120, .55)');
-}
-
 function drawPortrait(context: Context, data: SheetData, left: number, top: number) {
   const picture = drawAvatar(data);
-  picture.pixels.forEach((pixel, index) => {
-    if (!pixel) return;
-    context.fillStyle = `rgb(${pixel.join(' ')})`;
-    context.fillRect(left + (index % picture.width) * AVATAR_PIXEL, top + Math.floor(index / picture.width) * AVATAR_PIXEL, AVATAR_PIXEL, AVATAR_PIXEL);
-  });
+  drawPixels(context, picture, left, top, AVATAR_PIXEL);
   return { width: picture.width * AVATAR_PIXEL, height: picture.height * AVATAR_PIXEL };
 }
 
@@ -133,36 +52,6 @@ function drawDie(context: Context, x: number, y: number, radius: number, [light,
       context.stroke();
     });
   });
-}
-
-/** The app signs at the foot of the card, its logo beside its name. */
-function drawSignature(context: Context) {
-  const size = 46;
-  context.font = `400 30px ${DISPLAY}`;
-  const left = (CARD.width - size - 14 - context.measureText(t('chronicles')).width) / 2;
-  context.fillStyle = 'rgba(255, 255, 255, .6)';
-  context.fillText(t('chronicles'), left + size + 14, CARD.height - 62);
-
-  context.save();
-  context.translate(left, CARD.height - 72 - size / 2);
-  context.scale(size / 32, size / 32);
-  const resin = context.createLinearGradient(3, 1, 29, 31);
-  resin.addColorStop(0, LOGO_COLORS.from);
-  resin.addColorStop(1, LOGO_COLORS.to);
-  Object.assign(context, {
-    fillStyle: resin, strokeStyle: resin, lineWidth: 1.6, lineJoin: 'round',
-  });
-  const hexagon = new Path2D(HEXAGON);
-  context.fill(hexagon);
-  context.stroke(hexagon);
-  context.translate(16, 16);
-  context.scale(STAR_SCALE, STAR_SCALE);
-  context.translate(-24, -24);
-  context.fillStyle = LOGO_COLORS.shade;
-  context.fill(new Path2D(STAR));
-  context.fillStyle = LOGO_COLORS.light;
-  context.fill(new Path2D(LIT_FACETS));
-  context.restore();
 }
 
 const DICE = {
@@ -216,16 +105,8 @@ function drawLines(context: Context, stats: SessionStats, top: number) {
 
 /** The session on a card, made to be sent to the table. */
 export async function drawSessionCard(canvas: HTMLCanvasElement, stats: SessionStats, data: SheetData) {
-  // Text drawn before its font is there would keep the one of the system.
-  await Promise.all([`400 80px ${DISPLAY}`, `400 30px ${TEXT}`, `600 30px ${TEXT}`, `700 30px ${TEXT}`].map((font) => document.fonts.load(font)));
-  const context = canvas.getContext('2d');
+  const context = await startCard(canvas, CARD, data);
   if (!context) return;
-  Object.assign(canvas, CARD);
-  if (data.theme === 'eclipse') {
-    drawMoonrise(context);
-    drawFrame(context, 'rgba(236, 241, 255, .6)');
-  } else drawBackground(context);
-
   context.fillStyle = PALE;
   context.font = `600 30px ${TEXT}`;
   context.fillText(sessionDate(stats), MARGIN, 108);
@@ -267,5 +148,5 @@ export async function drawSessionCard(canvas: HTMLCanvasElement, stats: SessionS
   drawHeadlines(context, stats, bottom + 56);
   drawLines(context, stats, bottom + 376);
 
-  drawSignature(context);
+  drawSignature(context, CARD);
 }

@@ -1,10 +1,10 @@
 import { expect } from '@playwright/test';
 
 /** Keeps the result mounted until Enter dismisses it, even on a busy machine. */
-export const keepResults = (page, holdTime = 3200) => page.evaluate((delayToSkip) => {
+export const keepResults = (page, ...holdTimes) => page.evaluate((delaysToSkip) => {
   const { setTimeout: schedule } = window;
-  window.setTimeout = (callback, delay, ...rest) => (delay === delayToSkip ? 0 : schedule(callback, delay, ...rest));
-}, holdTime);
+  window.setTimeout = (callback, delay, ...rest) => (delaysToSkip.includes(delay) ? 0 : schedule(callback, delay, ...rest));
+}, holdTimes.length ? holdTimes : [3200, 4600]);
 
 /** The next dice of the page land on these values, as pairs of a value and a number of sides. */
 export async function nextRolls(page, rolls) {

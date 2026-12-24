@@ -1,9 +1,11 @@
 import { CONJUNCTION_MS, conjunctionOf } from '@/features/dice/model/conjunction';
 import { DICE_SET_FIELD, DICE_SETS, type DiceSetId } from '@/features/dice/model/diceSets';
 import { DISASTER_GLOOM } from '@/features/dice/model/disasterGloom';
+import { tintOf } from '@/features/dice/model/dye';
 import {
   diceSetOf, RANDOM_DICE, randomDiceFor, setRandomPool,
 } from '@/features/dice/model/randomDice';
+import { recolored } from '@/features/dice/model/tint';
 import { TRIUMPH_LIGHT } from '@/features/dice/model/triumphLight';
 import { createDiceThrow } from '@/features/dice/scene/diceThrow';
 import { warmUpDice } from '@/features/dice/scene/warmUp';
@@ -42,9 +44,12 @@ function createHost(page: Document, { set, color }: TableLook) {
   host.className = 'chroniques-des-table';
   host.dataset.set = set;
   host.setAttribute('aria-hidden', 'true');
-  host.style.setProperty('--dice-dye', dyeFor(color, page));
-  host.style.setProperty('--triumph', TRIUMPH_LIGHT[set]);
-  host.style.setProperty('--gloom', DISASTER_GLOOM[set] ?? null);
+  const dye = dyeFor(color, page);
+  // A set of a single colour takes it as a whole, and so does the light around it.
+  const [tint, gloom] = [tintOf(set, dye), DISASTER_GLOOM[set]];
+  host.style.setProperty('--dice-dye', dye);
+  host.style.setProperty('--triumph', recolored(TRIUMPH_LIGHT[set], tint));
+  host.style.setProperty('--gloom', gloom ? recolored(gloom, tint) : null);
   // Some scenes have something to say.
   host.lang = language();
   page.body.append(host);

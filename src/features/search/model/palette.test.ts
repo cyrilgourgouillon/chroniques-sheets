@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { setLanguage, t } from '@/shared/i18n';
+import { readSecretWord } from '@/features/surprises/model/words';
 import { SECTIONS } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
 import { paletteHome, paletteResults } from './palette';
@@ -414,6 +415,23 @@ test('a dice set is only named once it was found, even to who types its name', (
       assert.deepEqual(sets(name, ['ember']), []);
       assert.deepEqual(sets(name, ['bone']), ['dice-set-bone']);
       assert.deepEqual([sets(t('randomDice')), sets(t('randomDice'), ['bone'])], [[], ['dice-set-random']]);
+    }
+  } finally {
+    setLanguage('fr');
+  }
+});
+
+test('no command ever hints at a secret word', () => {
+  // Not the English cry: it is also what every button says.
+  const words = ['miaou', 'meow', 'pss pss', 'abracadabra', 'taverne', 'tavern', 'mimique', 'mimic', 'tricher', 'cheat', 'dracarys', 'nox', 'lumos', 'mellon', 'yeepee', 'pixel', 'insulte', 'insult', 'fuyez !!!', 'fouiller sous la poussière', 'dig under the dust'];
+  try {
+    for (const language of ['fr', 'en'] as const) {
+      setLanguage(language);
+      for (const word of words) {
+        assert.ok(readSecretWord(word), word);
+        // Something the player wrote may look like one: that says nothing.
+        assert.deepEqual(search(word, { isNotebookFound: true }).filter(({ key }) => key.startsWith('command-')).map(({ title }) => title), [], `${language} ${word}`);
+      }
     }
   } finally {
     setLanguage('fr');

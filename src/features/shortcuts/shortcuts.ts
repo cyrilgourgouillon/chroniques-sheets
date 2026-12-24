@@ -1,7 +1,7 @@
 import type { TranslationKey } from '@/shared/i18n';
 
 /** What a key does. The shell carries these out, the page and the palette their own. */
-export type ShortcutCommand = 'palette' | 'dice' | 'settings' | 'history' | 'undo' | 'shortcuts' | 'close' | 'portrait' | 'layout' | 'inspiration' | 'states' | 'turn' | 'session';
+export type ShortcutCommand = 'palette' | 'dice' | 'settings' | 'history' | 'undo' | 'shortcuts' | 'close' | 'portrait' | 'layout' | 'inspiration' | 'states' | 'turn' | 'session' | 'companions';
 
 interface Shortcut {
   keys: readonly string[];
@@ -43,6 +43,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       { keys: ['H'], actionKey: 'historyShortcut', command: 'history' },
       { keys: ['S'], actionKey: 'sessionSummary', command: 'session' },
       { keys: ['A'], actionKey: 'toggleAppearance', command: 'portrait' },
+      { keys: ['C'], actionKey: 'openCompanions', command: 'companions' },
       { keys: ['B'], actionKey: 'layoutShortcut', command: 'layout' },
       { keys: ['P'], actionKey: 'settingsShortcut', command: 'settings' },
       { keys: ['?'], actionKey: 'toggleShortcuts', command: 'shortcuts' },

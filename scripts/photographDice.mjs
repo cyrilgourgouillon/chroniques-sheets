@@ -19,7 +19,8 @@ function readSheets() {
   for (const { cssRules } of document.styleSheets) {
     for (const { selectorText, style } of cssRules) {
       const sheet = selectorText && /(\w+)\.webp/.exec(style.getPropertyValue('--dice-photos'));
-      if (sheet) sheets[sheet[1]] = (style.getPropertyValue('--dice-dye') || style.getPropertyValue('--stone')).trim();
+      // The rule that dyes the dice says it. Another one may only ask for the same sheet.
+      if (sheet) sheets[sheet[1]] ||= (style.getPropertyValue('--dice-dye') || style.getPropertyValue('--stone')).trim();
     }
   }
   return sheets;

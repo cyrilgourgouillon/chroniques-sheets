@@ -1,7 +1,7 @@
 import {
   COLLECTION_KEY, isRecord, serializeCollectionFile, LEGACY_SHEET_KEY, type CharacterCollection,
 } from '@/shared/sheet/model';
-import { characterDetail, characterName } from '../characterLabels';
+import { characterDetail, characterName } from '@/shared/sheet/characterLabels';
 import { characterIdFromRoute, characterPath } from '../characterRoutes';
 
 export interface StoredCharacter {

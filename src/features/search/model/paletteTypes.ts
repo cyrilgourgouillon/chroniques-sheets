@@ -8,7 +8,7 @@ import type { SheetData } from '@/shared/sheet/types';
 export type ShellCommand = 'open-tool' | 'undo' | 'export' | 'character' | 'guide';
 
 export type PaletteEffect =
-  | { type: 'roll'; request: RollRequest; /** Runs with the total once the dice have landed. */ afterRoll?: (data: SheetData, total: number) => SheetData; /** What the history calls this change. */ actionKey?: string }
+  | { type: 'roll'; request: RollRequest; /** Runs with the total once the dice have landed. */ afterRoll?: (data: SheetData, total: number) => SheetData; /** What the history calls this change. */ actionKey?: string; /** The total changes the sheet: it is not to be completed afterwards. */ isFinal?: boolean }
   | { type: 'change'; change: (data: SheetData) => SheetData; message: string }
   /** Goes to a part of the page. */
   | { type: 'reveal'; selector: string }

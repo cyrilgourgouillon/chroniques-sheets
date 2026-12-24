@@ -41,6 +41,7 @@
 
 /* One row of the sheet of the theme. */
 .set-photo { display: grid; place-items: center; }
+.set-photo[data-own] { --dice-photos: url('../dice/photos/own.webp'); }
 .set-photo i { width: 100%; aspect-ratio: 210 / 76; background: var(--dice-photos) 0 calc(var(--row) * 100%) / 100% auto no-repeat; }
 
 /* These dice are nothing without the night around them. */
@@ -180,8 +181,8 @@
 [data-plate='eclipse'] .set-photo { width: min(100%, 400px); background: none; }
 /* A scene fills the top of the page, from one edge to the other. */
 :is([data-plate='scene'], [data-plate='cat']) > .discovery-picture { margin: -26px -22px 14px; border-bottom: 2px solid var(--treasure); }
-.discovery-picture .rest-stage { width: 100%; }
-.discovery-picture .rest-scene { border: 0; border-radius: 0; }
+.discovery-picture :is(.rest-stage, .party) { width: 100%; }
+.discovery-picture :is(.rest-scene, .party-scene) { border: 0; border-radius: 0; }
 [data-plate='cat'] > .discovery-picture { aspect-ratio: 132 / 54; align-items: end; background: linear-gradient(#f4c98a, #e8a868 74%, #8a5a42 74%); }
 [data-plate='cat'] .pixel-picture { width: 25%; margin-bottom: 7%; }
 

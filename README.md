@@ -12,7 +12,7 @@ en français et en anglais.
 
 - Toute la fiche sur une seule page : points de vie, défenses, caractéristiques, compétences, attaques, capacités, sorts avec leurs emplacements, sac, quêtes et notes. Chaque jet est à un clic, et chaque chose se modifie là où elle se lit.
 - Expressions de dés personnalisées pour les armes, les sorts, les capacités et les objets, liées à la fiche si on veut : `1d8+{{dex}}` suit le modificateur de Dextérité.
-- Portrait pixel-art personnalisable.
+- Portrait pixel-art personnalisable, à partager avec sa table : les compagnons s’assoient autour d’une même table et viennent aux repos.
 - Calculs automatiques pour bonus et emplacements de sorts, y compris la magie de pacte de l’occultiste.
 - Dés 3D, jets et historique des derniers lancers, avec avantage et dés à garder (`4d6kh3`).
 - Une recherche qui trouve et qui agit : un nom, un nombre signé, des dés ou une commande.
@@ -52,17 +52,28 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 
 - Une barre en bas de la page garde les dés seuls, les jets favoris et le dernier résultat sous la main.
 - À la main, la force et la rotation viennent du geste, même avec plusieurs dés.
+- Au doigt, toucher un bonus propose l’avantage, le jet normal ou le désavantage. Et si on y pense trop tard, « J’avais l’avantage », sous le résultat, lance le second d20 sans toucher au premier.
 - Des jeux de dés se gagnent en jouant. Chacun fête le 20 naturel et rate le 1 naturel à sa façon, et le plus rare ne se donne pas. Le résultat s’affiche dans la matière et l’écriture des dés lancés. « Voir le 20 naturel » et « Voir le 1 naturel » les montrent sans rien compter, et un réglage coupe ces effets.
-- Le d20 porte la couleur du thème, celle de son jeu ou l’une de six gemmes : c’est au choix. « Au hasard » sort d’autres dés à chaque lancer.
+- Le d20 porte la couleur du thème, celle de son jeu ou l’une de six gemmes : c’est au choix. Un jeu qui n’a qu’une couleur la prend en entier, jusqu’à son 20 et son 1 naturels. « Au hasard » sort d’autres dés à chaque lancer.
 
 ![Le 20 naturel de cinq jeux de dés, et un sixième qui reste à trouver](docs/images/des.webp)
 
 **Le personnage**
 
 - Le portrait, toujours en pixels, vit ce que la fiche raconte. L’atelier (`A`) a plus de coiffures, de barbes, de tenues et de décors.
-- Un repos long se passe au coin du feu, un repos court à l’ombre d’un chêne. Un sur cinq a quelque chose à montrer.
+- Un repos long se passe au coin du feu, un repos court à l’ombre d’un chêne. Un sur cinq a quelque chose à montrer. Une fois le repos fini, une lumière passe sur la fiche et ce qui est revenu s’allume.
 
 ![La liste des personnages, l’atelier d’avatar et les scènes des deux repos](docs/images/personnage.webp)
+
+**Les compagnons**
+
+- « Partager mon portrait » copie un texte court à envoyer à ses amis : le nom, la classe, le niveau et le portrait, rien d’autre de la fiche.
+- Il suffit de coller celui d’un ami, ou sa fiche entière, pour le faire asseoir à sa table (`C`). Huit places, et ses propres personnages y ont droit aussi. Recoller un portrait le met à jour : rien ne se synchronise tout seul.
+- À chaque repos, l’un d’eux dort de l’autre côté du feu ou partage le repas.
+- « Photo de groupe » met toute la tablée, ses noms et la date sur une image à partager.
+- L’auberge n’est que leur point de rendez-vous. Selon ce que vit le personnage, on les retrouve parfois ailleurs.
+
+![Une tablée qui trinque, puis un repos long et un repos court à deux](docs/images/compagnons.webp)
 
 **L’apparence**
 
@@ -105,6 +116,9 @@ construit l’application et la sert en local pour vérifier aussi le chemin de 
 Installez le navigateur une fois avec `npx playwright install chromium`.
 
 ## Organisation du code
+
+Pour s’y retrouver vite : la [carte du code](docs/carte-du-code.md) dit où se trouve quoi et quels fichiers toucher,
+[origine et décisions](docs/decisions.md) pourquoi l’application est faite ainsi.
 
 Le code suit une organisation par fonctionnalité, inspirée de Bulletproof React : le code d’une
 fonctionnalité vit ensemble, tandis que l’application et le code réellement partagé ont leurs propres
@@ -159,7 +173,7 @@ l’application avec une fiche remplie, importez
 
 ```json
 {
-  "metadata": { "version": "6.2.0", "formatVersion": "2.0" },
+  "metadata": { "version": "6.3.0", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]
@@ -183,7 +197,8 @@ l’application avec une fiche remplie, importez
     "inventory": [{ "nom": "Potion", "quantite": "2" }],
     "magicItems": ["Hache en argent"]
   },
-  "quests": [{ "titre": "Gnomes en garde", "statut": "terminee" }]
+  "quests": [{ "titre": "Gnomes en garde", "statut": "terminee" }],
+  "companions": [{ "nom": "Brok", "classe": "Guerrier", "niveau": "5", "espece": "Nain", "avatar_weapon": "axe" }]
 }
 ```
 

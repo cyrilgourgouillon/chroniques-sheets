@@ -1,4 +1,9 @@
-Regenerate `.wolf/STATUS.md` as a session handoff document. $ARGUMENTS
+---
+name: handoff
+description: Regenerate .wolf/STATUS.md as a session handoff document. Use when the user asks for a handoff, or wraps up a session.
+---
+
+Regenerate `.wolf/STATUS.md` as a session handoff document, with whatever the user adds to the request.
 
 Build it from the session's actual state, not from memory of the conversation alone:
 

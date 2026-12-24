@@ -6,6 +6,7 @@ import {
 } from '../criticalEffect';
 import { jaggedLine, type Point } from '../ribbons';
 import { once, paintTexture } from '../textures';
+import { tinted } from '../tinted';
 import { addShockwave } from './decor';
 import { addSparks, paintSpot } from './props';
 import { CLOUDS, createPainting, FIRE } from './shaders';
@@ -48,7 +49,7 @@ void main() {
   }
   gl_FragColor = fire(clamp(heat * smoothstep(${REACH.toFixed(1)}, ${(REACH - 0.9).toFixed(1)}, away), 0., 1.05));
   // What burns souls has their colour.
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(.0, .2, .6)), dot(gl_FragColor.rgb, vec3(.52, .46, .0)), dot(gl_FragColor.rgb, vec3(.26, .42, .3))), uSpirit);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(.52, .46, .0)), dot(gl_FragColor.rgb, vec3(.0, .16, .55)), dot(gl_FragColor.rgb, vec3(.12, .26, .42))), uSpirit);
 }`;
 
 /** The ground, broken from the die outwards, and what shines through. */
@@ -83,9 +84,9 @@ const lavaOnce = once(paintLava);
 /** What shines through the broken ground. `glow` gives its colour to the given one, and says how wide it is. */
 export function addLava(theatre: Theatre, glow: (seconds: number, color: Color) => { width: number; opacity: number } | null) {
   const lava = lavaOnce();
-  const ground = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
+  const ground = new Mesh(new PlaneGeometry(1, 1), tinted(new MeshBasicMaterial({
     map: lava, transparent: true, depthWrite: false, toneMapped: false,
-  }));
+  })));
   theatre.put(ground, { order: 1, z: 0.01 }, [ground.geometry, ground.material, lava], (seconds) => {
     const pose = glow(seconds, ground.material.color);
     ground.visible = pose !== null;
@@ -95,7 +96,7 @@ export function addLava(theatre: Theatre, glow: (seconds: number, color: Color) 
   });
 }
 
-/** Fire around the die: how strong it is, how far the front of the blast has gone, and what is left of the blast. That of the spirits is green. */
+/** Fire around the die: how strong it is, how far the front of the blast has gone, and what is left of the blast. That of the spirits is as red as blood. */
 export function addFlames(theatre: Theatre, burn: (seconds: number) => { power: number; front?: number; blast?: number }, isSpirit = false) {
   const uniforms = {
     uTime: { value: 0 }, uPower: { value: 0 }, uFront: { value: 0 }, uBlast: { value: 0 }, uSpirit: { value: isSpirit ? 1 : 0 },
@@ -156,7 +157,7 @@ export const ember: Triumph = (theatre) => {
   const sides = Array.from({ length: rock.getAttribute('position').count / 3 }, (_, side) => (side % 3 ? [0.1, 0.055, 0.045] : [1.5, 0.3, 0.05]));
   rock.setAttribute('color', new Float32BufferAttribute(sides.flatMap((side) => [...side, ...side, ...side]), 3));
   addSolids(theatre, rocks.length, {
-    geometry: rock, matter: new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), order: 3,
+    geometry: rock, matter: tinted(new MeshBasicMaterial({ vertexColors: true, toneMapped: false })), order: 3,
   }, (index) => (piece, seconds) => {
     const { x, y, z } = placeOf(index, Math.max(0, seconds - BURSTS));
     if (seconds < BURSTS || z < 0) return false;

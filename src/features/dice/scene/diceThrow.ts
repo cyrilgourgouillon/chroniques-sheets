@@ -1,5 +1,6 @@
 import { conjunctionOf, moonOf, readOmens } from '../model/conjunction';
 import { diceSetNamed, pairedOff, type DiceSetId } from '../model/diceSets';
+import { tintOf } from '../model/dye';
 import { percentileDigits } from '../model/dieMesh';
 import {
   simulateThrow, THROW_STEP_MS, type SimulatedThrow, type ThrowMotion,
@@ -14,15 +15,20 @@ import {
 } from './diceLayout';
 import { createDiceStage } from './diceStage';
 import { createDieFigure, type DieFigure, type DieResult } from './dieFigure';
-import { createDieMaterials, createGuestMaterials } from './dieMaterials';
+import { createDieMaterials, createGuestMaterials, readDye } from './dieMaterials';
 import { DISASTERS } from './disasters';
 import { createGlow } from './glow';
 import { createManualThrow } from './manualThrow';
+import { setSceneTint } from './tinted';
 
 export interface ThrownDie {
   sides: number;
   value: number;
   dropped: boolean;
+  /** Its twin is already on the table. */
+  isSecond?: boolean;
+  /** A d10 that counts the tens, on its own. */
+  percentile?: 'tens';
 }
 
 export interface ThrowOptions {
@@ -164,6 +170,8 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   };
 
   const startEffect = () => {
+    // A jelly is of the flavour of its die, and paints itself.
+    setSceneTint(pair ? null : tintOf(set, readDye(host, set)), set === 'jelly');
     if (pair) {
       effect = createConjunction(stage, [figures[pair[0]], figures[pair[1]]], { forms: guests?.forms, high: hasCard ? RAISED : 0 });
       stage.canvas.dataset.criticalEffect = 'conjunction';
@@ -228,6 +236,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       return;
     }
     figures.forEach((figure) => figure.setFinish('theme'));
+    setSceneTint(null);
     invite([0, 1]);
     guests?.forms.forEach((form, index) => form.takeAfter(figures[index]));
     // Nothing was rolled: each of them shows the best that it has.

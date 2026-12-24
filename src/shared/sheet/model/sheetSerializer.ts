@@ -7,6 +7,7 @@ import { DEFAULT_THEME } from '../defaults';
 import {
   CLASS_FEATURES,
   CLASS_FEATURES_USED,
+  COMPANIONS,
   INVENTORY,
   MAGIC_ITEMS,
   QUESTS,
@@ -49,13 +50,17 @@ const ARRAY_LISTS = [
   {
     key: 'quests', path: ['quests'], list: QUESTS, fields: QUESTS.fields, rowPattern: /^quete(\d+)_/,
   },
+  {
+    // Most sheets have none: those say nothing about it.
+    key: 'companions', path: ['companions'], list: COMPANIONS, fields: COMPANIONS.fields, rowPattern: /^compagnon(\d+)_/, isOptional: true,
+  },
 ];
 const SIMPLE_ARRAY_LISTS = [
   {
     key: 'magicItems', path: ['equipment', 'magicItems'], list: MAGIC_ITEMS, rowPattern: /^lien_magique(\d+)$/,
   },
 ];
-const LIST_FIELD_PATTERN = /^(?:arme\d+_|sort\d+_|capacite\d+(?:_|$)|capacite_utilisee\d+$|inventaire\d+_|quete\d+_|lien_magique\d+$|trait\d+$|(?:armes|sorts|capacites|inventaire|quetes|liens_magiques)_lignes$)/;
+const LIST_FIELD_PATTERN = /^(?:arme\d+_|sort\d+_|capacite\d+(?:_|$)|capacite_utilisee\d+$|inventaire\d+_|quete\d+_|compagnon\d+_|lien_magique\d+$|trait\d+$|(?:armes|sorts|capacites|inventaire|quetes|compagnons|liens_magiques)_lignes$)/;
 const EXTRA_SETTINGS = 'extra_settings';
 const TRAIT_FIELD_PATTERN = /^trait(\d+)$/;
 const SPELL_SLOT_PATTERN = /^emplacement_sort_(\d+)_(\d+)$/;
@@ -244,6 +249,16 @@ const getPath = (target: unknown, path: Path): unknown => {
   return name !== undefined && hasOwn(current, name) ? current[name] : undefined;
 };
 
+/** Some fields of a sheet, on their own, in the shape that every import understands. */
+export const groupFields = (data: SheetData, fields: readonly string[]) => {
+  const modules: JsonRecord = {};
+  fields.forEach((field) => {
+    const path = SCALAR_FIELDS.get(field);
+    if (path && data[field] !== undefined) setPath(modules, path, data[field]);
+  });
+  return modules;
+};
+
 export const DEFAULT_TEXTAREA_MODE = 'edit';
 
 const serializedRowCount = (data: SheetData, list: Pick<SheetList, 'key' | 'defaultRows'>, rowPattern: RegExp) => {
@@ -308,14 +323,15 @@ export const serializeSheet = (data: SheetData, { timestamp = false }: { timesta
   });
 
   ARRAY_LISTS.forEach(({
-    path, list, fields, field = list.field, rowPattern,
+    path, list, fields, field = list.field, rowPattern, isOptional = false,
   }) => {
-    setPath(modules, path, Array.from({ length: serializedRowCount(data, list, rowPattern) }, (_, row) => Object.fromEntries(
+    const rows = Array.from({ length: serializedRowCount(data, list, rowPattern) }, (_, row) => Object.fromEntries(
       fields.flatMap((name) => {
         const fieldName = field(row, name);
         return fieldName in normalized ? [[name, normalized[fieldName]]] : [];
       }),
-    )));
+    ));
+    if (!isOptional || rows.some((row) => Object.keys(row).length > 0)) setPath(modules, path, rows);
   });
 
   SIMPLE_ARRAY_LISTS.forEach(({ path, list, rowPattern }) => {

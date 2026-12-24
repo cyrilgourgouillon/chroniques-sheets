@@ -98,7 +98,13 @@
 .discovery-notice { position: relative; display: flex; align-items: center; gap: 14px; overflow: hidden; padding: 14px 17px; border: 2px solid #e6bc64; border-radius: 14px; background: radial-gradient(ellipse at 0% 0%, #54402b, #231e2c 75%); box-shadow: 0 8px 30px #0e0a13a6, 0 0 22px #e6bc6480, inset 0 0 18px #e6bc6429; color: #fff7e5; line-height: 1.45; }
 .discovery-notice > .line-icon { width: 36px; height: 36px; flex: none; color: #ffda87; filter: drop-shadow(0 0 7px #e6bc64); }
 .discovery-notice strong { display: block; margin-bottom: 3px; color: #ffdb87; font: 400 23px/1.2 var(--display-font); }
-.discovery-notice p { font-size: 15px; overflow-wrap: anywhere; }
+.discovery-notice :is(p, span > span) { font-size: 15px; overflow-wrap: anywhere; }
+/* That of the notebook opens it. */
+button.discovery-notice { width: 100%; text-align: start; cursor: pointer; }
+button.discovery-notice[data-settled] { pointer-events: auto; }
+button.discovery-notice > span { flex: 1; }
+button.discovery-notice::after { content: '›' / ''; color: #ffda87; font-size: 30px; line-height: 1; }
+button.discovery-notice:is(:hover, :focus-visible) { border-color: #ffe2a0; background: radial-gradient(ellipse at 0% 0%, #6a5136, #2f283b 75%); }
 .discovery-notice::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 38%, #fff4cf38 50%, transparent 62%) 100% 0 / 300% 100% no-repeat; }
 @keyframes notebook-gleam { from { background-position-x: 100%; } to { background-position-x: 0%; } }
 @keyframes notebook-arrive { from { opacity: 0; translate: 0 -12px; } to { opacity: 1; translate: 0 0; } }

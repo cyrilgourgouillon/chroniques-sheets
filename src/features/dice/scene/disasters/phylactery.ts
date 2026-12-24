@@ -25,7 +25,7 @@ function consume(theatre: Theatre) {
   const die = skinOf(body);
   if (!die) return;
   const uniforms = { uBurnt: { value: 0 } };
-  const matters = die.material.map((matter) => burning(matter, uniforms, ['.1, .85, .4', '.75, 1., .8']));
+  const matters = die.material.map((matter) => burning(matter, uniforms, ['.9, .08, .2', '1., .78, .8']));
   const remains = new Mesh<BufferGeometry>(die.geometry, matters);
   theatre.put(remains, { order: 1 }, matters, (seconds) => {
     const burns = seconds >= CATCHES;
@@ -52,14 +52,14 @@ export const devoured: Triumph = (theatre) => {
   });
   theatre.strike({ at: CATCHES, shake: 0.09 });
   addMist(theatre, 12, {
-    light: '40 180 106', reach: [2, 5.2], from: 0, to: 3.3, strength: 0.26,
+    light: '150 14 38', reach: [2, 5.2], from: 0, to: 3.3, strength: 0.26,
   });
   // The circle stays to the end: it has done this before.
   addCircle(theatre, {
     runes: runesOnce(), star: starOnce(), size: 10.2, from: 0.02, to: 30, strength: 0.9,
   });
   addWisps(theatre, 7, {
-    light: '70 240 150', circle: 10.2, from: 0.15, to: 30, size: 0.95, turning: 0.22,
+    light: '255 56 84', circle: 10.2, from: 0.15, to: 30, size: 0.95, turning: 0.22,
   });
 
   const souls = Array.from({ length: SOULS }, (_, index) => ({ ends: FIRST + index * APART, first: index * 2.39996 + 0.6, size: between(0.95, 1.35) }));
@@ -77,10 +77,10 @@ export const devoured: Triumph = (theatre) => {
   });
   // They can be seen through it, more and more.
   theatre.sheet({
-    map: paintSpot('90 255 170', 0.18), additive: true, order: 2, z: 2.1,
+    map: paintSpot('255 84 108', 0.18), additive: true, order: 2, z: 2.1,
   }, (seconds) => ({ width: 2.6 + 0.8 * filled(seconds) + 0.5 * Math.min(1, taken(seconds)), opacity: (0.2 * filled(seconds) + 0.34 * Math.min(1, taken(seconds))) * (1 - ease((seconds - CATCHES) / 0.3)) }));
   theatre.sheet({
-    map: paintSpot('60 230 140', 0.16), additive: true, order: 0, z: 0.005,
+    map: paintSpot('206 22 52', 0.16), additive: true, order: 0, z: 0.005,
   }, (seconds) => ({ width: 9 + 2 * filled(seconds), opacity: 0.6 * filled(seconds) * (1 - 0.85 * ease((seconds - GONE + 0.3) / 0.7)) }));
 
   consume(theatre);
@@ -90,7 +90,7 @@ export const devoured: Triumph = (theatre) => {
   }, true);
   // What goes up with the smoke.
   theatre.swarm(60, {
-    map: paintSpot('255 255 255', 0.3), colors: [0xb8ffd8, 0x5cf2a0, 0x2fc878], additive: true, order: 5, z: 1.8,
+    map: paintSpot('255 255 255', 0.3), colors: [0xffc8d0, 0xf25c78, 0xc82f4a], additive: true, order: 5, z: 1.8,
   }, (index) => {
     const [side, speed, sway, size, start] = [between(-0.95, 0.95), between(1.6, 4.4), between(0, TAU), between(0.07, 0.2), CATCHES + (index / 60) * (GONE - CATCHES)];
     return (seconds) => {
@@ -101,7 +101,7 @@ export const devoured: Triumph = (theatre) => {
   });
   // And what stays: a handful of ash.
   const ashes = 90;
-  theatre.swarm(ashes, { colors: [0x7d8a82, 0x4a544e, 0xa3b0a8, 0x2b322e], order: 3, z: 0.03 }, (index) => {
+  theatre.swarm(ashes, { colors: [0x8a7d80, 0x544a4c, 0xb0a3a6, 0x322b2d], order: 3, z: 0.03 }, (index) => {
     const [angle, away, size, start] = [around(index, ashes, 3), 1.05 * Math.sqrt(Math.random()) * between(0.6, 1.2), between(0.05, 0.14), CATCHES + 0.25 + Math.random() * (GONE - CATCHES - 0.2)];
     return (seconds) => {
       const fallen = ease((seconds - start) / 0.3);
@@ -111,6 +111,6 @@ export const devoured: Triumph = (theatre) => {
     };
   });
   theatre.sheet({
-    map: puffOnce(), color: 0x56625b, order: 2, z: 0.02,
+    map: puffOnce(), color: 0x62565a, order: 2, z: 0.02,
   }, (seconds) => ({ width: 2.7, height: 2.2, opacity: 0.85 * ease((seconds - CATCHES - 0.3) / 0.8) }));
 };

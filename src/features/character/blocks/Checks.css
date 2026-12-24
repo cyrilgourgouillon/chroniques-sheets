@@ -66,3 +66,15 @@
   .mastery i { width: 9px; height: 9px; }
   .skill-ability { font-size: 13.5px; }
 }
+/* The smallest phones, or those that show everything larger. */
+@media (max-width: 350px) {
+  .abilities { gap: 8px; }
+  .ability { gap: 8px; padding: 12px 9px 11px; }
+  .ability .check { --size: 50px; }
+  .ability .check--l b { font-size: 21px; }
+  .save .check { --size: 42px; }
+  .save { font-size: 12px; }
+  .ability-name { gap: 4px; }
+  .ability-name strong { font-size: 15px; letter-spacing: -.01em; }
+  .ability-name span { min-width: 28px; padding-inline: 5px; font-size: 14px; }
+}

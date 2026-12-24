@@ -1,7 +1,7 @@
 import {
   clickToolbarAction, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, rename, test,
 } from './fixtures.js';
-import { runCommand } from './helpers/commands.js';
+import { runCommand, searchQuery } from './helpers/commands.js';
 import { nextRolls } from './helpers/dice.js';
 
 /* Everything that is found by playing, with the very gesture that finds it, then read again after a reload. */
@@ -60,9 +60,11 @@ test('dragon: the tenth natural 20, on a roll of the sheet only', async ({ page 
 test('obsidian: the fifth blow that could not hit harder', async ({ page, isMobile }) => {
   await start(page, { deeds: { highestBlows: 4 } });
   const strike = async () => {
-    await page.getByRole('button', { name: /^Lancer Épée longue · dégâts, / }).click();
+    const damage = page.getByRole('button', { name: /^Lancer Épée longue · dégâts, / });
+    if (!isMobile) return damage.click();
     // A finger is asked which damage it wants.
-    if (isMobile) await page.getByRole('menuitem', { name: 'Normal' }).click();
+    await damage.tap();
+    return page.getByRole('menuitem', { name: 'Normal' }).tap();
   };
   await land(page, [[7, 8]], strike);
   await land(page, [[8, 8]], strike);
@@ -271,20 +273,24 @@ test('jelly: the fourth effect on a character, whatever it is', async ({ page })
   await expectFound(page, 'Gelée', 'jelly');
 });
 
-test('forgotten: the last line of the help is no command', async ({ page }) => {
+test('forgotten: the last line of the help has to be typed', async ({ page }) => {
   await start(page, {});
   const help = page.getByRole('dialog', { name: 'Aide et raccourcis' });
   await clickToolbarAction(page, 'Aide et raccourcis');
-  // Right after the others, as if it were one of them.
-  const last = help.locator('.shortcuts-examples li').last().getByRole('button');
-  await expect(last).toHaveText(/^\?\?\?Personne n’est jamais allé aussi loin/);
-  await last.click();
-  await expect(help).toHaveCount(0);
+  // Right after the others, but this one does not answer to a click.
+  const last = help.locator('.shortcuts-examples li').last();
+  await expect(last).toHaveText(/^fouiller sous la poussièrePersonne n’est jamais allé aussi loin/);
+  await expect(last.getByRole('button')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const search = await searchQuery(page, 'fouiller au fond du tiroir');
+  // Nothing says that it means something, until it is sent.
+  await expect(page.locator('.palette [role=grid]')).toHaveCount(0);
+  expect((await stored(page)).deeds?.lastLines ?? 0).toBe(0);
+  await search.press('Enter');
   await expectFound(page, 'L’Oublié', 'forgotten');
   await page.keyboard.press('Escape');
   await clickToolbarAction(page, 'Aide et raccourcis');
-  await expect(help.locator('.shortcuts-examples li').last()).toHaveText('L’OubliéIl attendait ici. Il n’attend plus');
-  await expect(help.locator('.shortcuts-examples li').last().getByRole('button')).toHaveCount(0);
+  await expect(last).toHaveText('L’OubliéIl attendait ici. Il n’attend plus');
 });
 
 test('opal: comes with the tenth of the others', async ({ page }) => {
