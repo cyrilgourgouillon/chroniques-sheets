@@ -52,9 +52,32 @@ function fit(context: Context, text: string, {
   return { size: sizes[0], lines: [text] };
 }
 
-function drawBackground(context: Context, accent: string) {
+/** The page of the Eclipse theme: the edge of the moon, and the light that goes past it. */
+function drawMoonrise(context: Context) {
+  context.fillStyle = '#030304';
+  context.fillRect(0, 0, CARD.width, CARD.height);
+  const [x, y, radius] = [CARD.width / 2, CARD.height + 1010, 1160];
+  const glow = context.createRadialGradient(x, y, radius, x, y, radius + 520);
+  [[0, 'rgba(255, 255, 255, .95)'], [0.02, 'rgba(226, 234, 255, .5)'], [0.16, 'rgba(190, 206, 255, .2)'], [0.5, 'rgba(150, 170, 230, .06)'], [1, 'rgba(150, 170, 230, 0)']]
+    .forEach(([stop, color]) => glow.addColorStop(stop as number, color as string));
+  context.fillStyle = glow;
+  context.beginPath();
+  context.arc(x, y, radius + 520, 0, Math.PI * 2);
+  context.arc(x, y, radius, 0, Math.PI * 2, true);
+  context.fill();
+}
+
+function drawFrame(context: Context, color: string) {
+  context.strokeStyle = color;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.roundRect(28, 28, CARD.width - 56, CARD.height - 56, 30);
+  context.stroke();
+}
+
+function drawBackground(context: Context) {
   const resin = document.createElement('canvas');
-  paintResin(resin, accent, { width: 270, height: 338 });
+  paintResin(resin, document.body, { width: 270, height: 338 });
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
   context.drawImage(resin, 0, 0, CARD.width, CARD.height);
@@ -64,11 +87,7 @@ function drawBackground(context: Context, accent: string) {
   veil.addColorStop(1, 'rgba(12, 6, 16, .8)');
   context.fillStyle = veil;
   context.fillRect(0, 0, CARD.width, CARD.height);
-  context.strokeStyle = 'rgba(243, 207, 120, .55)';
-  context.lineWidth = 3;
-  context.beginPath();
-  context.roundRect(28, 28, CARD.width - 56, CARD.height - 56, 30);
-  context.stroke();
+  drawFrame(context, 'rgba(243, 207, 120, .55)');
 }
 
 function drawPortrait(context: Context, data: SheetData, left: number, top: number) {
@@ -202,7 +221,10 @@ export async function drawSessionCard(canvas: HTMLCanvasElement, stats: SessionS
   const context = canvas.getContext('2d');
   if (!context) return;
   Object.assign(canvas, CARD);
-  drawBackground(context, getComputedStyle(document.body).getPropertyValue('--red').trim());
+  if (data.theme === 'eclipse') {
+    drawMoonrise(context);
+    drawFrame(context, 'rgba(236, 241, 255, .6)');
+  } else drawBackground(context);
 
   context.fillStyle = PALE;
   context.font = `600 30px ${TEXT}`;

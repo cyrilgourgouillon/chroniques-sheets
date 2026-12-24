@@ -11,25 +11,29 @@ import {
 import { TurnTracker } from '@/features/combat';
 import { DiceDock, DiceFlash, DiceProvider } from '@/features/dice';
 import { EditDrawer } from '@/features/editing';
-import { LayoutModal, usePageColumns } from '@/features/layout';
+import { usePageColumns } from '@/features/layout';
 import { castsSpells } from '@/features/magic';
-import { Chapters, QuickTour } from '@/features/navigation';
+import {
+  Chapters, QuickTour, TOURS, type TourId,
+} from '@/features/navigation';
 import { CommandPalette, type ShellCommand } from '@/features/search';
 import { Surprises } from '@/features/surprises';
-import { SettingsModal, THEMES } from '@/features/settings';
+import { SettingsModal, type SettingsPage } from '@/features/settings';
 import { ShortcutsHelp, type ShortcutCommand } from '@/features/shortcuts';
 import { historyTitle, SheetHistoryModal } from '@/features/history';
-import { SessionSummary } from '@/features/session';
+import { SessionSummary, Statistics } from '@/features/session';
 import { CopyReminder, useLinkedFile, useSheetFile } from '@/features/file-actions';
 import {
   characterFileScope, downloadSheet, saveCharacter, type CharacterCollection, type CharacterEntry,
 } from '@/shared/sheet/model';
 import type { NotifyStatus } from '@/shared/types/status';
 import { EditingContext } from '@/shared/sheet/editing';
+import type { EditTarget } from '@/shared/sheet/editing';
 import type { Chapter } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
 import SheetProvider from '@/shared/sheet/SheetProvider';
 import { t } from '@/shared/i18n';
+import { openThemes } from '@/shared/theme';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import Toolbar from './Toolbar';
 import JsonDrawer from './JsonDrawer';
@@ -46,8 +50,11 @@ import { useAppKeyboardShortcuts } from './hooks/useAppKeyboardShortcuts';
 import { useRosterOperations, useRosterTransition } from './hooks/useRosterOperations';
 import { useEditPanel } from './hooks/useEditPanel';
 import { useReveal } from './hooks/useReveal';
-import { useSheetTools } from './hooks/useSheetTools';
+import { useSheetTools, type SheetTool } from './hooks/useSheetTools';
 import { confirmAction } from './lib/confirmAction';
+
+/** The tools that lead to the settings, and the page of each. */
+const SETTINGS_PAGES: Partial<Record<SheetTool, SettingsPage>> = { settings: 'appearance', layout: 'layout', 'dice-settings': 'dice' };
 
 export interface RosterActions {
   select: (id: string) => void;
@@ -71,6 +78,9 @@ interface CharacterWorkspaceProps {
   onDismissFirstCharacterTourPrompt: () => void;
 }
 
+/** The panel that a guide has opened: only the guide closes it. */
+const stayOpen = () => {};
+
 export default function CharacterWorkspace({
   roster, rosterOpen, onOpenRoster, onRosterDraftChange, rosterActionsRef,
   notify, activeId, choose, firstCharacterTourPromptOpen,
@@ -85,7 +95,8 @@ export default function CharacterWorkspace({
 
   const [incoming, setIncoming] = useState<CharacterCollection | null>(null);
   const [pasteCharacterOpen, setPasteCharacterOpen] = useState(false);
-  const [quickTourOpen, setQuickTourOpen] = useState(false);
+  /** The guide that lights up the page, when there is one. */
+  const [tour, setTour] = useState<TourId | null>(null);
   const [jsonDrawerOpen, setJsonDrawerOpen] = useState(false);
   const [searchRequest, setSearchRequest] = useState({ id: 0, query: '' });
   /** On a phone, the part of the sheet in sight. */
@@ -114,6 +125,9 @@ export default function CharacterWorkspace({
   const {
     data, getDraft, update, apply, theme, replace, actionHistory, rollback, saveState, revision, flush, discardDraft,
   } = sheet;
+
+  const { found } = useCollection();
+  const themes = useMemo(() => openThemes(found, theme), [found, theme]);
 
   const linkedFile = useLinkedFile({
     data,
@@ -175,11 +189,17 @@ export default function CharacterWorkspace({
     remove: operations.remove,
   }));
 
-  const openQuickTour = () => {
+  const openTour = (next: TourId) => {
     setActiveTool(null);
     closePanel();
-    setQuickTourOpen(true);
+    setTour(next);
   };
+  const closeTour = useCallback(() => {
+    setTour(null);
+    closePanel();
+  }, [closePanel]);
+  const { edit: openPanel } = editing;
+  const showPanel = useCallback((target: EditTarget | null) => (target ? openPanel(target) : closePanel()), [openPanel, closePanel]);
   const undo = () => {
     const [latest] = actionHistory;
     if (latest) rollback(latest.id);
@@ -190,6 +210,7 @@ export default function CharacterWorkspace({
       case 'open-tool': tools.openTool(value); break;
       case 'undo': undo(); break;
       case 'export': files.exportFile(); break;
+      case 'guide': if (value in TOURS) openTour(value as TourId); break;
       default: operations.select(value);
     }
   };
@@ -226,7 +247,7 @@ export default function CharacterWorkspace({
   useAppKeyboardShortcuts({
     openTool: activeTool ?? (panel && 'edit'),
     onCommand: runShortcut,
-    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen && !quickTourOpen && !diceSettingsOpen,
+    enabled: Boolean(activeId) && !busy && !incoming && !rosterOpen && !tour && !diceSettingsOpen,
   });
 
   // The rows may have changed under the panel: another tab, a file, an older version of the sheet.
@@ -252,7 +273,7 @@ export default function CharacterWorkspace({
                   onOpen={() => setActiveTool('search')}
                   onClose={closeSearch}
                   characters={otherCharacters}
-                  themes={THEMES}
+                  themes={themes}
                   notify={notify}
                   onReveal={reveal}
                   onShellCommand={runShellCommand}
@@ -300,7 +321,7 @@ export default function CharacterWorkspace({
                 <SheetPage key={revision} theme={theme} columns={columns} chapter={currentChapter} onBandHidden={setBandHidden} />
                 <TurnTracker notify={notify} />
                 <DiceDock trayOpen={activeTool === 'dice'} onToggleTray={() => tools.toggleTool('dice')} onOpenSettings={() => setActiveTool('dice-settings')}>
-                  <CatVisit isQuiet={!activeTool && !panel && !rosterOpen && !jsonDrawerOpen && !quickTourOpen && currentRound(data) === null} />
+                  <CatVisit isQuiet={!activeTool && !panel && !rosterOpen && !jsonDrawerOpen && !tour && currentRound(data) === null} />
                 </DiceDock>
                 <Chapters
                   current={currentChapter}
@@ -313,25 +334,19 @@ export default function CharacterWorkspace({
                   }}
                   onToggleDice={() => tools.toggleTool('dice')}
                 />
-                {panel && <EditDrawer {...panel} onGoTo={goTo} onGoBack={goBack} onAddRow={addRow} onCancel={cancel} onClose={closePanel} />}
+                {panel && <EditDrawer {...panel} onGoTo={goTo} onGoBack={goBack} onAddRow={addRow} onCancel={cancel} onClose={tour ? stayOpen : closePanel} />}
                 <SettingsModal
-                  isOpen={activeTool === 'settings' || diceSettingsOpen}
+                  openAt={(activeTool && SETTINGS_PAGES[activeTool]) ?? null}
                   onClose={() => setActiveTool(diceSettingsOpen ? 'dice' : null)}
-                  openAtDice={diceSettingsOpen}
                   theme={theme}
                   onThemeChange={(value) => update('theme', value)}
                   columns={columns}
-                  onOpenLayout={() => setActiveTool('settings-layout')}
                 />
-                <LayoutModal
-                  isOpen={activeTool === 'layout' || activeTool === 'settings-layout'}
-                  onClose={() => setActiveTool(activeTool === 'settings-layout' ? 'settings' : null)}
-                  columns={columns}
-                />
-                <SessionSummary characterId={activeId} revision={revision} isOpen={activeTool === 'session'} onClose={() => setActiveTool(null)} notify={notify} />
+                <SessionSummary characterId={activeId} revision={revision} isOpen={activeTool === 'session'} onClose={() => setActiveTool(null)} notify={notify} onOpenStatistics={() => setActiveTool('statistics')} />
+                <Statistics isOpen={activeTool === 'statistics'} onClose={() => setActiveTool(null)} onOpenSession={() => setActiveTool('session')} />
                 <Notebook isOpen={activeTool === 'notebook'} onClose={() => setActiveTool(null)} />
                 <SheetHistoryModal isOpen={activeTool === 'history'} onClose={() => setActiveTool(null)} />
-                <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openQuickTour} onTryExample={tryExample}>
+                <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openTour} onTryExample={tryExample}>
                   <LastLine onFind={() => setActiveTool(null)} />
                 </ShortcutsHelp>
                 <DiceFlash />
@@ -363,9 +378,9 @@ export default function CharacterWorkspace({
             <FirstCharacterTourPrompt
               isOpen={firstCharacterTourPromptOpen}
               onDismiss={onDismissFirstCharacterTourPrompt}
-              onStartTour={openQuickTour}
+              onStartTour={() => openTour('quick')}
             />
-            <QuickTour isOpen={quickTourOpen} onClose={() => setQuickTourOpen(false)} onShowChapter={setChapter} />
+            <QuickTour tour={tour} onClose={closeTour} onShowChapter={setChapter} onShowPanel={showPanel} />
           </main>
         </EditingContext.Provider>
       </DiceProvider>

@@ -2,7 +2,9 @@ import {
   add, scale, unit, type Vector,
 } from '../model/dieMesh';
 import type { Gem, Matter } from '../model/gems';
-import { HANDS, writeDigits, type HandName } from './digits';
+import {
+  HANDS, PIXEL_DIGITS, writeDigits, type HandName,
+} from './digits';
 import { PIXEL_EMBLEM, type Emblem } from './emblems';
 import {
   blend, paintBoth, surfaceColor, type Paintings,
@@ -139,12 +141,6 @@ function onDisc(paintings: Paintings, numeral: Numeral) {
     if (needsUnderline(text)) context.fillRect(-18, 32, 36, 7);
   });
 }
-
-/** Three squares by five, row after row. */
-const PIXEL_DIGITS = [
-  '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
-  '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111',
-];
 
 /** Squares of a sprite, with its outline. */
 function paintSprite(paintings: Paintings, { gem, matter: { roughness, metalness } }: Numeral, lit: readonly (readonly number[])[], square: number) {

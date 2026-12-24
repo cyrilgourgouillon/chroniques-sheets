@@ -21,6 +21,7 @@ import type { DiceStage } from '../diceStage';
 import type { DieFigure } from '../dieFigure';
 import { breakDie } from './pieces';
 import { pop, thrown } from './theatre';
+import { HIDDEN, MOON, uncovered } from './totality';
 
 const VIEW = { width: 1280, height: 720, unit: 54 };
 /** The result is dismissed after 4.56 seconds, the way to the middle included: by then, everything is over. */
@@ -137,6 +138,14 @@ test('a broken die keeps all of its skin, whole or in smaller pieces', () => {
   assert.ok(Math.abs(areaOf(whole) - areaOf(cut)) < 0.001);
 });
 
+test('the moon hides the sun little by little, and all of it for a while', () => {
+  const steps = Array.from({ length: 60 }, (_, step) => uncovered(step * 0.04));
+  assert.deepEqual([uncovered(0), uncovered(HIDDEN), uncovered(1 + MOON), uncovered(5)], [0, 0, 1, 1]);
+  assert.ok(steps.every((left, step) => step === 0 || left >= steps[step - 1]) && steps.every((left) => left >= 0 && left <= 1));
+  // Halfway, there is still more of it than one would think.
+  assert.ok(uncovered(1) > 0.55 && uncovered(1) < 0.65, String(uncovered(1)));
+});
+
 test('what is tossed bounces once, and lies still', () => {
   const path = { up: 6, from: 0.8, rest: 0.1 };
   assert.ok(tossed(path, 0.25).high > 1);
@@ -207,22 +216,24 @@ test('words never cover the die, and stay on the screen', () => {
   }
 });
 
-test('two dice meet, become the sun and the moon, and go back to where they fell', () => {
+test('two dice meet side by side, become the sun and the moon, and go back to where they fell', () => {
   const scene = new Scene();
   const [sun, moon, ...forms] = [layDie(-6, 2), layDie(5, -3), layDie(), layDie()];
-  let parted = 0;
-  const effect = createConjunction({ scene } as unknown as DiceStage, [sun, moon] as unknown as [DieFigure, DieFigure], {
-    forms: forms as unknown as [DieFigure, DieFigure], onPart: () => { parted += 1; },
-  });
+  const effect = createConjunction({ scene } as unknown as DiceStage, [sun, moon] as unknown as [DieFigure, DieFigure], { forms: forms as unknown as [DieFigure, DieFigure] });
   const [closest, home] = [[] as number[], forms.map(() => new Vector3())];
-  for (let seconds = 0; seconds < 5.7; seconds += 0.05) {
+  for (let seconds = 0; seconds < 6.1; seconds += 0.05) {
     assert.equal(effect.draw(seconds, VIEW), true, `stops at ${seconds}`);
+    if (seconds > 0.8 && seconds < 0.9) {
+      // Both numbers can be read, on one line, before anything else happens.
+      const [{ x: left, y: one }, { x: right, y: other }] = [sun.object.position, moon.object.position];
+      assert.ok(Math.abs(left + right) < 0.01 && Math.abs(one - other) < 0.01 && right - left > 2 * sun.object.scale.x, `${left} and ${right}`);
+      assert.ok(sun.object.visible && moon.object.visible, 'they have changed already');
+    }
     closest.push(Math.hypot(forms[0].object.position.x - forms[1].object.position.x, forms[0].object.position.y - forms[1].object.position.y));
   }
-  assert.equal(effect.draw(5.8, VIEW), false);
+  assert.equal(effect.draw(6.2, VIEW), false);
   assert.ok(Math.min(...closest) < 0.01, 'one never hides the other');
   assert.deepEqual([sun.object.visible, moon.object.visible, forms[0].object.visible, forms[1].object.visible], [false, false, true, true]);
-  assert.equal(parted, 1);
   forms.forEach(({ object }, index) => home[index].copy(object.position));
   assert.ok(home[0].distanceTo(new Vector3(-6, 2, 0.8)) < 0.01 && home[1].distanceTo(new Vector3(5, -3, 0.8)) < 0.01);
   assert.ok(forms.every(({ object }) => Math.abs(object.scale.x - 1) < 0.001));

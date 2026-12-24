@@ -1,20 +1,25 @@
 /* Always in sight: who is played, the search, and everything about the sheet itself. */
-.bar { position: sticky; z-index: 45; top: 0; border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; }
+.bar { position: sticky; z-index: 45; top: 0; border-bottom: 1px solid var(--band-line); background: var(--band); color: var(--on-band); }
 /* It goes on above the screen: pulled down, or under the clock of an iPad, the page never shows over it. */
 .bar::before { content: ''; position: absolute; z-index: -1; inset: auto 0 100%; height: 60vh; background: inherit; pointer-events: none; }
-.bar-in { display: flex; height: 56px; max-width: var(--page-width); align-items: center; gap: 10px; margin: auto; padding: 0 28px; }
-.bar :focus-visible { outline-color: #fff; }
+/* It is laid out on its own width, which is not that of the screen when the JSON editor is open. */
+.bar-in { container: bar / inline-size; display: flex; height: 56px; max-width: var(--page-width); align-items: center; gap: 10px; margin: auto; padding: 0 28px; }
+.bar :focus-visible { outline-color: var(--on-band); }
 /* Its results come over an open panel. */
 .bar:has(.search[data-open]) { z-index: 70; }
 .bar-who { display: flex; min-width: 0; flex: 1 1 0; align-items: center; gap: 12px; white-space: nowrap; }
+/* The name gives way first, down to a few letters, then the search. What is counted never does. */
+.bar[data-brief] .bar-who { min-width: 480px; flex: 1 100 auto; }
+.bar[data-brief] :is(.pixel-avatar, .bar-armor) { flex: none; }
+.bar[data-brief] .bar-name { flex: 0 1000 auto; }
 .bar-brand, .bar-name { overflow: hidden; font: 400 20px var(--display-font); text-overflow: ellipsis; }
 .bar-brand { display: flex; align-items: center; gap: 10px; cursor: default; -webkit-user-select: none; user-select: none; }
 .bar-brand svg { width: 32px; height: 32px; flex: none; }
 .bar-who .pixel-avatar { width: 32px; }
 .bar-armor { font-weight: 600; }
-.bar-states { min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 3px 11px; border-radius: 14px; background: rgba(255, 255, 255, .16); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+.bar-states { min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 3px 11px; border-radius: 14px; background: color-mix(in srgb, var(--on-band) 16%, transparent); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
 .bar-states b { display: none; }
-.bar-states:hover { background: rgba(255, 255, 255, .28); }
+.bar-states:hover { background: color-mix(in srgb, var(--on-band) 28%, transparent); }
 .bar-states[data-urgent] { flex: none; background: #fff; color: #234a9c; }
 .bar .hp-gauge { width: 168px; flex: none; margin-left: 6px; }
 .bar .hp-value { flex-wrap: nowrap; }
@@ -26,7 +31,7 @@
 
 .bar-actions { display: flex; gap: 2px; }
 .bar-button { display: inline-flex; min-width: 38px; min-height: 38px; align-items: center; justify-content: center; gap: 10px; padding: 4px 9px; border-radius: 9px; font-weight: 600; }
-.bar-button:is(:hover, [aria-expanded='true']):not(:disabled) { background: rgba(255, 255, 255, .14); }
+.bar-button:is(:hover, [aria-expanded='true']):not(:disabled) { background: color-mix(in srgb, var(--on-band) 14%, transparent); }
 .bar-button:disabled { opacity: .45; }
 .bar-button span { display: none; }
 .bar-button .line-icon { width: 20px; height: 20px; }
@@ -43,12 +48,22 @@
 #toolbar-menu-toggle .news-dot { inset: 5px 5px auto auto; }
 @keyframes notebook-gleams { from { translate: -110%; } 40%, to { translate: 110%; } }
 @keyframes notebook-glances { from { translate: -110%; } to { translate: 110%; } }
-@media (min-width: 1240px) { #roster-launcher span { display: inline; } }
+@container bar (min-width: 1184px) { #roster-launcher span { display: inline; } }
 #toolbar-menu-toggle { display: none; }
 
-@media (max-width: 1000px) {
+@container bar (max-width: 1044px) {
+  .bar[data-brief] .bar-who { min-width: 390px; }
   .bar[data-brief] .bar-name { display: none; }
+}
+@container bar (max-width: 944px) {
+  .bar[data-brief] .bar-who { min-width: 0; }
+  .bar-states { flex: none; }
+  .bar-states:not([data-urgent]) span { display: none; }
+  .bar-states b { display: inline; }
   .bar:not([data-brief]):has(.search) .bar-who { flex: none; }
+}
+@container bar (max-width: 720px) {
+  .bar .hp-gauge { width: 150px; }
 }
 
 @media (max-width: 760px) {

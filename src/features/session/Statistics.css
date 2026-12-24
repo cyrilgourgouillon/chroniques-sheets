@@ -1,0 +1,69 @@
+/* The player as a page of the bestiary: a name in red, rules that taper, and columns. */
+.app-modal--statistics { width: min(920px, calc(100vw - 28px)); }
+.app-modal--statistics .hint { margin-top: 18px; }
+.stat-block { font-variant-numeric: tabular-nums; }
+.stat-block h3 { color: var(--red); font: 400 23px/1.15 var(--display-font); }
+.stat-block > header h3 { font-size: 38px; line-height: 1; }
+.stat-block > header p { margin-top: 5px; color: var(--ink); font: italic 400 17px/1.4 var(--body-font); }
+.stat-block .stat-caption { margin-top: 7px; color: var(--note); font: 400 14.5px/1.4 var(--ui-font); }
+/* Thick where it starts, gone where it ends. */
+.stat-abilities::before, .stat-abilities::after { grid-column: 1 / -1; height: 5px; background: var(--red); clip-path: polygon(0 0, 100% 45%, 100% 55%, 0 100%); content: ''; }
+.stat-level { height: 8px; margin-top: 11px; overflow: hidden; border-radius: 4px; background: color-mix(in oklab, var(--red) 18%, var(--parch-dark)); }
+.stat-level i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--red); }
+
+.stat-abilities { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; margin: 14px 0 18px; }
+.stat-abilities li { display: grid; align-content: start; justify-items: center; gap: 2px; text-align: center; }
+.stat-abilities abbr { color: var(--red); font-size: 14.5px; font-weight: 700; text-decoration: none; }
+.stat-abilities b { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.stat-abilities b span { font-size: 16px; font-weight: 500; }
+.stat-abilities small { color: var(--note); font-size: 13.5px; line-height: 1.3; text-wrap: balance; }
+
+.stat-columns { columns: 2; column-gap: 34px; column-rule: 1px solid var(--border); }
+.stat-columns section { margin-bottom: 22px; break-inside: avoid; }
+.stat-columns h3 { margin-bottom: 7px; padding-bottom: 3px; border-bottom: 2px solid var(--red); }
+.stat-columns section > p { font-size: 15.5px; line-height: 1.45; }
+.stat-columns section > p + p { margin-top: 6px; }
+.stat-columns dl > div { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; font-size: 16px; line-height: 1.35; }
+/* The dots of a table of contents lead the eye from a name to its figure. */
+.stat-columns dt { display: flex; min-width: 0; flex: 1 1 auto; align-items: baseline; gap: 8px; }
+.stat-columns dt::after { min-width: 10px; height: 0; flex: 1; border-bottom: 2px dotted color-mix(in oklab, var(--ink-light) 45%, transparent); content: ''; translate: 0 -3px; }
+.stat-columns dd { max-width: 66%; flex: none; margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.stat-columns dd small { display: inline-block; margin-left: 3px; color: var(--note); font-size: 14px; font-weight: 400; }
+
+.stat-luck b { font-size: 27px; font-weight: 700; line-height: 1; }
+.stat-faces { position: relative; display: grid; height: 116px; grid-template-columns: repeat(20, minmax(0, 1fr)); margin-top: 12px; border-bottom: 1px solid var(--ink-light); }
+/* The whole height answers, however small the bar. */
+.stat-faces span { display: flex; align-items: flex-end; padding: 0 1px; }
+.stat-faces span i { display: block; width: 100%; min-height: 1px; border-radius: 4px 4px 0 0; background: var(--red); }
+.stat-faces:has([data-shown]) span:not([data-shown]) i { opacity: .45; }
+.stat-even { position: absolute; z-index: 1; right: 0; left: 0; border-top: 2px dashed var(--ink); pointer-events: none; opacity: .55; }
+.stat-axis { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); color: var(--note); font-size: 12px; text-align: center; }
+.stat-columns section > .stat-axis { margin-top: 3px; font-size: 12px; line-height: 1.2; }
+
+.stat-dice { width: 100%; border-collapse: collapse; font-size: 16px; }
+.stat-dice :is(th, td) { padding: 4px 6px; text-align: right; }
+.stat-dice :is(th, td):first-child { padding-left: 0; text-align: left; }
+.stat-dice thead th { color: var(--note); font-size: 14px; font-weight: 500; }
+.stat-dice tbody tr { border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+.stat-dice tbody th { font-weight: 700; white-space: nowrap; }
+.stat-dice .shape { --die: var(--red); display: inline-block; width: 22px; height: 22px; margin-right: 7px; vertical-align: -5px; }
+.stat-dice .stat-gap-title { padding-right: 16%; }
+/* A handful of throws says nothing yet. */
+.stat-dice [data-few] td { color: var(--note); }
+.stat-dice [data-few] i { opacity: .45; }
+.stat-gap { position: relative; width: 26%; }
+.stat-gap::before { position: absolute; top: 5px; bottom: 5px; left: 50%; width: 1px; background: var(--ink-light); content: ''; }
+.stat-gap i { position: absolute; top: 50%; height: 8px; background: var(--red); translate: 0 -50%; }
+
+.stat-finds { display: grid; gap: 9px; margin: 9px 0 6px; font-size: 16px; }
+.stat-finds li { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+.stat-finds li > i { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 4px; background: color-mix(in oklab, var(--red) 18%, var(--parch-dark)); }
+.stat-finds li > i i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--red); }
+
+@media (max-width: 760px) {
+  .stat-columns { columns: 1; }
+  .stat-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat-block > header h3 { font-size: 33px; }
+  .stat-axis span:not(:nth-child(5n), :first-child) { visibility: hidden; }
+  .app-modal--statistics .app-modal-foot button { min-height: 46px; flex: 1; margin: 0; }
+}

@@ -1,10 +1,14 @@
 import { CONJUNCTION_MS, conjunctionOf } from '@/features/dice/model/conjunction';
+import { DICE_SET_FIELD, DICE_SETS, type DiceSetId } from '@/features/dice/model/diceSets';
 import { DISASTER_GLOOM } from '@/features/dice/model/disasterGloom';
+import {
+  diceSetOf, RANDOM_DICE, randomDiceFor, setRandomPool,
+} from '@/features/dice/model/randomDice';
 import { TRIUMPH_LIGHT } from '@/features/dice/model/triumphLight';
 import { createDiceThrow } from '@/features/dice/scene/diceThrow';
 import { warmUpDice } from '@/features/dice/scene/warmUp';
 import { prefersStillness } from '@/shared/utils/stillness';
-import { accentFor, type Choice } from './choice';
+import { dyeFor, type Choice } from './choice';
 import type { AskedDie } from './diceRoller';
 import { language } from './words';
 
@@ -13,6 +17,9 @@ export interface Look extends Choice {
   /** How long the dice stay once they have stopped. 0 waits for a click. */
   staysMs: number;
 }
+
+/** What is on the table: chance has spoken. */
+type TableLook = Look & { set: DiceSetId };
 
 /** More than this would be a heap that nobody can read, and that takes long to fall. */
 const MOST_DICE = 80;
@@ -30,12 +37,12 @@ declare global {
 }
 
 /** Where the dice are drawn, with the colour they take from there. */
-function createHost(page: Document, { set, color }: Choice) {
+function createHost(page: Document, { set, color }: TableLook) {
   const host = page.createElement('div');
   host.className = 'chroniques-des-table';
   host.dataset.set = set;
   host.setAttribute('aria-hidden', 'true');
-  host.style.setProperty('--red', accentFor(color, page));
+  host.style.setProperty('--dice-dye', dyeFor(color, page));
   host.style.setProperty('--triumph', TRIUMPH_LIGHT[set]);
   host.style.setProperty('--gloom', DISASTER_GLOOM[set] ?? null);
   // Some scenes have something to say.
@@ -66,6 +73,22 @@ export function createTable(readLook: () => Look) {
   let asked: { die: AskedDie; tell: (isShown: boolean) => void }[] = [];
   let clear = () => {};
   let warmed = '';
+  let throws = 0;
+  // Every set is here from the start.
+  setRandomPool(DICE_SETS.map(({ id }) => id));
+
+  /** Paints the dice ahead of time, while nobody needs the computer. */
+  function warmUp() {
+    const chosen = readLook();
+    const look = { ...chosen, set: diceSetOf({ [DICE_SET_FIELD]: chosen.set }) };
+    const wanted = `${look.set} ${look.color}`;
+    if (warmed === wanted) return;
+    warmed = wanted;
+    const host = createHost(document, look);
+    warmUpDice(look.set, () => warmed === wanted, host)
+      .catch((error: unknown) => console.warn('Chroniques : les dés seront préparés au premier lancer.', error))
+      .finally(() => host.remove());
+  }
 
   function throwAsked() {
     const handful = asked;
@@ -77,7 +100,9 @@ export function createTable(readLook: () => Look) {
     if (page.hidden) return tell(true);
     if (handful.length > MOST_DICE) return tell(false);
 
-    const look = readLook();
+    const chosen = readLook();
+    throws += 1;
+    const look = { ...chosen, set: chosen.set === RANDOM_DICE ? randomDiceFor(throws) : chosen.set };
     const dice = settle(handful.map(({ die }) => die));
     const isStill = prefersStillness();
     const isOver = !handful.some(({ die }) => die.mayChange);
@@ -95,6 +120,8 @@ export function createTable(readLook: () => Look) {
       host.remove();
       clear = () => {};
       tell(true);
+      // Chance has other dice to make ready, now that these are gone.
+      warmUp();
     };
     clear = leaveNow;
     timer = window.setTimeout(leaveNow, LONGEST_MS);
@@ -131,20 +158,10 @@ export function createTable(readLook: () => Look) {
       asked.push({ die, tell });
       if (asked.length === 1) queueMicrotask(throwAsked);
     }),
-    /** Paints the dice ahead of time, while nobody needs the computer. */
-    warmUp() {
-      const look = readLook();
-      const wanted = `${look.set} ${look.color}`;
-      if (warmed === wanted) return;
-      warmed = wanted;
-      const host = createHost(document, look);
-      warmUpDice(look.set, () => warmed === wanted, host)
-        .catch((error: unknown) => console.warn('Chroniques : les dés seront préparés au premier lancer.', error))
-        .finally(() => host.remove());
-    },
+    warmUp,
     destroy() {
-      warmed = '';
       clear();
+      warmed = '';
     },
   };
 }

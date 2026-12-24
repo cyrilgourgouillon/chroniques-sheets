@@ -25,13 +25,11 @@
 .chroniques-des-table[data-set='eclipse']::before { position: absolute; inset: 0; background: #04050d; opacity: .5; animation: chroniques-des-darkens 260ms ease-out; content: ''; }
 .chroniques-des-table[data-set='eclipse']:not([data-landed])::before { opacity: .86; }
 .chroniques-des-table[data-set='eclipse'][data-landed]::before { animation: chroniques-des-returns 700ms ease-out; }
-.chroniques-des-table[data-set='eclipse'][data-critical='reussite']::before { background: #04050d; animation: chroniques-des-sun-hides 3400ms 360ms linear backwards; }
+.chroniques-des-table[data-set='eclipse'][data-critical='reussite']::before { background: #04050d; animation: chroniques-des-sun-rises 3500ms 360ms linear backwards; }
 .chroniques-des-table[data-set='eclipse'][data-critical='echec']::before { background: #0b0206; -webkit-backdrop-filter: none; backdrop-filter: none; animation: chroniques-des-moon-reddens 3400ms 360ms linear backwards; }
-.chroniques-des-table[data-set='eclipse'][data-conjunction]::before { animation: chroniques-des-sky-stops 5700ms linear; }
 @keyframes chroniques-des-returns { from { opacity: .86; } }
-@keyframes chroniques-des-sun-hides { 0% { opacity: .86; } 9%, 22% { opacity: .72; } 41%, 77% { opacity: .95; } 100% { opacity: .5; } }
-@keyframes chroniques-des-moon-reddens { 0% { opacity: .86; } 12%, 82% { opacity: .92; } 100% { opacity: .5; } }
-@keyframes chroniques-des-sky-stops { 0% { opacity: .5; } 10%, 25% { opacity: .78; } 48%, 79% { opacity: .97; } 97%, 100% { opacity: .5; } }
+@keyframes chroniques-des-sun-rises { 0% { opacity: .86; } 9%, 89% { opacity: .16; } 100% { opacity: .5; } }
+@keyframes chroniques-des-moon-reddens { 0%, 88% { opacity: .86; } 100% { opacity: .5; } }
 
 .chroniques-des-choice { display: grid; gap: 8px; margin-block: 12px; color: var(--text-muted); font-size: var(--font-ui-small); }
 .chroniques-des-choice label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -48,6 +46,10 @@
 .chroniques-des-photo i { width: 100%; aspect-ratio: 210 / 76; background: var(--chroniques-des-photos) 0 calc(var(--row) * 100%) / 100% auto no-repeat; }
 .chroniques-des-photo[data-set='eclipse'] { background: radial-gradient(ellipse 70% 120% at 50% 50%, #1b2038, #080a14 72%); }
 .chroniques-des-photo[data-set='eclipse'] i { mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); }
+/* No photograph for these: nobody knows which ones will come. */
+.chroniques-des-sets label:has(.chroniques-des-random) { grid-column: 1 / -1; justify-items: stretch; }
+.chroniques-des-random { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 10px; padding: 12px 14px; border: 1px dashed var(--background-modifier-border-hover); border-radius: 10px; color: var(--text-muted); }
+.chroniques-des-random b { color: var(--text-normal); font-weight: var(--font-semibold); }
 .chroniques-des-swatch { width: 34px; height: 34px; border-radius: 50%; }
 :is(.chroniques-des-sets, .chroniques-des-colors) label:hover > span { filter: brightness(1.15); }
 :is(.chroniques-des-sets, .chroniques-des-colors) input:checked + span { outline: 3px solid var(--interactive-accent); outline-offset: 2px; }

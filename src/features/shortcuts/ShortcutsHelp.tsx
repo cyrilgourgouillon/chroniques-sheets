@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { TourGuides, type TourId } from '@/features/navigation';
 import { PALETTE_EXAMPLE_GROUPS } from '@/features/search';
 import { t, useLanguage } from '@/shared/i18n';
-import Icon from '@/shared/ui/common/Icon';
 import Modal from '@/shared/ui/common/Modal';
 import ShortcutKeys from '@/shared/ui/common/ShortcutKeys';
 import { SHORTCUT_GROUPS } from './shortcuts';
@@ -9,7 +9,7 @@ import { SHORTCUT_GROUPS } from './shortcuts';
 interface ShortcutsHelpProps {
   isOpen: boolean;
   onClose: () => void;
-  onStartTour: () => void;
+  onStartTour: (tour: TourId) => void;
   /** Opens the palette with an example already typed. */
   onTryExample: (query: string) => void;
   /** The very last line of what can be typed. */
@@ -30,6 +30,7 @@ export default function ShortcutsHelp({
       className="app-modal--shortcuts"
     >
       <div className="shortcuts-help">
+        <TourGuides onStart={onStartTour} />
         <section className="shortcuts-examples" aria-labelledby="shortcuts-examples-title">
           <h3 id="shortcuts-examples-title">{t('typedCommands')}</h3>
           <p>{t('typedCommandsHelp')}</p>
@@ -69,10 +70,6 @@ export default function ShortcutsHelp({
           ))}
           <p className="shortcuts-note">{t('keyboardShortcutsHelp')}</p>
         </div>
-        <button type="button" className="sheet-button shortcuts-tour" onClick={onStartTour}>
-          <Icon name="tour" />
-          {t('quickTourStart')}
-        </button>
       </div>
     </Modal>
   );

@@ -105,7 +105,7 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
   /** The higher the die, the further, wider and fainter its shadow. */
   const { material } = shadow;
   const light = materials.coronaOf(kind);
-  const shine = light && asCorona(shadow, light);
+  let shine = light && asCorona(shadow, light);
   const [cast, shade] = [materials.getCast(kind), material.map];
   if (cast) material.map = cast;
   let isLit = true;
@@ -141,6 +141,9 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
       mesh.material = [getFaces(name, showNumbers), materials.edgesOf(kind, name)];
       mesh.geometry = materials.getSolid(kind, name, faces);
       isLit = name !== 'dropped';
+      // It has turned into something else, and so has its light.
+      const other = name === 'renewed' ? materials.coronaOf(kind, name) : undefined;
+      if (other) shine = asCorona(shadow, other);
       if (caught) caught.visible = isLit;
       if (back) back.visible = isLit;
       if (cast) material.map = isLit ? cast : shade;
@@ -161,6 +164,11 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
       const top = new Vector3(...seen.face.up).applyQuaternion(pose);
       const turn = Math.PI / 2 - Math.atan2(top.y, top.x);
       return Math.atan2(Math.sin(turn), Math.cos(turn));
+    },
+    /** How it has to lie for one of its numbers to be read, the right way up. */
+    poseFor(number: number) {
+      const face = faces[Math.max(0, labels.indexOf(String(number)))];
+      return rotationTo(cross(face.up, face.normal), face.up, face.normal).invert().multiply(mesh.quaternion.clone().invert());
     },
     /** The numbers of another die, where it has them. */
     takeAfter(other: { numbering: Quaternion }) { mesh.quaternion.copy(other.numbering); },
@@ -188,13 +196,14 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
         .slerp(next.set(to.rotation.x, to.rotation.y, to.rotation.z, to.rotation.w), progress);
       castShadow();
     },
-    /** Wherever a scene wants it, larger than it is when it has to be seen. */
-    move(position: Vector3, rotation: Quaternion, size: number) {
+    /** Wherever a scene wants it, larger than it is when it has to be seen. `shining` is what is left of the light around it. */
+    move(position: Vector3, rotation: Quaternion, size: number, shining = 1) {
       object.position.copy(position);
       object.quaternion.copy(rotation);
       object.scale.setScalar(size);
       castShadow();
       shadow.scale.multiplyScalar(size);
+      material.opacity *= shining;
     },
     /** Leaves the stage, or comes back on it, with its shadow. */
     show(isShown: boolean) {

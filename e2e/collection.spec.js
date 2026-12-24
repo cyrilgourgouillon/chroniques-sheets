@@ -1,5 +1,5 @@
 import {
-  clickToolbarAction, expect, expectSaved, openApp, test,
+  clickToolbarAction, expect, expectSaved, openApp, openSettings, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 import { nextRolls } from './helpers/dice.js';
@@ -15,7 +15,7 @@ test('finds dice by playing and points to the notebook for the rest', async ({ p
   await openApp(page);
   // Nothing gives the collection away before its first find.
   const notebookHint = page.getByText('Des indices vous attendent dans le carnet.', { exact: true });
-  await clickToolbarAction(page, 'Paramètres');
+  await openSettings(page, 'Dés');
   await expect(sets(page)).toHaveCount(0);
   await expect(notebookHint).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -32,7 +32,7 @@ test('finds dice by playing and points to the notebook for the rest', async ({ p
   await expectSaved(page, { jeu_de_des: 'ember' });
 
   await page.reload();
-  await clickToolbarAction(page, 'Paramètres');
+  await openSettings(page, 'Dés');
   await expect(sets(page).getByRole('radio')).toHaveCount(3);
   await expect(sets(page).getByRole('radio', { name: 'Braise' })).toBeChecked();
   await expect(notebookHint).toBeVisible();
@@ -123,7 +123,7 @@ test('rewards a throw by hand, a copy of the sheet, and the care of a portrait',
   await openApp(page);
   const card = (name) => page.getByRole('region', { name });
   const leave = (name) => card(name).getByRole('button', { name: 'Plus tard' }).click();
-  await clickToolbarAction(page, 'Paramètres');
+  await openSettings(page, 'Lancers');
   await page.getByRole('switch', { name: 'Lancer les dés à la main' }).check();
   await page.getByRole('button', { name: 'Terminé' }).click();
   // Dice put back on the table were not thrown.
@@ -180,7 +180,7 @@ test('opens the whole box to who insists on the d20, then forgets it all', async
   await page.keyboard.press('Escape');
   await expect(notebook).toHaveCount(0);
 
-  await clickToolbarAction(page, 'Paramètres');
+  await openSettings(page, 'Dés');
   await expect(sets(page).getByRole('radio')).toHaveCount(20);
   await expect(page.locator('.dice-sets .sealed-set')).toContainText('Le secret le mieux gardé');
   await expect(page.getByText(/à trouver en jouant/)).toHaveCount(0);
@@ -263,7 +263,7 @@ test('shows a natural 20 and a natural 1 to who asks, and counts them nowhere', 
   const button = page.getByRole('button', { name: 'Voir le 20 naturel' });
   const failure = page.getByRole('button', { name: 'Voir le 1 naturel' });
   // From the settings, with the dice in hand.
-  await clickToolbarAction(page, 'Paramètres');
+  await openSettings(page, 'Dés');
   await button.click();
   await expect(effect('gems')).toBeVisible();
   await expect(page.locator('.dice-overlay')).toContainText('Essai : Gemmes');
@@ -282,6 +282,10 @@ test('shows a natural 20 and a natural 1 to who asks, and counts them nowhere', 
   await page.getByRole('dialog', { name: 'Le carnet' }).getByRole('button', { name: 'Givre' }).click();
   await button.click();
   await expect(effect('frost')).toBeVisible();
+  // The result is told in the matter of these dice, signed with their emblem.
+  const card = page.locator('.dice-overlay .dice-flash-result');
+  await expect(card).toHaveAttribute('data-set', 'frost');
+  await expect(card.locator('.set-emblem')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('.dice-overlay')).toHaveCount(0);
   await failure.click();
@@ -296,12 +300,48 @@ test('shows a natural 20 and a natural 1 to who asks, and counts them nowhere', 
   await expect(page.locator('.tray-log summary b')).toHaveText('0');
 });
 
+test('gives the d20 the colour of its dice, or of a gem, for this character', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['steel', 'eclipse'] }));
+  });
+  await openApp(page);
+  const photo = () => page.locator('.set-photo[data-set="steel"] i').evaluate((image) => /([a-z]+)[^/]*\.webp/.exec(getComputedStyle(image).backgroundImage)?.[1]);
+  const colors = page.getByRole('radiogroup', { name: 'Couleur du d20' });
+  const color = (name) => colors.getByRole('radio', { name });
+  await openSettings(page, 'Dés');
+  await expect(colors.getByRole('radio')).toHaveCount(8);
+  await expect(color('Thème')).toBeChecked();
+  expect(await photo()).toBe('ruby');
+  // The photographs follow at once.
+  await color('Jeu de dés').check({ force: true });
+  await expect.poll(photo).toBe('own');
+  await expectSaved(page, { couleur_d20: 'set' });
+  await color('Saphir').check({ force: true });
+  await expect.poll(photo).toBe('sapphire');
+  await expectSaved(page, { couleur_d20: 'sapphire' });
+  // Another theme changes nothing to it.
+  await page.getByRole('tab', { name: 'Apparence' }).click();
+  await page.getByRole('radio', { name: 'Druide' }).check({ force: true });
+  await page.reload();
+  await openSettings(page, 'Dés');
+  await expect(color('Saphir')).toBeChecked();
+  expect(await photo()).toBe('sapphire');
+  // Nothing dyes the sun.
+  await sets(page).getByRole('radio', { name: 'Éclipse' }).check({ force: true });
+  await expect(color('Saphir')).toBeDisabled();
+  await sets(page).getByRole('radio', { name: 'Acier' }).check({ force: true });
+  await color('Thème').check({ force: true });
+  await expect.poll(photo).toBe('emerald');
+  await expectSaved(page, { couleur_d20: 'theme' });
+});
+
 test('takes other dice for each throw, for who leaves it to chance', async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['ember', 'frost', 'steel'] }));
   });
   await openApp(page);
-  await clickToolbarAction(page, 'Paramètres');
+  await openSettings(page, 'Dés');
   const chance = page.getByRole('radio', { name: /^Au hasard/ });
   await chance.check({ force: true });
   await expect(chance).toBeChecked();

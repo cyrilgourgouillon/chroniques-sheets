@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-const TOOLS = ['file', 'dice', 'dice-settings', 'settings', 'layout', 'settings-layout', 'history', 'session', 'notebook', 'search', 'shortcuts'] as const;
+const TOOLS = ['file', 'dice', 'dice-settings', 'settings', 'layout', 'history', 'session', 'statistics', 'notebook', 'search', 'shortcuts'] as const;
 export type SheetTool = typeof TOOLS[number];
 
 const isSheetTool = (tool: string): tool is SheetTool => TOOLS.some((name) => name === tool);

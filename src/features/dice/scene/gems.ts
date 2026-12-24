@@ -4,11 +4,20 @@ import {
 } from '../model/dieMesh';
 import { gemOfDie, type DiceSetId } from '../model/diceSets';
 import {
-  chipsAt, marble, RESIN, type Gem, type Matter,
+  chipsAt, GEM_NAMES, GEMS, marble, RESIN, type Gem, type Matter,
 } from '../model/gems';
 
-/** The gem of a die, for a theme given by its accent colour. */
-export const pickGem = (set: DiceSetId, sides: number, themeColor: string, isSecond = false): Gem => gemOfDie(set, sides, new Color(themeColor).getHSL({ h: 0, s: 0, l: 0 }).h * 360, isSecond);
+/** What `--dice-dye` says when the d20 is like the other dice of its set. */
+export const NO_DYE = 'none';
+
+const hueOfDye = (dye: string) => {
+  if (dye === NO_DYE) return undefined;
+  const gem = GEM_NAMES.find((name) => name === dye);
+  return gem ? GEMS[gem].hue : new Color(dye).getHSL({ h: 0, s: 0, l: 0 }).h * 360;
+};
+
+/** The gem of a die, for a `dye` which is the accent of a theme, the name of a gem, or `none`. */
+export const pickGem = (set: DiceSetId, sides: number, dye: string, isSecond = false): Gem => gemOfDie(set, sides, hueOfDye(dye), isSecond);
 
 const ease = (share: number) => share * share * (3 - 2 * share);
 const mix = (from: readonly number[], to: readonly number[], share: number) => from.map((channel, index) => channel + (to[index] - channel) * share) as Vector;

@@ -9,7 +9,7 @@ import {
 import type { DiceStage } from './diceStage';
 import type { DieFigure } from './dieFigure';
 import { paintDisc } from './textures';
-import { HARD_EDGED, OWN_LIGHT, TRIUMPHS } from './triumphs';
+import { OWN_LIGHT, TRIUMPHS, WITHOUT_GLOW } from './triumphs';
 import { channelsOf } from './paint';
 import { createTheatre, type Theatre } from './triumphs/theatre';
 
@@ -78,6 +78,6 @@ export function perform(stage: DiceStage, die: DieFigure, view: EffectView, prep
 export const createCriticalSuccess = (stage: DiceStage, die: DieFigure, view: EffectView, set: DiceSetId) => perform(stage, die, view, (theatre) => {
   const own = OWN_LIGHT[set]?.(theatre.gem);
   const light = own ? channelsOf(own) : TRIUMPH_LIGHT[set];
-  if (!HARD_EDGED.includes(set)) addGlow(theatre, light, set === 'gems' ? 1 : 0.55);
+  if (!WITHOUT_GLOW.includes(set)) addGlow(theatre, light, set === 'gems' ? 1 : 0.55);
   TRIUMPHS[set](theatre);
 });

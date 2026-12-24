@@ -1,7 +1,7 @@
 import type { DiceSetId } from '../../model/diceSets';
-import { bloodMoon } from '../triumphs/eclipse';
 import type { Triumph } from '../triumphs/theatre';
 import { miscue } from './billiards';
+import { bloodMoon } from './bloodMoon';
 import { toDust } from './bone';
 import { blueScreen } from './code';
 import { pittance } from './dragon';

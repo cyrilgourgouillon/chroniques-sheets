@@ -3,7 +3,7 @@ import {
 } from 'react';
 import {
   changeCollection, COLLECTION_KEY, CollectionConflict, emptyCollection, initializeCollection,
-  InvalidCollection, readCollection, restoreCharacterDrafts, type CharacterCollection,
+  InvalidCollection, readCollection, restoreCharacterDrafts, withOlderShown, type CharacterCollection,
   type CharacterDraft,
 } from '@/shared/sheet/model';
 import { adoptSheetPreferences } from '@/shared/preferences';
@@ -26,9 +26,11 @@ export function useCharacterCollection() {
     try {
       const initial = await initializeCollection();
       const restored = await restoreCharacterDrafts(initial);
-      const { activeCharacterId, characters } = restored.collection;
+      // Once the drafts are back: they tell their sheet by what it was. A full storage keeps it as it is.
+      const shown = await changeCollection(withOlderShown).catch(() => restored.collection);
+      const { activeCharacterId, characters } = shown;
       if (activeCharacterId) adoptSheetPreferences(characters[activeCharacterId]?.data);
-      accept(restored.collection);
+      accept(shown);
       setDrafts(restored.drafts);
     } catch (failure) {
       setError(asError(failure));

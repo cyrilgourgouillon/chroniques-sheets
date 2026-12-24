@@ -1,45 +1,45 @@
 /* The bar at the bottom of the page: the next d20, bare dice, the favorite rolls and the latest one. */
 .dock { position: fixed; z-index: 30; inset: auto 0 0; }
-.dock-in { display: flex; min-height: 54px; align-items: center; justify-content: center; gap: 10px 22px; padding: 7px 20px; border-top: 1px solid color-mix(in srgb, var(--gold) 70%, transparent); background: var(--toolbar-end) linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end)); color: #fff; }
-.dock-in :focus-visible { outline-color: #fff; }
+.dock-in { display: flex; min-height: 54px; align-items: center; justify-content: center; gap: 10px 22px; padding: 7px 20px; border-top: 1px solid color-mix(in srgb, var(--gold) 70%, transparent); background: var(--toolbar-end) linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end)); color: var(--on-band); }
+.dock-in :focus-visible { outline-color: var(--on-band); }
 
-.modes { display: flex; padding: 3px; border-radius: 10px; background: rgba(0, 0, 0, .3); }
+.modes { display: flex; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--sunk) 30%, transparent); }
 .modes label { position: relative; cursor: pointer; }
 .modes input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .modes span { display: block; padding: 5px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; text-align: center; }
-.modes input:checked + span { background: #fff; color: var(--deep); }
-.modes input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.modes input:checked + span { background: var(--on-band); color: var(--deep); }
+.modes input:focus-visible + span { outline: 2px solid var(--on-band); outline-offset: 2px; }
 
 .bare-dice { display: flex; gap: 4px; }
 .bare-dice button { width: 38px; height: 38px; }
-.bare-dice .shape { width: 34px; height: 34px; stroke: rgba(255, 255, 255, .55); transition: translate 160ms; }
-.bare-dice button:hover .shape { stroke: #fff; }
+.bare-dice .shape { width: 34px; height: 34px; stroke: color-mix(in srgb, var(--on-band) 55%, transparent); transition: translate 160ms; }
+.bare-dice button:hover .shape { stroke: var(--on-band); }
 
 /* The favorites that do not fit stay in the panel and in the search. */
 .dock-favorites { display: flex; min-width: 0; height: 36px; flex: 0 1 auto; flex-wrap: wrap; gap: 4px; overflow: hidden; }
-.dock-favorites .chip { flex: none; background: rgba(255, 255, 255, .12); }
-.dock-favorites .chip:hover { background: rgba(255, 255, 255, .24); }
+.dock-favorites .chip { flex: none; background: color-mix(in srgb, var(--on-band) 12%, transparent); }
+.dock-favorites .chip:hover { background: color-mix(in srgb, var(--on-band) 24%, transparent); }
 .dock-favorites .chip-name { max-width: 190px; color: inherit; }
-.dock-favorites .shape { stroke: rgba(255, 255, 255, .5); }
+.dock-favorites .shape { stroke: color-mix(in srgb, var(--on-band) 50%, transparent); }
 
-.dock-button { display: inline-flex; min-height: 36px; flex: none; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 9px; background: rgba(255, 255, 255, .12); font-size: 14px; font-weight: 600; }
-.dock-button:is(:hover, [aria-expanded='true']) { background: rgba(255, 255, 255, .18); }
-.dock-button .shape { --die: rgba(255, 255, 255, .9); width: 20px; height: 20px; }
+.dock-button { display: inline-flex; min-height: 36px; flex: none; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 9px; background: color-mix(in srgb, var(--on-band) 12%, transparent); font-size: 14px; font-weight: 600; }
+.dock-button:is(:hover, [aria-expanded='true']) { background: color-mix(in srgb, var(--on-band) 18%, transparent); }
+.dock-button .shape { --die: color-mix(in srgb, var(--on-band) 90%, transparent); width: 20px; height: 20px; }
 .dock-button .shape path { stroke: var(--deep); }
 /* Behind bars, it turns pale and sulks. */
 .jail { position: relative; display: inline-grid; flex: none; place-items: center; }
 .jail > * { grid-area: 1 / 1; }
 .jail > .shape { opacity: .45; rotate: 180deg; scale: .84; }
-.jail > svg:last-child { width: 24px; height: 24px; overflow: visible; fill: none; stroke: #1c1a22; stroke-width: 4; stroke-linecap: round; }
+.jail > svg:last-child { width: 24px; height: 24px; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
 .jail > svg:last-child path { animation: jail-shut 260ms cubic-bezier(.3, 1.5, .5, 1) both; }
-.dock .jail > svg:last-child { width: 26px; height: 26px; margin-block: -4px; stroke: #fff; stroke-width: 2.6; }
-.dock .jail > .shape { --die: var(--yellow); opacity: .85; }
+.dock .jail > svg:last-child { width: 26px; height: 26px; margin-block: -4px; stroke: var(--on-band); stroke-width: 2.6; }
+.dock .jail > .shape { --die: var(--glint); opacity: .85; }
 .chapters-die .jail > svg:last-child { width: 50px; height: 50px; stroke-width: 2.6; }
 @keyframes jail-shut { from { opacity: 0; transform: translateY(-14px); } }
 
 .last-roll { display: flex; flex: none; align-items: center; gap: 8px; font-size: 14px; }
 .last-roll > span { overflow: hidden; max-width: 190px; text-overflow: ellipsis; white-space: nowrap; }
-.last-roll strong { color: var(--yellow); font-size: 22px; line-height: 1; }
+.last-roll strong { color: var(--glint); font-size: 22px; line-height: 1; }
 .last-roll .dock-button { padding-inline: 9px; }
 .last-roll-follow-up { background: var(--yellow); color: #2b1b10; }
 .last-roll-follow-up:hover { background: #fff1be; }
@@ -96,7 +96,7 @@
   .tray-quick .modes { background: var(--section-bg); }
   .tray-quick .modes label { flex: 1; }
   .tray-quick .modes span { padding: 9px 4px; }
-  .tray-quick .modes input:checked + span { background: var(--red); color: #fff; }
+  .tray-quick .modes input:checked + span { background: var(--red); color: var(--on-red); }
   .tray-quick .bare-dice { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
   .bare-dice button { width: 100%; height: 46px; }
   .bare-dice .shape { width: min(40px, 100%); height: 40px; }

@@ -10,7 +10,7 @@ import {
   deedsOfChange, FINDS, followFight, FOUND_SETS, GIVEN_SETS, isLongFight, NIGHTS_BEFORE_CAT, RAREST_SET, SETS_BEFORE_OPAL, type Deed, type Deeds, type Fight,
 } from './deeds';
 import {
-  KEEPSAKES, normalizeMemories, type Keepsake, type Memories, type Memory,
+  EVENT_KEEPSAKES, KEEPSAKES, normalizeMemories, SIGHT_KEEPSAKES, WORD_KEEPSAKES, type Keepsake, type Memories, type Memory,
 } from './keepsakes';
 
 /** The dice belong to who plays, not to a character: they stay in this browser. */
@@ -278,6 +278,17 @@ export function findEverything(who: string) {
   // Nothing is left to unwrap one by one.
   waiting = [];
   write(withEverything(getCollection(), now(who)));
+}
+
+/** How much of each kind was found, out of all there is, as the notebook tells it. */
+export function countFinds({ found, hasCat, memories }: Pick<Collection, 'found' | 'hasCat' | 'memories'>) {
+  const seen = (keepsakes: readonly Keepsake[]) => keepsakes.filter((keepsake) => memories[keepsake]).length;
+  return {
+    sights: { found: seen(SIGHT_KEEPSAKES) + Number(hasCat), total: SIGHT_KEEPSAKES.length + 1 },
+    // The first ones belong to everybody.
+    dice: { found: found.length + 1, total: FOUND_SETS.length + 1 },
+    secrets: { found: seen(WORD_KEEPSAKES) + seen(EVENT_KEEPSAKES), total: WORD_KEEPSAKES.length + EVENT_KEEPSAKES.length },
+  };
 }
 
 /** Everything was found, one thing after the other. The old code is not one of them: it is only for who does not look. */

@@ -1,0 +1,20 @@
+/* The theme of the starry night: a nebula in the band, a few stars on the page, and the gold of the moon. */
+.band[data-theme='night'] > canvas { mask-image: linear-gradient(#000 70%, transparent); }
+.band[data-theme='night']::before { background: linear-gradient(90deg, rgb(3 5 20 / .42), rgb(3 5 20 / .12) 40% 60%, rgb(3 5 20 / .34)); }
+/* A shooting star, for whoever looks up at the right moment. */
+.band[data-theme='night']::after { content: ''; position: absolute; top: 14px; left: 52%; z-index: -1; width: 130px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .9)); opacity: 0; rotate: 24deg; animation: star-falls 13s 4s linear infinite; pointer-events: none; }
+@keyframes star-falls { 0% { opacity: 0; transform: translateX(-60px); } 1% { opacity: 1; } 5% { opacity: 0; transform: translateX(330px); } 100% { opacity: 0; transform: translateX(330px); } }
+
+@media screen {
+  body[data-theme='night']::before {
+    background:
+      radial-gradient(circle, rgb(255 255 255 / .8) 0 .8px, transparent 1.5px) 31px 67px / 211px 173px,
+      radial-gradient(circle, rgb(255 226 150 / .8) 0 1px, transparent 1.8px) 140px 90px / 337px 269px,
+      radial-gradient(circle, rgb(176 196 255 / .7) 0 .7px, transparent 1.4px) 88px 21px / 163px 229px,
+      radial-gradient(60% 60% at 92% 88%, rgb(150 74 210 / .3), transparent), radial-gradient(50% 60% at 4% 70%, rgb(60 92 226 / .3), transparent),
+      linear-gradient(160deg, #0b1038, #060a26 60%, #04061a);
+  }
+  [data-theme='night'] :is(.block, .ability) { background: radial-gradient(80% 60% at 100% 100%, rgb(150 74 210 / .2), transparent), radial-gradient(80% 60% at 0 0, rgb(70 104 240 / .22), transparent), #0b1036; box-shadow: 0 10px 30px rgb(2 3 16 / .5); }
+}
+
+.theme-picker [data-theme='night'] span { background: radial-gradient(circle at 14% 30%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 27% 72%, #ffe296 0 1.2px, transparent 2px), radial-gradient(circle at 78% 22%, #fff 0 1.2px, transparent 2px), radial-gradient(circle at 88% 62%, #b0c4ff 0 1px, transparent 1.7px), radial-gradient(circle at 68% 82%, #fff 0 .8px, transparent 1.4px), radial-gradient(circle at 38% 14%, #ffe296 0 .8px, transparent 1.4px), radial-gradient(60% 90% at 90% 90%, rgb(168 84 214 / .7), transparent), #0a1040; }

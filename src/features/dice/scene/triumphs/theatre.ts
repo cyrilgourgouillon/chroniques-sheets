@@ -174,7 +174,7 @@ export function createTheatre(kit: ReturnType<typeof createEffectKit>, body: Obj
     /** The same, for a hand that lifts its pen between two lines. */
     strokes,
     /** A shape that changes by itself. */
-    shape(geometry: BufferGeometry, look: Look, change: (seconds: number, span: Span) => { opacity: number; color?: [hue: number, saturation: number, lightness: number] }) {
+    shape(geometry: BufferGeometry, look: Look & { color?: number }, change: (seconds: number, span: Span) => { opacity: number; color?: [hue: number, saturation: number, lightness: number] }) {
       const mesh = kit.addShape(geometry, look, look.order ?? 2);
       settle(mesh, look);
       // Its points move without its outline being measured again.

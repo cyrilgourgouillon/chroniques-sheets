@@ -4,7 +4,10 @@ import {
 } from '@/features/dice';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { t } from '@/shared/i18n';
+import { DEFAULT_THEME } from '@/shared/sheet/defaults';
+import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { isFoundTheme } from '@/shared/theme';
 import {
   FINDS, forgetCollection, GIVEN_SETS, hasNotebook, RAREST_SET, useCollection,
 } from './model';
@@ -22,6 +25,7 @@ export default function DiceSetPicker() {
     forgetCollection();
     // The other characters keep the dice they hold.
     if (chosen !== DEFAULT_DICE_SET) update(DICE_SET_FIELD, DEFAULT_DICE_SET);
+    if (isFoundTheme(fieldText(data.theme))) update('theme', DEFAULT_THEME);
     setIsForgotten(true);
   });
   const sets = DICE_SETS.filter(({ id }) => id === DEFAULT_DICE_SET || id === chosen || found.includes(id));
@@ -30,7 +34,7 @@ export default function DiceSetPicker() {
   const story = FINDS.find(({ set }) => set === chosen);
   return (
     <div className="dice-sets">
-      <h4 id="dice-sets-title">{t('diceSet')}</h4>
+      <h3 id="dice-sets-title">{t('diceSet')}</h3>
       <div role="radiogroup" aria-labelledby="dice-sets-title">
         {sets.map(({ id, nameKey }) => (
           <label key={id}>

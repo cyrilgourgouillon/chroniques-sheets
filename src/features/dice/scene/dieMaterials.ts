@@ -200,7 +200,7 @@ export function createCollection(theme: string, set: DiceSetId) {
     /** Those of a die that is all of one piece have what it has inside. */
     edgesOf(kind: Kind, finish: DieFinish) {
       if (!matter.isSeamless || finish === 'dropped') return edges;
-      const id = `${kind.sides}${kind.isSecond ? '-second' : ''}`;
+      const id = `${finish}-${kind.sides}${kind.isSecond ? '-second' : ''}`;
       const own = hidden.get(id) ?? createEdgeMaterial(matter, lookOf(kind, finish)[0]);
       hidden.set(id, own);
       return own;
@@ -208,7 +208,7 @@ export function createCollection(theme: string, set: DiceSetId) {
     /** Its colours, for what comes out of it. */
     gemOf: (kind: Kind) => lookOf(kind, 'theme')[0],
     /** The light around a die of this set, for those that have one. */
-    coronaOf: (kind: Kind) => lookOf(kind, 'theme')[0].corona,
+    coronaOf: (kind: Kind, finish: DieFinish = 'theme') => lookOf(kind, finish)[0].corona,
     getSolid(kind: Kind, finish: DieFinish, faces: DieFace[]) {
       const id = `${finish}:${kind.sides}:${kind.isSecond ? 'second' : ''}`;
       const solid = solids.get(id) ?? createDieGeometry(faces, ...lookOf(kind, finish));
@@ -258,10 +258,11 @@ export function createCollection(theme: string, set: DiceSetId) {
 
 let collection: ReturnType<typeof createCollection> | undefined;
 
-const readTheme = (host: HTMLElement) => getComputedStyle(host).getPropertyValue('--red').trim();
+/** What the d20 is dyed with: see `themes.css`. */
+const readDye = (host: HTMLElement) => getComputedStyle(host).getPropertyValue('--dice-dye').trim();
 
 export function createDieMaterials(host: HTMLElement, set: DiceSetId) {
-  const theme = readTheme(host);
+  const theme = readDye(host);
   if (collection?.theme !== theme || collection.set !== set) {
     collection?.dispose();
     collection = createCollection(theme, set);
@@ -276,7 +277,7 @@ export function createDieMaterials(host: HTMLElement, set: DiceSetId) {
 
 /** Those of another set, for dice that only come on stage for a moment. */
 export function createGuestMaterials(host: HTMLElement, set: DiceSetId): DieMaterials {
-  const guests = createCollection(readTheme(host), set);
+  const guests = createCollection(readDye(host), set);
   return { ...guests, destroy: () => guests.dispose() };
 }
 

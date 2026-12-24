@@ -2,7 +2,7 @@
 
 .line-icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-.primary { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 6px 16px; border-radius: 9px; background: var(--red); color: #fff; font-weight: 700; }
+.primary { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 6px 16px; border-radius: 9px; background: var(--red); color: var(--on-red); font-weight: 700; }
 .primary:hover { background: color-mix(in oklab, var(--red) 86%, #000); }
 .primary:disabled { background: var(--border); color: var(--ink-light); }
 .secondary { min-height: 40px; padding: 6px 16px; border-radius: 9px; font-weight: 600; }
@@ -22,7 +22,7 @@
 .sheet-button:disabled { color: var(--ink-light); opacity: .7; }
 
 .hint { color: var(--ink-light); font-size: 14px; }
-.hint[data-error] { color: #a3271f; }
+.hint[data-error] { color: var(--alarm); }
 
 kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; background: var(--parch); color: var(--ink-light); font: 600 12px/1.35 var(--ui-font); text-align: center; white-space: nowrap; }
 .shortcut-keys { display: inline-flex; flex: none; gap: 3px; }

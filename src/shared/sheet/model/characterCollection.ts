@@ -1,6 +1,7 @@
 /* eslint-disable max-classes-per-file -- collection errors identify the recovery path */
 import { version as APP_VERSION } from '../../../../package.json';
 import type { SheetData } from '../types';
+import { isOlderSave, isOlderVersion, withRowsShown } from './olderSheets';
 import {
   coerceFieldValues, isRecord, isSheetField, parseSheet,
 } from './sheetSerializer';
@@ -140,12 +141,25 @@ export function parseIndividualFile(text: string): SheetData {
   return data;
 }
 
+/**
+ * Shows everything that the sheets of the versions before 6.0 hold. In a collection, only the date of the last change
+ * tells which ones they are: it stays as it was, since nobody has changed anything.
+ */
+export function withOlderShown(collection: CharacterCollection, areAllOlder = false): CharacterCollection {
+  const older = Object.values(collection.characters).flatMap((entry) => {
+    if (!areAllOlder && !isOlderSave(entry.updatedAt)) return [];
+    const data = withRowsShown(entry.data);
+    return data === entry.data ? [] : [[entry.id, { ...entry, data }] as const];
+  });
+  return older.length ? { ...collection, characters: { ...collection.characters, ...Object.fromEntries(older) } } : collection;
+}
+
 export function parseCollectionFile(text: string): CharacterCollection {
   const value = JSON.parse(text);
   if (value?.metadata?.type !== 'collection' || value.metadata.formatVersion !== COLLECTION_FORMAT_VERSION) {
     throw new TypeError('Expected a collection backup');
   }
-  return validateCollection(value, true);
+  return withOlderShown(validateCollection(value, true), isOlderVersion(value.metadata.version));
 }
 
 export const serializeCollectionFile = ({ schemaVersion, activeCharacterId, characters }: CharacterCollection) => (

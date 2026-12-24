@@ -55,6 +55,9 @@ const sampleSheet = {
   quetes_lignes: '1',
 };
 
+/** The same sheet, as a version before 6.0 leaves it: its weapons and its features come back unfolded. */
+const { arme1_replie: _weapon, capacite1_replie: _feature, ...unfoldedSheet } = sampleSheet;
+
 const asObject = (data: SheetData) => JSON.parse(serializeSheet(data));
 
 describe('sheetSerializer', () => {
@@ -73,6 +76,14 @@ describe('sheetSerializer', () => {
     assert.equal(restored.reduce_motion, 'true');
     assert.equal(restored.dice_throw_power, '140');
     assert.deepEqual(asObject(restored).settings, { theme: 'wizard', textAreaMode: 'edit', custom: 'kept' });
+  });
+
+  test('keeps the dice of a character, and the colour of their d20', () => {
+    const dice = { theme: 'wizard', jeu_de_des: 'steel', couleur_d20: 'sapphire' };
+    const saved = asObject({ ...sampleSheet, ...dice });
+    assert.deepEqual([saved.settings.theme, saved.settings.diceSet, saved.settings.d20Color], ['wizard', 'steel', 'sapphire']);
+    const { theme, jeu_de_des: set, couleur_d20: color } = parseSheet(JSON.stringify(saved));
+    assert.deepEqual({ theme, jeu_de_des: set, couleur_d20: color }, dice);
   });
 
   test('round-trips the favorite rolls and the hit die of a character', () => {
@@ -226,8 +237,8 @@ describe('sheetSerializer', () => {
       metadata: { version: '1.1' },
       data: sampleSheet,
     };
-    assert.deepEqual(parseSheet(JSON.stringify(legacyEnvelope)), sampleSheet);
-    assert.deepEqual(parseSheet(JSON.stringify(sampleSheet)), sampleSheet);
+    assert.deepEqual(parseSheet(JSON.stringify(legacyEnvelope)), unfoldedSheet);
+    assert.deepEqual(parseSheet(JSON.stringify(sampleSheet)), unfoldedSheet);
   });
 
   test('keeps legacy feature use and recovery across flat, wrapped and grouped JSON', () => {
@@ -292,7 +303,7 @@ describe('sheetSerializer', () => {
   });
 
   test('should read the 1.1 and 2.0 formats and write 2.0', () => {
-    assert.deepEqual(parseSheet(JSON.stringify({ metadata: { version: '1.1' }, data: sampleSheet })), sampleSheet);
+    assert.deepEqual(parseSheet(JSON.stringify({ metadata: { version: '1.1' }, data: sampleSheet })), unfoldedSheet);
     const saved = serializeSheet(sampleSheet);
     assert.deepEqual(parseSheet(saved), sampleSheet);
     const { metadata, weapons } = JSON.parse(saved);

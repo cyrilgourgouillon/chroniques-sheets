@@ -78,8 +78,15 @@ export const HANDS = {
 
 export type HandName = keyof typeof HANDS;
 
-const STEP = 53;
-const BOX = { width: 44, height: 70 };
+/** From one digit to the next. */
+export const STEP = 53;
+export const BOX = { width: 44, height: 70 };
+
+/** Three squares by five, row after row. */
+export const PIXEL_DIGITS = [
+  '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
+  '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111',
+];
 
 /** A numeral around the origin, 70 units high, as one path. A 6 and a 9 come with their underline. */
 export function writeDigits(name: HandName, text: string, isUnderlined: boolean) {

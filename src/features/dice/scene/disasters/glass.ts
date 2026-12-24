@@ -1,5 +1,5 @@
 import {
-  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshBasicMaterial, RingGeometry, TetrahedronGeometry, Vector3,
+  DoubleSide, IcosahedronGeometry, Mesh, MeshBasicMaterial, TetrahedronGeometry, Vector3,
 } from 'three';
 import {
   between, clamp01, easeOut, envelope, TAU,
@@ -15,11 +15,10 @@ import type { Triumph } from '../triumphs/theatre';
 import { paintShade } from './mishaps';
 
 /** The rings were about to fit. Somebody, outside, was playing with a stone. */
-const [THROWN, HITS, TOCK, LAST] = [0.5, 0.92, 1.16, 2.1];
+const [THROWN, HITS, TOCK] = [0.5, 0.92, 1.16];
 /** Where it goes through. */
 const BLOW: Point = [-1.55, 1.75];
 const WEIGHT = 13;
-const FLAT = new Vector3(0, 0, 1);
 
 /** Tighter around the hole. */
 const seedsAround = () => Array.from({ length: 46 }, (_, index): Point => {
@@ -28,7 +27,7 @@ const seedsAround = () => Array.from({ length: 46 }, (_, index): Point => {
 }).filter(([x, y]) => Math.hypot(x, y) < RADIUS * 0.98);
 
 export const strayStone: Triumph = (theatre) => {
-  theatre.lasts(3.3);
+  theatre.lasts(3);
   theatre.lead((seconds) => {
     // The stone lands on it: that is what this day is like.
     const age = Math.max(0, seconds - TOCK);
@@ -47,17 +46,15 @@ export const strayStone: Triumph = (theatre) => {
   });
 
   const broken = breakPlate(RADIUS, circle(RADIUS * 0.965), seedsAround(), { wander: 0.05 });
-  const highest = broken.pieces.reduce((best, { middle }, index) => (middle.y > broken.pieces[best].middle.y ? index : best), 0);
-  const falls = broken.pieces.map(({ middle }, index) => {
+  const falls = broken.pieces.map(({ middle }) => {
     const away = Math.hypot(middle.x - BLOW[0], middle.y - BLOW[1]);
     return {
-      // From the hole outwards, one after the other. The last one takes its time.
-      start: index === highest ? LAST : HITS + (away < 0.9 ? 0 : 0.1 + away * 0.1 + between(0, 0.42)),
+      // From the hole outwards, one after the other. Nothing holds it any more.
+      start: HITS + (away < 0.9 ? 0 : 0.06 + away * 0.075 + between(0, 0.26)),
       aside: ((middle.x - BLOW[0]) * between(0.05, 0.4)) / Math.max(0.6, away),
       axis: new Vector3(between(-1, 1), between(-0.5, 0.5), between(-0.4, 0.4)).normalize(),
       spin: between(1.5, 5) * (Math.random() < 0.5 ? 1 : -1),
       high: between(0.5, 2),
-      isLast: index === highest,
     };
   });
   const map = windowOnce();
@@ -71,40 +68,16 @@ export const strayStone: Triumph = (theatre) => {
     glass.material.color.setScalar(0.86 + 0.7 * Math.exp(-5 * (seconds - HITS)));
     arrange(broken, (placement, index) => {
       const {
-        start, aside, axis, spin, high, isLast,
+        start, aside, axis, spin, high,
       } = falls[index];
       const age = Math.max(0, seconds - start);
       const { middle } = broken.pieces[index];
       if (theatre.y + middle.y - WEIGHT * age ** 2 < -height / 2 - 6) return 0;
       placement.aside.set(aside * age * 4, -WEIGHT * age ** 2, high * ease(age / 0.3));
       placement.turned.setFromAxisAngle(axis, spin * age);
-      // It holds by one corner, and creaks.
-      if (isLast && seconds > HITS + 0.5 && !age) placement.turned.setFromAxisAngle(FLAT, Math.sin((seconds - HITS) * 9) * 0.07 * ease((seconds - HITS - 0.5) / 0.8));
       return 1;
     });
   });
-  // What is left: a round hole, in a wall that one had forgotten.
-  const frame = new Mesh(new RingGeometry(RADIUS * 0.965, RADIUS * 1.09, 72), matterOf(theatre, {
-    color: 0x6e6874, roughness: 0.9, envMapIntensity: 0.7, transparent: true,
-  }));
-  theatre.put(frame, { order: 5, z: 0.05 }, [frame.geometry, frame.material], (seconds) => {
-    const shown = ease(seconds / 0.5);
-    frame.material.opacity = shown;
-    frame.scale.setScalar(0.85 + 0.15 * shown);
-  });
-  // The bits that still hold to it.
-  const teeth = Array.from({ length: 23 }, (_, index) => {
-    const [angle, wide] = [((index + between(-0.35, 0.35)) / 23) * TAU, between(0.05, 0.13)];
-    return {
-      corners: [[angle - wide, 0.985], [angle + between(-0.05, 0.05), between(0.8, 0.94)], [angle + wide * 0.8, 0.985]].flatMap(([at, reach]) => [Math.cos(at) * reach * RADIUS, Math.sin(at) * reach * RADIUS, 0]),
-      tone: new Color([0x2458c8, 0xb41c3c, 0x2a62d6, 0xc89428, 0x7a3cc0][index % 5]).toArray(),
-    };
-  });
-  const jagged = new BufferGeometry()
-    .setAttribute('position', new Float32BufferAttribute(teeth.flatMap(({ corners }) => corners), 3))
-    .setAttribute('color', new Float32BufferAttribute(teeth.flatMap(({ tone }) => [...tone, ...tone, ...tone]), 3));
-  const left = new Mesh(jagged, new MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: DoubleSide }));
-  theatre.put(left, { order: 3, z: 0.03 }, [jagged, left.material], (seconds) => { left.visible = seconds >= HITS; });
   addSolids(theatre, 90, {
     geometry: new TetrahedronGeometry(1), matter: new MeshBasicMaterial({ toneMapped: false }), colors: [0xff4a68, 0x4a86ff, 0x38dca0, 0xffc84a, 0xb468ff, 0xffffff], order: 6,
   }, (index) => {

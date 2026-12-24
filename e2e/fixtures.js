@@ -94,6 +94,14 @@ export async function clickToolbarAction(page, name) {
   await page.locator('#toolbar-actions').getByRole('button', { name, exact: typeof name === 'string' }).click();
 }
 
+/** The settings, at one of their pages: Apparence, Affichage, Dés, Lancers or Organiser. */
+export async function openSettings(page, name = 'Apparence') {
+  await clickToolbarAction(page, 'Paramètres');
+  const settings = page.getByRole('dialog', { name: 'Paramètres de la fiche' });
+  await settings.getByRole('tab', { name, exact: true }).click();
+  return settings;
+}
+
 /** On a phone, the sheet shows one chapter at a time. */
 export async function openChapter(page, name) {
   const chapter = page.getByRole('navigation', { name: 'Chapitres de la fiche' }).getByRole('button', { name, exact: true });

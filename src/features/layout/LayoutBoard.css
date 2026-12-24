@@ -1,6 +1,3 @@
-/* Its top does not move when a column gets shorter: the blocks would slip from under the pointer. */
-.app-modal--layout { width: min(760px, calc(100vw - 20px)); max-height: calc(92dvh - 12px); margin-top: 8dvh; }
-
 .layout-editor { display: flex; flex-direction: column; gap: 12px; }
 .layout-editor[data-dragging] { cursor: grabbing; user-select: none; }
 
@@ -14,8 +11,8 @@
   background: linear-gradient(160deg, var(--page-a), var(--page-b));
 }
 .layout-zone { position: relative; min-width: 0; min-height: 62px; border-radius: 10px; }
-.layout-page > .layout-zone { padding: 6px; outline: 1px dashed rgba(255, 255, 255, .28); outline-offset: -1px; }
-.layout-page h3 { margin: 0 0 5px 4px; color: rgba(255, 250, 240, .82); font: 600 12px var(--ui-font); }
+.layout-page > .layout-zone { padding: 6px; outline: 1px dashed color-mix(in srgb, var(--on-band) 28%, transparent); outline-offset: -1px; }
+.layout-page h3 { margin: 0 0 5px 4px; color: color-mix(in srgb, var(--on-band) 82%, transparent); font: 600 12px var(--ui-font); }
 .layout-zone :is(ol, ul) { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 
 .layout-tile {
@@ -51,9 +48,9 @@ button.layout-tile-name { display: flex; min-width: 0; min-height: 38px; flex: 1
 .layout-tile .layout-steps button:hover:not(:disabled) { border-color: var(--red); }
 .layout-tile .layout-steps button:disabled { opacity: .35; cursor: default; }
 
-.layout-zone[data-refused] { outline-color: var(--red-light); background: color-mix(in srgb, var(--red) 34%, transparent); }
+.layout-zone[data-refused] { outline-color: var(--stone-lit); background: color-mix(in srgb, var(--red) 34%, transparent); }
 .layout-empty { margin: 0; padding: 9px; color: inherit; font: 12.5px var(--ui-font); text-align: center; }
-.layout-page .layout-empty { color: rgba(255, 250, 240, .72); }
+.layout-page .layout-empty { color: color-mix(in srgb, var(--on-band) 72%, transparent); }
 
 .layout-hidden { padding: 8px 10px 10px; border: 1px dashed var(--border); color: var(--ink-light); }
 .layout-hidden h3 { margin: 0 0 6px; color: var(--gold-text); font: 700 13px var(--ui-font); }
@@ -84,26 +81,10 @@ button.layout-tile-name { display: flex; min-width: 0; min-height: 38px; flex: 1
 .layout-fixed legend { margin-bottom: 4px; font-size: 14px; font-weight: 700; }
 .layout-fixed label { display: flex; min-height: 32px; align-items: center; gap: 8px; cursor: pointer; }
 .layout-fixed input { width: 18px; height: 18px; accent-color: var(--red); }
-.layout-reset { display: inline-flex; align-items: center; gap: 7px; }
+.layout-reset { display: inline-flex; align-items: center; align-self: start; gap: 7px; }
 .layout-reset .line-icon { width: 16px; height: 16px; }
 
-/* The thumbnail opens the board from the settings. */
-.layout-open { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; text-align: start; }
-.layout-open:hover { border-color: var(--red); }
-.layout-open > span:last-child { display: grid; gap: 2px; }
-.layout-open strong { font-size: 15.5px; font-weight: 700; }
-.layout-open small { color: var(--ink-light); font-size: 13.5px; }
-.layout-thumbnail { display: grid; width: 96px; flex: 0 0 auto; grid-template-columns: 1fr 1fr; gap: 3px; padding: 5px; border-radius: 7px; background: linear-gradient(160deg, var(--page-a), var(--page-b)); }
-.layout-thumbnail > span { display: grid; align-content: start; gap: 2px; }
-.layout-thumbnail > span > span { display: grid; height: 11px; place-items: center; border-radius: 2px; background: var(--parch); color: var(--gold-text); }
-.layout-thumbnail .line-icon { width: 8px; height: 8px; stroke-width: 2.4; }
-
 @media (max-width: 760px) {
-  dialog.app-modal--layout { height: 92dvh; }
-  .app-modal--layout .app-modal-content { height: 100%; }
-  .app-modal--layout .app-modal-body { flex: 1; }
-  .app-modal--layout .layout-editor { min-height: 100%; }
-  .app-modal--layout .app-modal-foot { margin-top: auto; }
   .layout-page { padding: 7px; gap: 6px; }
   .layout-page > .layout-zone { padding: 5px; }
   .layout-tile { min-height: 46px; font-size: 12px; }

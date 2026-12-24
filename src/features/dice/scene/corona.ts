@@ -30,8 +30,6 @@ const paintCorona = (size: number, streamers: number, reach: number) => paintTex
 });
 
 const smallOnce = once(() => paintCorona(256, 90, 0.86));
-/** The same, for the whole table. */
-export const largeCoronaOnce = once(() => paintCorona(1024, 260, 0.8));
 
 /**
  * Turns the shadow of a die into the light around it, which then follows it everywhere. Nothing more is drawn than for

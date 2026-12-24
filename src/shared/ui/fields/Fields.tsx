@@ -43,15 +43,15 @@ export function Choice({
 }
 
 export function Switch({
-  label, hint, checked, onChange,
-}: { label: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  label, hint, checked, disabled = false, onChange,
+}: { label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className="switch">
       <span>
         {label}
         {hint && <small>{hint}</small>}
       </span>
-      <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       <i aria-hidden="true" />
     </label>
   );

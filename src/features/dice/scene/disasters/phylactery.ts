@@ -1,6 +1,5 @@
-import {
-  DoubleSide, Mesh, type BufferGeometry, type Material, type MeshPhysicalMaterial,
-} from 'three';
+import { Mesh, type BufferGeometry } from 'three';
+import { burning, BURNT, WHOLE } from '../burning';
 import {
   between, clamp01, easeOut, envelope, TAU,
 } from '../criticalEffect';
@@ -11,7 +10,6 @@ import {
 } from '../triumphs/phylactery';
 import { skinOf } from '../triumphs/pieces';
 import { paintSpot } from '../triumphs/props';
-import { CLOUDS } from '../triumphs/shaders';
 import { ease } from '../triumphs/sky';
 import { around, type Theatre, type Triumph } from '../triumphs/theatre';
 import { puffOnce } from './mishaps';
@@ -21,42 +19,19 @@ const [FIRST, APART] = [0.62, 0.115];
 const FULL = FIRST + (SOULS - 1) * APART;
 const [CATCHES, GONE] = [FULL + 0.12, FULL + 1.18];
 
-/** The same matter, eaten away by a fire: what is left of it is black near the edge, and the edge glows. */
-function burning(matter: Material, uniforms: { uBurnt: { value: number } }) {
-  const burnt = matter.clone() as MeshPhysicalMaterial;
-  burnt.side = DoubleSide;
-  burnt.customProgramCacheKey = () => `burnt-${matter.customProgramCacheKey()}`;
-  burnt.onBeforeCompile = (shader, renderer) => {
-    matter.onBeforeCompile(shader, renderer);
-    Object.assign(shader.uniforms, uniforms);
-    Object.assign(shader, {
-      vertexShader: shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBurnt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBurnt = position;'),
-      fragmentShader: shader.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vBurnt;\nuniform float uBurnt;\n${CLOUDS}`)
-        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-  float left = clouds(vBurnt * 2.7 + 4.) + .1 * vBurnt.y - uBurnt;
-  if (left < 0.) discard;
-  float near = uBurnt > .12 ? 1. : 0.;
-  gl_FragColor.rgb *= mix(1., smoothstep(.0, .24, left) * (gl_FrontFacing ? 1. : .15), near);
-  gl_FragColor.rgb += near * (vec3(.1, .85, .4) * smoothstep(.085, .02, left) + vec3(.75, 1., .8) * smoothstep(.03, .0, left));`),
-    });
-  };
-  return burnt;
-}
-
 /** Puts it over the die, and hides the die, as soon as it catches fire. */
 function consume(theatre: Theatre) {
   const { body } = theatre;
   const die = skinOf(body);
   if (!die) return;
   const uniforms = { uBurnt: { value: 0 } };
-  const matters = die.material.map((matter) => burning(matter, uniforms));
+  const matters = die.material.map((matter) => burning(matter, uniforms, ['.1, .85, .4', '.75, 1., .8']));
   const remains = new Mesh<BufferGeometry>(die.geometry, matters);
   theatre.put(remains, { order: 1 }, matters, (seconds) => {
     const burns = seconds >= CATCHES;
     die.visible = !burns;
     remains.visible = burns && seconds < GONE;
-    uniforms.uBurnt.value = 0.13 + 0.78 * clamp01((seconds - CATCHES) / (GONE - CATCHES)) ** 1.15;
+    uniforms.uBurnt.value = WHOLE + (BURNT - WHOLE) * clamp01((seconds - CATCHES) / (GONE - CATCHES)) ** 1.15;
     remains.position.copy(body.position);
     remains.quaternion.copy(body.quaternion).multiply(die.quaternion);
     remains.scale.copy(body.scale);

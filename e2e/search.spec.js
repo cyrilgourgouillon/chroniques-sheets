@@ -1,5 +1,5 @@
 import {
-  characterName, clickToolbarAction, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, test,
+  characterName, expect, expectSaved, finishPanel, openApp, openChapter, openSettings, panel, readActiveCharacter, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 
@@ -101,7 +101,7 @@ test('answers to single keys, but never while typing', async ({ page, isMobile }
 });
 
 test('speaks English after switching languages', async ({ page }) => {
-  await clickToolbarAction(page, 'Paramètres');
+  await openSettings(page, 'Affichage');
   await page.getByRole('radio', { name: 'English' }).check();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#sheet-band')).toContainText('Level 5 Guerrière');

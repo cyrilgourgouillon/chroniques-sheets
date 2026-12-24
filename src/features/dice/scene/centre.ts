@@ -8,6 +8,8 @@ export const ARRIVES = 0.36;
 const REACH = 5;
 /** No other die lies closer than this to the one that plays. */
 const APART = 2.8;
+/** For a die as large as the sun. */
+export const FAR_APART = 4;
 
 interface Place { x: number; y: number }
 
@@ -43,10 +45,10 @@ export function asUpright({ object, askew }: Pick<DieFigure, 'object' | 'askew'>
 }
 
 /** The others make room, if they lie where it goes. */
-export function makeRoom(centre: Place, { object }: Pick<DieFigure, 'object'>) {
+export function makeRoom(centre: Place, { object }: Pick<DieFigure, 'object'>, apart = APART) {
   const [left, up] = [object.position.x - centre.x, object.position.y - centre.y];
   const away = Math.hypot(left, up);
-  const push = away < APART ? APART - away : 0;
+  const push = away < apart ? apart - away : 0;
   const [x, y] = away > 0.01 ? [(left / away) * push, (up / away) * push] : [push, 0];
   return (seconds: number) => ({ x: x * eased(seconds / ARRIVES), y: y * eased(seconds / ARRIVES) });
 }

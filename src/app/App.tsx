@@ -1,5 +1,5 @@
 import {
-  useCallback, useEffect, useRef, useState,
+  useCallback, useEffect, useLayoutEffect, useRef, useState,
 } from 'react';
 import { useLocation, useMatches, useNavigate } from 'react-router';
 import {
@@ -22,7 +22,7 @@ import { confirmAction } from './lib/confirmAction';
 
 export default function App() {
   const language = useLanguage();
-  const { reduceMotion } = usePreferences();
+  const { reduceMotion, darkTiles } = usePreferences();
   const roster = useCharacterCollection();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -96,6 +96,12 @@ export default function App() {
     if (reduceMotion) document.documentElement.dataset.reduceMotion = 'true';
     else delete document.documentElement.dataset.reduceMotion;
   }, [reduceMotion]);
+
+  // Before the page is painted: a flash of pale tiles is what one wanted to avoid.
+  useLayoutEffect(() => {
+    if (darkTiles) document.documentElement.dataset.tiles = 'dark';
+    else delete document.documentElement.dataset.tiles;
+  }, [darkTiles]);
 
   useEffect(() => {
     document.documentElement.lang = language;

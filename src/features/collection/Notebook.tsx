@@ -9,13 +9,16 @@ import {
 } from '@/features/dice';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { t, useLanguage } from '@/shared/i18n';
+import { DEFAULT_THEME } from '@/shared/sheet/defaults';
 import { useEditing } from '@/shared/sheet/editing';
+import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { isFoundTheme, themeFoundWith } from '@/shared/theme';
 import Icon from '@/shared/ui/common/Icon';
 import Modal from '@/shared/ui/common/Modal';
 import { Switch } from '@/shared/ui/fields/Fields';
 import {
-  EVENT_KEEPSAKES, FINDS, forgetCollection, leftToFind, markRead, RAREST_SET, showClues, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type Collection, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
+  countFinds, EVENT_KEEPSAKES, FINDS, forgetCollection, leftToFind, markRead, RAREST_SET, showClues, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type Collection, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
 } from './model';
 import { SECRET_CLUES } from './model/clues';
 import { DICE_PAGES, IVY_PAGE, MEMORY_PAGES } from './model/notebookPages';
@@ -87,7 +90,7 @@ function Unknown({ clue }: { clue: string }) {
   );
 }
 
-function Count({ found, total }: { found: number; total: number }) {
+function Count({ of: { found, total } }: { of: { found: number; total: number } }) {
   return <small aria-label={t('foundSoFar', { count: found, total })}>{`${found} / ${total}`}</small>;
 }
 
@@ -286,6 +289,7 @@ function DiscoveryPage({ discovery, onOpen, onBack }: { discovery: Discovery; on
     }
   }
   const isInHand = discovery.kind === 'dice' && !hasRandomDice(data) && diceSetOf(data) === discovery.id;
+  const theme = discovery.kind === 'dice' ? themeFoundWith(discovery.id) : undefined;
   const turn = (step: number) => onOpen(pages[(position + step + pages.length) % pages.length]);
 
   return (
@@ -329,6 +333,9 @@ function DiscoveryPage({ discovery, onOpen, onBack }: { discovery: Discovery; on
           <div className="discovery-acts">
             <TriumphButton set={discovery.id} />
             {isInHand ? <p className="hint">{t('discoveryDiceInHand')}</p> : <button type="button" className="discovery-take" onClick={() => update(DICE_SET_FIELD, discovery.id)}>{t('diceTake')}</button>}
+            {theme && (data.theme === theme.value
+              ? <p className="hint">{t('themeWorn', { theme: t(theme.labelKey) })}</p>
+              : <button type="button" className="triumph-button" onClick={() => update('theme', theme.value)}>{t('themeWear', { theme: t(theme.labelKey) })}</button>)}
           </div>
         )}
         {discovery.kind === 'memory' && discovery.id === 'cat' && cat && (
@@ -353,20 +360,19 @@ export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose
       previous.current = null;
     }
   }, [discovery, isOpen]);
-  const { update } = useSheet();
+  const { data, update } = useSheet();
   const { armed, trigger, disarm } = useArmedAction(() => {
     forgetCollection();
     update(DICE_SET_FIELD, DEFAULT_DICE_SET);
+    if (isFoundTheme(fieldText(data.theme))) update('theme', DEFAULT_THEME);
     setDiscovery(null);
     previous.current = null;
     onClose();
   });
   const collection = useCollection();
-  const {
-    found, hasCat, memories, clues,
-  } = collection;
+  const { found, clues } = collection;
+  const finds = countFinds(collection);
   useEffect(() => { if (isOpen) markRead(); }, [isOpen]);
-  const seen = (keepsakes: readonly Keepsake[]) => keepsakes.filter((keepsake) => memories[keepsake]).length;
   const close = () => {
     disarm();
     setDiscovery(null);
@@ -381,21 +387,21 @@ export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose
           <section>
             <h3>
               {t('notebookSights')}
-              <Count found={seen(SIGHT_KEEPSAKES) + Number(hasCat)} total={SIGHT_KEEPSAKES.length + 1} />
+              <Count of={finds.sights} />
             </h3>
             <Sights onOpen={open} />
           </section>
           <section>
             <h3>
               {t('notebookDice')}
-              <Count found={found.length + 1} total={DICE.length} />
+              <Count of={finds.dice} />
             </h3>
             <Dice onOpen={open} />
           </section>
           <section>
             <h3>
               {t('notebookSecrets')}
-              <Count found={seen([...WORD_KEEPSAKES, ...EVENT_KEEPSAKES])} total={WORD_KEEPSAKES.length + EVENT_KEEPSAKES.length} />
+              <Count of={finds.secrets} />
             </h3>
             <Secrets onOpen={open} />
           </section>

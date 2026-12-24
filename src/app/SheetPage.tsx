@@ -37,7 +37,8 @@ function SheetPage({
 
   useEffect(() => {
     if (!band.current) return undefined;
-    const observer = new IntersectionObserver(([entry]) => onBandHidden(!entry.isIntersecting), { rootMargin: `-${TOP_BAR_HEIGHT}px 0px 0px` });
+    // The last one: on a busy machine, several changes come at once.
+    const observer = new IntersectionObserver((entries) => onBandHidden(!entries[entries.length - 1].isIntersecting), { rootMargin: `-${TOP_BAR_HEIGHT}px 0px 0px` });
     observer.observe(band.current);
     return () => observer.disconnect();
   }, [onBandHidden]);

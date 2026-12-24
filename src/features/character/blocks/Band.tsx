@@ -9,6 +9,8 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
 import { formatModifier } from '@/shared/utils/formatModifier';
+import { paintScene } from '../model/bandScenes';
+import { letCodeRain } from '../model/codeRain';
 import { paintResin } from '../model/resin';
 import HitPoints from './HitPoints';
 import Inspiration from './Inspiration';
@@ -19,10 +21,16 @@ export default function Band({ theme }: { theme: string }) {
   const { data, apply } = useSheet();
   const { edit } = useEditing();
   const resin = useRef<HTMLCanvasElement>(null);
+  const name = fieldText(data.nom_personnage).trim();
   // Read on the band itself: the page only takes its new theme afterwards.
   useLayoutEffect(() => {
-    if (resin.current) paintResin(resin.current, getComputedStyle(resin.current).getPropertyValue('--red').trim());
-  }, [theme]);
+    if (!resin.current) return undefined;
+    if (theme === 'terminal') return letCodeRain(resin.current);
+    const stop = paintScene(resin.current, theme);
+    if (!stop) paintResin(resin.current, resin.current);
+    return stop;
+    // The scenes leave room for the name.
+  }, [theme, name]);
 
   const read = (field: string) => fieldText(data[field]).trim();
   const level = characterLevel(data);

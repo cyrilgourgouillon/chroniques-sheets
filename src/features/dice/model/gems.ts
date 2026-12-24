@@ -91,13 +91,14 @@ export const GEMS = {
 } as const satisfies Record<string, Gem>;
 
 export type GemName = keyof typeof GEMS;
+export const GEM_NAMES = Object.keys(GEMS) as GemName[];
 
 /** A discarded die loses its colour. */
 export const SMOKE: Gem = { hue: 0, metal: SILVER, ramp: ['#141416', '#2f3034', '#505257', '#7b7e85', '#b4b7bd'] };
 
 const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
-export const closestGem = (hue: number) => (Object.keys(GEMS) as GemName[])
+export const closestGem = (hue: number) => GEM_NAMES
   .reduce((best, name) => (hueGap(GEMS[name].hue, hue) < hueGap(GEMS[best].hue, hue) ? name : best));
 
 /** Cheap swirls: sines bent by other sines, continuous across the whole solid. */

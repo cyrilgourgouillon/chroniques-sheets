@@ -14,6 +14,7 @@ import {
   WEAPONS,
 } from '../sheetLists';
 import { ABILITIES, SKILLS } from '../abilities';
+import { isOlderVersion, withRowsShown } from './olderSheets';
 import { listRowCount, MAX_LIST_ROWS } from './sheetRows';
 
 const FORMAT_VERSION = '2.0';
@@ -194,6 +195,7 @@ SCALAR_FIELDS.set('jets_favoris', ['favoriteRolls']);
 addFieldMap(['settings'], {
   theme: 'theme',
   jeu_de_des: 'diceSet',
+  couleur_d20: 'd20Color',
   textarea_mode: 'textAreaMode',
   compact_lists: 'compactLists',
   compact_weapons: 'compactWeapons',
@@ -624,8 +626,11 @@ export const parseSheet = (text: string, { validateFields = false } = {}) => {
   if (validateFields && Object.keys(data).some((key) => isSheetField(key) && !Object.hasOwn(fields, key))) {
     throw new TypeError('Invalid character field value');
   }
-  const normalized = grouped && !historicalLists ? fields : normalizeClassFeatureNotes(fields);
-  return normalizeCompactLists(normalizeTextAreaMode(normalized));
+  const isCurrentShape = grouped && !historicalLists;
+  const normalized = normalizeCompactLists(normalizeTextAreaMode(isCurrentShape ? fields : normalizeClassFeatureNotes(fields)));
+  const version = isRecord(parsed.metadata) ? parsed.metadata.version : undefined;
+  // The other shapes are all older. One in the current shape that does not say was written by hand, and means what it says.
+  return (version === undefined ? !isCurrentShape : isOlderVersion(version)) ? withRowsShown(normalized) : normalized;
 };
 
 export const sheetFileName = (data: SheetData) => {

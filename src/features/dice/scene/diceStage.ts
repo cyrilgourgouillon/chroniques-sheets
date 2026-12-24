@@ -68,6 +68,8 @@ export function createDiceStage(host: HTMLElement) {
       CLOCK.value = (performance.now() / 1000) % 3600;
       renderer.render(scene, camera);
     },
+    /** Compiles what the scene holds, hidden or not, while the rest goes on. */
+    compile: () => renderer.compileAsync(scene, camera),
     /** Compiles and loads what the scene holds, out of sight. The shaders compile without holding the page. */
     async prepare() {
       camera.position.z = CAMERA_HEIGHT * 4;

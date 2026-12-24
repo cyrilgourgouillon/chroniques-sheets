@@ -1,0 +1,16 @@
+/* The theme of squared paper: the blocks are its pages, with their margin. */
+[data-theme='copybook'] {
+  --squares: repeating-linear-gradient(0deg, transparent 0 20px, rgb(92 140 214 / .19) 20px 21px), repeating-linear-gradient(90deg, transparent 0 20px, rgb(92 140 214 / .19) 20px 21px);
+}
+
+[data-theme='copybook'] :is(.ability, .app-modal, .drawer, .dice-tray) { background: var(--squares), #fff; }
+[data-theme='copybook'] .block { --side: 27px; padding-right: 15px; background: linear-gradient(90deg, transparent 15px, rgb(208 58 70 / .55) 15px 16px, transparent 16px), var(--squares), #fff; }
+[data-theme='copybook'] .block-head { margin-right: -15px; padding: 7px 15px 7px var(--side); }
+[data-theme='copybook'] .skills li { margin-inline: -4px -6px; padding-inline: 4px 6px; }
+
+.theme-picker [data-theme='copybook'] span { background: linear-gradient(90deg, transparent 13px, rgb(208 58 70 / .7) 13px 14px, transparent 14px), repeating-linear-gradient(0deg, transparent 0 8px, rgb(92 140 214 / .34) 8px 9px), repeating-linear-gradient(90deg, transparent 0 8px, rgb(92 140 214 / .34) 8px 9px), #fff; box-shadow: inset 0 0 0 1px var(--border); }
+
+@media (max-width: 760px) {
+  [data-theme='copybook'] .block { --side: 22px; padding-right: 11px; background: linear-gradient(90deg, transparent 11px, rgb(208 58 70 / .55) 11px 12px, transparent 12px), var(--squares), #fff; }
+  [data-theme='copybook'] .block-head { margin-right: -11px; padding-right: 8px; }
+}

@@ -1,0 +1,32 @@
+/*
+ * The theme of the sun and the moon: the page is the moon, and the light goes past its edge, under the band.
+ * The abilities keep their colours, as planets do.
+ */
+.band[data-theme='eclipse'] { background: #000; }
+.band[data-theme='eclipse'] > canvas { display: none; }
+.band[data-theme='eclipse']::before {
+  inset: auto 0 0; z-index: -1; height: 230px;
+  background: radial-gradient(ellipse var(--reach, 90%) 150% at 50% 188%, #000 0 65.4%, #fff 65.9%, rgb(226 234 255 / .6) 67%, rgb(190 206 255 / .25) 74%, rgb(150 170 230 / .08) 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent 2%, #000 30% 70%, transparent 98%);
+}
+/* The last ray, where the ring is not closed yet. */
+.band[data-theme='eclipse']::after { content: ''; position: absolute; z-index: -1; bottom: -6px; left: 50%; width: 150px; height: 60px; background: radial-gradient(closest-side, #fff 6%, rgb(226 234 255 / .55) 26%, transparent); translate: -50%; animation: last-ray 7s ease-in-out infinite; }
+@keyframes last-ray { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+[data-theme='eclipse'] :is(.block, .ability) { border-color: rgb(255 255 255 / .34); box-shadow: 0 0 0 1px rgb(255 255 255 / .05), 0 0 26px rgb(214 226 255 / .13); }
+[data-theme='eclipse'] .json-drawer-editor { background: #050507; }
+[data-theme='eclipse'] .block-head { border-bottom-color: rgb(255 255 255 / .5); }
+[data-theme='eclipse'] :is(.app-modal, .drawer, .dice-tray, .palette) { border-color: rgb(255 255 255 / .42); box-shadow: 0 0 60px rgb(214 226 255 / .2); }
+
+/* Its colours elsewhere: the character in the list, and what is found. */
+.roster-list li[data-theme='eclipse'] { background: radial-gradient(ellipse 80% 150% at 50% 214%, #000 0 71%, #fff 72%, rgb(200 214 255 / .3) 76%, transparent 96%), #050506; }
+body[data-theme='eclipse'] .dice-gift { background: radial-gradient(120% 90% at 50% 0, #2a2c36, #000 72%); border-color: rgb(255 255 255 / .6); }
+
+.theme-picker [data-theme='eclipse'] span::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 80% 130% at 50% 172%, #000 0 62%, #fff 63.5%, rgb(190 206 255 / .4) 70%, transparent 92%); }
+.theme-picker [data-theme='eclipse'] .shape { fill: #000; stroke: #fff; }
+
+@media (max-width: 760px) {
+  .band[data-theme='eclipse'] { --reach: 170%; }
+  .band[data-theme='eclipse']::before { height: 130px; }
+  .band[data-theme='eclipse']::after { bottom: -7px; width: 100px; height: 38px; }
+}

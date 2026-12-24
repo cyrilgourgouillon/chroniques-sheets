@@ -1,5 +1,5 @@
 import {
-  clickToolbarAction, expect, openApp, openChapter, openDice, readActiveCharacter, test,
+  expect, openApp, openChapter, openDice, openSettings, readActiveCharacter, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
 import { keepResults, nextRolls } from './helpers/dice.js';
@@ -85,12 +85,12 @@ test.describe('results', () => {
       await expect(page.locator('.dice-flash-total')).toHaveText(String(value + 2));
     };
     const toggle = async (isOn) => {
-      await clickToolbarAction(page, 'Paramètres');
+      await openSettings(page, 'Lancers');
       await effects.press('Space');
       await expect(effects).toBeChecked({ checked: isOn });
       await page.getByRole('button', { name: 'Terminé' }).click();
     };
-    await clickToolbarAction(page, 'Paramètres');
+    await openSettings(page, 'Lancers');
     await expect(effects).toBeChecked();
     await page.keyboard.press('Escape');
     await toggle(false);
@@ -231,7 +231,7 @@ test('shows the result and starts the right effect for a natural 20 or 1', async
 
 test('gathers the dice in the hand, throws them in one gesture, and remembers the setting', async ({ page, isMobile }) => {
   await openApp(page);
-  await clickToolbarAction(page, 'Paramètres');
+  await openSettings(page, 'Lancers');
   const strength = page.getByRole('slider', { name: 'Force du lancer' });
   await expect(strength).toBeVisible();
   await page.getByRole('switch', { name: 'Lancer les dés à la main' }).check();

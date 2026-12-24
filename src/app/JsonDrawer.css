@@ -9,6 +9,7 @@ body { --json-drawer-width: min(680px, 38vw); }
   main[data-json-drawer-open='true'] .stats { grid-column: 1 / -1; grid-template-columns: repeat(3, 66px) 1fr; }
   main[data-json-drawer-open='true'] .stats dl { justify-content: start; }
   main[data-json-drawer-open='true'] .bar:not([data-brief]) .bar-who { display: none; }
+  main[data-json-drawer-open='true'] .palette { left: 0; }
   main[data-json-drawer-open='true'] .abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   main[data-json-drawer-open='true'] .sheet { grid-template-columns: minmax(0, 1fr); }
   main[data-json-drawer-open='true'] .sheet[data-checks] { grid-template-columns: 250px minmax(0, 1fr); }
@@ -62,7 +63,7 @@ body { --json-drawer-width: min(680px, 38vw); }
 .json-drawer-footer { padding-top: 14px; }
 .json-drawer-status,
 .json-drawer-error { min-height: 20px; margin: 0 0 12px; color: var(--ink-light); font: 500 12px/1.5 var(--ui-font); overflow-wrap: anywhere; }
-.json-drawer-error { color: #9b332b; }
+.json-drawer-error { color: var(--alarm); }
 .json-drawer-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .json-drawer-actions button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; color: var(--ink); background: var(--parch-mid); font: 700 13px var(--ui-font); cursor: pointer; }
 .json-drawer-actions button:hover { border-color: var(--gold); }

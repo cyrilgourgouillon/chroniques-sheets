@@ -104,7 +104,7 @@ Le bloc `metadata` est facultatif à l’import individuel. L’application le r
 | `classe` | Copie de `character.identity.class`, ou `""`. |
 | `niveau` | Copie de `life.level`, ou `""`. |
 | `theme` | Copie de `settings.theme`, ou `"fighter"`. |
-| `version` | Version de l’application, ici `"5.0.0"`. |
+| `version` | Version de l’application, ici `"6.2.0"`. Un fichier d’avant la 6.0.0 s’ouvre avec toutes ses armes, ses capacités et ses sorts en vue et dépliés : leur `combat` à `"false"` et leur `replie` à `"true"` sont retirés, parce que le premier ne rangeait encore rien. Sans version, la fiche est lue telle quelle. |
 | `formatVersion` | Version du format individuel, `"2.0"`. |
 | `generatedAt` | Date et heure UTC au format ISO 8601. Ajoutées au téléchargement. |
 
@@ -714,14 +714,15 @@ Chaque ligne de `quests` est un objet.
 
 Vous pouvez omettre le bloc `settings` entier. Il contient des préférences propres à cette fiche.
 
-Depuis la 5.2.0, la réduction des animations et les réglages des dés appartiennent au navigateur. Les clés `reduceMotion`, `dismissDiceOnClick`, `manualDiceThrow`, `diceThrowPower`, `diceSpinPower` et `diceSize` des anciens fichiers sont acceptées, sans effet, et ne sont plus exportées.
+Depuis la 5.2.0, la réduction des animations et les réglages des dés appartiennent au navigateur, comme les tuiles sombres depuis la 6.2.0. Les clés `reduceMotion`, `dismissDiceOnClick`, `manualDiceThrow`, `diceThrowPower`, `diceSpinPower` et `diceSize` des anciens fichiers sont acceptées, sans effet, et ne sont plus exportées.
 
 Depuis la 6.0.0, la fiche tient sur une seule page, sans repli ni affichage compact. `textAreaMode`, `compactWeapons`, `compactSpells`, `questStatusFilter`, `sections` et `combatSummaryLayout` ne changent plus rien à l’écran. La fiche les conserve et les exporte pour que le fichier s’ouvre comme avant dans une version plus ancienne.
 
 | Clé dans `settings` | Valeur et défaut |
 | --- | --- |
-| `theme` | `fighter` (défaut), `rogue`, `wizard`, `druid`, `paladin`, `necromancer`, `barbarian`, `assassin`, `bard`, `monk`, `warlock`, `ranger`. |
+| `theme` | `fighter` (défaut), `rogue`, `wizard`, `druid`, `paladin`, `necromancer`, `barbarian`, `assassin`, `bard`, `monk`, `warlock`, `ranger`, puis `cleric`, `sorcerer`, `artificer`, `vigil`, `feywild`, `hells`, `storm`, `darkula`, `monokai`, `solarized`, `commit`, `synthwave`, `copybook`, `terminal`, `obsidian`, `night`, `kintsugi` et `eclipse` (depuis la 6.2.0). Les six derniers se débloquent avec leurs dés : `paper` pour `copybook`, `code` pour `terminal`, et le jeu du même nom pour les autres. Un thème reçu avec un fichier s’affiche même s’il n’a pas encore été trouvé dans ce navigateur. |
 | `diceSet` | Dés du personnage (depuis la 6.1.0) : `gems` (défaut), `ember`, `dragon`, `obsidian`, `bone`, `frost`, `night`, `steel`, `fate`, `code`, `billiards`, `glass`, `pixels`, `paper`, `phylactery`, `opal`, puis `kintsugi`, `jelly`, `forgotten` et `eclipse` (depuis la 6.2.0). `random` (depuis la 6.2.0) en prend un différent à chaque lancer, parmi ceux trouvés dans ce navigateur. Un jeu reçu avec un fichier s’utilise même s’il n’a pas encore été trouvé dans ce navigateur. Un code inconnu donne `gems`. |
+| `d20Color` | Couleur du d20 (depuis la 6.2.0) : `theme` (défaut) lui donne celle du thème, `set` lui laisse celle de son jeu de dés, et `ruby`, `amber`, `emerald`, `lagoon`, `sapphire` ou `amethyst` une gemme qui ne change pas avec le thème. Sans effet avec `eclipse`, dont le d20 est toujours le soleil. |
 | `textAreaMode` | `edit` (défaut) pour écrire, `visual` pour l’aperçu. |
 | `compactWeapons` | `"true"` pour l’affichage compact des armes. Désactivé par défaut. |
 | `compactSpells` | `"true"` pour l’affichage compact des sorts. Désactivé par défaut. |

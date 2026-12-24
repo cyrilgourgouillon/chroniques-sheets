@@ -27,11 +27,12 @@ ce qui a été choisi.
 - Dans le panneau de Dice Roller, avec les listes « Dés » et « Couleur ».
 - Dans les réglages du plugin, en photo, avec des boutons pour les voir rouler.
 
-La couleur est celle du d20, comme sur la fiche : l’accent d’Obsidian, ramené à la gemme la plus proche, ou l’une des six
-gemmes. Avec les Gemmes, les Pixels et le Billard, un autre dé change aussi, pour ne pas en avoir deux pareils. Éclipse
-fait exception : son d20 est toujours le soleil.
+La couleur est celle du d20, comme sur la fiche : l’accent d’Obsidian, ramené à la gemme la plus proche, l’une des six
+gemmes, ou celle du jeu de dés, comme ses autres dés. Avec les Gemmes, les Pixels et le Billard, un autre dé change
+aussi, pour ne pas en avoir deux pareils. Éclipse fait exception : son d20 est toujours le soleil.
 
-Tous les jeux de la fiche sont là dès le départ, même ceux qui s’y gagnent.
+Tous les jeux de la fiche sont là dès le départ, même ceux qui s’y gagnent. « Au hasard » en sort un différent à chaque
+lancer, effets compris.
 
 La taille des dés et le temps qu’ils restent à l’écran viennent des réglages de Dice Roller, sous « Graphical Dice ».
 Ses réglages de couleur et de police ne concernent plus que les dés qu’il montre encore lui-même.
@@ -52,8 +53,9 @@ Un clic pendant le lancer fait partir les dés et donne le résultat.
 Un 20 naturel lance la fête du jeu de dés choisi, et un 1 naturel la même en ratée. La page s’assombrit le temps de l’effet, et un
 clic l’arrête. Le résultat, lui, n’attend pas : il s’affiche dès que les dés sont posés.
 
-Éclipse a les siens : la table s’éteint quand les dés roulent, et la lune rougit sur un 1. Avec avantage ou désavantage,
-le second d20 est la lune ; s’il tombe un 1 et un 20 ensemble, le dé qui compte passe devant l’autre.
+Éclipse a les siens : la table s’éteint quand les dés roulent, et sur un 1, le soleil devient une lune qui rougit. Avec
+avantage ou désavantage, l’un des deux d20 est la lune. S’il tombe un 1 et un 20 ensemble, ils viennent côte à côte, et
+le dé qui compte passe devant l’autre.
 
 Les effets suivent la règle de la fiche : un seul d20 compte dans le jet, seul, avec avantage ou avec désavantage
 (`1d20+5`, `2d20kh1`). Ils se coupent dans les réglages du plugin, et ne se montrent pas à qui demande moins d’animations

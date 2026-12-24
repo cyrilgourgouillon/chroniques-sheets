@@ -18,6 +18,15 @@ export function conjunctionOf(dice: readonly RolledDie[]): readonly [discarded: 
   return null;
 }
 
+/**
+ * When only one of the two d20 of an advantage has something to say, the other has to be the moon: a 20 is the sun, and a 1
+ * is a sun that goes out. When they meet, they fall as they come, and change parts in front of everybody if they have to.
+ */
+export function moonOf(dice: readonly RolledDie[]) {
+  const other = dice.findIndex(({ sides, dropped }) => sides === D20 && dropped);
+  return other < 0 ? undefined : other;
+}
+
 /** What two d20 held still, in the dark, may bring about. */
 export interface Ritual {
   /** The dice only listen to a character who has inspiration. */
@@ -42,7 +51,7 @@ export const setOmens = (changes: Partial<Omens>) => { omens = { ...omens, ...ch
 export const readOmens = () => omens;
 
 /** How long the result waits for the two dice to be done with the sky. */
-export const CONJUNCTION_MS = 6600;
+export const CONJUNCTION_MS = 7050;
 
 /** Whether this roll stops the sky: with the dice of an eclipse, each time. With any others, once, for whoever has never seen one. */
 export const showsConjunction = ({ dice, request }: { dice: readonly RolledDie[]; request: { fromSheet?: boolean } }, set: DiceSetId) => (

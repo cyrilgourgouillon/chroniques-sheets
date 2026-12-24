@@ -66,6 +66,27 @@ describe('useLinkedFile', () => {
     assert.equal(fake.store.get('handle'), fake.handle);
   });
 
+  test('shows what an older file holds, and only writes it again once the sheet changes', async () => {
+    const fake = fakeApi();
+    fake.setText(JSON.stringify({ metadata: { version: '5.2.0' }, character: { identity: { characterName: 'Kresk' } }, weapons: [{ nom: 'Dague', combat: 'false' }] }));
+    let sheet: Record<string, unknown> = {};
+    const { result, rerender } = renderHook(() => useLinkedFile({
+      data: sheet, onLoad: (loaded) => { sheet = loaded; }, notify, api: toApi(fake.api),
+    }));
+    await act(async () => { await result.current.link(); });
+    assert.deepEqual([sheet.arme1_nom, sheet.arme1_combat], ['Dague', undefined]);
+    // The copy that the browser keeps is the same sheet, not the same object.
+    sheet = { ...sheet };
+    rerender();
+    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 380); }); });
+    assert.deepEqual([fake.writes.length, result.current.conflict], [0, null]);
+    sheet = { ...sheet, niveau: '4' };
+    rerender();
+    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 380); }); });
+    assert.equal(fake.writes.length, 1);
+    assert.equal(JSON.parse(fake.writes[0]).weapons[0].combat, undefined);
+  });
+
   test('reconnects a remembered file on mount', async () => {
     const fake = fakeApi();
     fake.store.set('handle', fake.handle);

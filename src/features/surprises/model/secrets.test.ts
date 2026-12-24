@@ -2,11 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clueAt } from '@/features/collection/model/clues';
 import { EVENT_KEEPSAKES, WORD_KEEPSAKES } from '@/features/collection/model/keepsakes';
+import { collection } from '@/shared/i18n/messages/collection';
+import { settings } from '@/shared/i18n/messages/settings';
+import { THEMES } from '@/shared/theme';
 import { insultFor } from './insults';
 import { RITUAL, RUMOURS, tellsRitual } from './rumours';
 import { readSecretWord } from './words';
 
 const keepsakeOf = (text: string) => readSecretWord(text)?.keepsake;
+
+test('no theme has the name of a secret word: the search would whisper it', () => {
+  THEMES.forEach(({ labelKey }) => Object.values({ ...collection, ...settings }[labelKey]).forEach((name) => assert.equal(readSecretWord(name), null, name)));
+});
 
 test('a secret word is read whole, whatever its capitals and its punctuation', () => {
   for (const [text, keepsake] of [

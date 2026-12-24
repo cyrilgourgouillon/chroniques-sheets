@@ -64,8 +64,8 @@ export const EMBLEMS: Record<DiceSetId, Emblem> = {
   jelly: { path: `M24 1.5L44 11.5L24 21.5L4 11.5ZM2.5 15L22.3 24.9V46.5L2.5 36.5ZM45.5 15L25.7 24.9V46.5L45.5 36.5Z${disc(10.5, 26.5, 2.7)}${disc(16, 36, 1.9)}M31 38.5L30 36L32.4 34.8L37.6 28.6L37 26L39.6 25.4L41 27.6L43 28.4L42 30.8L39.6 30.8L34.4 37L35 39.4L32.6 40.4Z` },
   // Nobody has touched it for a long time.
   forgotten: { path: WEB, pen: 2.5 },
-  // The last spark, before the sun is gone: astronomers call it the diamond ring.
-  eclipse: { path: `${disc(22, 26, 19)}${disc(22, 26, 14.8)}M37 0L39.4 9.6L48 12L39.4 14.4L37 24L34.6 14.4L26 12L34.6 9.6Z` },
+  // The star of the app, as on the Gems: a ring looked too much like a zero for a side that says twenty.
+  eclipse: { path: STAR },
 };
 
 /** Seven squares wide, like a numeral of two digits. */

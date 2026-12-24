@@ -15,9 +15,12 @@ beforeEach(async () => {
 
 test('reads and writes the preferences of the browser', () => {
   assert.deepEqual(preferences.getPreferences(), preferences.DEFAULT_PREFERENCES);
-  preferences.updatePreferences({ diceSize: 150, manualDiceThrow: true, criticalEffects: false });
+  preferences.updatePreferences({
+    diceSize: 150, manualDiceThrow: true, criticalEffects: false, darkTiles: true,
+  });
   assert.equal(preferences.getPreferences().diceSize, 150);
   assert.equal(preferences.getPreferences().criticalEffects, false);
+  assert.equal(preferences.getPreferences().darkTiles, true);
   assert.equal(JSON.parse(localStorage.getItem('perso_preferences')!).manualDiceThrow, true);
 });
 
@@ -26,7 +29,7 @@ test('keeps the settings of the sheet in use before the update, only once', () =
     reduce_motion: 'true', dismiss_dice_on_click: 'false', dice_throw_power: '140', dice_size: '900', nom_personnage: 'Kaela',
   });
   assert.deepEqual(preferences.getPreferences(), {
-    reduceMotion: true, dismissDiceOnClick: false, criticalEffects: true, manualDiceThrow: false, diceThrowPower: 140, diceSpinPower: 100, diceSize: 200,
+    reduceMotion: true, darkTiles: false, dismissDiceOnClick: false, criticalEffects: true, manualDiceThrow: false, diceThrowPower: 140, diceSpinPower: 100, diceSize: 200,
   });
   preferences.adoptSheetPreferences({ reduce_motion: 'false' });
   assert.equal(preferences.getPreferences().reduceMotion, true);

@@ -8,8 +8,8 @@
 [data-ability='intelligence'] { --ability: #7638d4; }
 [data-ability='sagesse'] { --ability: #a95f00; }
 [data-ability='charisme'] { --ability: #c61760; }
-/* A shade darker, for small words on the cream of the blocks. */
-[data-ability] { --ability-text: color-mix(in oklab, var(--ability) 86%, #000); }
+/* A shade darker, for small words on the cream of the blocks. Paler on dark tiles. */
+[data-ability] { --ability-text: color-mix(in oklab, var(--ability) var(--ability-share, 86%), var(--ability-toward, #000)); }
 
 .ability { position: relative; }
 .abilities { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }

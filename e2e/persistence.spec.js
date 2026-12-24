@@ -170,3 +170,50 @@ test('reminds of a copy once the last adventures of a character are a month old'
   await expect(characterName(page)).toHaveText('Kaela');
   await expect(reminder).toHaveCount(0);
 });
+
+test('unfolds the weapons, the features and the spells of a file from before 6.0', async ({ page }) => {
+  await openApp(page);
+  const row = { combat: 'false', replie: 'true' };
+  const older = {
+    metadata: { version: '5.2.0' },
+    character: { identity: { characterName: 'Maraline', class: 'Magicienne' } },
+    life: { level: '7' },
+    weapons: [{ nom: 'Dague' }, { nom: 'Arbalète légère', ...row }],
+    classFeatures: [{ titre: 'Restauration arcanique', ...row }],
+    spells: { known: [{ nom: 'Bouclier', niveau: '1', ...row }] },
+  };
+  const open = (file) => page.locator('input[type="file"]').setInputFiles({ name: 'maraline.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await open(older);
+  await expect(characterName(page)).toHaveText('Maraline');
+  await expect(page.locator('details.away')).toHaveCount(0);
+  await expect(page.locator('#section-armes .card-name')).toHaveCount(2);
+  await expect.poll(async () => {
+    const { arme2_nom: name, ...data } = await readActiveCharacter(page);
+    return [name, ...Object.keys(data).filter((key) => /_(combat|replie)$/.test(key))];
+  }).toEqual(['Arbalète légère']);
+
+  // The same file, written by a version that puts away what it is told to.
+  await open({ ...older, metadata: { version: '6.0.0' } });
+  await expect(page.locator('#section-armes details.away summary')).toHaveText('Rangé : Arbalète légère');
+});
+
+test('unfolds what the browser has kept since before 6.0, once', async ({ page }) => {
+  await openApp(page);
+  const keep = (updatedAt) => page.evaluate((when) => {
+    const collection = JSON.parse(localStorage.getItem('perso_characters'));
+    const entry = collection.characters[collection.activeCharacterId];
+    Object.assign(entry, { createdAt: '2026-12-01T10:00:00.000Z', updatedAt: when });
+    entry.data.arme1_combat = 'false';
+    localStorage.setItem('perso_characters', JSON.stringify(collection));
+  }, updatedAt);
+  const away = page.locator('#section-armes details.away');
+  await keep('2026-12-20T10:00:00.000Z');
+  await page.reload();
+  await expect(page.locator('#section-armes .card-name')).toBeVisible();
+  await expect(away).toHaveCount(0);
+  expect((await readActiveCharacter(page)).arme1_combat).toBeUndefined();
+  // Put away since then: that was a choice.
+  await keep('2026-12-23T10:00:00.000Z');
+  await page.reload();
+  await expect(away).toHaveCount(1);
+});

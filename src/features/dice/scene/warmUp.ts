@@ -3,6 +3,7 @@ import { pause, whenIdle } from '@/shared/utils/idle';
 import { diceSetNamed, type DiceSetId } from '../model/diceSets';
 import { simulateThrow } from '../model/throwPhysics';
 import { createEffectKit, type CriticalEffect } from './criticalEffect';
+import { createBlackout } from './blackout';
 import { createCriticalFailure } from './criticalFailure';
 import { createCriticalSuccess } from './criticalSuccess';
 import { createDiceStage, type DiceStage } from './diceStage';
@@ -81,7 +82,11 @@ export async function warmUpDice(set: DiceSetId, isWanted: () => boolean, host =
     if (!await next(() => { show(sides); })) return;
   }
   // An advantage may bring a d20 that is unlike the first.
-  if (diceSetNamed(set).second && !await next(() => { show(20, true); })) return;
+  if (diceSetNamed(set).second) {
+    if (!await next(() => { show(20, true); })) return;
+    // And once in front of the sun, it is black.
+    if (!await next(() => { createBlackout(show(20, true)); })) return;
+  }
   // It leaves one of them aside when it lands, in the middle of the animation.
   if (!await next(() => show(20).setFinish('dropped'))) return;
   if (!await next(() => keepScene('triumph', stage, show(20), set))) return;

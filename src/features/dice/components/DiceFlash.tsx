@@ -1,5 +1,6 @@
 import { t } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
+import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import {
   useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
@@ -12,7 +13,7 @@ import { useThrowAnimation } from '../hooks/useThrowAnimation';
 import { useShowThrow, useThrowShown } from '../hooks/useThrowShown';
 import { useVisibleViewport } from '../hooks/useVisibleViewport';
 import { CONJUNCTION_MS, showsConjunction } from '../model/conjunction';
-import type { DiceSetId } from '../model/diceSets';
+import { d20ColorOf, type DiceSetId } from '../model/diceSets';
 import { diceSetOf, hasRandomDice, randomDiceFor } from '../model/randomDice';
 import { announceRoll } from '../model/rollText';
 import { DISASTER_GLOOM } from '../model/disasterGloom';
@@ -47,7 +48,7 @@ export default function DiceFlash() {
   const thrown = lastRoll && hasRandomDice(data) ? randomDiceFor(lastRoll.id) : undefined;
   const set = thrown ?? diceSetOf(data);
   // The next ones are only made ready once those on the table are gone.
-  useDiceWarmUp(data.theme, isShown ? set : diceSetOf(data));
+  useDiceWarmUp(`${fieldText(data.theme)} ${d20ColorOf(data)}`, isShown ? set : diceSetOf(data));
   const preferences = usePreferences();
   const still = preferences.reduceMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   if (!lastRoll) return null;
@@ -171,7 +172,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const content = (
     <>
       {!resultOnly && (
-        <div className="dice-backdrop" data-set={set} data-settled={settled} data-critique={effects && !hasConjunction ? critical : undefined} data-conjunction={(settled && hasConjunction) || undefined} style={{ '--triumph': TRIUMPH_LIGHT[set], '--gloom': DISASTER_GLOOM[set] } as CSSProperties} aria-hidden="true" />
+        <div className="dice-backdrop" data-set={set} data-settled={settled} data-critique={effects && !hasConjunction ? critical : undefined} data-conjunction={(settled && hasConjunction) || undefined} aria-hidden="true" />
       )}
       <div
         className="dice-flash"
@@ -191,6 +192,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
           <ThrowResultCard
             roll={roll}
             side={cardSide}
+            set={set}
             onFollowUp={() => { if (roll.followUp) rollAgain(roll.followUp, { inTray: roll.inTray }); }}
           />
         )}
@@ -206,7 +208,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
       )}
     </>
   );
-  const style = { '--dice-result-hold': `${holdTime}ms` } as CSSProperties;
+  const style = { '--dice-result-hold': `${holdTime}ms`, '--triumph': TRIUMPH_LIGHT[set], '--gloom': DISASTER_GLOOM[set] } as CSSProperties;
 
   return createPortal(
     manual ? (

@@ -11,6 +11,8 @@ import type { DiceSetId } from '../model/diceSets';
 import { DISASTER_GLOOM } from '../model/disasterGloom';
 import { TRIUMPH_LIGHT } from '../model/triumphLight';
 import type { CardSide } from '../scene/diceThrow';
+import SetNumber from './SetNumber';
+import { CardTitle } from './ThrowResultCard';
 
 const HOLD_MS = 4560;
 const STILL_HOLD_MS = 2600;
@@ -109,11 +111,11 @@ export default function ShownThrow({
       <div className="dice-flash" data-settled={isSettled} data-critique={isSettled ? critical : undefined} data-still={isStill || undefined}>
         <div ref={table} className="dice-flight" data-sides={20} />
         {stage !== 'thrown' && (
-          <div key={stage} className="dice-flash-result" data-side={side} aria-hidden="true">
+          <div key={stage} className="dice-flash-result" data-side={side} data-set={set} aria-hidden="true">
             {isSettled && <div className="dice-critical-title"><span>{t(critical === 'echec' ? 'criticalFailureTitle' : 'criticalHitTitle')}</span></div>}
             <div className="result-card">
-              <header>{stage === 'caught' ? caught : title}</header>
-              <div className="result-totals"><div><strong className="dice-flash-total">{shown}</strong></div></div>
+              <CardTitle set={set}>{stage === 'caught' ? caught : title}</CardTitle>
+              <div className="result-totals"><div><strong className="dice-flash-total"><SetNumber set={set} value={shown} /></strong></div></div>
             </div>
           </div>
         )}

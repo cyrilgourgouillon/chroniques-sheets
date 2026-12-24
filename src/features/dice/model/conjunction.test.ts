@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  attractionAfter, conjunctionOf, HOLD_SECONDS, setOmens, showsConjunction,
+  attractionAfter, conjunctionOf, HOLD_SECONDS, moonOf, setOmens, showsConjunction,
 } from './conjunction';
 import { gemOfDie, pairedOff } from './diceSets';
 import { isNoDie } from './noDie';
@@ -62,4 +62,10 @@ test('around the sun, each die is another planet, and one of them is the full mo
 test('a die without a face, or no die at all, is told from a formula that is only wrong', () => {
   for (const formula of ['d0', 'D0', '1d0', ' 0d20 ', '0 d 6', '0d0', 'd00']) assert.equal(isNoDie(formula), true, formula);
   for (const formula of ['d20', '10d6', 'd10', '1d20+0', 'd', '0', 'd-0', '20d', '100']) assert.equal(isNoDie(formula), false, formula);
+});
+
+test('a d20 that has something to say is the sun, whichever came first', () => {
+  const moon = (...dice: Parameters<typeof moonOf>[0]) => pairedOff('eclipse', dice, moonOf(dice)).findIndex(({ isSecond }) => isSecond);
+  assert.deepEqual([moon(d20(20), d20(7, true)), moon(d20(7, true), d20(20)), moon(d20(14, true), d20(1))], [1, 0, 0]);
+  assert.equal(moonOf([d20(20)]), undefined);
 });

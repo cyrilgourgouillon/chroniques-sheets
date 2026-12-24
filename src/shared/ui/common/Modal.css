@@ -2,13 +2,13 @@
 .app-modal { width: min(540px, calc(100vw - 28px)); max-width: none; max-height: min(820px, calc(100dvh - 32px)); margin: auto; overflow: hidden; border: 1px solid var(--band-line); border-radius: 16px; background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg)); box-shadow: 0 28px 100px rgba(0, 0, 0, .55); color: var(--ink); }
 .app-modal::backdrop { background: color-mix(in srgb, var(--page-b) 72%, transparent); backdrop-filter: blur(3px); }
 .app-modal-content { display: flex; max-height: inherit; flex-direction: column; }
-.app-modal-heading { display: flex; min-height: 60px; flex: none; align-items: center; gap: 12px; padding: 8px 12px 8px 22px; border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; }
+.app-modal-heading { display: flex; min-height: 60px; flex: none; align-items: center; gap: 12px; padding: 8px 12px 8px 22px; border-bottom: 1px solid var(--band-line); background: var(--band); color: var(--on-band); }
 .app-modal-heading > div { margin-right: auto; }
 .app-modal-heading h2 { font: 400 26px/1.2 var(--display-font); }
-.app-modal-heading :focus-visible { outline-color: #fff; }
-.app-modal-eyebrow { color: var(--yellow); font-size: 13px; font-weight: 600; }
+.app-modal-heading :focus-visible { outline-color: var(--on-band); }
+.app-modal-eyebrow { color: var(--glint); font-size: 13px; font-weight: 600; }
 .app-modal-close { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 10px; }
-.app-modal-close:hover { background: rgba(255, 255, 255, .16); }
+.app-modal-close:hover { background: color-mix(in srgb, var(--on-band) 16%, transparent); }
 .app-modal-close .line-icon { width: 20px; height: 20px; stroke-width: 2; }
 .app-modal-body { --side: 22px; min-height: 0; padding: 18px var(--side) 22px; overflow-y: auto; overscroll-behavior: contain; }
 /* Its last buttons stay in sight. */

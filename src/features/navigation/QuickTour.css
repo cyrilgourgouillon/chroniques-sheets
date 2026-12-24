@@ -1,100 +1,66 @@
-.quick-tour-blocker {
-  position: fixed;
-  z-index: 9998;
-  inset: 0;
-  background: transparent;
-}
+/* A part of the page in the light, the rest in the dark, and a card that tells what it is for. */
+.quick-tour-blocker { position: fixed; z-index: 9998; inset: 0; background: transparent; }
+.quick-tour-backdrop-shade { position: absolute; background: rgba(10, 14, 12, .78); pointer-events: none; }
+.quick-tour-spotlight { position: fixed; z-index: 9999; box-sizing: border-box; border: 2px solid #e8bd68; border-radius: 12px; box-shadow: 0 0 24px rgba(232, 189, 104, .45); pointer-events: none; transition: top 180ms ease, left 180ms ease, width 180ms ease, height 180ms ease; }
 
-.quick-tour-backdrop-shade {
-  position: absolute;
-  background: rgba(10, 14, 12, 0.78);
-  pointer-events: none;
-}
+.quick-tour-card { position: fixed; z-index: 10000; box-sizing: border-box; width: min(410px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 16px 20px; overflow: auto; border: 1px solid color-mix(in srgb, var(--gold) 68%, white); border-radius: 14px; background: var(--parch); box-shadow: 0 16px 48px rgba(0, 0, 0, .38); color: var(--ink); }
+.quick-tour-card > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.quick-tour-progress { flex: none; color: var(--gold-text); font: 500 14px/1.3 var(--ui-font); }
+.quick-tour-progress b { font-weight: 700; }
+/* How far the guide has gone. */
+.quick-tour-steps { display: flex; min-width: 0; flex: 0 1 130px; gap: 3px; }
+.quick-tour-steps i { height: 4px; flex: 1; border-radius: 2px; background: color-mix(in oklab, var(--gold) 26%, var(--parch-dark)); }
+.quick-tour-steps [data-done] { background: var(--gold); }
+.quick-tour-card h2 { margin-top: 7px; font: 400 24px/1.2 var(--display-font); }
+.quick-tour-card #quick-tour-description { margin: 7px 0 15px; font: 400 16px/1.45 var(--ui-font); }
+.quick-tour-card ul { display: grid; gap: 7px; margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--border); }
+.quick-tour-card li { position: relative; padding-left: 21px; color: var(--note); font-size: 15px; line-height: 1.4; }
+.quick-tour-card li::before { position: absolute; top: .46em; left: 3px; width: 8px; height: 8px; background: var(--red); content: ''; rotate: 45deg; }
 
-.quick-tour-spotlight {
-  position: fixed;
-  z-index: 9999;
-  box-sizing: border-box;
-  border: 2px solid #e8bd68;
-  border-radius: 12px;
-  box-shadow: 0 0 24px rgba(232, 189, 104, 0.45);
-  pointer-events: none;
-  transition: top 180ms ease, left 180ms ease, width 180ms ease, height 180ms ease;
-}
+/* What the page only has during a fight, as it is there. */
+.quick-tour-sample { margin: 13px 0 2px; }
+.quick-tour-card .quick-tour-sample .turn { position: static; height: auto; flex-wrap: wrap; justify-content: space-between; gap: 5px 4px; padding: 6px 8px 8px 13px; border-width: 1px; border-radius: 12px; translate: none; animation: none; box-shadow: none; }
+.quick-tour-sample .turn-round { margin: 0; }
+.quick-tour-sample .turn-parts { flex: none; }
+.quick-tour-sample .turn-parts button { display: flex; min-height: 34px; flex: none; gap: 5px; padding: 2px 5px; font-size: 13px; }
+.quick-tour-sample .turn-parts svg { width: 15px; height: 15px; }
+.quick-tour-sample .turn-next { min-height: 32px; flex: 1 0 100%; margin: 0 0 0 -5px; padding: 2px 9px; font-size: 13.5px; }
+.quick-tour-sample .turn-end { display: none; }
 
-.quick-tour-card {
-  position: fixed;
-  z-index: 10000;
-  box-sizing: border-box;
-  width: min(360px, calc(100vw - 24px));
-  max-height: min(220px, calc(100dvh - 24px));
-  overflow: auto;
-  padding: 18px 20px 16px;
-  border: 1px solid color-mix(in srgb, var(--gold) 68%, white);
-  border-radius: 14px;
-  color: var(--ink);
-  background: var(--parch);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.38);
-}
-
-.quick-tour-progress { margin-bottom: 4px; color: var(--gold-text); font: 600 13px var(--ui-font); }
-
-.quick-tour-card h2 {
-  margin: 0;
-  font: 600 20px/1.25 var(--display-font);
-}
-
-.quick-tour-card p {
-  margin: 8px 0 16px;
-  color: var(--ink-light);
-  font: 14px/1.45 var(--ui-font);
-}
-
-.quick-tour-actions,
-.quick-tour-step-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.quick-tour-actions {
-  justify-content: space-between;
-}
-
-.quick-tour-step-actions { gap: 6px; }
-
-.quick-tour-card button {
-  min-height: 36px;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--parch-mid) 80%, white);
-  font: 600 12px/1.2 var(--ui-font);
-  cursor: pointer;
-}
-
-.quick-tour-card button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.quick-tour-card .quick-tour-next {
-  border-color: var(--red);
-  color: white;
-  background: var(--red);
-}
+.quick-tour-actions, .quick-tour-step-actions { display: flex; align-items: center; gap: 8px; }
+.quick-tour-actions { justify-content: space-between; }
+.quick-tour-actions button { min-height: 42px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--paper); color: var(--ink); font: 600 15px/1.2 var(--ui-font); }
+.quick-tour-actions button:hover:not(:disabled) { border-color: var(--red); }
+.quick-tour-actions button:disabled { opacity: .45; cursor: default; }
+.quick-tour-actions .quick-tour-next { border-color: var(--red); background: var(--red); color: var(--on-red); }
+.quick-tour-actions .quick-tour-next:hover { filter: brightness(1.12); }
 
 @media (max-width: 520px) {
-  .quick-tour-card {
-    padding: 15px 16px 13px;
-  }
-
-  .quick-tour-card h2 { font-size: 18px; }
-  .quick-tour-card p { margin-bottom: 12px; font-size: 13px; }
-  .quick-tour-card button { padding-inline: 8px; }
+  .quick-tour-card { padding: 13px 15px; }
+  .quick-tour-card h2 { font-size: 21px; }
+  .quick-tour-card #quick-tour-description { margin-bottom: 12px; font-size: 15px; }
+  .quick-tour-card li { font-size: 14.5px; }
+  .quick-tour-sample .turn-round { display: flex; font-size: 13px; }
+  .quick-tour-sample .turn-parts button { padding-inline: 3px; gap: 4px; }
+  .quick-tour-actions button { min-height: 44px; padding-inline: 11px; }
+}
+/* On a phone that lies down, the light needs the room more than the words do. */
+@media (max-height: 480px) {
+  .quick-tour-card { width: min(312px, calc(100vw - 24px)); padding: 12px 15px; }
+  .quick-tour-card h2 { font-size: 19px; }
+  .quick-tour-card #quick-tour-description { margin: 5px 0 9px; font-size: 14.5px; line-height: 1.35; }
+  .quick-tour-card ul { gap: 4px; margin-top: 7px; padding-top: 7px; }
+  .quick-tour-card li { font-size: 14px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .quick-tour-spotlight { transition: none; }
+/* The sample holds on one line there: the words under it tell what the button it loses is for. */
+@media (max-width: 360px), (max-height: 480px) {
+  .quick-tour-card .quick-tour-sample { margin-top: 6px; }
+  .quick-tour-card .quick-tour-sample .turn { flex-wrap: nowrap; gap: 3px; padding: 3px 5px 3px 9px; }
+  .quick-tour-sample .turn-round { display: flex; font-size: 12px; }
+  .quick-tour-sample .turn-parts button { min-height: 24px; gap: 3px; padding-inline: 2px; font-size: 12px; }
+  .quick-tour-sample .turn-parts svg { width: 13px; height: 13px; }
+  .quick-tour-sample .turn-next { display: none; }
 }
+
+@media (prefers-reduced-motion: reduce) { .quick-tour-spotlight { transition: none; } }

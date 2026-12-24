@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { t } from '@/shared/i18n';
 import type {
   Roll, RolledDice, RollTarget, Strike,
@@ -5,21 +6,26 @@ import type {
 import { allowsAdvantage } from '../model/dice';
 import { ROLL_MODES } from '../model/diceTypes';
 import { followUpLabel, successText, targetText } from '../model/rollText';
+import { DEFAULT_DICE_SET, type DiceSetId } from '../model/diceSets';
 import type { CardSide } from '../scene/diceThrow';
 import DieShape from './DieShape';
 import { FallenDice } from './RollResult';
+import SetEmblem from './SetEmblem';
+import SetNumber from './SetNumber';
 
 /** More dice than this are on the table already: their formula says enough. */
 const MOST_LISTED_DICE = 10;
 
 /** A total, and what makes it up when it is not the die itself. */
-function Total({ label, result, formula }: { label?: string; result: RolledDice; formula?: string }) {
+function Total({
+  label, result, formula, set,
+}: { label?: string; result: RolledDice; formula?: string; set: DiceSetId }) {
   const { total, dice, modifier } = result;
   const speaksForItself = dice.length === 1 && !modifier;
   return (
     <div>
       {label && <span>{label}</span>}
-      <strong className="dice-flash-total" data-long={String(total).length > 3 || undefined}>{total}</strong>
+      <strong className="dice-flash-total" data-long={String(total).length > 3 || undefined}><SetNumber set={set} value={total} /></strong>
       {!speaksForItself && (dice.length > MOST_LISTED_DICE ? formula && <small>{formula}</small> : <FallenDice dice={dice} modifier={modifier} />)}
     </div>
   );
@@ -49,25 +55,37 @@ function Strikes({ strikes, target }: { strikes: Strike[]; target?: RollTarget }
   );
 }
 
-/** The result, as a small block of the sheet. Screen readers get it from the announcement instead. */
-export default function ThrowResultCard({ roll, side, onFollowUp }: { roll: Roll; side: CardSide; onFollowUp: () => void }) {
+/** The name of what was thrown. The Gems have the band of the sheet; the other sets sign theirs. */
+export function CardTitle({ set, children }: { set: DiceSetId; children: ReactNode }) {
+  return (
+    <header aria-hidden="true">
+      {set !== DEFAULT_DICE_SET && <SetEmblem set={set} />}
+      {children}
+    </header>
+  );
+}
+
+/** The result, as a small block of the sheet, in the matter of the dice. Screen readers get it from the announcement instead. */
+export default function ThrowResultCard({
+  roll, side, set, onFollowUp,
+}: { roll: Roll; side: CardSide; set: DiceSetId; onFollowUp: () => void }) {
   const {
     request, critical, damage, followUp, strikes, success,
   } = roll;
   const { target } = request;
   const mode = ROLL_MODES.find(({ value }) => value === request.mode && value !== 'normal');
   return (
-    <div className="dice-flash-result" data-side={side}>
+    <div className="dice-flash-result" data-side={side} data-set={set}>
       {critical && (
         <div className="dice-critical-title" aria-hidden="true">
           <span>{t(critical === 'reussite' ? 'criticalHitTitle' : 'criticalFailureTitle')}</span>
         </div>
       )}
       <div className="result-card">
-        <header aria-hidden="true">
+        <CardTitle set={set}>
           {request.name || request.formula}
           {(mode || target) && <small>{[mode && t(mode.labelKey), target && targetText(target)].filter(Boolean).join(', ')}</small>}
-        </header>
+        </CardTitle>
         {strikes ? (
           <div aria-hidden="true">
             <Strikes strikes={strikes} target={target} />
@@ -78,8 +96,8 @@ export default function ThrowResultCard({ roll, side, onFollowUp }: { roll: Roll
           </div>
         ) : (
           <div className="result-totals" aria-hidden="true">
-            <Total label={damage && t('attack')} result={roll} formula={request.name && request.formula} />
-            {damage && <Total label={t('damage')} result={damage} formula={request.damage?.normal.formula} />}
+            <Total label={damage && t('attack')} result={roll} formula={request.name && request.formula} set={set} />
+            {damage && <Total label={t('damage')} result={damage} formula={request.damage?.normal.formula} set={set} />}
           </div>
         )}
         {target && success !== undefined && <p className="result-verdict" data-success={success || undefined} aria-hidden="true">{successText(success, target)}</p>}

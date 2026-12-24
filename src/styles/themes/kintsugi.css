@@ -1,0 +1,17 @@
+/* The theme of the mended dice: slabs of celadon that broke at their corners, and were worth more since. */
+[data-theme='kintsugi'] {
+  --cut: 17px 13px 20px 12px;
+  --crack-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 72'%3E%3Cg fill='none' stroke='%238f5f12' stroke-width='3.2' stroke-linejoin='round'%3E%3Cpath d='M0 14L12 24L8 40L26 54L20 72M26 54L44 58L58 72M0 50L8 40'/%3E%3C/g%3E%3Cg fill='none' stroke='%23eeb237' stroke-width='1.9' stroke-linejoin='round'%3E%3Cpath d='M0 14L12 24L8 40L26 54L20 72M26 54L44 58L58 72M0 50L8 40'/%3E%3C/g%3E%3C/svg%3E");
+  --crack-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 72'%3E%3Cg fill='none' stroke='%238f5f12' stroke-width='3.2' stroke-linejoin='round'%3E%3Cpath d='M80 6L66 20L70 34L50 44L56 60L46 72M50 44L30 50L16 72M70 34L80 46'/%3E%3C/g%3E%3Cg fill='none' stroke='%23eeb237' stroke-width='1.9' stroke-linejoin='round'%3E%3Cpath d='M80 6L66 20L70 34L50 44L56 60L46 72M50 44L30 50L16 72M70 34L80 46'/%3E%3C/g%3E%3C/svg%3E");
+}
+.band[data-theme='kintsugi'] > canvas { mask-image: linear-gradient(#000 76%, transparent); }
+.band[data-theme='kintsugi']::before { background: linear-gradient(90deg, rgb(8 26 23 / .62), rgb(8 26 23 / .16) 35% 40%, rgb(8 26 23 / .56) 60%); }
+
+[data-theme='kintsugi'] :is(.block, .ability) { border-color: #c89a3c; border-radius: var(--cut); }
+/* The cracks have their own room at the foot of a block: nothing is written over them. */
+[data-theme='kintsugi'] .block { padding-bottom: 36px; background: var(--crack-left) 0 100% / 40px 36px no-repeat, var(--crack-right) 100% 100% / 40px 36px no-repeat, linear-gradient(160deg, #f4fbf6, #d6ebe0); }
+[data-theme='kintsugi'] .ability { background: var(--crack-right) calc(100% + 26px) calc(100% + 24px) / 80px 72px no-repeat, linear-gradient(160deg, #f4fbf6, #d6ebe0); }
+[data-theme='kintsugi'] .ability:nth-child(even) { background-image: var(--crack-left), linear-gradient(160deg, #f4fbf6, #d6ebe0); background-position: -22px calc(100% + 22px), 0 0; }
+[data-theme='kintsugi'] .card { border-radius: 11px 8px 13px 8px; }
+
+.theme-picker [data-theme='kintsugi'] span { border-radius: 12px 8px 14px 8px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'%3E%3Cg fill='none' stroke='%238f5f12' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M0 9L16 17L12 31L27 40L22 60M12 31L0 38M100 4L83 14L87 28L70 37L77 60M87 28L100 36M16 17L30 6L26 0'/%3E%3C/g%3E%3Cg fill='none' stroke='%23eeb237' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M0 9L16 17L12 31L27 40L22 60M12 31L0 38M100 4L83 14L87 28L70 37L77 60M87 28L100 36M16 17L30 6L26 0'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat, linear-gradient(150deg, #e9f7ee, #a9d2c0); }

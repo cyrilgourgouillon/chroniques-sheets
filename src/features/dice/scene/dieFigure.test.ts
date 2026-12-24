@@ -47,3 +47,16 @@ test('a d20 knows how to turn for its number to be read upright, whichever way i
     }
   }
 });
+
+test('a d20 can be laid on any of its numbers, wherever they have gone', () => {
+  for (const wanted of [1, 13, 20]) {
+    for (let fall = 0; fall < 20; fall += 1) {
+      const figure = createDieFigure({ sides: 20, value: 7, dropped: false }, materials, new Sprite());
+      figure.landOn(fall);
+      const { faces, faceIndex } = getDieMesh(20, wanted);
+      const pose = figure.poseFor(wanted).multiply(figure.numbering);
+      const [seen, top] = [faces[faceIndex].normal, faces[faceIndex].up].map((side) => new Vector3(...side).applyQuaternion(pose));
+      assert.ok(seen.z > 0.999 && top.y > 0.999, `${wanted}, fall ${fall}`);
+    }
+  }
+});

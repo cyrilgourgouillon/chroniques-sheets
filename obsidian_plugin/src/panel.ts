@@ -1,6 +1,9 @@
 import type { App } from 'obsidian';
-import { DICE_SETS, diceSetNamed, type DiceSetId } from '@/features/dice/model/diceSets';
-import { COLORS, readColor, type Choice } from './choice';
+import { DICE_SETS } from '@/features/dice/model/diceSets';
+import { RANDOM_DICE } from '@/features/dice/model/randomDice';
+import {
+  COLORS, readColor, readSet, type Choice,
+} from './choice';
 import { nameOfColor, nameOfSet, say } from './words';
 
 /** The panel where Dice Roller keeps its buttons and its latest results. */
@@ -43,7 +46,7 @@ export function offerInPanel(app: App, readChosen: () => Choice, choose: (change
     const lists = page.createElement('div');
     lists.className = CHOICE;
     lists.append(
-      createList(page, 'set', DICE_SETS.map(({ id }, index) => [id, nameOfSet(index)]), (value) => choose({ set: diceSetNamed(value).id as DiceSetId })),
+      createList(page, 'set', [[RANDOM_DICE, say('random')], ...DICE_SETS.map(({ id }, index) => [id, nameOfSet(index)] satisfies [string, string])], (value) => choose({ set: readSet(value) })),
       createList(page, 'color', COLORS.map((color) => [color, nameOfColor(color)]), (value) => choose({ color: readColor(value) })),
     );
     const formula = panel.querySelector('.dice-roller-formula');

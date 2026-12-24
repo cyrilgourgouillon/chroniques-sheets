@@ -28,6 +28,7 @@
 @import './src/features/dice/components/Dock.css';
 @import './src/features/combat/Turn.css';
 @import './src/features/dice/components/Flash.css';
+@import './src/features/dice/components/ThrowResultCard.css';
 @import './src/features/navigation/Chapters.css';
 @import './src/features/editing/Drawer.css';
 @import './src/shared/ui/lists/SortableList.css';
@@ -38,5 +39,15 @@
 @import './src/features/settings/Settings.css';
 @import './src/features/history/History.css';
 @import './src/features/session/Session.css';
+@import './src/features/session/Statistics.css';
 @import './src/features/collection/Collection.css';
-@import './src/features/layout/LayoutModal.css';
+@import './src/features/layout/LayoutBoard.css';
+
+/* the themes that are more than colours: they have the last word */
+@import './src/styles/themes/obsidian.css';
+@import './src/styles/themes/editors.css';
+@import './src/styles/themes/copybook.css';
+@import './src/styles/themes/terminal.css';
+@import './src/styles/themes/night.css';
+@import './src/styles/themes/kintsugi.css';
+@import './src/styles/themes/eclipse.css';

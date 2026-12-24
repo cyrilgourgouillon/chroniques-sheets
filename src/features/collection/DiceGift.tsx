@@ -8,6 +8,7 @@ import {
 import { t } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { themeFoundWith } from '@/shared/theme';
 import type { NotifyStatus } from '@/shared/types/status';
 import { useDeeds } from './hooks/useDeeds';
 import { useKnocks } from './hooks/useKnocks';
@@ -28,6 +29,7 @@ function GiftCard({ title, isBox = false, children }: { title: string; isBox?: b
 function FoundSet({ set, onTake, onLater }: { set: DiceSetId; onTake: () => void; onLater: () => void }) {
   const name = t(diceSetNamed(set).nameKey);
   const find = FINDS.find((candidate) => candidate.set === set);
+  const theme = themeFoundWith(set);
   return (
     <GiftCard title={name}>
       <SetPhoto set={set} />
@@ -35,6 +37,7 @@ function FoundSet({ set, onTake, onLater }: { set: DiceSetId; onTake: () => void
         <p>{t('diceFound')}</p>
         <h2>{name}</h2>
         {find && <p>{t(find.storyKey)}</p>}
+        {theme && <p className="dice-gift-theme">{t('themeFound', { theme: t(theme.labelKey) })}</p>}
       </div>
       <footer>
         <button type="button" onClick={onLater}>{t('diceLater')}</button>

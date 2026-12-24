@@ -1,11 +1,11 @@
-import { conjunctionOf, readOmens } from '../model/conjunction';
+import { conjunctionOf, moonOf, readOmens } from '../model/conjunction';
 import { diceSetNamed, pairedOff, type DiceSetId } from '../model/diceSets';
 import { percentileDigits } from '../model/dieMesh';
 import {
   simulateThrow, THROW_STEP_MS, type SimulatedThrow, type ThrowMotion,
 } from '../model/throwPhysics';
-import { centreOf, makeRoom } from './centre';
-import { createConjunction, type Pair } from './conjunction';
+import { centreOf, FAR_APART, makeRoom } from './centre';
+import { createConjunction, rehearseConjunction, type Pair } from './conjunction';
 import type { CriticalEffect, EffectView } from './criticalEffect';
 import { createCriticalFailure } from './criticalFailure';
 import { createCriticalSuccess } from './criticalSuccess';
@@ -84,8 +84,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
 }: ThrowOptions) {
   const thrown = roll.flatMap(splitPercentile);
   const pair = hasConjunction && !reducedMotion ? conjunctionOf(thrown) : null;
-  // The one that counts is the moon: it goes in front.
-  const dice = pairedOff(set, thrown, pair?.[1]);
+  const dice = pairedOff(set, thrown, critical && !pair ? moonOf(thrown) : undefined);
   const stage = createDiceStage(host);
   const materials = createDieMaterials(host, set);
   const shadows = createGlow([18, 9, 5], { core: 0.3 });
@@ -93,19 +92,24 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   stage.scene.add(...figures.map(({ object }) => object));
   stage.canvas.dataset.diceCount = String(dice.length);
   const kept = figures[dice.findIndex(({ dropped }) => !dropped)];
-  /** The sun and the moon, for dice of another matter. Made before the throw: there is no time once it has landed. */
-  let guests: { materials: ReturnType<typeof createGuestMaterials>; forms: Pair; land: (faces: number[]) => void } | undefined;
+  /** What the two dice turn into. Made before the throw: there is no time once it has landed. */
+  let guests: { materials?: ReturnType<typeof createGuestMaterials>; forms: Pair; land: (faces: number[]) => void } | undefined;
+  /** The first of these places is for the sun, and the second one, in front of it, for the moon: the one that counts. */
   const invite = (places: readonly [number, number]) => {
-    if (diceSetNamed(set).second) return;
-    const others = createGuestMaterials(host, 'eclipse');
+    const isOwn = diceSetNamed(set).second !== undefined;
+    // They are what they have to be already.
+    if (isOwn && dice[places[1]].isSecond) return;
+    const others = isOwn ? materials : createGuestMaterials(host, 'eclipse');
     const forms = places.map((place, index) => createDieFigure({ ...dice[place], isSecond: index === 1 }, others, shadows.add(stage.scene))) as [DieFigure, DieFigure];
     forms.forEach((form) => {
       stage.scene.add(form.object);
       form.show(false);
     });
-    guests = { materials: others, forms, land: (faces) => forms.forEach((form, index) => form.landOn(faces[places[index]])) };
+    guests = { materials: isOwn ? undefined : others, forms, land: (faces) => forms.forEach((form, index) => form.landOn(faces[places[index]])) };
   };
   if (pair) invite(pair);
+  const mayMeet = pair !== null || (manual && !reducedMotion && readOmens().ritual !== null);
+  const forgetRehearsal = mayMeet ? rehearseConjunction(stage, guests?.forms[1] ?? figures[pair?.[1] ?? figures.length - 1]) : undefined;
 
   const readLayout = () => layoutTable(host.clientWidth, host.clientHeight, dice.length, size);
   let layout = readLayout();
@@ -159,20 +163,15 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
     return below > above ? 'top' : 'bottom';
   };
 
-  /** Which of the two is discarded is only told once they have parted. */
-  const discard = (places: readonly number[]) => places.forEach((place, index) => {
-    if (dice[place].dropped) (guests?.forms[index] ?? figures[place]).setFinish('dropped');
-  });
-
   const startEffect = () => {
     if (pair) {
-      effect = createConjunction(stage, [figures[pair[0]], figures[pair[1]]], { forms: guests?.forms, high: RAISED, onPart: () => discard(pair) });
+      effect = createConjunction(stage, [figures[pair[0]], figures[pair[1]]], { forms: guests?.forms, high: hasCard ? RAISED : 0 });
       stage.canvas.dataset.criticalEffect = 'conjunction';
       return;
     }
     if (!critical || reducedMotion) return;
     const view = readView();
-    bystanders = figures.filter((figure) => figure !== kept).map((figure) => ({ figure, asideAt: makeRoom(centreOf(view), figure) }));
+    bystanders = figures.filter((figure) => figure !== kept).map((figure) => ({ figure, asideAt: makeRoom(centreOf(view), figure, set === 'eclipse' ? FAR_APART : undefined) }));
     effect = (critical === 'reussite' ? createCriticalSuccess : createCriticalFailure)(stage, kept, view, set);
     const failure = set in DISASTERS ? `${set}-failure` : 'rain';
     stage.canvas.dataset.criticalEffect = critical === 'reussite' ? set : failure;
@@ -231,7 +230,8 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
     figures.forEach((figure) => figure.setFinish('theme'));
     invite([0, 1]);
     guests?.forms.forEach((form, index) => form.takeAfter(figures[index]));
-    effect = createConjunction(stage, [figures[0], figures[1]], { forms: guests?.forms });
+    // Nothing was rolled: each of them shows the best that it has.
+    effect = createConjunction(stage, [figures[0], figures[1]], { forms: guests?.forms, shown: 20 });
     stage.canvas.dataset.criticalEffect = 'conjunction';
     clock = 0;
     lastFrameAt = undefined;
@@ -327,10 +327,11 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       observer.disconnect();
       hand?.destroy();
       effect?.destroy();
+      forgetRehearsal?.();
       figures.forEach((figure) => figure.destroy());
       guests?.forms.forEach((form) => form.destroy());
       shadows.destroy();
-      guests?.materials.destroy();
+      guests?.materials?.destroy();
       materials.destroy();
       stage.destroy();
     },

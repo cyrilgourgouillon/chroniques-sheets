@@ -1,5 +1,6 @@
 import { DICE_SETS } from '@/features/dice/model/diceSets';
 import { collection } from '@/shared/i18n/messages/collection';
+import { settings } from '@/shared/i18n/messages/settings';
 import type { DieColor } from './choice';
 
 /** Obsidian keeps its language here, and nothing at all for English. */
@@ -9,6 +10,8 @@ const WORDS = {
   set: { fr: 'Dés', en: 'Dice' },
   color: { fr: 'Couleur', en: 'Colour' },
   sets: { fr: 'Jeu de dés', en: 'Dice set' },
+  random: { fr: 'Au hasard', en: 'At random' },
+  randomHint: { fr: 'Un jeu différent à chaque lancer.', en: 'A different set for each throw.' },
   colors: { fr: 'Couleur du d20', en: 'Colour of the d20' },
   colorsHint: {
     fr: 'Avec les Gemmes, les Pixels et le Billard, un autre dé change aussi, pour ne pas en avoir deux de la même couleur. Avec Éclipse, rien ne change : le d20 est toujours le soleil.',
@@ -31,14 +34,16 @@ const WORDS = {
   throwOne: { fr: 'Voir un 1 naturel', en: 'See a natural 1' },
 } as const;
 
+const { ruby, amber, emerald, lagoon, sapphire, amethyst } = settings;
 const COLOR_NAMES: Record<DieColor, { fr: string; en: string }> = {
   accent: { fr: 'Celle d’Obsidian', en: 'That of Obsidian' },
-  ruby: { fr: 'Rubis', en: 'Ruby' },
-  amber: { fr: 'Ambre', en: 'Amber' },
-  emerald: { fr: 'Émeraude', en: 'Emerald' },
-  lagoon: { fr: 'Lagon', en: 'Lagoon' },
-  sapphire: { fr: 'Saphir', en: 'Sapphire' },
-  amethyst: { fr: 'Améthyste', en: 'Amethyst' },
+  own: { fr: 'Celle du jeu de dés', en: 'That of the dice set' },
+  ruby,
+  amber,
+  emerald,
+  lagoon,
+  sapphire,
+  amethyst,
 };
 
 export const say = (word: keyof typeof WORDS) => WORDS[word][language()];

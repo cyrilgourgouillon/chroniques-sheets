@@ -1,6 +1,8 @@
 import type { TranslationKey } from '@/shared/i18n';
+import { fieldText } from '@/shared/sheet/fieldText';
+import type { SheetData } from '@/shared/sheet/types';
 import {
-  closestGem, GEMS, RESIN, type Gem, type GemName, type Matter,
+  closestGem, GEM_NAMES, GEMS, RESIN, type Gem, type GemName, type Matter,
 } from './gems';
 
 const GOLD = ['#4a1f00', '#b06200', '#fdb022', '#ffd84e', '#fffbe0'];
@@ -29,6 +31,8 @@ const BALLS: Partial<Record<number, { ball: Gem; double?: GemName }>> = {
   8: { ball: ball(0, ['#08080a', '#16161a', '#34343c']) },
   10: { ball: ball(220, ['#0b2f94', '#1746c4', '#4270e6']), double: 'sapphire' },
   12: { ball: ball(46, ['#c98a00', '#f0b20a', '#ffd152']) },
+  // The one that plays the opening shot, when it does not have the colour of the theme.
+  20: { ball: ball(45, ['#cbbf9f', '#efe7d2', '#fffaf0']) },
 };
 const RED_BALL = ball(352, ['#8f1220', '#c81e30', '#e6505c']);
 const MAROON_BALL = ball(350, ['#3f0c16', '#651a27', '#8d3644']);
@@ -55,10 +59,12 @@ interface DiceSet {
   id: string;
   nameKey: TranslationKey;
   matter: Matter;
-  /** Any die but the d20. */
+  /** Any die but the d20, and the d20 too when it is not to have the colour of the theme. */
   others: (sides: number, theme: GemName) => Gem;
   /** The d20 carries the colour of the theme, unless it is the sun. */
   d20: (theme: Gem) => Gem;
+  /** It is the same one whatever the theme, and whatever the player prefers. */
+  hasOwnD20?: boolean;
   /** The second d20 of an advantage, when it is not twice the same. */
   second?: Gem;
   /** A discarded die, when it does not simply turn to smoke. */
@@ -122,6 +128,11 @@ const PLANETS: Partial<Record<number, Gem>> = {
 /** It shines by itself, whatever the colours of the page. */
 const SUN: Gem = {
   hue: 42, ramp: ['#d8430a', '#ff8a14', '#ffc93c', '#fff3c4', '#fffbe8'], inside: 'star', metal: ['#6a2a04', '#431702', '#270b00', '#541f03'], halo: '#fff3c0', corona: { color: '#ffa838', size: 6, strength: 0.9 },
+};
+
+/** What the sky is made of, seen from here: it takes no light, and it has no sides. */
+const HEAVEN: Matter = {
+  grain: 'sky', roughness: 0.94, metalness: 0, inkMetalness: 0, clearing: 0.85, gloss: 0.02, glow: 0.62, specular: 0.12, isSeamless: true, flakes: { count: 0, size: 1 },
 };
 
 /** The first one belongs to everybody. The others are found. */
@@ -379,23 +390,30 @@ export const DICE_SETS = [
   {
     id: 'eclipse',
     nameKey: 'eclipseDice',
-    matter: {
-      grain: 'sky', roughness: 0.94, metalness: 0, inkMetalness: 0, clearing: 0.85, gloss: 0.02, glow: 0.62, specular: 0.12, isSeamless: true, flakes: { count: 0, size: 1 },
-    },
+    matter: HEAVEN,
     // The moon and four planets.
     others: (sides) => PLANETS[sides] ?? MOON,
     d20: () => SUN,
+    hasOwnD20: true,
     // With an advantage, what will hide it one day comes along.
     second: {
       hue: 225, ramp: ['#090b14', '#1a1f31', '#343b55', '#757d9a', '#cbd1e1'], phase: 0.28, skin: 'moon', metal: BY_NIGHT, metalOnPale: BY_DAY, halo: '#cbd1e1', corona: { color: '#b4c2f4', size: 4.6, strength: 0.5 },
     },
     dropped: { hue: 0, ramp: ['#040406', '#08090d', '#101117', '#181a22', '#242732'], metal: ['#8a90a6', '#737990', '#565b70', '#7d839a'] },
+    // On a natural 1, the sun goes out: the moon was behind it, without any night on it, for the 1 to be read.
+    renewed: () => [{ ...MOON, phase: 1.25, corona: { color: '#ff7a5c', size: 4.4, strength: 0.5 } }, HEAVEN],
   },
 ] as const satisfies readonly DiceSet[];
 
 export type DiceSetId = (typeof DICE_SETS)[number]['id'];
 export const DEFAULT_DICE_SET: DiceSetId = 'gems';
 export const DICE_SET_FIELD = 'jeu_de_des';
+
+/** What the d20 takes its colour from: the theme unless told otherwise, the other dice of its set, or one gem that nothing changes. */
+export const D20_COLOR_FIELD = 'couleur_d20';
+export type D20Color = 'theme' | 'set' | GemName;
+export const D20_COLORS: readonly D20Color[] = ['theme', 'set', ...GEM_NAMES];
+export const d20ColorOf = (data: SheetData): D20Color => D20_COLORS.find((color) => color === fieldText(data[D20_COLOR_FIELD])) ?? 'theme';
 
 export const diceSetNamed = (id: unknown): DiceSet => DICE_SETS.find((set) => set.id === id) ?? DICE_SETS[0];
 
@@ -411,10 +429,13 @@ export function pairedOff<Die extends { sides: number }>(id: DiceSetId, dice: re
   return dice.map((die, index) => (seconds.includes(index) ? { ...die, isSecond: true } : die));
 }
 
-/** What a die of the set is made of, for a theme of this hue. */
-export function gemOfDie(id: DiceSetId, sides: number, themeHue: number, isSecond = false): Gem {
+export const keepsItsD20 = (id: DiceSetId) => Boolean(diceSetNamed(id).hasOwnD20);
+
+/** What a die of the set is made of, for a theme of this hue. Without one, the d20 is like the others. */
+export function gemOfDie(id: DiceSetId, sides: number, themeHue?: number, isSecond = false): Gem {
   const set = diceSetNamed(id);
   if (isSecond && set.second) return set.second;
-  const theme = closestGem(themeHue);
-  return sides === 20 ? set.d20(GEMS[theme]) : set.others(sides, theme);
+  // None of the other gems is the ruby: it is free for the d20.
+  const theme = themeHue === undefined ? 'ruby' : closestGem(themeHue);
+  return sides === 20 && (themeHue !== undefined || set.hasOwnD20) ? set.d20(GEMS[theme]) : set.others(sides, theme);
 }

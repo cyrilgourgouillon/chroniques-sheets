@@ -11,7 +11,8 @@ const D20 = 20;
 const COUNTERS = [
   'rolls', 'd20Count', 'd20Total', 'triumphs', 'failures', 'damageDealt', 'damageTaken', 'healed', 'falls', 'slots', 'rounds', 'fights', 'copper', 'experience',
 ] as const;
-type Counter = (typeof COUNTERS)[number];
+export type Counter = (typeof COUNTERS)[number];
+export const emptyCounters = () => Object.fromEntries(COUNTERS.map((counter) => [counter, 0])) as Record<Counter, number>;
 
 /** What one roll or one change of the sheet brings. */
 export type Contribution = Partial<Record<Counter, number>>;
@@ -32,19 +33,19 @@ export const emptySession = (now: number): SessionStats => ({
   startedAt: now,
   updatedAt: now,
   bestHit: null,
-  ...Object.fromEntries(COUNTERS.map((counter) => [counter, 0])) as Record<Counter, number>,
+  ...emptyCounters(),
 });
 
 export const isEmptyContribution = (contribution: Contribution) => Object.values(contribution).every((amount) => !amount);
 
 /** Adds a contribution, or takes it back with a `sign` of −1. Only money and experience can go below nothing. */
-export function withContribution(stats: SessionStats, contribution: Contribution, sign: 1 | -1 = 1): SessionStats {
-  const next = { ...stats };
+export function withContribution<Counted extends Record<Counter, number>>(stats: Counted, contribution: Contribution, sign: 1 | -1 = 1): Counted {
+  const next: Record<Counter, number> = { ...stats };
   COUNTERS.forEach((counter) => {
     const total = stats[counter] + sign * (contribution[counter] ?? 0);
     next[counter] = counter === 'copper' || counter === 'experience' ? total : Math.max(0, total);
   });
-  return next;
+  return next as Counted;
 }
 
 /** `Épée · dégâts` → what is worth naming. */

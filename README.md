@@ -6,6 +6,8 @@ Chroniques Sheets permet de gérer plusieurs fiches de personnage dans un naviga
 enregistrées localement et peuvent être exportées ou importées en JSON. L’interface est disponible
 en français et en anglais.
 
+![La fiche d’Isolde, barde de niveau 7, sur ordinateur et sur téléphone](docs/images/fiche.webp)
+
 ## Fonctionnalités
 
 - Toute la fiche sur une seule page : points de vie, défenses, caractéristiques, compétences, attaques, capacités, sorts avec leurs emplacements, sac, quêtes et notes. Chaque jet est à un clic, et chaque chose se modifie là où elle se lit.
@@ -15,9 +17,10 @@ en français et en anglais.
 - Dés 3D, jets et historique des derniers lancers, avec avantage et dés à garder (`4d6kh3`).
 - Une recherche qui trouve et qui agit : un nom, un nombre signé, des dés ou une commande.
 - Sur téléphone, la fiche se lit par chapitres, avec les PV et la CA toujours en vue.
-- Tour rapide guidé, accessible depuis l’aide et proposé à la création ou à l’import du premier personnage.
+- Tour rapide guidé, proposé avec le premier personnage, et des guides pour chaque moment : faire un jet, se battre, lancer un sort, se reposer, monter de niveau, remplir sa fiche. Ils éclairent les bons endroits sans rien changer, depuis l’aide (`?`) ou la recherche.
 - Suivi du combat tour par tour, pour qui le veut, et bilan de séance à partager en image.
-- Thèmes, place des blocs, réduction des animations et raccourcis clavier (`?` pour la liste).
+- Un thème par classe, ceux des éditeurs de code les plus connus et quelques ambiances, sur tuiles claires ou sombres.
+- Des paramètres rangés en cinq sections (apparence, affichage, dés, lancers, organisation des blocs) et des raccourcis clavier (`?` pour la liste).
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
 
@@ -34,22 +37,40 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 - La bourse fait la monnaie, convertit les pièces et compte le tout en or.
 - Sur téléphone, la fiche se lit par chapitres, avec le d20 au centre de la barre du bas.
 
+![Les chapitres de la fiche sur téléphone : combat, tests, magie, et le lancer de dés](docs/images/telephone.webp)
+
 **À la table**
 
 - Le bouton « Combat » (`T`) compte les tours, les actions qu’il reste et la durée des effets.
 - La recherche (`Ctrl`/`⌘` + `K` ou `/`) comprend ce qui se dit en jeu : `-12/2`, `rapière x3`, `athlétisme dd 15`, `+empoisonné 3`, `20 po en pp`, `note Brok nous a trahis`.
 - Le bilan de séance (`S`) retient les 20, les 1, les dégâts, les soins et l’or, et tient sur une image à partager.
+- Les statistiques complètes, depuis le bilan ou la recherche, comptent tout depuis le premier lancer : la moyenne de chaque dé, les 1 sauvés par un avantage, la plus longue attente d’un 20. Elles se lisent comme un bloc du bestiaire, et la créature, c’est vous.
+
+![Quatre recherches, le suivi d’un tour, un bilan de séance et le haut des statistiques complètes](docs/images/a-la-table.webp)
 
 **Les dés**
 
 - Une barre en bas de la page garde les dés seuls, les jets favoris et le dernier résultat sous la main.
 - À la main, la force et la rotation viennent du geste, même avec plusieurs dés.
-- Des jeux de dés se gagnent en jouant. Chacun fête le 20 naturel et rate le 1 naturel à sa façon, et le plus rare ne se donne pas. « Voir le 20 naturel » et « Voir le 1 naturel » les montrent sans rien compter, et un réglage coupe ces effets.
+- Des jeux de dés se gagnent en jouant. Chacun fête le 20 naturel et rate le 1 naturel à sa façon, et le plus rare ne se donne pas. Le résultat s’affiche dans la matière et l’écriture des dés lancés. « Voir le 20 naturel » et « Voir le 1 naturel » les montrent sans rien compter, et un réglage coupe ces effets.
+- Le d20 porte la couleur du thème, celle de son jeu ou l’une de six gemmes : c’est au choix. « Au hasard » sort d’autres dés à chaque lancer.
+
+![Le 20 naturel de cinq jeux de dés, et un sixième qui reste à trouver](docs/images/des.webp)
 
 **Le personnage**
 
 - Le portrait, toujours en pixels, vit ce que la fiche raconte. L’atelier (`A`) a plus de coiffures, de barbes, de tenues et de décors.
 - Un repos long se passe au coin du feu, un repos court à l’ombre d’un chêne. Un sur cinq a quelque chose à montrer.
+
+![La liste des personnages, l’atelier d’avatar et les scènes des deux repos](docs/images/personnage.webp)
+
+**L’apparence**
+
+- Chaque thème a ses barres, son métal, la coupe de ses blocs et un bandeau qui coule d’une de ses couleurs à l’autre. Darkula, Monokai, Solarized, Commit et Synthwave écrivent la fiche avec leur coloration syntaxique.
+- « Tuiles sombres » assombrit les blocs et les fenêtres de tous les thèmes qui n’ont pas les leurs.
+- Les blocs s’arrangent dans les paramètres, sur une vue réduite de la page (`B`).
+
+![La même fiche dans huit thèmes, et d’autres qui ne sont pas montrés](docs/images/themes.webp)
 
 **Ce qui ne s’annonce pas**
 
@@ -138,7 +159,7 @@ l’application avec une fiche remplie, importez
 
 ```json
 {
-  "metadata": { "version": "6.0.0", "formatVersion": "2.0" },
+  "metadata": { "version": "6.2.0", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]

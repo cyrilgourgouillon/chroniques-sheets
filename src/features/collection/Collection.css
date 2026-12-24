@@ -1,5 +1,5 @@
 /* Dice nobody was told about: a card that rises once the table is clear. */
-.dice-gift { position: fixed; inset: auto 0 84px; display: grid; width: min(400px, calc(100vw - 24px)); margin: auto auto 0; justify-items: center; gap: 4px; padding: 20px 22px 16px; overflow: hidden; border: 1px solid var(--gold); border-radius: 18px; background: var(--toolbar-end) radial-gradient(120% 90% at 50% 0, color-mix(in srgb, var(--red) 70%, var(--toolbar-start)), var(--toolbar-end) 75%); box-shadow: 0 24px 80px rgba(5, 2, 8, .6), 0 0 60px color-mix(in srgb, var(--gold) 30%, transparent); color: #fff; text-align: center; animation: gift-rise 520ms cubic-bezier(.2, 1.2, .3, 1); }
+.dice-gift { position: fixed; inset: auto 0 84px; display: grid; width: min(400px, calc(100vw - 24px)); margin: auto auto 0; justify-items: center; gap: 4px; padding: 20px 22px 16px; overflow: hidden; border: 1px solid var(--gold); border-radius: 18px; background: var(--toolbar-end) radial-gradient(120% 90% at 50% 0, color-mix(in srgb, var(--stone) 70%, var(--toolbar-start)), var(--toolbar-end) 75%); box-shadow: 0 24px 80px rgba(5, 2, 8, .6), 0 0 60px color-mix(in srgb, var(--gold) 30%, transparent); color: #fff; text-align: center; animation: gift-rise 520ms cubic-bezier(.2, 1.2, .3, 1); }
 @keyframes gift-rise { from { opacity: 0; transform: translateY(60px) scale(.94); } }
 /* A gleam crosses it once. It stays within the card, which would otherwise have more to scroll. */
 .dice-gift::before { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgba(255, 244, 210, .34) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat; animation: gift-gleam 1100ms 380ms ease-in-out both; pointer-events: none; }
@@ -49,8 +49,8 @@
 .set-photo[data-set='eclipse'] i { mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); }
 
 /* Among the settings: the dice lie on the page of the theme. */
-.dice-sets h4 { margin-bottom: 8px; font-size: 15px; font-weight: 400; }
-.dice-sets > [role='radiogroup'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px 10px; }
+.dice-sets h3 { margin-bottom: 10px; }
+.dice-sets > [role='radiogroup'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(136px, 50% - 5px), 1fr)); gap: 12px 10px; }
 .dice-sets label { position: relative; display: grid; gap: 5px; justify-items: center; cursor: pointer; }
 .dice-sets input { position: absolute; z-index: 1; inset: 0; opacity: 0; cursor: pointer; }
 .dice-sets .set-photo { width: 100%; height: 62px; padding: 5px 6px; border-radius: 10px; background: linear-gradient(120deg, var(--page-a), var(--page-b)); box-shadow: inset 0 -2px 0 var(--gold); }

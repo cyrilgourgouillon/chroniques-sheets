@@ -6,7 +6,9 @@ import { readLook } from '@/features/appearance';
 import {
   recordRace, remember, useCat, useCollection,
 } from '@/features/collection';
-import { checkRequest, diceSetOf, performRoll } from '@/features/dice/model';
+import {
+  checkRequest, d20ColorOf, diceSetOf, performRoll,
+} from '@/features/dice/model';
 import { t } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -101,7 +103,7 @@ export default function Race({ from = 0, onClose }: { from?: number; onClose: ()
   useEffect(() => {
     if (!canvas.current || !dialog.current) return undefined;
     const stage = createStage(canvas.current, {
-      width, look: readLook(guest.data), cat: guest.cat, set: diceSetOf(guest.data), accent: getComputedStyle(dialog.current).getPropertyValue('--red').trim(),
+      width, look: readLook(guest.data), cat: guest.cat, set: diceSetOf(guest.data), accent: getComputedStyle(dialog.current).getPropertyValue('--stone').trim(), d20: d20ColorOf(guest.data),
     });
     const course = createRace(width, Math.floor(Date.now() % 0x7fffffff) + run, from);
     race.current = course;

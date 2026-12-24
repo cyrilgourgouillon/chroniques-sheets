@@ -3,6 +3,7 @@ import {
 } from 'obsidian';
 import { DICE_SETS } from '@/features/dice/model/diceSets';
 import { GEMS } from '@/features/dice/model/gems';
+import { RANDOM_DICE } from '@/features/dice/model/randomDice';
 import { COLORS, gemFor, type Choice } from './choice';
 import { PHOTOS } from './photos';
 import type { Table } from './table';
@@ -52,19 +53,23 @@ export class DiceSettings extends PluginSettingTab {
     if (!window.DiceRoller) add(containerEl, 'p', 'chroniques-des-warning', say('missing'));
 
     let showMeeting = () => {};
+    const chooseSet = (set: Choice['set']) => {
+      choose({ set });
+      showMeeting();
+    };
     const sets = add(containerEl, 'fieldset', 'chroniques-des-sets');
     add(sets, 'legend', '', say('sets'));
     /** The photographs of the colour that the d20 takes. */
     const showPhotos = () => sets.style.setProperty('--chroniques-des-photos', `url("${PHOTOS[gemFor(readChosen().color, page)]}")`);
     DICE_SETS.forEach(({ id }, index) => {
-      const photo = addTile(sets, 'set', id === chosen.set, 'chroniques-des-photo', nameOfSet(index), () => {
-        choose({ set: id });
-        showMeeting();
-      });
+      const photo = addTile(sets, 'set', id === chosen.set, 'chroniques-des-photo', nameOfSet(index), () => chooseSet(id));
       photo.dataset.set = id;
       add(photo, 'i').style.setProperty('--row', String(index / (DICE_SETS.length - 1)));
     });
     showPhotos();
+    const chance = addTile(sets, 'set', chosen.set === RANDOM_DICE, 'chroniques-des-random', '', () => chooseSet(RANDOM_DICE));
+    add(chance, 'b', '', say('random'));
+    chance.append(say('randomHint'));
 
     const colors = add(containerEl, 'fieldset', 'chroniques-des-colors');
     add(colors, 'legend', '', say('colors'));
@@ -73,7 +78,13 @@ export class DiceSettings extends PluginSettingTab {
         choose({ color });
         showPhotos();
       });
-      const [, dark, plain, light] = GEMS[gemFor(color, page)].ramp;
+      const gem = gemFor(color, page);
+      if (gem === 'own') {
+        // All of them: it depends on the dice.
+        swatch.style.background = `conic-gradient(${[...Object.values(GEMS), GEMS.ruby].map(({ ramp }) => ramp[2]).join(', ')})`;
+        return;
+      }
+      const [, dark, plain, light] = GEMS[gem].ramp;
       swatch.style.background = `linear-gradient(135deg, ${light}, ${plain} 45%, ${dark})`;
     });
     add(containerEl, 'p', 'setting-item-description', say('colorsHint'));

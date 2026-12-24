@@ -1,3 +1,4 @@
+import { d20ColorOf } from '@/features/dice/model';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { t } from '@/shared/i18n';
 import {
@@ -217,6 +218,9 @@ export function useCharacterSheet({
     const themeColor = getComputedStyle(document.body).getPropertyValue('--toolbar-start').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
   }, [theme]);
+
+  const d20Color = d20ColorOf(data);
+  useEffect(() => { document.body.dataset.d20 = d20Color; }, [d20Color]);
 
   return {
     data,

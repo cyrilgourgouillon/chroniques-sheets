@@ -5,6 +5,7 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import { downloadBlob } from '@/shared/sheet/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import type { NotifyStatus } from '@/shared/types/status';
+import Icon from '@/shared/ui/common/Icon';
 import Modal from '@/shared/ui/common/Modal';
 import { useSessionLog } from './hooks/useSessionLog';
 import { countedLines, headlines, sessionHonor } from './model';
@@ -17,6 +18,8 @@ interface SessionSummaryProps {
   isOpen: boolean;
   onClose: () => void;
   notify: NotifyStatus;
+  /** Everything since the first day, rather than this session alone. */
+  onOpenStatistics: () => void;
 }
 
 const IMAGE_TYPE = 'image/png';
@@ -30,7 +33,7 @@ const canCopy = () => typeof ClipboardItem === 'function' && Boolean(navigator.c
 
 /** It counts all the time, and only shows when asked. */
 export default function SessionSummary({
-  characterId, revision, isOpen, onClose, notify,
+  characterId, revision, isOpen, onClose, notify, onOpenStatistics,
 }: SessionSummaryProps) {
   const { data } = useSheet();
   const { stats, restart } = useSessionLog(characterId, revision);
@@ -60,10 +63,17 @@ export default function SessionSummary({
   const copy = () => withImage((image) => navigator.clipboard.write([new ClipboardItem({ [IMAGE_TYPE]: image })]).then(() => notify(t('imageCopied'), 'success')));
   const download = () => withImage(async (image) => downloadBlob(await image, fileName));
 
+  const everything = (
+    <button type="button" className="session-everything" onClick={onOpenStatistics}>
+      <Icon name="die" />
+      {t('statistics')}
+    </button>
+  );
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={t('sessionSummary')} className="app-modal--session">
       {stats ? (
-        <>
+        <div className="session-view">
           <span
             className="session-card"
             role="img"
@@ -73,15 +83,21 @@ export default function SessionSummary({
           >
             <canvas ref={canvas} />
           </span>
-          <p className="hint">{t('sessionHint')}</p>
-          <footer className="app-modal-foot">
-            <button type="button" className="secondary session-restart" data-armed={armed || undefined} onClick={trigger} onBlur={disarm}>{t(armed ? 'confirmRestartSession' : 'restartSession')}</button>
-            <button type="button" className="secondary" disabled={!isReady} onClick={download}>{t('downloadImage')}</button>
-            {canCopy() && <button type="button" className={canShare() ? 'secondary' : 'primary'} disabled={!isReady} onClick={copy}>{t('copyImage')}</button>}
+          <div className="session-acts">
             {canShare() && <button type="button" className="primary" disabled={!isReady} onClick={share}>{t('shareImage')}</button>}
-          </footer>
+            {canCopy() && <button type="button" className={canShare() ? 'secondary' : 'primary'} disabled={!isReady} onClick={copy}>{t('copyImage')}</button>}
+            <button type="button" className="secondary" disabled={!isReady} onClick={download}>{t('downloadImage')}</button>
+            {everything}
+            <button type="button" className="secondary session-restart" data-armed={armed || undefined} onClick={trigger} onBlur={disarm}>{t(armed ? 'confirmRestartSession' : 'restartSession')}</button>
+            <p className="hint">{t('sessionHint')}</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="session-empty">{t('sessionEmpty')}</p>
+          {everything}
         </>
-      ) : <p className="session-empty">{t('sessionEmpty')}</p>}
+      )}
     </Modal>
   );
 }
