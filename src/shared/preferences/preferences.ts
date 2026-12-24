@@ -9,7 +9,11 @@ import { SHEET_FIELD_OF_PREFERENCE } from './formerSheetFields';
  */
 export interface Preferences {
   reduceMotion: boolean;
+  /** The blocks and the windows are dark, with the themes that leave the choice. */
+  darkTiles: boolean;
   dismissDiceOnClick: boolean;
+  /** What a natural 20 or a natural 1 sets off. Without it, the die falls and gives its result all the same. */
+  criticalEffects: boolean;
   manualDiceThrow: boolean;
   /** Percentages. The first two only matter when no hand throws the dice. */
   diceThrowPower: number;
@@ -21,7 +25,9 @@ const STORAGE_KEY = 'perso_preferences';
 
 export const DEFAULT_PREFERENCES: Preferences = {
   reduceMotion: false,
+  darkTiles: false,
   dismissDiceOnClick: true,
+  criticalEffects: true,
   manualDiceThrow: false,
   diceThrowPower: 100,
   diceSpinPower: 100,
@@ -50,7 +56,9 @@ function readPercentage(value: unknown, key: keyof typeof PREFERENCE_LIMITS) {
 export function normalizePreferences(source: Partial<Record<keyof Preferences, unknown>>): Preferences {
   return {
     reduceMotion: readFlag(source.reduceMotion, DEFAULT_PREFERENCES.reduceMotion),
+    darkTiles: readFlag(source.darkTiles, DEFAULT_PREFERENCES.darkTiles),
     dismissDiceOnClick: readFlag(source.dismissDiceOnClick, DEFAULT_PREFERENCES.dismissDiceOnClick),
+    criticalEffects: readFlag(source.criticalEffects, DEFAULT_PREFERENCES.criticalEffects),
     manualDiceThrow: readFlag(source.manualDiceThrow, DEFAULT_PREFERENCES.manualDiceThrow),
     diceThrowPower: readPercentage(source.diceThrowPower, 'diceThrowPower'),
     diceSpinPower: readPercentage(source.diceSpinPower, 'diceSpinPower'),

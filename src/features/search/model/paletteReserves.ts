@@ -95,7 +95,7 @@ export function featureUseEntries(data: SheetData, name: string, change: number)
 /** One hit die, outside a rest: it heals once it has landed. */
 export function hitDieEntry(data: SheetData): PaletteEntry[] {
   const expression = hitDieExpression(data);
-  const request = expressionRequest(expression, { name: t('hitDie') });
+  const request = expressionRequest(expression, { name: t('hitDie'), fromSheet: true });
   if (!request) return [];
   const { current, maximum } = readHitPoints(data);
   const remaining = remainingHitDice(data);

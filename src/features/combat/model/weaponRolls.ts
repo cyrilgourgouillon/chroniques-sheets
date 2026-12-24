@@ -11,7 +11,7 @@ export function weaponRolls(data: SheetData, row: number) {
   const bonus = weaponAttackBonus(data, row);
   const expression = weaponDamageRoll(data, row)?.expression;
   const damageRequest = (title: string, isCritical = false): RollRequest | null => {
-    const request = expression ? expressionRequest(expression, { name: title, critical: isCritical }) : null;
+    const request = expression ? expressionRequest(expression, { name: title, critical: isCritical, fromSheet: true }) : null;
     return request && {
       ...request, isDamage: true, weaponName: name,
     };

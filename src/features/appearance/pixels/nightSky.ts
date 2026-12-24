@@ -87,3 +87,63 @@ export function drawNorthernLights(picture: PixelGrid, tick: number) {
     }
   }
 }
+
+/** The full moon, once the shadow of the earth has gone over it. */
+export function drawBloodMoon(picture: PixelGrid) {
+  const { x: centerX, y: centerY, radius } = FULL_MOON;
+  picture.glow(centerX, centerY, 34, '#a81a24', 0.6);
+  picture.glow(centerX, centerY, 19, '#ff5a3c', 0.62);
+  const seas = [[-2, -4, 3.1], [-5, -1, 2.2], [1, -1, 1.6], [4, -5, 1.2], [3, 5, 1.6], [-4, 5, 1.1]] as const;
+  picture.fill(centerX - radius, centerY - radius, radius * 2 + 1, radius * 2 + 1, (x, y) => {
+    const [across, down] = [x - centerX, y - centerY];
+    if (Math.hypot(across, down) > radius) return null;
+    if (seas.some(([left, top, reach]) => Math.hypot(across - left, down - top) < reach)) return '#a82420';
+    // The shadow is still leaving, on one side.
+    if (across - down * 0.4 > radius * 0.62) return '#b02c22';
+    return across + down < -radius * 0.7 ? '#ff8a58' : '#e2462e';
+  });
+}
+
+const WOLF_COLORS = { o: '#150510', r: '#ffb04a', l: '#6d1a24' };
+/** It looks over the valley, takes its breath, then howls. */
+const WOLF = [
+  ['..o.o.........', '..ooo.........', '.ooroo........', 'oooooo........', '.oooooo.......', '....oooo......', '....ooooooo...', '....oooooooo.o', '....oooooooooo', '....ooo.oooooo', '....ooo..ooo.o', '....oo...ooo..', '....oo...oo...', '...ooo..ooo...'],
+  ['.o............', '.oo...........', '..oo.o........', '..ooooo.......', '...ooooo......', '....ooooo.....', '....ooooooo...', '....oooooooo..', '....ooooooooo.', '....ooo.oooooo', '....ooo..ooo.o', '....oo...ooo.o', '....oo...oo...', '...ooo..ooo...'],
+].map((rows) => drawRows(rows, WOLF_COLORS));
+const HOWLS_EVERY = 72;
+/** The cliff from which it can be heard, column after column, from the left. */
+const CLIFF = { left: 90, foot: 46, edge: 24 };
+
+/** A cliff in front of the moon, and who stands on top of it. */
+export function drawWolf(picture: PixelGrid, tick: number) {
+  picture.fill(CLIFF.left, CLIFF.edge, picture.width - CLIFF.left, CLIFF.foot - CLIFF.edge, (x, y) => {
+    const across = x - CLIFF.left;
+    // An overhang on the left, a long slope on the right.
+    const top = across < 26 ? CLIFF.edge + Math.max(0, 2 - across) : CLIFF.edge + (across - 26) * 0.55 + Math.sin(x * 1.1) * 0.7;
+    const side = CLIFF.left + Math.max(0, (y - CLIFF.edge - 2) * 0.42) + (y % 5 === 0 ? 1 : 0);
+    if (y < top || x < side) return null;
+    if (y < top + 1) return '#8c2a2a';
+    return (x * 3 + y * 5) % 17 === 0 ? '#3a0f1c' : '#1e0813';
+  });
+  const now = tick % HOWLS_EVERY;
+  const isHowling = now > 20 && now < 52;
+  picture.stamp(WOLF[isHowling ? 1 : 0], 97, CLIFF.edge - 14);
+  if (!isHowling) return;
+  // Its voice goes up, one breath after the other.
+  for (const late of [0, 9, 18]) {
+    const age = now - 22 - late;
+    if (age < 0 || age > 12) continue; // eslint-disable-line no-continue -- not yet, or no more
+    const [x, y] = [95 - Math.round(age * 0.8), 8 - Math.round(age * 0.45)];
+    picture.dots(age < 7 ? '#ffc9a8' : '#b8483e', [x, y], [x - 1, y + 1], [x - 1, y + 2], [x + 1, y - 1]);
+  }
+}
+
+/** Whoever they belong to, there are too many of them. */
+const EYES = [[7, 38, 0], [59, 39, 31], [74, 36, 57], [126, 35, 18]] as const;
+
+export function drawRedEyes(picture: PixelGrid, tick: number) {
+  for (const [x, y, start] of EYES) {
+    const now = (tick + start) % 90;
+    if (now < 62 && ![24, 25, 44].includes(now)) picture.dots(now < 4 ? '#8a1c1c' : '#ff4a30', [x, y], [x + 3, y]);
+  }
+}

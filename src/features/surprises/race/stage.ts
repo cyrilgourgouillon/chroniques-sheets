@@ -4,7 +4,10 @@ import { drawFrame, drawGem } from '@/features/appearance/pixels/frame';
 import { PixelGrid } from '@/features/appearance/pixels/PixelGrid';
 import type { Look } from '@/features/appearance/pixels/portrait';
 import { drawRows } from '@/features/appearance/pixels/rows';
-import { diceSetNamed, gemOfDie, type DiceSetId } from '@/features/dice/model';
+import {
+  diceSetNamed, gemOfDie, type D20Color, type DiceSetId,
+} from '@/features/dice/model';
+import { GEMS } from '@/features/dice/model/gems';
 import { EMBLEMS, PIXEL_EMBLEM } from '@/features/dice/scene/emblems';
 import { depthOf, drawBigDie, LUCKY_DIE } from './bigDie';
 import { FOE_PICTURES, HOLES, type HoleName } from './cast';
@@ -113,11 +116,13 @@ interface StageOptions {
   set: DiceSetId;
   /** The accent of the theme, on which the gems are matched. */
   accent: string;
+  /** Whether the die has its colour, or another one. */
+  d20: D20Color;
 }
 
 /** Everything that is drawn, at the size of its pixels. The page makes them larger. */
 export function createStage(canvas: HTMLCanvasElement, {
-  width, look, cat, set, accent,
+  width, look, cat, set, accent, d20,
 }: StageOptions) {
   Object.assign(canvas, { width, height: VIEW_HEIGHT });
   const context = canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -137,9 +142,10 @@ export function createStage(canvas: HTMLCanvasElement, {
   const crown = spriteOf(CROWN);
   const crack = spriteOf(CRACK);
 
-  const gem = gemOfDie(set, 20, hueOf(/^#[\da-f]{6}$/i.test(accent) ? accent : '#974940'));
-  // The numerals of a pale set are dark, those of a dark one pale.
-  const ink = diceSetNamed(set).matter.numerals === 'disc' ? '#fffdf6' : gem.metal[0];
+  const themeHue = () => hueOf(/^#[\da-f]{6}$/i.test(accent) ? accent : '#974940');
+  const gem = d20 === 'theme' ? gemOfDie(set, 20, themeHue()) : gemOfDie(set, 20, d20 === 'set' ? undefined : GEMS[d20].hue);
+  // The numerals of a pale set are dark, those of a dark one pale. On a ball they are in a white disc, unless it is all white.
+  const ink = d20 !== 'set' && diceSetNamed(set).matter.numerals === 'disc' ? '#fffdf6' : gem.metal[0];
   const mark = markOf(set);
   const turnAt = (picture: number, count: number) => (picture / count) * FULL_TURN;
   const bigDie = Array.from({ length: TURNS }, (_, picture) => ({ sprite: spriteOf(drawBigDie(RADIUS, turnAt(picture, TURNS), gem.ramp, ink, mark(turnAt(picture, TURNS)))), depth: depthOf(RADIUS, turnAt(picture, TURNS)) }));

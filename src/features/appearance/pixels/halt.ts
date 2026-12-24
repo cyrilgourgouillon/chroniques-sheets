@@ -256,7 +256,7 @@ const CROW_FLYING = [
   ['....bb......', '....bbb.....', '.ooobbbo....', 'keoobbbooooo', '.oooooooo...', '...ooo......'],
   ['............', '............', '.ooo........', 'keoooooooooo', '.oobbbooo...', '...bbbo.....', '...bb.......'],
 ].map((rows) => drawRows(rows, CROW_COLORS));
-const CROW_PERCHED = drawRows(['.ooo....', 'keobo...', '.ooobo..', '.olbbbo.', '.oobbboo', '..oooooo', '...k.koo'], CROW_COLORS);
+export const CROW_PERCHED = drawRows(['.ooo....', 'keobo...', '.ooobo..', '.olbbbo.', '.oobbboo', '..oooooo', '...k.koo'], CROW_COLORS);
 const SCRAP = drawRows(['yy', 'yd'], FOOD);
 
 /** Where the crow goes, and when it gets there. */
@@ -288,8 +288,65 @@ function drawCrow(picture: PixelGrid, tick: number) {
   if (hasCheese) picture.stamp(SCRAP, isBack ? x + 11 : x - 1, y + 4);
 }
 
+const CUBE = {
+  size: 25, feet: 57, pace: 0.85, from: 134, every: 210,
+};
+const REMAINS = {
+  o: '#2a3a44', g: '#c9d2dc', G: '#8794a6', w: '#fbf6e6', W: '#cfc6ae', y: '#ffd35a', b: '#8a5638',
+};
+/** All that is left of those who came before. */
+const SWALLOWED = [
+  [drawRows(['.oooo..', 'oggggo.', 'ogGGggo', 'oGooGgo', 'ogggggo', '.oo.oo.'], REMAINS), 4, 5, 0],
+  [drawRows(['ww....ww', 'wwwwwwwW', 'wWwwwwWW', 'WW....WW'], REMAINS), 12, 15, 2],
+  [drawRows(['g.......', '.gG.....', '..gG.y..', '...gGy..', '...yyo..', '......bb', '.......b'], REMAINS), 14, 4, 4],
+  [drawRows(['yy', 'yy'], REMAINS), 5, 17, 1],
+] as const;
+
+/** Where the cube is at a moment. It starts over, a good while later. */
+const cubeAt = (tick: number) => Math.round(CUBE.from - (tick % CUBE.every) * CUBE.pace);
+
+/** It goes by without a hurry. One can see everything through it, the oak and its last meal. */
+export function drawCube(picture: PixelGrid, tick: number, left = cubeAt(tick), feet = CUBE.feet) {
+  // It gathers itself, then lets itself go.
+  const beat = Math.sin(tick * 0.42);
+  const [wide, high] = [CUBE.size + Math.round(beat * 1.6), CUBE.size - Math.round(beat * 1.4)];
+  const top = feet - high;
+  // What it leaves on the grass shines for a while.
+  picture.fill(left + wide, feet - 1, 34, 2, (x, y) => {
+    const below = picture.at(x, y);
+    return below && isWoven(x, y, 0.8 - (x - left - wide) / 40) ? mix(below, rgb('#d8ffe6'), 0.42) : null;
+  });
+  picture.fill(left + 2, feet, wide, 2, (x, y) => {
+    const below = picture.at(x, y);
+    return below && mix(below, rgb('#163c3a'), 0.4);
+  });
+  const jelly = (x: number, y: number) => {
+    const [column, row] = [x - left, y - top];
+    const ripple = row < 2 ? Math.sin(column * 0.6 + tick * 0.5) * 0.9 : 0;
+    if (row + ripple < 0.4) return null;
+    const isCorner = (column === 0 || column === wide - 1) && (row < 2 || row === high - 1);
+    if (isCorner) return null;
+    const below = picture.at(x, y);
+    if (!below) return null;
+    if (column === 0 || column === wide - 1 || row === high - 1) return mix(below, rgb('#1f6a5c'), 0.72);
+    if (row + ripple < 1.5) return mix(below, rgb('#e6fff2'), 0.8);
+    // The far edges can be seen through it.
+    if (column === 6 || row === 6) return mix(below, rgb('#b8f5dc'), 0.42);
+    if (column === 2 && row > 3 && row < high - 6) return mix(below, rgb('#ffffff'), 0.72);
+    return mix(below, rgb(row > high * 0.6 ? '#3fae92' : '#7fe0bf'), 0.52);
+  };
+  picture.fill(left, top - 1, wide, high + 1, jelly);
+  for (const [thing, x, y, late] of SWALLOWED) {
+    const floating = Math.round(Math.sin(tick * 0.16 + late * 1.7) * 1.4);
+    picture.fill(left + x, top + y + floating, thing.width, thing.height, (column, row) => {
+      const pixel = thing.at(column - left - x, row - top - y - floating);
+      return pixel && mix(pixel, rgb('#7fe0bf'), 0.14);
+    });
+  }
+}
+
 const WING_COLORS = { o: INK, a: '#ff8f3a', y: '#ffd95e' };
-const BUTTERFLY = [
+export const BUTTERFLY = [
   ['aa.aa', 'ayoya', '.aoa.', '.y.y.'],
   ['.a.a.', '.yoy.', '..o..', '.....'],
 ].map((rows) => drawRows(rows, WING_COLORS));
@@ -331,6 +388,7 @@ export function setUpHalt(look: Look) {
     if (sight === 'dragon') picture.stamp(DRAGON[FLIGHT[Math.floor(tick / 3) % FLIGHT.length]], dragonAt(tick), -1);
     picture.stamp(below);
     if (sight === 'dragon') drawDragonShadow(picture, tick);
+    if (sight === 'cube') drawCube(picture, tick);
     const isChewing = since >= BITTEN && since < CHEWED;
     let character = tick % 37 ? awake : blinking;
     if (since < CHEWED) character = since < BITTEN - 1 ? awake : happy;

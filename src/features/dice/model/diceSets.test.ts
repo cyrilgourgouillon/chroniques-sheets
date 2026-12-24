@@ -2,18 +2,48 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Color } from 'three';
-import { DICE_SETS, diceSetOf, gemOfDie } from './diceSets';
+import {
+  D20_COLORS, d20ColorOf, DICE_SETS, gemOfDie, keepsItsD20,
+} from './diceSets';
+import {
+  diceSetOf, drawOtherDice, hasRandomDice, RANDOM_DICE, randomDiceFor, setRandomPool,
+} from './randomDice';
 import { closestGem, GEMS } from './gems';
 
 const colorsOf = ({ ramp, metal, edge = [] }: ReturnType<typeof gemOfDie>) => [...ramp, ...metal, ...edge];
 
-test('in every set, the d20 carries a colour of the theme, and only it changes with the theme', () => {
+test('in every set but that of the sun, the d20 carries a colour of the theme, and only it changes with the theme', () => {
   for (const { id } of DICE_SETS) {
+    if (id === 'eclipse') continue; // eslint-disable-line no-continue -- nothing dyes the sun
     for (const { hue, ramp } of Object.values(GEMS)) {
       assert.ok(colorsOf(gemOfDie(id, 20, hue)).some((color) => (ramp as readonly string[]).includes(color)), `${id} ${hue}`);
     }
     if (id !== 'gems') assert.deepEqual(gemOfDie(id, 8, 0), gemOfDie(id, 8, 218));
   }
+});
+
+test('without the theme, the d20 is one of its set, and no other die has its colour', () => {
+  for (const { id } of DICE_SETS) {
+    const [own, eight] = [gemOfDie(id, 20), gemOfDie(id, 8)];
+    if (keepsItsD20(id)) assert.equal(own.inside, 'star');
+    // Each die has a colour in these three. In the others, they are all alike.
+    else if (['gems', 'pixels', 'billiards'].includes(id)) assert.equal(new Set([4, 6, 8, 10, 12, 20].map((sides) => gemOfDie(id, sides).ramp[1])).size, 6, id);
+    else assert.deepEqual(own, eight, id);
+  }
+});
+
+test('the d20 can be of a gem that no theme changes, and the page knows it as the dice do', () => {
+  assert.deepEqual([{}, { couleur_d20: 'mauve' }, ...D20_COLORS.map((color) => ({ couleur_d20: color }))].map(d20ColorOf), ['theme', 'theme', ...D20_COLORS]);
+  const styles = readFileSync('src/styles/foundations/themes.css', 'utf8');
+  const ruleOf = (color: string) => new RegExp(`^body\\[data-d20='${color}'\\] \\{([^}]*)\\}`, 'm').exec(styles)?.[1] ?? '';
+  Object.entries(GEMS).forEach(([name, { hue, ramp }]) => {
+    const rule = ruleOf(name);
+    assert.ok(rule.includes(`--d20: ${ramp[2]}; `) && rule.includes(`--dice-dye: ${name}; `) && rule.includes(`/${name}.webp'`), name);
+    // The die that had this gem gets the ruby in exchange, there too.
+    const [swapped] = [4, 6, 8, 10, 12].filter((sides) => gemOfDie('gems', sides, hue) !== gemOfDie('gems', sides));
+    assert.equal(/--d(\d+): #d01f45/.exec(rule.replace('--d20', ''))?.[1], swapped && String(swapped), name);
+  });
+  assert.match(ruleOf('set'), /--dice-dye: none; .*own\.webp/);
 });
 
 test('two gems, or two balls, never look the same in one hand', () => {
@@ -35,13 +65,39 @@ test('an unknown set falls back on the gems', () => {
   assert.equal(diceSetOf({ jeu_de_des: 'bone' }), 'bone');
 });
 
+test('dice taken at random change with each roll, among those that were found, and not while they lie there', () => {
+  const sheet = { jeu_de_des: RANDOM_DICE };
+  assert.deepEqual([hasRandomDice(sheet), hasRandomDice({ jeu_de_des: 'bone' }), hasRandomDice({})], [true, false, false]);
+  // Nothing found: only the gems.
+  setRandomPool([]);
+  assert.deepEqual([randomDiceFor(1), randomDiceFor(2), diceSetOf(sheet)], ['gems', 'gems', 'gems']);
+  const pool = ['gems', 'bone', 'steel', 'opal'];
+  setRandomPool(['bone', 'steel', 'opal']);
+  const seen = Array.from({ length: 200 }, (_, index) => {
+    const ready = diceSetOf(sheet);
+    const set = randomDiceFor(index + 3);
+    // Those that were made ready are those that are thrown, and asking again changes nothing.
+    assert.equal(set, index ? ready : set);
+    assert.equal(randomDiceFor(index + 3), set);
+    return set;
+  });
+  assert.deepEqual([...new Set(seen)].sort(), [...pool].sort());
+  assert.ok(seen.slice(1).every((set, index) => index === 0 || set !== seen[index]));
+  assert.ok(pool.includes(drawOtherDice()));
+  // A set that is no longer there cannot come.
+  setRandomPool(['bone']);
+  assert.ok(['gems', 'bone'].includes(diceSetOf(sheet)));
+  setRandomPool([]);
+});
+
 test('each theme shows the dice sets with the gem that its d20 is thrown with', () => {
-  const themes = [...readFileSync('src/styles/foundations/themes.css', 'utf8').matchAll(/\[data-theme='(\w+)'\] \{([^}]*)\}/g)];
-  assert.equal(themes.length, 12);
+  const themes = [...readFileSync('src/styles/foundations/themes.css', 'utf8').matchAll(/^\[data-theme='(\w+)'\] \{([^}]*)\}/gm)];
+  assert.equal(themes.length, 30);
   themes.forEach(([, theme, styles]) => {
-    const accent = /--red: (#\w{6})/.exec(styles)?.[1] ?? '';
+    const accent = /--stone: (#\w{6})/.exec(styles)?.[1] ?? '';
     const photos = /--dice-photos: url\('..\/..\/(features\/dice\/photos\/(\w+)\.webp)'\)/.exec(styles);
     assert.equal(photos?.[2], closestGem(new Color(accent).getHSL({ h: 0, s: 0, l: 0 }).h * 360), theme);
     assert.ok(existsSync(`src/${photos?.[1]}`), theme);
   });
+  assert.ok(existsSync('src/features/dice/photos/own.webp'));
 });

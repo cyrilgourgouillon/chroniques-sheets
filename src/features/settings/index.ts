@@ -1,3 +1,2 @@
 export { default as SettingsModal } from './SettingsModal';
-export { DEFAULT_THEME, THEMES } from './data/themes';
-export type { Theme } from './data/themes';
+export type { SettingsPage } from './SettingsNav';

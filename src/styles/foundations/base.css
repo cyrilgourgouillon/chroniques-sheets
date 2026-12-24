@@ -46,6 +46,8 @@ html[data-reduce-motion='true'] *::after {
 }
 
 html {
+  /* The page does not stretch past its ends: it would show behind the bar. */
+  overscroll-behavior-y: none;
   background: var(--page-b);
   font-family: var(--ui-font);
   text-rendering: optimizeLegibility;

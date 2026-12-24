@@ -46,7 +46,7 @@ export function useTileDrag({ board, columns, onDrop }: TileDragOptions) {
   };
 
   const hold = usePointerDrag({
-    getScroller: () => board.current?.closest('.app-modal-body'),
+    getScroller: () => board.current?.closest('.settings-page'),
     onDrag: ({
       id, holdX, holdY, width,
     }, x, y) => {

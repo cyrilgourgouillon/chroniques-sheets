@@ -20,5 +20,6 @@
     "jsx": "react-jsx",
     "types": ["node"]
   },
-  "include": ["src/**/*", "scripts/**/*", "vite.config.ts"]
+  "include": ["src/**/*", "scripts/**/*", "vite.config.ts", "obsidian_plugin/**/*"],
+  "exclude": ["obsidian_plugin/dist"]
 }

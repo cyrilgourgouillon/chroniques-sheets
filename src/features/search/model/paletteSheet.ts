@@ -1,6 +1,6 @@
 import { afterAttack, ammunitionOf, weaponRolls } from '@/features/combat/model';
 import {
-  abilityModifier, afterDeathSave, areDeathSavesOver, formatModifier, initiativeBonus, needsDeathSaves, savingThrowBonus, skillBonus,
+  abilityModifier, afterDeathSave, areDeathSavesOver, DEATH_SAVE_ACTION, formatModifier, initiativeBonus, needsDeathSaves, savingThrowBonus, skillBonus,
   spellAttackBonus, spendPart,
 } from '@/features/character/model';
 import {
@@ -47,7 +47,9 @@ export function checkActions(label: string, bonus: number, wanted: RollMode): Pa
 function expressionActions(data: SheetData, field: string, name: string, mode: RollMode, afterRoll?: (data: SheetData) => SheetData): PaletteAction[] {
   return readyRollExpressions(data, field).flatMap(({ expression: formula, name: rollName }, index) => {
     const title = joined(name, rollName.trim());
-    const request = expressionRequest(formula, { name: title, label: joined(title, formula), mode });
+    const request = expressionRequest(formula, {
+      name: title, label: joined(title, formula), mode, fromSheet: true,
+    });
     if (!request) return [];
     return [{
       id: `roll-${index}`,
@@ -117,7 +119,7 @@ function checkEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<stri
     const save = roll('death-save', t('deathSave'), inBothLanguages('deathSave'), 0);
     others.push({
       ...save,
-      actions: save.actions.map((action) => (action.effect.type === 'roll' ? { ...action, value: undefined, effect: { ...action.effect, afterRoll: afterDeathSave } } : action)),
+      actions: save.actions.map((action) => (action.effect.type === 'roll' ? { ...action, value: undefined, effect: { ...action.effect, afterRoll: afterDeathSave, actionKey: DEATH_SAVE_ACTION } } : action)),
     });
   }
   return [...others, ...abilities, ...skills];

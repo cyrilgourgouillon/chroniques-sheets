@@ -1,0 +1,310 @@
+/*
+ * The result, in the matter of the dice that gave it. The Gems keep the block of the sheet as it is.
+ *
+ * Each set gives the card its paper, its band, its edge and its inks. What the card already takes from the theme is only
+ * given another value here: --ink, --ink-light, --border and --yellow. The figures and the emblem are those of the dice.
+ * --card-wound writes a natural 1, and --card-triumph a natural 20 in a series: 4.5:1 or more on the paper.
+ */
+.dice-flash-result:not([data-set='gems']) {
+  --card-edge: 1px solid var(--card-line);
+  --card-round: 14px;
+  --card-title: #fff;
+  --card-font: 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --card-wound: #a3271f;
+  --card-triumph: #7a4c00;
+  --card-die: var(--card-line);
+  --card-lit: rgb(var(--triumph));
+}
+
+.dice-flash-result:not([data-set='gems']) .result-card { border: var(--card-edge); border-radius: var(--card-round); background: var(--card-paper); }
+.dice-flash-result:not([data-set='gems']) .result-card > header { position: relative; padding-inline: 46px; border-bottom: 1px solid var(--card-line); background: var(--card-band); color: var(--card-title); }
+.dice-flash-result:not([data-set='gems']) .dice-flash-total { color: var(--card-total, var(--ink)); font-family: var(--card-font); letter-spacing: 0; }
+.dice-flash[data-critique='echec'] .dice-flash-result:not([data-set='gems']) .dice-flash-total { color: var(--card-wound); }
+.dice-flash-result:not([data-set='gems'], [data-set='billiards'], [data-set='pixels'], [data-set='eclipse']) .fallen-die { --die: var(--card-die); }
+/* On a dark ground, a dark die has a line around it. */
+.dice-flash-result:is([data-set='ember'], [data-set='obsidian'], [data-set='night'], [data-set='code'], [data-set='billiards'], [data-set='phylactery'], [data-set='forgotten'], [data-set='eclipse']) .fallen-die .shape { stroke: rgb(255 255 255 / .5); stroke-width: 1.7; }
+.set-emblem { position: absolute; top: 50%; left: 14px; width: 21px; height: 21px; overflow: visible; opacity: .92; translate: 0 -50%; }
+
+/* The card and the title take the light of the 20 of the set, instead of the gold of the sheet. */
+.dice-flash[data-critique='reussite'] .dice-flash-result:not([data-set='gems']) .result-card { border-color: var(--card-lit); box-shadow: var(--card-glow, 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 1px rgb(var(--triumph)), 0 0 60px rgb(var(--triumph) / .55)); }
+.dice-flash[data-critique='reussite'] .dice-flash-result:not([data-set='gems']) .dice-critical-title {
+  --critical-edge: rgb(var(--triumph));
+  --critical-tone: color-mix(in oklab, rgb(var(--triumph)) 62%, #fff);
+  --critical-ink: linear-gradient(100deg, var(--critical-tone) 0 38%, #fff 50%, var(--critical-tone) 62% 100%);
+}
+
+/* The other half of the evening: the same card, with less light on it. */
+.dice-flash[data-critique='echec'] .dice-flash-result:not([data-set='gems']) .result-card { border-color: var(--card-line); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+
+/* Cinders, still warm at the foot. */
+.dice-flash-result[data-set='ember'] {
+  --ink: #ffe8d4; --ink-light: #dcae92; --border: #5b2a1a; --yellow: #ffc27a;
+  --card-line: #8c3410; --card-round: 10px 14px 9px 16px;
+  --card-paper:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60'%3E%3Cg fill='none' stroke='%23ff8a30' stroke-opacity='.6' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M0 22L14 30L22 22L38 40L34 60M38 40L56 36L70 48L90 45M14 30L12 46L22 60'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 90px 60px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60'%3E%3Cg fill='none' stroke='%23ff8a30' stroke-opacity='.6' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M90 16L74 26L66 20L50 40L54 60M50 40L32 44L20 58M74 26L80 44L90 48'/%3E%3C/g%3E%3C/svg%3E") 100% 100% / 90px 60px no-repeat,
+    radial-gradient(90% 62% at 50% 112%, #f0641c, #a02c08 34%, transparent 74%), #1a1110;
+  --card-band: linear-gradient(90deg, #240c07, #6d1c08 58%, #b03a0c);
+  --card-title: #fff0de; --card-note: #ffd2ae; --card-total: #ffbf6e; --card-die: #d2420f; --card-wound: #ff9a86; --card-triumph: #ffd27a;
+}
+
+/* Beaten gold, in the lacquer of the case that holds it. */
+.dice-flash-result[data-set='dragon'] {
+  --ink: #3a2206; --ink-light: #6b4710; --border: #c79a3a; --yellow: #ffdf8a;
+  --card-line: #8a5a10; --card-edge: 2px solid var(--card-line);
+  --card-paper:
+    radial-gradient(circle at 50% 0, transparent 62%, rgb(122 76 6 / .17) 64% 70%, transparent 72%) 0 0 / 26px 15px,
+    radial-gradient(circle at 50% 0, transparent 62%, rgb(122 76 6 / .17) 64% 70%, transparent 72%) 13px 7.5px / 26px 15px,
+    linear-gradient(150deg, #fff6d2, #f4d987 48%, #dcae45);
+  --card-band: linear-gradient(90deg, #4a0712, #8a1226 60%, #6a0c1c);
+  --card-title: #ffe39a; --card-note: #573709; --card-total: #6a0c1c; --card-die: #8a1226; --card-wound: #a3101f;
+}
+
+/* One blade of volcanic glass, and the light that slides over it. */
+.dice-flash-result[data-set='obsidian'] {
+  --ink: #f0eafc; --ink-light: #b9add4; --border: #3d3158; --yellow: #cdb6ff;
+  --card-line: #6d58a6; --card-round: 3px 24px 3px 24px;
+  --card-paper:
+    linear-gradient(116deg, transparent 34%, rgb(200 176 255 / .2) 34.3% 45%, transparent 45.3% 50%, rgb(200 176 255 / .1) 50.3% 53%, transparent 53.3%),
+    linear-gradient(160deg, #1f1830, #0a0810 70%);
+  --card-band: linear-gradient(116deg, #0b0811 40%, #33264f 40.2% 62%, #171022 62.2%);
+  --card-title: #f3ecff; --card-note: #d3c8ea; --card-total: #dccbff; --card-die: #5a4790; --card-wound: #ff9ba6; --card-triumph: #e3c9ff;
+}
+
+/* A plate cut in a bone, with the rings that it grew. */
+.dice-flash-result[data-set='bone'] {
+  --ink: #38220f; --ink-light: #6b4d31; --border: #cbb384; --yellow: #f0d6a0;
+  --card-line: #a58858; --card-edge: 2px solid var(--card-line); --card-round: 15px 21px 13px 24px;
+  --card-paper: repeating-radial-gradient(ellipse 150% 120% at 22% -40%, rgb(150 110 58 / .13) 0 1.5px, transparent 3px 14px), linear-gradient(165deg, #fbf4e0, #e6d3a9);
+  --card-band: linear-gradient(90deg, #3a2513, #61421f);
+  --card-title: #fbeed0; --card-note: #573b20; --card-total: #43280f; --card-die: #8a6238;
+}
+
+/* What has frozen on a window, thicker in the corners. */
+.dice-flash-result[data-set='frost'] {
+  --ink: #0d3052; --ink-light: #2f5b7c; --border: #8cc6ea; --yellow: #d4f0ff;
+  --card-line: #f4fbff;
+  --card-paper:
+    radial-gradient(58% 72% at 0 100%, rgb(255 255 255 / .95), transparent 70%), radial-gradient(48% 60% at 100% 0, rgb(255 255 255 / .9), transparent 72%),
+    linear-gradient(160deg, #e2f5ff, #a4dafc);
+  --card-band: linear-gradient(90deg, #0b4d86, #1f74b0);
+  --card-note: #234f70; --card-total: #0c4477; --card-die: #1f74b0; --card-wound: #9c1f2c;
+}
+
+/* The sky of the die, a cloud and a few stars. */
+.dice-flash-result[data-set='night'] {
+  --ink: #eef2ff; --ink-light: #b3bdea; --border: #2c3878; --yellow: #ffe6a0;
+  --card-line: #5362bc;
+  --card-paper:
+    radial-gradient(circle, #fff 0 .8px, transparent 1.4px) 11px 17px / 83px 59px, radial-gradient(circle, #ffe9b0 0 1px, transparent 1.7px) 47px 40px / 127px 91px, radial-gradient(circle, #b9c8ff 0 .7px, transparent 1.3px) 66px 9px / 61px 73px,
+    radial-gradient(70% 60% at 82% 92%, rgb(168 84 214 / .5), transparent), radial-gradient(70% 70% at 12% 10%, rgb(66 98 230 / .5), transparent), #080c2c;
+  --card-band: linear-gradient(90deg, #050820, #2a3790);
+  --card-title: #ffedb8; --card-note: #d0d8ff; --card-total: #ffedb8; --card-die: #3e50e0; --card-wound: #ff9aa8; --card-triumph: #ffe08a;
+}
+
+/* A plate, brushed, and the four rivets that hold it. */
+.dice-flash-result[data-set='steel'] {
+  --rivet: radial-gradient(circle closest-side, #fff 0 16%, #a7b1bd 42%, #4c5661 74%, rgb(30 36 44 / .4) 80% 92%, transparent);
+  --ink: #161a20; --ink-light: #434b56; --border: #98a2ae; --yellow: #dfe8f3;
+  --card-line: #5e6874; --card-round: 5px;
+  --card-paper:
+    var(--rivet) 6px calc(100% - 6px) / 11px 11px no-repeat, var(--rivet) calc(100% - 6px) calc(100% - 6px) / 11px 11px no-repeat,
+    repeating-linear-gradient(91deg, rgb(255 255 255 / .2) 0 1px, rgb(60 70 84 / .05) 2px 3px), linear-gradient(175deg, #eef1f5, #bfc7d0 52%, #dde2e8);
+  --card-band: var(--rivet) 6px 50% / 11px 11px no-repeat, var(--rivet) calc(100% - 6px) 50% / 11px 11px no-repeat, linear-gradient(180deg, #58626e, #333b45);
+  --card-note: #363e48; --card-total: #1c222a; --card-die: #525c68;
+}
+.dice-flash-result[data-set='steel'] .set-emblem { left: 25px; }
+.dice-flash-result[data-set='steel'] :is(.result-verdict, .dice-follow-up) { width: auto; margin-inline: 24px; justify-self: stretch; }
+.dice-flash-result[data-set='steel'] .result-card > header { padding-inline: 56px; }
+
+/* Pearl on one side and night on the other, and the thread that goes from one to the other. */
+.dice-flash-result[data-set='fate'] {
+  --ink: #221b2d; --ink-light: #5b5068; --border: #d6c49a; --yellow: #ecc978;
+  --card-line: #c1933a;
+  --card-paper:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 18'%3E%3Cg fill='none' stroke='%23cf9a30' stroke-width='1.2'%3E%3Cpath d='M0 9C10 -1 20 -1 30 9S50 19 60 9S80 -1 90 9S110 19 120 9S140 -1 150 9S170 19 180 9S200 -1 210 9S230 19 240 9'/%3E%3C/g%3E%3Cg fill='none' stroke='%23cf9a30' stroke-opacity='.5' stroke-width='1.2'%3E%3Cpath d='M0 9C10 19 20 19 30 9S50 -1 60 9S80 19 90 9S110 -1 120 9S140 19 150 9S170 -1 180 9S200 19 210 9S230 -1 240 9'/%3E%3C/g%3E%3C/svg%3E") 50% calc(100% + 2px) / 240px 18px repeat-x,
+    linear-gradient(160deg, #fffdf7, #efe5d2);
+  --card-band: linear-gradient(100deg, #0d0a13 62%, #3a2f4d);
+  --card-title: #fff1cf; --card-note: #4a3f57; --card-total: #2a2138; --card-die: #4b3e60;
+}
+
+/* The answer of a terminal. */
+.dice-flash-result[data-set='code'] {
+  --ink: #d5ffe1; --ink-light: #84d9a0; --border: #14532c; --yellow: #7dffa6;
+  --card-line: #1f8f49; --card-round: 3px;
+  --card-paper: repeating-linear-gradient(0deg, rgb(110 255 160 / .06) 0 1px, transparent 1px 3px), radial-gradient(80% 90% at 50% 40%, #07261a, #020b06);
+  --card-band: #0a2e18;
+  --card-title: #a8ffc3; --card-note: #a9f5c0; --card-total: #3dff80; --card-die: #127a3c; --card-wound: #ff8f86; --card-triumph: #c8ff8a;
+}
+.dice-flash-result[data-set='code'] .result-card > header { font-family: Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace; font-size: 16px; }
+.dice-flash-result[data-set='code'] .result-card > header::after { display: inline-block; width: .55em; height: 1.05em; margin-left: .35em; background: currentColor; vertical-align: -.18em; animation: card-cursor 1.06s steps(1) infinite; content: ''; }
+.dice-flash-result[data-set='code'] .dice-flash-total { filter: drop-shadow(0 0 7px rgb(61 255 128 / .65)); }
+@keyframes card-cursor { 50% { opacity: 0; } }
+
+/* The cloth, between its cushions. The total is written as on a ball. */
+.dice-flash-result[data-set='billiards'] {
+  --ink: #f3fcf7; --ink-light: #dcf2e7; --border: #2e8a64; --yellow: #ffd98f;
+  --card-line: #5c2f14; --card-edge: 8px solid var(--card-line); --card-round: 17px; --card-lit: var(--card-line);
+  --card-font: Arial, Helvetica, sans-serif;
+  --card-paper: linear-gradient(rgb(0 0 0 / .34), transparent 12px), radial-gradient(circle, rgb(255 255 255 / .05) 0 .6px, transparent 1px) 0 0 / 4px 4px, radial-gradient(90% 100% at 50% 30%, #1e7a55, #0f5036);
+  --card-band: linear-gradient(180deg, #7b4420, #572a10);
+  --card-title: #ffeed2; --card-note: #dff3e9; --card-total: #17201b; --card-triumph: #ffdf9a; --card-wound: #b3141f;
+}
+.dice-flash-result[data-set='billiards'] .result-card > header { margin: -1px -1px 0; padding-top: 3px; border-bottom: 2px solid #2f1607; }
+.dice-flash-result[data-set='billiards'] .dice-flash-total { display: grid; min-width: 86px; height: 86px; place-items: center; padding: 0 16px; border-radius: 43px; background: radial-gradient(circle at 34% 26%, #fff 0 18%, #f6f1e4 46%, #cfc6b0); box-shadow: 0 5px 10px rgb(0 0 0 / .4); font-size: 47px; line-height: 1; }
+
+/* Panes in their lead, and what the sun lets through them. */
+.dice-flash-result[data-set='glass'] {
+  --lead: #17141c 0 3px;
+  --ink: #241d2e; --ink-light: #5a5068; --border: #b9adc8; --yellow: #ffe9ad;
+  --card-line: #17141c; --card-edge: 4px solid var(--card-line); --card-round: 26px 26px 6px 6px; --card-lit: var(--card-line);
+  --card-paper:
+    radial-gradient(48% 62% at 0 100%, rgb(36 98 214 / .36), transparent), radial-gradient(44% 58% at 100% 100%, rgb(214 34 82 / .32), transparent), radial-gradient(40% 46% at 78% 0, rgb(240 180 40 / .34), transparent), linear-gradient(#fdfaf4, #efe9f3);
+  --card-band: linear-gradient(108deg, #8f1233 17%, #17141c 17.2% 18.4%, #17489f 18.6% 38%, #17141c 38.2% 39.4%, #6d2a94 39.6% 61%, #17141c 61.2% 62.4%, #0b6648 62.6% 82%, #17141c 82.2% 83.4%, #8a4a06 83.6%);
+  --card-note: #463c54; --card-total: #4a1f7a; --card-die: #6d2a94;
+}
+.dice-flash-result[data-set='glass'] .result-card > header { border-bottom-width: 4px; text-shadow: 0 1px 3px #000; }
+
+/* A window of an old game: no curve anywhere. */
+.dice-flash-result[data-set='pixels'] {
+  --line: #1b1522;
+  --ink: #1b1522; --ink-light: #5a4d66; --border: #d3c4ad; --yellow: #ffe58a;
+  --card-line: var(--line); --card-edge: 0; --card-round: 0;
+  --card-paper: conic-gradient(rgb(120 84 60 / .1) 25%, transparent 0 50%, rgb(120 84 60 / .1) 0 75%, transparent 0) 0 0 / 8px 8px, #fff6e4;
+  --card-band: linear-gradient(rgb(255 255 255 / .3) 4px, transparent 4px calc(100% - 4px), rgb(0 0 0 / .26) calc(100% - 4px)), var(--stone);
+  --card-note: #463a52; --card-total: var(--stone);
+}
+.dice-flash-result[data-set='pixels'] .result-card { margin: 4px; overflow: visible; box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line), 0 12px 0 rgb(0 0 0 / .4); }
+.dice-flash[data-critique='reussite'] .dice-flash-result[data-set='pixels'] .result-card { box-shadow: 0 -4px 0 rgb(var(--triumph)), 0 4px 0 rgb(var(--triumph)), -4px 0 0 rgb(var(--triumph)), 4px 0 0 rgb(var(--triumph)), 0 12px 0 rgb(0 0 0 / .4), 0 0 60px rgb(var(--triumph) / .6); }
+.dice-flash[data-critique='echec'] .dice-flash-result[data-set='pixels'] .result-card { box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line), 0 12px 0 rgb(0 0 0 / .4); }
+.dice-flash-result[data-set='pixels'] .result-card > header { border-bottom: 4px solid var(--line); font: 700 17px/1.3 Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace; }
+.dice-flash-result[data-set='pixels'] .set-number { filter: drop-shadow(4px 4px 0 rgb(27 21 34 / .22)); }
+
+/* Torn out of the exercise book. */
+.dice-flash-result[data-set='paper'] {
+  --ink: #22325e; --ink-light: #54618a; --border: #b9c6e2; --yellow: #a3344a;
+  --card-line: #c9cfdd; --card-round: 2px;
+  --card-paper:
+    linear-gradient(90deg, transparent 25px, rgb(214 52 72 / .5) 25px 26.5px, transparent 26.5px),
+    linear-gradient(rgb(86 124 206 / .24) 1px, transparent 1px) 0 0 / 15px 15px, linear-gradient(90deg, rgb(86 124 206 / .24) 1px, transparent 1px) 0 0 / 15px 15px, #fdfcf8;
+  --card-band: transparent; --card-title: #1f3a86;
+  --card-note: #3d4c78; --card-total: #1f3f9c; --card-die: #3355b4; --card-wound: #b8202e;
+}
+.dice-flash-result[data-set='paper'] .result-card { rotate: -1.3deg; }
+.dice-flash-result[data-set='paper'] .result-card > header { padding: 11px 62px 8px; border-bottom: 0; font-family: var(--body-font); font-style: italic; }
+.dice-flash-result[data-set='paper'] .result-card > header::after { display: block; height: 5px; margin: 3px 12% 0; border-block: 1.5px solid rgb(31 58 134 / .75); border-radius: 50% / 100%; content: ''; }
+.dice-flash-result[data-set='paper'] .set-emblem { left: 34px; }
+
+/* Somebody is in there, and the light is theirs. */
+.dice-flash-result[data-set='phylactery'] {
+  --ink: #e3fdf1; --ink-light: #93d3b7; --border: #17573f; --yellow: #8df5c4;
+  --card-line: #2fa071; --card-round: 9px;
+  --card-paper: radial-gradient(86% 74% at 50% 116%, rgb(56 224 150 / .5), rgb(20 110 78 / .22) 52%, transparent 78%), #050f0c;
+  --card-band: linear-gradient(90deg, #030b08, #0e5038 50%, #030b08);
+  --card-title: #d4ffea; --card-note: #bdf0d8; --card-total: #8dfac6; --card-die: #12805a; --card-wound: #ff9a92; --card-triumph: #c5ff9a;
+}
+.dice-flash-result[data-set='phylactery'] .result-card { outline: 1px solid rgb(47 160 113 / .5); outline-offset: -6px; }
+.dice-flash-result[data-set='phylactery'] .dice-flash-total { filter: drop-shadow(0 0 9px rgb(70 240 160 / .6)); }
+
+/* Milk, and all the colours that wait for the light to turn. */
+.dice-flash-result[data-set='opal'] {
+  --ink: #32264c; --ink-light: #65587f; --border: #d9cdea; --yellow: #ffe6f6;
+  --card-line: #c9b4ea; --card-edge: 2px solid transparent; --card-round: 20px;
+  --card-paper:
+    linear-gradient(128deg, rgb(255 255 255 / .94) 24%, rgb(214 246 255 / .9) 40%, rgb(255 226 244 / .9) 56%, rgb(255 246 214 / .9) 70%, rgb(255 255 255 / .94)) padding-box,
+    linear-gradient(118deg, #ff9ac6, #ffd39a, #a9efc0, #8fdcff, #b3a4ff, #ff9ae4) border-box;
+  --card-band: linear-gradient(100deg, #5a4590, #8a3f86 36%, #3c5fa2 72%, #2b7480);
+  --card-note: #51446c; --card-total: #4d3a7c; --card-die: #7455ac;
+}
+.dice-flash-result[data-set='opal'] .dice-flash-total { font-weight: 400; }
+
+/* It broke once. It has been worth more since. */
+.dice-flash-result[data-set='kintsugi'] {
+  --ink: #10302c; --ink-light: #365f58; --border: #93bdac; --yellow: #ffe29a;
+  --card-line: #c48a1c; --card-edge: 1.5px solid var(--card-line); --card-round: 17px 13px 20px 12px;
+  --card-paper:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 72'%3E%3Cg fill='none' stroke='%23925f0c' stroke-width='3.4' stroke-linejoin='round'%3E%3Cpath d='M0 14L12 24L8 40L26 54L20 72M26 54L44 58L58 72M0 50L8 40'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f4bb3c' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M0 14L12 24L8 40L26 54L20 72M26 54L44 58L58 72M0 50L8 40'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 80px 72px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 72'%3E%3Cg fill='none' stroke='%23925f0c' stroke-width='3.4' stroke-linejoin='round'%3E%3Cpath d='M22 0L34 12L52 8L62 26L80 30M62 26L56 44L68 56L80 58'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f4bb3c' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M22 0L34 12L52 8L62 26L80 30M62 26L56 44L68 56L80 58'/%3E%3C/g%3E%3C/svg%3E") 100% 38px / 80px 72px no-repeat,
+    linear-gradient(160deg, #e6f5ea, #b1d5c4);
+  --card-band: linear-gradient(90deg, #16403a, #2f6a60);
+  --card-title: #fff4d4; --card-note: #24504a; --card-total: #123c36; --card-die: #2f6a60;
+}
+
+/* A slice of the die, of the same flavour. It takes a moment to stand still. */
+.dice-flash-result[data-set='jelly'] {
+  --ink: color-mix(in oklab, var(--stone) 34%, #14080c); --ink-light: color-mix(in oklab, var(--stone) 34%, #1c0d12); --border: color-mix(in oklab, var(--stone) 46%, #fff); --yellow: #fff2c4;
+  --card-line: color-mix(in oklab, var(--stone) 62%, #fff); --card-edge: 3px solid var(--card-line); --card-round: 30px;
+  --card-paper:
+    radial-gradient(circle closest-side, rgb(255 255 255 / .12) 0 46%, rgb(255 255 255 / .62) 78% 86%, transparent) 9px calc(100% - 13px) / 13px 13px no-repeat, radial-gradient(circle closest-side, rgb(255 255 255 / .12) 0 46%, rgb(255 255 255 / .62) 78% 86%, transparent) calc(100% - 8px) calc(100% - 54px) / 18px 18px no-repeat, radial-gradient(circle closest-side, rgb(255 255 255 / .12) 0 46%, rgb(255 255 255 / .62) 78% 86%, transparent) calc(100% - 22px) calc(100% - 44px) / 7px 7px no-repeat,
+    radial-gradient(80% 46% at 34% 6%, rgb(255 255 255 / .7), transparent), linear-gradient(170deg, color-mix(in oklab, var(--stone) 32%, #fff), color-mix(in oklab, var(--stone) 58%, #fff));
+  --card-band: linear-gradient(rgb(255 255 255 / .11) 45%, transparent 45%), color-mix(in oklab, var(--stone) 90%, #000);
+  --card-note: color-mix(in oklab, var(--stone) 40%, #14080c); --card-die: var(--stone); --card-wound: color-mix(in oklab, #a3101f 60%, #14080c);
+}
+.dice-flash-result[data-set='jelly'] .result-card { transform-origin: 50% 100%; animation: card-wobbles 780ms ease-out; }
+@keyframes card-wobbles { 0% { scale: 1.12 .8; } 26% { scale: .93 1.1; } 48% { scale: 1.05 .95; } 68% { scale: .98 1.02; } 84% { scale: 1.008 .995; } }
+
+/* It was at the bottom of a drawer, with whoever lived there. */
+.dice-flash-result[data-set='forgotten'] {
+  --ink: #ded5c5; --ink-light: #a69d8e; --border: #3a3732; --yellow: #c9bfad;
+  --card-line: #5a554c; --card-round: 4px;
+  --card-paper:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23d8cdb8' stroke-opacity='.34' stroke-width='.9'%3E%3Cpath d='M80 0L4 6M80 0L16 34M80 0L44 62M80 0L76 78'/%3E%3Cpath d='M56 2Q56 12 60 12Q63 20 69 20Q71 26 79 26M34 4Q35 18 43 20Q47 34 58 38Q64 50 78 52M14 5Q16 24 26 28Q32 48 48 56Q56 72 77 74'/%3E%3C/g%3E%3C/svg%3E") 100% 0 / 88px 88px no-repeat,
+    radial-gradient(90% 60% at 40% 118%, rgb(196 182 156 / .24), transparent), #19181b;
+  --card-band: #0f0e11;
+  --card-title: #d3c9b8; --card-note: #c5bcac; --card-total: color-mix(in oklab, var(--stone) 42%, #fff); --card-die: #57524a; --card-wound: #f0988c; --card-triumph: #ffe0a0;
+}
+/* Somebody has looked after it. */
+.dice-flash[data-critique='reussite'] .dice-flash-result[data-set='forgotten'] { --card-paper: linear-gradient(118deg, transparent 40%, rgb(255 236 200 / .16) 40.3% 52%, transparent 52.3%), #0b0a0d; --card-title: #ffe9be; }
+
+/* The moon is in front of the sun: black, and all of the light comes from behind. No colour is left. */
+.dice-flash-result[data-set='eclipse'] {
+  --ink: #fff; --ink-light: #c3c7d2; --border: #3b3e4a; --yellow: #dfe4f2;
+  --card-line: #fff; --card-lit: #fff; --card-edge: 1.5px solid var(--card-line); --card-round: 16px;
+  --card-paper: radial-gradient(120% 90% at 50% 50%, #000 52%, #14161e);
+  --card-band: linear-gradient(90deg, #000, #1a1c25 50%, #000);
+  --card-title: #fff; --card-note: #dfe2ea; --card-total: #fff; --card-wound: #b9bdc9; --card-triumph: #fff;
+  /* As close to it as the light of the corona is to the edge of the moon: blinding, then everywhere. */
+  --card-glow: 0 0 5px 1px #fff, 0 0 20px 3px rgb(255 255 255 / .8), 0 0 54px 10px rgb(226 233 255 / .5), 0 0 120px 26px rgb(190 204 255 / .24);
+}
+.dice-flash-result[data-set='eclipse'] .result-card { box-shadow: var(--card-glow); }
+.dice-flash-result[data-set='eclipse'] .result-card > header { border-bottom-color: rgb(255 255 255 / .38); }
+.dice-flash-result[data-set='eclipse'] .dice-flash-total { filter: drop-shadow(0 0 10px rgb(226 233 255 / .75)); }
+.dice-flash-result[data-set='eclipse'] .fallen-die { --die: #23262f; }
+/* The streamers. They lie behind the card, and they are gone well before their box is. */
+.dice-flash-result[data-set='eclipse']::before {
+  position: absolute; z-index: -1; inset: -92px -110px;
+  background:
+    repeating-conic-gradient(from 4deg at 50% 50%, rgb(255 255 255 / .85) 0 1.1deg, transparent 2.6deg 7deg, rgb(226 233 255 / .5) 8deg 8.7deg, transparent 10.4deg 17deg),
+    repeating-conic-gradient(from 31deg at 50% 50%, rgb(255 255 255 / .55) 0 .7deg, transparent 2.2deg 11deg, rgb(206 216 255 / .45) 13deg 14.4deg, transparent 17deg 29deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 46%, rgb(0 0 0 / .4) 66%, transparent 96%);
+  mask-image: radial-gradient(closest-side, #000 46%, rgb(0 0 0 / .4) 66%, transparent 96%);
+  animation: corona-breathes 2.8s ease-in-out infinite alternate;
+  content: '';
+}
+@keyframes corona-breathes { from { opacity: .62; scale: .97; } to { opacity: 1; scale: 1.03; } }
+/* The last ray, through a valley of the moon: the diamond of the ring. */
+.dice-flash-result[data-set='eclipse'] .result-card { overflow: visible; }
+.dice-flash-result[data-set='eclipse'] .result-card > header { border-radius: 14.5px 14.5px 0 0; }
+.dice-flash-result[data-set='eclipse'] .result-card::after {
+  position: absolute; right: -30px; bottom: calc(100% - 34px); width: 72px; height: 72px;
+  background:
+    radial-gradient(circle closest-side, #fff 0 11%, rgb(255 255 255 / .7) 17%, rgb(226 233 255 / .22) 42%, transparent),
+    radial-gradient(50% 3.2% at 50% 50%, #fff 30%, transparent), radial-gradient(3.2% 50% at 50% 50%, #fff 30%, transparent);
+  content: '';
+}
+.dice-flash-result[data-set='eclipse'] .result-card { position: relative; }
+/* Under the title, which has to be read: they leave from the card, not from the two of them. */
+.dice-flash[data-critique='reussite'] .dice-flash-result[data-set='eclipse']::before { inset: -34px -110px -96px; }
+.dice-flash[data-critique='reussite'] .dice-flash-result[data-set='eclipse'] .dice-critical-title { --critical-tone: #e6ebf8; filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 9px rgb(0 0 0 / .9)); }
+/* On a 1, the sun is out: the same card, and nothing behind it. */
+.dice-flash[data-critique='echec'] .dice-flash-result[data-set='eclipse'] { --card-line: #7d818e; --card-glow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 26px rgb(200 208 230 / .2); }
+.dice-flash[data-critique='echec'] .dice-flash-result[data-set='eclipse']::before, .dice-flash[data-critique='echec'] .dice-flash-result[data-set='eclipse'] .result-card::after { display: none; }
+.dice-flash[data-critique='echec'] .dice-flash-result[data-set='eclipse'] .dice-flash-total { filter: none; }
+
+.dice-flash[data-still] .dice-flash-result::before, .dice-flash[data-still] .dice-flash-result .result-card, .dice-flash[data-still] .dice-flash-result .result-card > header::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .dice-flash-result::before, .dice-flash-result .result-card, .dice-flash-result .result-card > header::after { animation: none !important; } }
+html[data-reduce-motion='true'] .dice-flash-result::before, html[data-reduce-motion='true'] .dice-flash-result .result-card, html[data-reduce-motion='true'] .dice-flash-result .result-card > header::after { animation: none !important; }
+
+/* Those that are of the colour of the d20, when it is not that of the theme. That of the set: ruby, lime, old ivory. */
+body[data-d20]:where(:not([data-d20='theme'], [data-d20='set'])) .dice-flash-result:is([data-set='pixels'], [data-set='jelly'], [data-set='forgotten']) { --stone: color-mix(in oklab, var(--d20) 82%, #000); }
+body[data-d20='set'] .dice-flash-result[data-set='pixels'] { --stone: #d01f45; }
+body[data-d20='set'] .dice-flash-result[data-set='jelly'] { --stone: #2f7d17; }
+body[data-d20='set'] .dice-flash-result[data-set='forgotten'] { --stone: #b5a688; }

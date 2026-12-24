@@ -1,93 +1,346 @@
 /*
- * Character class palettes: the whole sheet, dice and controls inherit these.
- * --red is the accent of the theme, whatever its hue. It carries small text on its own
- * 9 to 15 % tints, and white text over it: keep both at 4.5:1 or more.
- * useCharacterSheet sets data-theme on <body>. A character of the roster or a choice of the settings
- * can wear its own.
+ * The palettes: the whole sheet, dice and controls inherit these. useCharacterSheet sets data-theme on <body>. A
+ * character of the roster or a choice of the settings can wear its own.
+ *
+ * --stone is the colour that the theme is cut from: the band, the d20. White reads on it at 4.5:1 or more, and it is
+ * written in full, as the canvases read it. --stone-lit is the same one, on dark tiles.
+ * --gold is the metal of the lines and --yellow its bright side, on dark grounds. --gold-text is dark enough to be read.
+ * --corner is how the blocks are cut. --night tints the dark tiles, when the page would not suit them.
+ *
+ * The themes of the code editors also have their --syn-*, for what is written on the tiles (see `themes/editors.css`).
  *
  * --d4 to --d12 are the gems of the dice, as the 3D scene picks them (see features/dice/scene/gems.ts):
  * the d20 takes the colour of the theme, and the die that had it gets the ruby in exchange.
  * --dice-photos shows the dice sets with that same gem: only the sheet of the current theme is loaded.
+ * --dice-dye is what the 3D scene reads. The player may prefer a d20 that is like the other dice of its set, or always the same gem:
+ * `data-d20` tells it, on the body.
  */
-body {
+body, body[data-d20]:where(:not([data-d20='theme'])) {
   --d4: #07905c; --d6: #1f5fe0; --d8: #8c35e0; --d10: #d9560f; --d12: #0a8fae;
 }
+
+/* What a theme does not say. It may be worn in a page that has another one, and nothing of that one should be left. */
+[data-theme] { --red: var(--stone); --d20: var(--stone); --on-d20: #fff; --corner: 14px; --night: initial; --on-band: #fff; --sunk: #000; --glint: var(--yellow); --dice-dye: var(--stone); }
+
+/* Brick, leather and brass: the look of the sheet since its first day. */
 [data-theme='fighter'] {
-  --red: #a0472f; --red-light: #d17a58; --gold: #a77a32; --yellow: #ecc875;
-  --gold-text: #755524; --toolbar-start: #241c17; --toolbar-end: #463024;
-  --page-a: #4d3323; --page-b: #171e1b;
+  --stone: #a0472f; --stone-lit: #ed9a83; --gold: #a77a32; --yellow: #ecc875; --gold-text: #755524;
+  --toolbar-start: #241c17; --toolbar-end: #463024; --page-a: #4d3323; --page-b: #171e1b;
   --dice-photos: url('../../features/dice/photos/ruby.webp');
 }
+/* Charcoal and silver, and the violet of the hour when the shutters close. */
 [data-theme='rogue'] {
-  --red: #6953a0; --red-light: #9880cf; --gold: #aa8a4e; --yellow: #e4ca79;
-  --gold-text: #685535; --toolbar-start: #191624; --toolbar-end: #332c49;
-  --page-a: #342b48; --page-b: #17151e;
+  --stone: #5b49ae; --stone-lit: #aea7f6; --gold: #8f95a3; --yellow: #dce1ec; --gold-text: #585e6c;
+  --parch: #faf9fb; --parch-mid: #f3f2f6; --parch-dark: #e9e8ee; --section-bg: #e6e5ec; --border: #cac8d3;
+  --toolbar-start: #15151a; --toolbar-end: #3b3846; --page-a: #373542; --page-b: #101013; --corner: 7px;
   --d8: #d01f45;
   --dice-photos: url('../../features/dice/photos/amethyst.webp');
 }
+/* An indigo night, and the gold of the stars. */
 [data-theme='wizard'] {
-  --red: #386492; --red-light: #6898c7; --gold: #b28e48; --yellow: #f2d77b;
-  --gold-text: #756035; --toolbar-start: #152333; --toolbar-end: #294b6b;
-  --page-a: #244966; --page-b: #101a27;
+  --stone: #2f5da8; --stone-lit: #88b4f9; --gold: #b8953f; --yellow: #ffe08a; --gold-text: #6f5a25;
+  --parch: #fbfbfd; --parch-mid: #f3f5fa; --parch-dark: #e8ebf4; --section-bg: #e5e9f3; --border: #c5ccde;
+  --toolbar-start: #12153a; --toolbar-end: #2f3d8a; --page-a: #27316f; --page-b: #0c0f25;
   --d6: #d01f45;
   --dice-photos: url('../../features/dice/photos/sapphire.webp');
 }
+/* Leaves over bark. */
 [data-theme='druid'] {
-  --red: #446a3c; --red-light: #7ca66d; --gold: #a58542; --yellow: #e5cc77;
-  --gold-text: #665934; --toolbar-start: #19251b; --toolbar-end: #36513a;
-  --page-a: #344c35; --page-b: #141d17;
+  --stone: #41700c; --stone-lit: #9fcb74; --gold: #8f8a3c; --yellow: #dfe28a; --gold-text: #5d5a22;
+  --parch: #fbfaef; --parch-mid: #f4f4e4; --parch-dark: #eaebd5; --section-bg: #e8ead3; --border: #c9ccac;
+  --toolbar-start: #26160b; --toolbar-end: #674425; --page-a: #5a3c21; --page-b: #1a1009; --corner: 20px;
   --d4: #d01f45;
   --dice-photos: url('../../features/dice/photos/emerald.webp');
 }
+/* Gilded all over, on white linen. */
 [data-theme='paladin'] {
-  --red: #7c5e1c; --red-light: #c3a34e; --gold: #b08a32; --yellow: #f0d479;
-  --gold-text: #765d26; --parch: #fffdf7; --parch-dark: #f2eddd; --parch-mid: #faf7ee;
-  --toolbar-start: #2e2819; --toolbar-end: #62502a; --page-a: #55492c; --page-b: #1d1b15;
+  --stone: #8a5c08; --stone-lit: #e2b768; --gold: #c19a35; --yellow: #ffe38c; --gold-text: #755a16;
+  --parch: #fffefb; --parch-mid: #fcf9f0; --parch-dark: #f5efdf; --section-bg: #f5f0e1; --border: #dccfae;
+  --toolbar-start: #3a2a0a; --toolbar-end: #8c6718; --page-a: #6e5421; --page-b: #1e180d; --night: #573a1e;
   --d10: #d01f45;
   --dice-photos: url('../../features/dice/photos/amber.webp');
 }
+/* Bones on a violet shroud. */
 [data-theme='necromancer'] {
-  --red: #34666a; --red-light: #6eadae; --gold: #aa9a59; --yellow: #d9d27f;
-  --gold-text: #6d643d; --toolbar-start: #182223; --toolbar-end: #2b4949;
-  --page-a: #294345; --page-b: #12191a;
+  --stone: #3b686c; --stone-lit: #80bfc5; --gold: #a59f8a; --yellow: #e8e3cc; --gold-text: #605c48;
+  --parch: #f8f8f2; --parch-mid: #f0f0e8; --parch-dark: #e5e5da; --section-bg: #e2e3d8; --border: #c4c5b7;
+  --toolbar-start: #161126; --toolbar-end: #413362; --page-a: #3b3058; --page-b: #100c1a; --corner: 11px;
   --d12: #d01f45;
   --dice-photos: url('../../features/dice/photos/lagoon.webp');
 }
+/* Fury: embers that somebody has blown on, over hides and bone. Cut with an axe. */
 [data-theme='barbarian'] {
-  --red: #a44127; --red-light: #df7547; --gold: #aa7934; --yellow: #f2c465;
-  --gold-text: #73512b; --toolbar-start: #281c17; --toolbar-end: #63341f;
-  --page-a: #61351f; --page-b: #1d1714;
-  --dice-photos: url('../../features/dice/photos/ruby.webp');
+  --stone: #9d4b00; --stone-lit: #ffa066; --gold: #b0906a; --yellow: #f6dcb2; --gold-text: #6f5433;
+  --parch: #fcf5e9; --parch-mid: #f6ebd8; --parch-dark: #f0e2cb; --section-bg: #f2e5d0; --border: #d3bc9b;
+  --toolbar-start: #220e05; --toolbar-end: #93400a; --page-a: #84390b; --page-b: #1b0c05; --corner: 4px;
+  --d10: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amber.webp');
 }
+/* Black, steel, and one drop of blood. */
 [data-theme='assassin'] {
-  --red: #8d454c; --red-light: #bd6570; --gold: #9b8d64; --yellow: #d8c881;
-  --gold-text: #625a43; --toolbar-start: #17191c; --toolbar-end: #343438;
-  --page-a: #35383b; --page-b: #121416;
+  --stone: #9c1f35; --stone-lit: #f19599; --gold: #878b93; --yellow: #d5d9e0; --gold-text: #575b63;
+  --parch: #f8f8f9; --parch-mid: #f0f0f2; --parch-dark: #e5e5e8; --section-bg: #e2e2e6; --border: #c6c7cd;
+  --toolbar-start: #0b0c0e; --toolbar-end: #2b2c31; --page-a: #27282d; --page-b: #08090a; --corner: 3px;
   --dice-photos: url('../../features/dice/photos/ruby.webp');
 }
+/* The stage at night: a rose thrown on blue velvet. */
 [data-theme='bard'] {
-  --red: #a44958; --red-light: #cf7180; --gold: #b28b40; --yellow: #f0d17c;
-  --gold-text: #795b2e; --toolbar-start: #281a20; --toolbar-end: #58303a;
-  --page-a: #54303b; --page-b: #1e171b;
+  --stone: #b0305c; --stone-lit: #ef94aa; --gold: #c39334; --yellow: #ffd97a; --gold-text: #7b5a1c;
+  --parch: #fffaf5; --parch-mid: #fbf2ee; --parch-dark: #f3e6e3; --section-bg: #f3e5e3; --border: #dcc5c6;
+  --toolbar-start: #1a1838; --toolbar-end: #4a3f8c; --page-a: #3d3573; --page-b: #131127; --corner: 18px;
   --dice-photos: url('../../features/dice/photos/ruby.webp');
 }
+/* Ink, jade and saffron, on rice paper. */
 [data-theme='monk'] {
-  --red: #974940; --red-light: #ca7b69; --gold: #99845b; --yellow: #e4cd8c;
-  --gold-text: #665b44; --toolbar-start: #202321; --toolbar-end: #414541;
-  --page-a: #414541; --page-b: #171a19;
-  --dice-photos: url('../../features/dice/photos/ruby.webp');
+  --stone: #087154; --stone-lit: #74c9aa; --gold: #cb8f22; --yellow: #ffcf6b; --gold-text: #7b5510;
+  --parch: #fbf8ee; --parch-mid: #f5f0e1; --parch-dark: #ece5d0; --section-bg: #ebe5d2; --border: #cfc6ac;
+  --toolbar-start: #15171a; --toolbar-end: #42474c; --page-a: #3b4045; --page-b: #0f1113; --corner: 24px;
+  --d4: #d01f45;
+  --dice-photos: url('../../features/dice/photos/emerald.webp');
 }
+/* Violet, and the green light of what answers. */
 [data-theme='warlock'] {
-  --red: #80549a; --red-light: #aa73c7; --gold: #ab8a4a; --yellow: #e5ce79;
-  --gold-text: #715a32; --toolbar-start: #211a27; --toolbar-end: #493253;
-  --page-a: #49314f; --page-b: #19151d;
+  --stone: #7f3aa6; --stone-lit: #ca9ee7; --gold: #75a23f; --yellow: #cff28c; --gold-text: #48651f;
+  --parch: #faf8fa; --parch-mid: #f4f0f5; --parch-dark: #ebe3ed; --section-bg: #eae1ed; --border: #cfc1d5;
+  --toolbar-start: #160a1f; --toolbar-end: #4c2066; --page-a: #411e57; --page-b: #110918;
   --d8: #d01f45;
   --dice-photos: url('../../features/dice/photos/amethyst.webp');
 }
+/* Moss, under the firs. */
 [data-theme='ranger'] {
-  --red: #4f6732; --red-light: #8da45b; --gold: #a28a4d; --yellow: #dfd085;
-  --gold-text: #655a37; --toolbar-start: #1c241b; --toolbar-end: #3e5033;
-  --page-a: #3c4d32; --page-b: #151b16;
+  --stone: #696214; --stone-lit: #bbb679; --gold: #b0865a; --yellow: #f2d4a6; --gold-text: #71512c;
+  --parch: #faf9ef; --parch-mid: #f3f2e4; --parch-dark: #e8e7d5; --section-bg: #e6e6d2; --border: #c7c8ad;
+  --toolbar-start: #0d2918; --toolbar-end: #2a6b3f; --page-a: #235937; --page-b: #0b1d12; --corner: 10px;
+  --d10: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amber.webp');
+}
+/* A clear sky, and the sun in it. */
+[data-theme='cleric'] {
+  --stone: #0b6f82; --stone-lit: #7cc9e0; --gold: #c39a2e; --yellow: #ffe68f; --gold-text: #735a1c;
+  --parch: #fcfdfd; --parch-mid: #f3f8fa; --parch-dark: #e5eff4; --section-bg: #e0ecf2; --border: #b9d0db;
+  --toolbar-start: #13455c; --toolbar-end: #246b89; --page-a: #2b7695; --page-b: #123447; --night: #1b5068; --corner: 16px;
+  --d12: #d01f45;
+  --dice-photos: url('../../features/dice/photos/lagoon.webp');
+}
+/* Magic that nobody taught: it comes out magenta, and turquoise at the edges. */
+[data-theme='sorcerer'] {
+  --stone: #a12a72; --stone-lit: #e795bf; --gold: #2f9f9c; --yellow: #a3f0e7; --gold-text: #17625f;
+  --parch: #fdf9f9; --parch-mid: #f9f1f3; --parch-dark: #f3e6ea; --section-bg: #f1e2e8; --border: #dcc3cd;
+  --toolbar-start: #2a0f2b; --toolbar-end: #76245c; --page-a: #5e1e55; --page-b: #1c0c20;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
+}
+/* Copper, on the blue of its plans. */
+[data-theme='artificer'] {
+  --stone: #9a4e16; --stone-lit: #f0a877; --gold: #b8763a; --yellow: #ffd09a; --gold-text: #7a4a22;
+  --parch: #f8fbfd; --parch-mid: #eff5f9; --parch-dark: #e1ebf2; --section-bg: #dde8f0; --border: #b6cad8;
+  --toolbar-start: #0e2a45; --toolbar-end: #215f8c; --page-a: #1e557e; --page-b: #0b1c2d; --corner: 6px;
+  --d10: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amber.webp');
+}
+/* Orchids and mint: nothing there is quite real. */
+[data-theme='feywild'] {
+  --stone: #8d379c; --stone-lit: #d49bde; --gold: #c4739f; --yellow: #ffd3ec; --gold-text: #8a3a68;
+  --parch: #fbfefb; --parch-mid: #f1faf3; --parch-dark: #e2f2e7; --section-bg: #e0f1e6; --border: #b7d8c4;
+  --toolbar-start: #0d3a3c; --toolbar-end: #246a51; --page-a: #2f7f66; --page-b: #0c2b30; --night: #1c4a41; --corner: 28px;
+  --d8: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amethyst.webp');
+}
+/* Ash, and what burns under it. */
+[data-theme='hells'] {
+  --stone: #a81f0e; --stone-lit: #f19787; --gold: #b8541f; --yellow: #ffb36b; --gold-text: #83390f;
+  --parch: #faf5f2; --parch-mid: #f3ebe6; --parch-dark: #e9dcd5; --section-bg: #e8dad3; --border: #cdb3a8;
+  --toolbar-start: #140302; --toolbar-end: #8f1407; --page-a: #741105; --page-b: #0e0202; --corner: 0px;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
+}
+/* Slate clouds, and the lightning. */
+[data-theme='storm'] {
+  --stone: #4a45b8; --stone-lit: #a3abf9; --gold: #d3ae1c; --yellow: #ffec70; --gold-text: #6b5a08;
+  --parch: #f9fafc; --parch-mid: #f0f2f6; --parch-dark: #e3e7ee; --section-bg: #e0e4ec; --border: #bcc5d3;
+  --toolbar-start: #202b39; --toolbar-end: #5a6e88; --page-a: #50647f; --page-b: #121a25; --night: #3c4b61; --corner: 8px;
+  --d6: #d01f45;
+  --dice-photos: url('../../features/dice/photos/sapphire.webp');
+}
+/* The camp at night, and the embers. Its tiles are always dark. */
+[data-theme='vigil'] {
+  --stone: #b05a10; --stone-lit: #ffa15e; --gold: #c99a55; --yellow: #ffcf7d; --gold-text: #76551f;
+  --toolbar-start: #141a2c; --toolbar-end: #3b3040; --page-a: #1f2740; --page-b: #0a0e19; --corner: 16px;
+  --d10: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amber.webp');
+}
+/* Where editors go when the sun is up: slate, violet, pink and cyan. Its tiles are always dark. */
+[data-theme='darkula'] {
+  --stone: #7a52c7; --stone-lit: #bd93f9; --gold: #ff79c6; --yellow: #f1fa8c; --gold-text: #7a3364;
+  --toolbar-start: #21222c; --toolbar-end: #44475a; --page-a: #2f3140; --page-b: #191a21; --corner: 10px;
+  --syn-keyword: #ff79c6; --syn-function: #50fa7b; --syn-string: #f1fa8c; --syn-number: #cbabfc; --syn-type: #8be9fd;
+  --d8: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amethyst.webp');
+}
+/* The oldest of them: warm black, pink and lime. */
+[data-theme='monokai'] {
+  --stone: #c21a5a; --stone-lit: #ff7ba7; --gold: #a6e22e; --yellow: #e6db74; --gold-text: #4d6410;
+  --toolbar-start: #1e1f1c; --toolbar-end: #3e3d32; --page-a: #34352d; --page-b: #171814; --corner: 5px;
+  --syn-keyword: #ff7fab; --syn-function: #a6e22e; --syn-string: #e6db74; --syn-number: #bd99ff; --syn-type: #66d9ef;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
+}
+/* Sixteen colours that somebody measured. It is the only one whose bars and page are pale: cream everywhere, and slate ink. */
+[data-theme='solarized'] {
+  --stone: #7a5f00; --stone-lit: #e3b53a; --gold: #b58900; --yellow: #b58900; --glint: #765900; --gold-text: #765900;
+  --ink: #0b3b47; --ink-light: #56676d; --note: #4f6067; --parch: #fdf6e3; --parch-mid: #f9f1db; --parch-dark: #f0e7cc; --section-bg: #f8f0d9; --border: #dbd1b3;
+  --on-band: #34484e; --sunk: #8f7f4a;
+  --toolbar-start: #eee8d5; --toolbar-end: #e4dbbf; --page-a: #eee8d5; --page-b: #ddd6c1; --corner: 5px;
+  --syn-keyword: #765900; --syn-function: #5c6a00; --syn-string: #17706a; --syn-number: #17617d; --syn-type: #5c6a00;
+  --d10: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amber.webp');
+}
+/* Where all of this is kept: white, grey, and one green button. With dark tiles, its dark mode. */
+[data-theme='commit'] {
+  --stone: #0b63ce; --stone-lit: #6cb0ff; --gold: #afb8c1; --yellow: #bf8700; --glint: #7d4e00; --gold-text: #57606a;
+  --ink: #1f2328; --ink-light: #59636e; --note: #57606a; --parch: #fff; --parch-mid: #f6f8fa; --parch-dark: #eaeef2; --section-bg: #f6f8fa; --border: #d0d7de;
+  --on-band: #1f2328; --sunk: #8c959f;
+  --toolbar-start: #f6f8fa; --toolbar-end: #e9edf1; --page-a: #f2f5f8; --page-b: #e2e8ee; --corner: 6px;
+  --syn-keyword: #c11f2d; --syn-function: #7a49d6; --syn-string: #0a3069; --syn-number: #0550ae; --syn-type: #1f2328;
+  --d6: #d01f45;
+  --dice-photos: url('../../features/dice/photos/sapphire.webp');
+}
+/* 1984, as it never was: neon, and a sun that takes its time to set. */
+[data-theme='synthwave'] {
+  --stone: #b0287f; --stone-lit: #ff7edb; --gold: #ff7edb; --yellow: #fede5d; --gold-text: #8a2a6b;
+  --toolbar-start: #1a1127; --toolbar-end: #4a1f63; --page-a: #2f1c4a; --page-b: #120b1e; --corner: 4px;
+  --syn-keyword: #fede5d; --syn-function: #36f9f6; --syn-string: #ff9d5c; --syn-number: #ff8fe0; --syn-type: #ffffff;
+  --dice-photos: url('../../features/dice/photos/ruby.webp');
+}
+/* Found with the squared paper: blue ink, and the red margin. Its tiles are always pale. */
+[data-theme='copybook'] {
+  --stone: #1d4fae; --stone-lit: #93b9fd; --gold: #c8454f; --yellow: #ffd9dc; --gold-text: #a02c38;
+  --ink: #1a2750; --ink-light: #4e5c86; --note: #45537c; --parch: #fff; --parch-mid: #f6f9ff; --parch-dark: #e9f0fc; --section-bg: #fff; --border: #bccdea;
+  --toolbar-start: #1c3c8a; --toolbar-end: #3b69c0; --page-a: #456fb9; --page-b: #1b3070; --corner: 5px;
+  --d6: #d01f45;
+  --dice-photos: url('../../features/dice/photos/sapphire.webp');
+}
+/* Found with the code. */
+[data-theme='terminal'] {
+  --stone: #0c7a3e; --stone-lit: #4dff9a; --gold: #2fae68; --yellow: #c4ffdc; --gold-text: #1d6b3f;
+  --toolbar-start: #020a06; --toolbar-end: #0a2516; --page-a: #04140b; --page-b: #000; --corner: 0px;
   --d4: #d01f45;
   --dice-photos: url('../../features/dice/photos/emerald.webp');
+}
+/* Found with the obsidian: black glass, and what it does to the light. */
+[data-theme='obsidian'] {
+  --stone: #5a4790; --stone-lit: #bfa8ff; --gold: #8c76c4; --yellow: #e0d2ff; --gold-text: #4f3f7c;
+  --toolbar-start: #08060d; --toolbar-end: #2b2042; --page-a: #1a1328; --page-b: #050308; --corner: 3px;
+  --d8: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amethyst.webp');
+}
+/* Found with the starry night: its blue, and the gold of the moon. */
+[data-theme='night'] {
+  --stone: #3447c8; --stone-lit: #ffe08a; --gold: #7484dc; --yellow: #ffe6a0; --gold-text: #34429a;
+  --toolbar-start: #050820; --toolbar-end: #222f86; --page-a: #0b1038; --page-b: #04061a; --corner: 16px;
+  --d6: #d01f45;
+  --dice-photos: url('../../features/dice/photos/sapphire.webp');
+}
+/* Found with the mended dice: celadon, and the gold that hides nothing of the accident. Its tiles are always pale. */
+[data-theme='kintsugi'] {
+  --stone: #87580c; --stone-lit: #f0c25a; --gold: #c48a1c; --yellow: #ffdf8e; --gold-text: #75500c;
+  --ink: #10302c; --ink-light: #41625b; --note: #365850; --parch: #f2fbf5; --parch-mid: #e8f5ec; --parch-dark: #d5ebde; --section-bg: #d8ede1; --border: #9fc9b5;
+  --toolbar-start: #1a453e; --toolbar-end: #346c61; --page-a: #33705f; --page-b: #13322d;
+  --d10: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amber.webp');
+}
+/* Found with the sun and the moon. Its d20 is the sun, whatever the dice. */
+[data-theme='eclipse'] {
+  --stone: #a85f00; --stone-lit: #f4f6fb; --gold: #c6cbd8; --yellow: #fff; --gold-text: #4c515d;
+  --toolbar-start: #000; --toolbar-end: #17181d; --page-a: #131419; --page-b: #000;
+  --d10: #d01f45;
+  --dice-photos: url('../../features/dice/photos/amber.webp');
+}
+
+/* A d20 that the theme does not colour. Like the others of its set, it is the ruby among the gems, since none of them has it. */
+body[data-d20]:where(:not([data-d20='theme'])) { --on-d20: #fff; }
+body[data-d20='set'] { --d20: #d01f45; --dice-dye: none; --dice-photos: url('../../features/dice/photos/own.webp'); }
+body[data-d20='ruby'] { --d20: #d01f45; --dice-dye: ruby; --dice-photos: url('../../features/dice/photos/ruby.webp'); }
+body[data-d20='amber'] { --d20: #d9560f; --d10: #d01f45; --dice-dye: amber; --dice-photos: url('../../features/dice/photos/amber.webp'); }
+body[data-d20='emerald'] { --d20: #07905c; --d4: #d01f45; --dice-dye: emerald; --dice-photos: url('../../features/dice/photos/emerald.webp'); }
+body[data-d20='lagoon'] { --d20: #0a8fae; --d12: #d01f45; --dice-dye: lagoon; --dice-photos: url('../../features/dice/photos/lagoon.webp'); }
+body[data-d20='sapphire'] { --d20: #1f5fe0; --d6: #d01f45; --dice-dye: sapphire; --dice-photos: url('../../features/dice/photos/sapphire.webp'); }
+body[data-d20='amethyst'] { --d20: #8c35e0; --d8: #d01f45; --dice-dye: amethyst; --dice-photos: url('../../features/dice/photos/amethyst.webp'); }
+
+/*
+ * Dark tiles, for whoever plays in the evening: each class and each place has its own, tinted by its page. The squared
+ * paper and the porcelain stay pale, and those that are named here are never anything else. In print, everybody is back
+ * to dark on white.
+ */
+@media screen {
+  :where(html[data-tiles='dark']) [data-theme]:where(:not([data-theme='copybook'], [data-theme='kintsugi'])), [data-theme='vigil'], [data-theme='darkula'], [data-theme='monokai'], [data-theme='synthwave'], [data-theme='terminal'], [data-theme='obsidian'], [data-theme='night'], [data-theme='eclipse'] {
+    color-scheme: dark;
+    --red: var(--stone-lit); --on-red: #17110d;
+    --ink: #f1ece3; --ink-light: #bdbab8; --note: #c9c5c0; --faint: #a3a1a1;
+    --parch: color-mix(in oklab, var(--night, var(--page-a)) 42%, #1b1c20);
+    --parch-mid: color-mix(in oklab, var(--night, var(--page-a)) 44%, #212226);
+    --parch-dark: color-mix(in oklab, var(--night, var(--page-a)) 46%, #2a2b30);
+    --section-bg: color-mix(in oklab, var(--night, var(--page-a)) 34%, #131417);
+    --paper: color-mix(in oklab, var(--night, var(--page-a)) 44%, #26272c);
+    --border: color-mix(in oklab, var(--night, var(--page-a)) 40%, #5b5c63);
+    --tint: color-mix(in oklab, var(--red) 15%, var(--parch));
+    --gold-text: color-mix(in oklab, var(--yellow) 88%, var(--gold));
+    --shadow: rgba(0, 0, 0, .3);
+    --success: #86d6a2; --failure: #ff9d94; --alarm: #ff9d94; --added: #8fd8a9; --removed: #ffa79f;
+    --ability-share: 46%; --ability-toward: #fff;
+  }
+
+  [data-theme='darkula'] {
+    --on-red: #1e1f29; --ink: #f8f8f2; --ink-light: #b9bdd6; --note: #c2c6dc; --faint: #a3a8c6;
+    --parch: #2c2e3b; --parch-mid: #323443; --parch-dark: #3a3c4d; --section-bg: #262833; --paper: #343746; --border: #565a75; --tint: #393750;
+    --gold-text: #8be9fd; --success: #50fa7b; --added: #50fa7b; --failure: #ff8a8a; --alarm: #ff8a8a; --removed: #ff8a8a;
+  }
+
+  [data-theme='monokai'] {
+    --on-red: #1c1015; --ink: #f8f8f2; --ink-light: #b9b6a4; --note: #c4c1b0; --faint: #a19e8c;
+    --parch: #2b2c26; --parch-mid: #31322b; --parch-dark: #3a3b32; --section-bg: #25261f; --paper: #33342c; --border: #55564a; --tint: #3f2f33;
+    --gold-text: #e6db74; --success: #a6e22e; --added: #a6e22e; --failure: #ff8a8a; --alarm: #ff8a8a; --removed: #ff8a8a;
+  }
+
+  :where(html[data-tiles='dark']) [data-theme='solarized'] {
+    --on-red: #00212b; --ink: #eee8d5; --ink-light: #a3b1b1; --note: #aebbbb; --faint: #93a1a1;
+    --parch: #04313d; --parch-mid: #063845; --parch-dark: #0a4250; --section-bg: #002b36; --paper: #073642; --border: #24596a; --tint: #1c4344;
+    --on-band: #fdf6e3; --sunk: #000; --yellow: #e3b53a; --glint: #e3b53a; --gold-text: #e3b53a;
+    --toolbar-start: #002b36; --toolbar-end: #0a4a5a; --page-a: #073f4d; --page-b: #001f27;
+    --syn-keyword: #e3b53a; --syn-function: #b4c437; --syn-string: #45c1b7; --syn-number: #6fbdf0; --syn-type: #b4c437;
+  }
+
+  :where(html[data-tiles='dark']) [data-theme='commit'] {
+    --on-band: #f0f6fc; --sunk: #000; --yellow: #d8e0e8; --glint: var(--yellow);
+    --toolbar-start: #161b22; --toolbar-end: #2d333b; --page-a: #24292f; --page-b: #0d1117;
+    --on-red: #0d1117; --ink: #e6edf3; --ink-light: #9da7b1; --note: #a9b3bd; --faint: #8f99a3;
+    --parch: #12171e; --parch-mid: #161b22; --parch-dark: #1f262e; --section-bg: #0d1117; --paper: #161b22; --border: #3a424c; --tint: #1b2a3d;
+    --syn-keyword: #ff8b83; --syn-function: #d2a8ff; --syn-string: #a5d6ff; --syn-number: #79c0ff; --syn-type: #e6edf3;
+  }
+
+  [data-theme='synthwave'] {
+    --on-red: #210c22; --ink: #fff; --ink-light: #c3b5de; --note: #cfc3e6; --faint: #ab9bc9;
+    --parch: #2a2139; --parch-mid: #2f2540; --parch-dark: #382c4e; --section-bg: #221a30; --paper: #322745; --border: #5e4884; --tint: #46284f;
+    --success: #72f1b8; --added: #72f1b8; --failure: #ff8f96; --alarm: #ff8f96; --removed: #ff8f96;
+  }
+
+  [data-theme='obsidian'] {
+    --on-red: #120c1e; --ink: #f0eafc; --ink-light: #b9add4; --note: #c9bde2; --faint: #a396c0;
+    --parch: #17111f; --parch-mid: #1c1528; --parch-dark: #241b34; --section-bg: #100b18; --paper: #1b1428; --border: #423463;
+  }
+
+  [data-theme='night'] {
+    --on-red: #1b1430; --ink: #eef2ff; --ink-light: #b3bdea; --note: #c3ccf2; --faint: #9ca8dc;
+    --parch: #101645; --parch-mid: #141b50; --parch-dark: #1b2360; --section-bg: #0c1138; --paper: #151c52; --border: #35429a;
+  }
+
+  /* As black as the moon, and white where the light goes past it. */
+  [data-theme='eclipse'] {
+    --on-red: #08080a; --ink: #f4f5f8; --ink-light: #adb1bc; --note: #b9bdc8;
+    --parch: #101114; --parch-mid: #16171b; --parch-dark: #1d1e24; --section-bg: #0a0a0c; --paper: #17181d; --border: #3a3c46;
+    --d20: #f4f6fb; --on-d20: #08080a;
+  }
+
+  [data-theme='terminal'] {
+    --on-red: #02140a; --ink: #b9f5cf; --ink-light: #7cc096; --note: #7cc096; --faint: #6cab85;
+    --parch: #06120b; --parch-mid: #0a1a10; --parch-dark: #0e2416; --section-bg: #050e08; --paper: #0a1a10; --border: #1d5a35;
+    --d20: #4dff9a; --on-d20: #02140a;
+  }
 }

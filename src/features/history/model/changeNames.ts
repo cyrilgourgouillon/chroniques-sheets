@@ -76,12 +76,13 @@ const FIELD_NAMES: Record<string, TranslationKey> = {
   notes: 'notes',
   theme: 'sheetAppearance',
   jeu_de_des: 'diceSet',
+  couleur_d20: 'd20Color',
   tile_layout: 'panelLayout',
   jets_favoris: 'diceFavorites',
   tri_competences: 'skills',
 };
 /** Stored in a form that would not be readable. */
-const WITHOUT_VALUE = new Set(['theme', 'jeu_de_des', 'tile_layout', 'jets_favoris', 'tri_competences']);
+const WITHOUT_VALUE = new Set(['theme', 'jeu_de_des', 'couleur_d20', 'tile_layout', 'jets_favoris', 'tri_competences']);
 
 /** An empty amount is worth nothing, not unknown. */
 const AMOUNTS = new Set<string>(['epuisement', 'points_vie_actuel', 'points_vie_temp', 'px', 'quantite', ...COIN_TYPES]);

@@ -148,8 +148,8 @@ export default function CommandPalette({
     if (secret && !(chosen && spoken)) {
       event.preventDefault();
       const { keepsake: word } = secret;
-      const hasScene = castWord(secret, fieldText(data.nom_personnage), notify) !== null;
-      if (word !== 'race' && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
+      const hasScene = castWord(secret, query, fieldText(data.nom_personnage), notify) !== null;
+      if (word !== 'race' && word !== 'nothing' && (hasScene || entries.some((entry) => mentions(entry, query)))) setSpoken((last) => ({ word, times: (last?.times ?? 0) + 1 }));
       else onClose();
       return;
     }

@@ -14,6 +14,16 @@ const sixfold = (...points: readonly (readonly [x: number, y: number])[]) => Arr
   return points.map(([x, y], index) => `${index ? 'L' : 'M'}${(24 + x * cos - y * sin).toFixed(1)} ${(24 + x * sin + y * cos).toFixed(1)}`).join('');
 }).join('');
 
+/** The web of a spider that was left in peace: its spokes, and what hangs from one to the next. */
+const SPOKES = 8;
+const spoke = (index: number, reach: number) => [24 + Math.cos(((index + 0.5) / SPOKES) * Math.PI * 2) * reach, 24 + Math.sin(((index + 0.5) / SPOKES) * Math.PI * 2) * reach].map((place) => place.toFixed(1)).join(' ');
+const WEB = [
+  ...Array.from({ length: SPOKES }, (_, index) => `M24 24L${spoke(index, 24)}`),
+  ...[8, 14.5, 21].map((reach) => `M${spoke(0, reach)}${Array.from({ length: SPOKES }, (_, index) => `Q${spoke(index + 0.5, reach * 0.74)} ${spoke(index + 1, reach)}`).join('')}`),
+].join('');
+
+const STAR_OF_SEVEN = `${Array.from({ length: 7 }, (_, point) => `${point ? 'L' : 'M'}${(24 + Math.sin((point * 3 * Math.PI * 2) / 7) * 21).toFixed(1)} ${(24 - Math.cos((point * 3 * Math.PI * 2) / 7) * 21).toFixed(1)}`).join('')}Z`;
+
 const disc = (x: number, y: number, radius: number) => `M${x} ${y - radius}A${radius} ${radius} 0 1 0 ${x + 0.01} ${y - radius}Z`;
 
 /** The balls as they wait for the first stroke. */
@@ -44,10 +54,18 @@ export const EMBLEMS: Record<DiceSetId, Emblem> = {
   pixels: { path: '' },
   // Folded in the margin of a lesson.
   paper: { path: 'M4 25L45 5L33 41L21 30ZM45 5L21 30L20 43L27 35.5M4 25L21 30', pen: 4.4 },
-  // It watches.
-  phylactery: { path: `M1 24C8 12 15 7.5 24 7.5S40 12 47 24C40 36 33 40.5 24 40.5S8 36 1 24Z${disc(24, 24, 11.5)}M24 14C28.5 20 28.5 28 24 34C19.5 28 19.5 20 24 14Z` },
+  // The star of its circle: seven branches, in one line that never lifts.
+  phylactery: { path: `${STAR_OF_SEVEN}M24 2A22 22 0 1 0 24.01 2Z`, pen: 2.3 },
   // An opal is also called a cat’s eye. This one left its paw.
   opal: { path: 'M24 23C17 23 10 31 10 37.5C10 43 14.5 44.5 18.5 43C21.5 42 26.5 42 29.5 43C33.5 44.5 38 43 38 37.5C38 31 31 23 24 23ZM16.5 4A4.6 6.8 0 1 0 16.510 4ZM31.5 4A4.6 6.8 0 1 0 31.510 4ZM6.5 14A4.3 6.2 0 1 0 6.510 14ZM41.5 14A4.3 6.2 0 1 0 41.510 14Z' },
+  // A bowl for tea, and the crack that made it precious.
+  kintsugi: { path: 'M3 12H45C45 27 38 36 31 38.5V44H17V38.5C10 36 3 27 3 12ZM26.5 12L20 20.5L27.5 26L21.5 38.5H25L32.5 25L25 19.5L30.5 12Z' },
+  // A cube, and what it has just swallowed.
+  jelly: { path: `M24 1.5L44 11.5L24 21.5L4 11.5ZM2.5 15L22.3 24.9V46.5L2.5 36.5ZM45.5 15L25.7 24.9V46.5L45.5 36.5Z${disc(10.5, 26.5, 2.7)}${disc(16, 36, 1.9)}M31 38.5L30 36L32.4 34.8L37.6 28.6L37 26L39.6 25.4L41 27.6L43 28.4L42 30.8L39.6 30.8L34.4 37L35 39.4L32.6 40.4Z` },
+  // Nobody has touched it for a long time.
+  forgotten: { path: WEB, pen: 2.5 },
+  // The star of the app, as on the Gems: a ring looked too much like a zero for a side that says twenty.
+  eclipse: { path: STAR },
 };
 
 /** Seven squares wide, like a numeral of two digits. */

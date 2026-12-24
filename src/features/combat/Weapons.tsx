@@ -15,7 +15,6 @@ import { WEAPONS } from '@/shared/sheet/sheetLists';
 import Block from '@/shared/ui/blocks/Block';
 import { Away, Card } from '@/shared/ui/blocks/Card';
 import { formatModifier } from '@/shared/utils/formatModifier';
-import { FightButton } from './TurnTracker';
 
 const DAMAGE_MODES = [
   { value: 'normal', labelKey: 'normalRoll' },
@@ -125,7 +124,6 @@ export default function Weapons() {
       title={t('attacks')}
       id="armes"
       chapter="combat"
-      aside={<FightButton />}
       addLabel={t('addWeapon')}
       onAdd={() => add('armes')}
       onOrder={rows.length > 1 ? () => edit({ kind: 'order', list: 'armes' }) : undefined}

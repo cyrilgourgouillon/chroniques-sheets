@@ -1,6 +1,8 @@
 export const appearance = {
   ashBlond: { fr: 'Blond cendré', en: 'Ash blond' },
   campfireDescription: { fr: 'Votre personnage s’endort près d’un feu de camp', en: 'Your character falls asleep by a campfire' },
+  campfireWithCatOnBlanket: { fr: 'Votre personnage s’endort près d’un feu de camp, un chat roulé sur sa couverture', en: 'Your character falls asleep by a campfire, a cat curled up on the blanket' },
+  campfireWithCatOnHead: { fr: 'Votre personnage s’endort près d’un feu de camp, un chat sur la tête', en: 'Your character falls asleep by a campfire, a cat on their head' },
   campfireWithCat: { fr: 'Votre personnage s’endort près d’un feu de camp, à côté d’un chat', en: 'Your character falls asleep by a campfire, next to a cat' },
   pokeFire: { fr: 'Attiser le feu', en: 'Poke the fire' },
   meetCat: { fr: 'S’occuper du chat', en: 'Take care of the cat' },
@@ -8,6 +10,8 @@ export const appearance = {
   haltDescription: { fr: 'Votre personnage casse la croûte à l’ombre d’un chêne', en: 'Your character has a bite to eat in the shade of an oak' },
   haltWithCat: { fr: 'Votre personnage casse la croûte à l’ombre d’un chêne, sous l’œil d’un chat', en: 'Your character has a bite to eat in the shade of an oak, under the eye of a cat' },
   sightButterfly: { fr: 'Un papillon se pose sur son nez', en: 'A butterfly lands on their nose' },
+  sightBloodMoon: { fr: 'La lune est rouge, et un loup hurle sur la crête', en: 'The moon is red, and a wolf howls on the ridge' },
+  sightCube: { fr: 'Un cube gélatineux traverse la prairie', en: 'A gelatinous cube crosses the meadow' },
   sightCrow: { fr: 'Un corbeau s’envole avec le fromage', en: 'A crow flies away with the cheese' },
   sightDragon: { fr: 'Un dragon passe, très haut dans le ciel', en: 'A dragon flies by, high in the sky' },
   sightFullMoon: { fr: 'La lune est pleine', en: 'The moon is full' },

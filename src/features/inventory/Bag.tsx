@@ -1,5 +1,5 @@
 import { readyRollExpressions, RollChip } from '@/features/dice';
-import { Moth } from '@/features/surprises';
+import { Moth, Whelp } from '@/features/surprises';
 import { t } from '@/shared/i18n';
 import { purseValue, readPurse } from '@/shared/sheet/currency';
 import { useEditing } from '@/shared/sheet/editing';
@@ -67,6 +67,7 @@ function Purse() {
         {isMixed && <small>{t('worthNamed', { worth: purseWorth(purse).toLowerCase() })}</small>}
       </button>
       <Moth coins={purseValue(purse)} who={fieldText(data.nom_personnage)} />
+      <Whelp coins={purseValue(purse)} who={fieldText(data.nom_personnage)} />
     </div>
   );
 }

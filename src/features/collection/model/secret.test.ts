@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readCode, readTaps } from './secret';
+import { keyOfTouch, readCode, readTaps } from './secret';
 
 const [UP, DOWN, LEFT, RIGHT] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const ARROWS = [UP, UP, DOWN, DOWN, LEFT, RIGHT, LEFT, RIGHT];
@@ -27,6 +27,21 @@ test('the letters stay shortcuts of the page until the arrows are right', () => 
   assert.deepEqual(type(...ARROWS.slice(1), 'b', 'a').slice(-2), ['', '']);
   assert.deepEqual(type(...ARROWS, 'b').slice(-2), ['', 'committed']);
   assert.deepEqual(type(...ARROWS, 'a', 'b').slice(-2), ['', '']);
+});
+
+test('a finger draws the same code, and taps for its letters', () => {
+  let keys: readonly string[] = [];
+  const touches = [[0, -90], [6, -40], [0, 90], [-9, 200], [-60, 4], [60, 4], [-60, -20], [140, 30], [0, 0], [3, -2]];
+  const read = touches.map(([across, down]) => {
+    const key = keyOfTouch(across, down, keys.at(-1));
+    assert.ok(key);
+    const code = readCode(keys, key);
+    keys = code.keys;
+    return code.isComplete;
+  });
+  assert.deepEqual(read.map((isComplete, index) => isComplete && index).filter(Boolean), [9]);
+  // Neither a tap nor a line.
+  assert.equal(keyOfTouch(20, 10, undefined), null);
 });
 
 test('twenty taps open, only when they follow each other', () => {

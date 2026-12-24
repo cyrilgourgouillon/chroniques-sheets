@@ -1,10 +1,11 @@
 /* One field in the top bar, and its list below. */
-.search { position: relative; display: flex; height: 38px; max-width: 480px; flex: 1 1 400px; align-items: center; gap: 9px; padding: 0 10px 0 12px; border-radius: 10px; background: rgba(255, 255, 255, .11); }
-.search:focus-within { outline: 2px solid #fff; background: #fff; color: var(--ink); }
+.search { position: relative; display: flex; height: 38px; max-width: 480px; flex: 1 1 400px; align-items: center; gap: 9px; padding: 0 10px 0 12px; border-radius: 10px; background: color-mix(in srgb, var(--on-band) 11%, transparent); }
+.bar[data-brief] .search { min-width: 180px; flex: 0 1 480px; }
+.search:focus-within { outline: 2px solid var(--on-band); background: var(--paper); color: var(--ink); }
 .search > label { display: flex; cursor: text; }
 .search input { width: 100%; height: 100%; min-width: 0; flex: 1; border: 0; outline: 0; background: none; }
 .search input::placeholder { color: inherit; opacity: .75; }
-.search > kbd { border-color: rgba(255, 255, 255, .4); background: none; color: inherit; }
+.search > kbd { border-color: color-mix(in srgb, var(--on-band) 40%, transparent); background: none; color: inherit; }
 .search:focus-within > kbd { border-color: var(--border); }
 
 .palette { position: absolute; inset: calc(100% + 9px) -40px auto; display: flex; max-height: min(620px, calc(100dvh - 150px)); flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--parch); box-shadow: 0 22px 60px rgba(20, 8, 18, .45); color: var(--ink); }
@@ -61,8 +62,8 @@
 .palette-other:hover { border-color: var(--red); }
 
 /* What Enter does. */
-.palette-main[data-chosen] .palette-action, .palette-other[data-chosen] { border-color: var(--red); background: var(--red); color: #fff; }
-.palette-main[data-chosen] .palette-action b, .palette-other[data-chosen] b { color: #fff; }
+.palette-main[data-chosen] .palette-action, .palette-other[data-chosen] { border-color: var(--red); background: var(--red); color: var(--on-red); }
+.palette-main[data-chosen] .palette-action b, .palette-other[data-chosen] b { color: var(--on-red); }
 .palette :is(.palette-main, .palette-other)[aria-disabled='true'] { cursor: not-allowed; }
 .palette-main[aria-disabled='true'] .palette-action, .palette-other[aria-disabled='true'] { border-color: var(--border); background: none; color: var(--ink-light); text-decoration: line-through; }
 
@@ -131,16 +132,21 @@
   :is(.palette-examples, .shortcuts-examples) button { min-height: 42px; }
 }
 
-@media (max-width: 760px) {
-  .palette-examples ul { grid-template-columns: minmax(0, 1fr); }
-  .palette-main .shortcut-keys, .search > kbd { display: none; }
-  .search { max-width: none; flex: 1 1 0; }
-  /* Beside the hit points there is only room for its icon, until it is used. */
-  .bar[data-brief] .search { flex: 0 1 42px; justify-content: center; padding: 0 11px; }
+/* Beside the hit points there is only room for its icon, until it is used. */
+@container bar (max-width: 944px) {
+  .bar[data-brief] .search { min-width: 0; flex: 0 1 42px; justify-content: center; padding: 0 11px; }
+  .bar[data-brief] .search > kbd { display: none; }
   .bar[data-brief] .search input { width: 0; flex: 0 1 0; }
   .bar[data-brief] .search:focus-within { flex: 1 0 200px; }
   .bar[data-brief] .search:focus-within input { flex: 1; }
   .bar[data-brief]:has(.search:focus-within) .bar-who { display: none; }
+  .palette { left: 0; }
+}
+
+@media (max-width: 760px) {
+  .palette-examples ul { grid-template-columns: minmax(0, 1fr); }
+  .palette-main .shortcut-keys, .search > kbd { display: none; }
+  .search { max-width: none; flex: 1 1 0; }
   .search input { font-size: 16px; }
   .palette { position: fixed; inset: 62px 8px auto; max-height: calc(100dvh - 80px); }
 }

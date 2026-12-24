@@ -6,6 +6,7 @@ import { nextRolls } from './helpers/dice.js';
 
 const palette = (page) => page.locator('.palette-body');
 const notebook = (page) => page.getByRole('dialog', { name: 'Le carnet' });
+const showClues = (page) => notebook(page).getByRole('switch', { name: /^Afficher les indices/ }).check({ force: true });
 /** Before the page loads: what the games have already given. */
 const withFinds = (page, finds) => page.addInitScript((stored) => {
   if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify(stored));
@@ -19,6 +20,7 @@ test.beforeEach(async ({ page }) => {
 test('answers a secret word only once it is said, and writes it in a notebook', async ({ page }) => {
   await page.clock.install();
   await openApp(page);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 10_000));
   await revealToolbarActions(page);
   await expect(page.locator('#btn-notebook')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -40,7 +42,7 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
   await expect(stage.getByRole('status')).toHaveText('Le dé a tout vu.');
   await page.keyboard.press('Escape');
 
-  const notice = page.locator('#save-status');
+  const notice = page.locator('#notebook-notice');
   await page.clock.fastForward(4200);
   await expect(notice).toContainText('« Le carnet » est disponible dans le menu en haut de l’écran.');
   await expect(notice.locator('svg')).toBeVisible();
@@ -48,21 +50,133 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
   await expect(notice).toBeVisible();
 
   await clickToolbarAction(page, 'Le carnet');
-  // Discoveries stay in order and the remaining secrets each get a clue.
+  // Discoveries stay in order and the remaining secrets each get a clue, for who asks for it.
+  await showClues(page);
   const secretLists = notebook(page).locator('.postcards--secrets');
   const tiles = secretLists.first().getByRole('listitem');
-  await expect(tiles).toHaveCount(11);
+  await expect(tiles).toHaveCount(12);
   for (const [index, word] of ['taverne', 'mimique', 'tricher'].entries()) {
     await expect(tiles.nth(index)).toContainText(word);
     await expect(tiles.nth(index)).toContainText('avec Kaela');
   }
-  await expect(secretLists.first().locator('p small')).toHaveText(Array(8).fill(/\S/));
-  await expect(secretLists.last().locator('p small')).toHaveText(Array(10).fill(/\S/));
+  await expect(secretLists.first().locator('p small')).toHaveText(Array(9).fill(/\S/));
+  await expect(secretLists.last().locator('p small')).toHaveText(Array(13).fill(/\S/));
   await expect(secretLists.first().getByText(/Il reconnaîtrait sa propre voix/)).toBeVisible();
   await expect(secretLists.last().getByText(/Il s’approche quand la table a oublié de bouger/)).toBeVisible();
-  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('3 / 21');
-  await expect(notebook(page)).toContainText('La recherche comprend encore 8 mots');
+  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('3 / 25');
+  await expect(notebook(page)).toContainText('La recherche comprend encore 9 mots');
   await expect(notebook(page)).toContainText('Il se nourrit de vos échecs.');
+  const tavern = tiles.first().getByRole('button');
+  await tavern.click();
+  await expect(notebook(page).getByRole('heading', { name: 'Le chemin de la découverte' })).toBeVisible();
+  await expect(notebook(page)).toContainText('Le nom d’un refuge des voyageurs');
+  await expect(notebook(page)).toContainText('Au comptoir, des rumeurs vous attendent.');
+  await notebook(page).getByRole('button', { name: 'Retour au carnet' }).click();
+  await expect(tavern).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  // Later discoveries use the same luminous notice and are not overwritten by a normal status.
+  await page.clock.fastForward(7100);
+  await expect(notice).not.toBeVisible();
+  await runCommand(page, 'nox');
+  const secretNotice = page.locator('#secret-notice');
+  await expect(secretNotice).toContainText('Il fait bien sombre');
+  await page.clock.fastForward(4200);
+  await expect(notice).toContainText('Une page de plus dans le carnet');
+  await runCommand(page, 'lumos');
+  await expect(notice).toBeVisible();
+  await expect(secretNotice).toContainText('Et la lumière fut.');
+  await expect(secretNotice).toBeVisible();
+  const [secretBounds, notebookBounds] = await Promise.all([secretNotice.boundingBox(), notice.boundingBox()]);
+  expect(secretBounds.y + secretBounds.height).toBeLessThanOrEqual(notebookBounds.y);
+  // The two gold notices coexist; routine commands still use the ordinary status.
+  await runCommand(page, '+10 po');
+  await expect(page.locator('#save-status')).toBeVisible();
+  await expect(notice).toBeVisible();
+  await page.clock.fastForward(5000);
+  await expect(notice).toBeVisible();
+  await page.clock.fastForward(5500);
+  await expect(notice).not.toBeVisible();
+});
+
+test('the old code asks first, then reveals everything', async ({ page }) => {
+  await withFinds(page, { found: ['ember'], memories: { nox: { on: '2026-12-22T10:00:00.000Z', who: 'Isolde' } } });
+  await openApp(page);
+  const typeCode = async () => {
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(key);
+  };
+  const seal = page.getByRole('dialog', { name: 'Briser le sceau ?' });
+  await typeCode();
+  // Seventeen sets, nine sights with the cat, twenty-three secrets. The code itself does not count: it has just been found.
+  await expect(seal).toContainText('Il en reste 49');
+  await expect(seal).toContainText('Tous, sauf un');
+  // The letters of the code opened nothing else.
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(seal.getByRole('button', { name: 'Garder le mystère' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(seal).toHaveCount(0);
+  expect((await finds(page)).found).toEqual(['ember']);
+
+  await typeCode();
+  // The show is over in a few seconds: it is looked for as soon as it starts, not once a busy machine gets there.
+  const show = page.locator('.fireworks').waitFor();
+  await seal.getByRole('button', { name: 'Tout débloquer' }).click();
+  await show;
+  await expect(seal).toHaveCount(0);
+  await expect(page.locator('#secret-notice')).toContainText('Le sceau est brisé');
+  const { found, hasCat, memories } = await finds(page);
+  expect([found.length, hasCat, Object.keys(memories).length]).toEqual([18, true, 34]);
+  expect(found).not.toContain('eclipse');
+  expect([memories.nox.who, memories.dog.who]).toEqual(['Isolde', 'Kaela']);
+  await clickToolbarAction(page, 'Le carnet');
+  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('25 / 25');
+  await expect(notebook(page).getByRole('heading', { name: 'Les dés' })).toContainText('19 / 20');
+  await page.keyboard.press('Escape');
+
+  await typeCode();
+  await expect(page.locator('#secret-notice')).toContainText('vous aviez déjà tout trouvé');
+  await expect(seal).toHaveCount(0);
+});
+
+test('a cheated die lands on its 20, then turns over onto its 1 under the storm', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openApp(page);
+  await runCommand(page, 'tricher');
+  const table = page.locator('.dice-overlay');
+  await expect(table.locator('.dice-flash-total')).toHaveText('20');
+  await expect(table.locator('canvas[data-critical-effect]')).toHaveCount(0);
+  await expect(table.locator('.dice-flash-total')).toHaveText('1');
+  await expect(table.locator('canvas[data-critical-effect="rain"]')).toBeVisible();
+  await expect(table).toContainText('Échec critique');
+  await expect(table).toHaveCount(0);
+  await expect(palette(page).locator('.secret-stage').getByRole('status')).toHaveText('Le dé a tout vu.');
+  // None of it was rolled.
+  const { deeds = {} } = await finds(page);
+  expect(deeds).toEqual({});
+});
+
+test('the machine thinks for a while, then answers', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openApp(page);
+  await runCommand(page, '42');
+  const status = palette(page).locator('.secret-stage').getByRole('status');
+  await expect(status).toHaveText(/^La machine y réfléchit/);
+  await expect(status).toHaveText('C’est bien la réponse. Il vous manque la question.');
+});
+
+test('a finger draws the old code, and its last taps press nothing', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'there is a keyboard for that');
+  await openApp(page);
+  const touch = await page.context().newCDPSession(page);
+  const [x, y] = [200, 420];
+  const draw = async (across, down) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    if (across || down) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + across, y: y + down }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  for (const [across, down] of [[0, -80], [0, -80], [0, 80], [0, 80], [-80, 0], [80, 0], [-80, 0], [80, 0], [0, 0], [0, 0]]) await draw(across, down);
+  await expect(page.getByRole('dialog', { name: 'Briser le sceau ?' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
 });
 
 test('a small dog brings the ball back, as often as one likes', async ({ page }) => {
@@ -96,6 +210,10 @@ test('keeps the caller’s discovery anonymous until the companion joins camp', 
   await expect(ivyCard).toContainText('avec Kaela');
   await expect(words.getByText('miaou', { exact: true })).toHaveCount(0);
   const ivyPicture = await ivyCard.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+  await ivyCard.getByRole('button').click();
+  await expect(notebook(page)).toContainText('Une discrète présence vous a entendu');
+  await expect(notebook(page)).not.toContainText('chat');
+  await notebook(page).getByRole('button', { name: 'Retour au carnet' }).click();
   await page.keyboard.press('Escape');
 
   await runCommand(page, 'repos long');
@@ -196,6 +314,8 @@ test('gives the cat a name and a coat, from the camp and from the notebook', asy
   await page.reload();
   await runCommand(page, 'carnet');
   await notebook(page).getByRole('button', { name: /^Moustache/ }).click();
+  await expect(notebook(page)).toContainText('Dix repos longs');
+  await notebook(page).getByRole('button', { name: 'S’occuper du chat' }).click();
   await expect(notebook(page)).toHaveCount(0);
   await expect(panel(page).getByRole('radio', { name: 'Roux' })).toBeChecked();
   expect((await finds(page)).cat).toEqual({ name: 'Moustache', coat: 'ginger', collar: 'blue' });
@@ -210,7 +330,9 @@ test('keeps a postcard of what a rest rarely shows', async ({ page }) => {
   await clickToolbarAction(page, 'Le carnet');
   await notebook(page).getByRole('button', { name: /^Un dragon.*avec Kaela/ }).click();
   await expect(notebook(page).getByRole('img', { name: /Un dragon passe/ })).toBeVisible();
+  await expect(notebook(page)).toContainText('Pendant un repos court');
   await notebook(page).getByRole('button', { name: 'Retour au carnet' }).click();
+  await showClues(page);
   await expect(notebook(page)).toContainText('Une nuit, peut-être');
 });
 
@@ -252,6 +374,37 @@ test('rolls the credits of the character behind the heart of the footer', async 
   await expect(credits).not.toContainText('Gourgouillon');
   await page.keyboard.press('Escape');
   await expect(credits).toHaveCount(0);
+});
+
+test('thanks who has found everything, and gathers everybody around the fire', async ({ page }) => {
+  const words = ['meow', 'abracadabra', 'tavern', 'mimic', 'cheat', 'dracarys', 'nox', 'mellon', 'yeepee', 'answer', 'dog', 'insult'];
+  const events = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'whelp', 'nothing', 'grave', 'race'];
+  const sights = ['shootingStars', 'fullMoon', 'northernLights', 'bloodMoon', 'dragon', 'crow', 'butterfly', 'cube'];
+  const memories = Object.fromEntries(['cat', ...words, ...events, ...sights].map((keepsake, index) => [keepsake, { on: `2026-12-20T10:00:${10 + index}.000Z`, who: 'Kaela' }]));
+  const found = ['ember', 'dragon', 'obsidian', 'bone', 'frost', 'night', 'steel', 'fate', 'code', 'billiards', 'glass', 'pixels', 'paper', 'phylactery', 'opal', 'kintsugi', 'jelly', 'forgotten'];
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await withFinds(page, { found, hasCat: true, memories });
+  await openApp(page);
+  const credits = page.getByRole('dialog', { name: 'Générique' });
+  const open = async () => {
+    await page.getByRole('button', { name: 'Le mot de la fin' }).click();
+    await expect(credits.getByRole('img', { name: /Tous ceux que vous avez croisés/ })).toBeVisible();
+    await expect(credits.locator('.credits-roll > p').last()).toHaveText('Fait par Cyril');
+  };
+  await open();
+  await expect(credits).toContainText('Merci d’avoir fouillé partout.');
+  await expect(credits).not.toContainText('Et même une éclipse');
+  await page.keyboard.press('Escape');
+  // Unlocked by the old code, it is not quite the same.
+  await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('chroniques-des'));
+    const same = { on: '2026-12-21T10:00:00.000Z', who: 'Kaela' };
+    localStorage.setItem('chroniques-des', JSON.stringify({ ...store, found: [...store.found, 'eclipse'], memories: { ...store.memories, code: same, dog: same } }));
+  });
+  await page.reload();
+  await open();
+  await expect(credits).toContainText('Enfin, tout débloqué.');
+  await expect(credits).toContainText('Et même une éclipse');
 });
 
 test('the third failure leads to a quiet hill, from which one may come back', async ({ page }) => {

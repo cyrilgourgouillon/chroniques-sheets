@@ -1,12 +1,22 @@
-import { Mesh, PlaneGeometry } from 'three';
-import { between, envelope, TAU } from '../criticalEffect';
+import {
+  AdditiveBlending, CylinderGeometry, DoubleSide, Euler, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, RepeatWrapping, Vector3,
+} from 'three';
+import {
+  between, clamp01, easeOut, envelope, TAU,
+} from '../criticalEffect';
+import { jaggedLine, paintBeam, type Point } from '../ribbons';
 import { once, paintTexture } from '../textures';
 import {
-  addCircle, addMist, addShockwave, addWisps, paintRunes, paintStar,
+  addMist, addShockwave, paintRuneBand, paintRunes, paintSeal, paintStar,
 } from './decor';
-import { paintSpot } from './props';
-import { CLOUDS, createPainting } from './shaders';
-import type { Triumph } from './theatre';
+import { addRays, paintSpot } from './props';
+import { createPainting } from './shaders';
+import { ease } from './sky';
+import {
+  fitted, pop, type Span, type Theatre, type Triumph,
+} from './theatre';
+
+const UPWARDS = new Vector3(0, 0, 1);
 
 /** Somebody, long ago: hollows where there were eyes, and a mouth that still asks. The tail is down. */
 const paintSoul = () => paintTexture(128, (context, radius) => {
@@ -37,146 +47,205 @@ const paintSoul = () => paintTexture(128, (context, radius) => {
   }
 });
 
-/** The iris, from the edge of the pupil at half its radius to its own edge: hundreds of threads, as in a real one. */
-const paintIris = () => paintTexture(1024, (context, radius) => {
-  const disc = context.createRadialGradient(0, 0, radius * 0.46, 0, 0, radius);
-  disc.addColorStop(0, '#0a2a18');
-  disc.addColorStop(0.08, '#b9f08c');
-  disc.addColorStop(0.26, '#4fd68a');
-  disc.addColorStop(0.6, '#138a54');
-  disc.addColorStop(0.86, '#07442b');
-  disc.addColorStop(1, '#010b07');
-  context.fillStyle = disc;
-  context.fillRect(-radius, -radius, radius * 2, radius * 2);
-  context.lineCap = 'round';
-  const at = (angle: number, reach: number) => [Math.cos(angle) * reach * radius, Math.sin(angle) * reach * radius] as const;
-  for (let thread = 0; thread < 1100; thread += 1) {
-    const angle = Math.random() * TAU;
-    const [from, to] = thread % 3 ? [between(0.5, 0.6), between(0.72, 0.97)] : [between(0.48, 0.5), between(0.58, 0.68)];
-    const bend = between(-0.05, 0.05);
-    const isPale = Math.random() > 0.42;
-    context.strokeStyle = isPale ? `rgb(${Math.round(between(150, 235))} 255 ${Math.round(between(170, 215))} / ${between(0.08, 0.4).toFixed(2)})` : `rgb(1 34 20 / ${between(0.15, 0.55).toFixed(2)})`;
-    context.lineWidth = between(0.6, isPale ? 2.4 : 4);
-    context.beginPath();
-    context.moveTo(...at(angle, from));
-    context.quadraticCurveTo(...at(angle + bend, (from + to) / 2), ...at(angle + bend * 0.4, to));
-    context.stroke();
-  }
-});
-
-/** How far the eye reaches from its middle, when it is open. Its lids move: the iris behind them stays round. */
-const [WIDE, HIGH] = [2.95, 1.62];
-const FIELD = { width: 7.4, height: 4.6 };
-const EYE = /* glsl */`
-uniform sampler2D uIris;
-uniform float uTime, uOpen, uPupil, uLight;
-varying vec2 vUv;
-${CLOUDS}
-void main() {
-  vec2 place = (vUv - .5) * vec2(${FIELD.width.toFixed(1)}, ${FIELD.height.toFixed(1)});
-  float across = place.x / ${WIDE.toFixed(2)};
-  float room = max(0., 1. - across * across);
-  // Higher towards one corner, as an eye is.
-  float upper = ${HIGH.toFixed(2)} * uOpen * pow(room, .74) * (1. + .16 * across);
-  float lower = -${(HIGH * 0.8).toFixed(2)} * uOpen * pow(room, .92) * (1. - .12 * across);
-  float inside = min(upper - place.y, place.y - lower);
-  // Beyond a corner, what counts is how far the corner is.
-  if (abs(across) > 1.) inside = -length(vec2((abs(across) - 1.) * ${WIDE.toFixed(2)}, place.y));
-
-  // The dark of the socket, and the light that leaks from between the lids.
-  float leak = exp(min(0., inside) * 4.2);
-  vec4 around = vec4(mix(vec3(.0, .05, .03), vec3(.12, .75, .4), leak * leak), leak * .62) * uOpen;
-
-  float away = length(place);
-  vec2 heading = place / max(away, .001);
-  float veins = pow(1. - abs(2. * clouds(vec3(place * 1.7, 3.)) - .94), 14.);
-  vec3 color = mix(vec3(.035, .13, .085), vec3(.01, .035, .025), smoothstep(1.4, 2.9, away));
-  color += veins * vec3(.1, .62, .32) * smoothstep(1.3, 2.6, away) * .8;
-  // The pupil opens and closes: the threads of the iris follow it.
-  float share = (away - uPupil) / (1.78 - uPupil);
-  vec3 iris = texture2D(uIris, heading * (.5 + .5 * clamp(share, -.1, 1.)) * .5 + .5).rgb;
-  iris *= .82 + .3 * cloud(vec3(heading * 3., uTime * .8));
-  color = mix(iris * uLight, color, smoothstep(.93, 1.06, share));
-  // The lid throws its shadow, the lower one holds a little water, and a window shines on all of it.
-  color *= mix(.18, 1., smoothstep(.0, .75, upper - place.y));
-  color += vec3(.35, .85, .6) * exp(-abs(place.y - lower - .03) * 26.) * .5;
-  vec2 shine = (place - vec2(-.98, .74)) / vec2(.3, .17);
-  color += vec3(.85, 1., .92) * smoothstep(1., .25, length(shine)) * .75;
-  gl_FragColor = mix(around, vec4(color, 1.), smoothstep(-.015, .03, inside) * step(.02, uOpen));
-}`;
-
-const SOULS = 9;
+export const SOULS = 9;
 const TRAIL = 14;
 /** They leave one after the other, all at the same pace: the circle stays round. */
 const [APART, PACE] = [0.13, 2.5];
 
-const [irisOnce, runesOnce, starOnce] = [once(paintIris), once(() => paintRunes('96 246 160')), once(() => paintStar('96 246 160'))];
+export const runesOnce = once(() => paintRunes('96 246 160'));
+export const starOnce = once(() => paintStar('96 246 160'));
 
-/** The eye opens, and lets go of those it was keeping. */
-export const phylactery: Triumph = (theatre) => {
-  const iris = irisOnce();
-  // The circle that holds it, its flames, and the mist of the crypt.
-  addMist(theatre, 14, {
-    light: '40 190 110', reach: [2, 5.4], from: 0, to: 3.3, strength: 0.3,
-  });
-  addCircle(theatre, {
-    runes: runesOnce(), star: starOnce(), size: 10.6, from: 0.05, to: 3.25,
-  });
-  addWisps(theatre, 7, {
-    light: '70 240 150', circle: 10.6, from: 0.3, to: 3.2, size: 1.05, turning: -0.22,
-  });
-  addShockwave(theatre, {
-    at: 0.42, light: '110 255 170', reach: 24, lasts: 0.8, strength: 0.8,
-  });
-  const uniforms = {
-    uIris: { value: iris }, uTime: { value: 0 }, uOpen: { value: 0 }, uPupil: { value: 0 }, uLight: { value: 0 },
-  };
-  const eye = new Mesh(new PlaneGeometry(FIELD.width, FIELD.height), createPainting(EYE, uniforms, { additive: false }));
-  theatre.put(eye, { order: 1, z: 0.02 }, [eye.geometry, eye.material, iris], (seconds) => {
-    // It opens, blinks once, and closes for good.
-    const blink = 1 - envelope(seconds, [1.72, 1.8, 1.82, 1.96]) * 0.97;
-    uniforms.uTime.value = seconds;
-    uniforms.uOpen.value = envelope(seconds, [0.08, 0.5, 2.72, 3.1]) * blink;
-    // Dazzled at first, then it gets used to the light.
-    uniforms.uPupil.value = 0.96 - 0.3 * envelope(seconds, [0.2, 0.55, 0.7, 1.5]) + Math.sin(seconds * 5) * 0.012;
-    uniforms.uLight.value = 1 + 0.5 * envelope(seconds, [0.3, 0.6, 0.7, 1.6]);
-    eye.visible = uniforms.uOpen.value > 0.005;
-  });
-  const souls = Array.from({ length: SOULS }, (_, index) => ({
-    start: 0.3 + index * APART, first: index * (TAU / SOULS + APART * PACE), size: between(0.85, 1.25),
-  }));
-  const placeOf = (index: number, seconds: number) => {
-    const { start, first } = souls[index];
-    const age = Math.max(0, seconds - start);
-    const [angle, reach] = [first + PACE * age, 0.7 + age * 2.6];
-    return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach * 0.86 + age ** 2 * 0.7 };
-  };
-  const shine = (index: number, seconds: number) => envelope(seconds - souls[index].start, [0, 0.35, 1.3, 2]);
-  theatre.swarm(SOULS * TRAIL, {
+interface Procession {
+  placeOf: (index: number, seconds: number) => { x: number; y: number };
+  /** How large each of them is. */
+  shine: (index: number, seconds: number) => number;
+  /** The light of what they leave behind. */
+  trail: (seconds: number) => number;
+  /** They are dragged, feet first. */
+  isPulled?: boolean;
+}
+
+/** Those that it keeps, on their way out or back. */
+export function addSouls({ swarm }: Theatre, {
+  placeOf, shine, trail, isPulled = false,
+}: Procession) {
+  swarm(SOULS * TRAIL, {
     map: paintSpot('70 236 146', 0.15), additive: true, order: 3, z: 1.7,
   }, (piece) => {
     const [index, rank] = [Math.floor(piece / TRAIL), piece % TRAIL];
     return (seconds) => {
       const then = seconds - (rank + 1) * 0.034;
-      const size = shine(index, then) * souls[index].size * (0.95 - rank * 0.06);
+      const size = shine(index, then) * (0.95 - rank * 0.06);
       return size > 0 ? { ...placeOf(index, then), width: size } : null;
     };
-  }, (seconds) => 0.27 * (1 - envelope(seconds, [2.7, 3.35, 8, 9])));
-  theatre.swarm(SOULS, { map: paintSoul(), order: 4, z: 1.75 }, (index) => (seconds) => {
-    const size = shine(index, seconds) * souls[index].size;
+  }, trail);
+  swarm(SOULS, { map: paintSoul(), order: 4, z: 1.75 }, (index) => (seconds) => {
+    const size = shine(index, seconds);
     if (!size) return null;
     const [now, next] = [placeOf(index, seconds), placeOf(index, seconds + 0.03)];
     return {
-      ...now, turn: Math.atan2(next.y - now.y, next.x - now.x) - TAU / 4 + Math.sin(seconds * 9 + index) * 0.16, width: size * 0.8, height: size * 1.1,
+      ...now, turn: Math.atan2(next.y - now.y, next.x - now.x) + (isPulled ? TAU / 4 : -TAU / 4) + Math.sin(seconds * 9 + index) * 0.16, width: size * 0.8, height: size * 1.1,
     };
   }, () => 0.95);
-  // What was left of the wax, and of the years.
-  theatre.swarm(46, { map: paintSpot('150 255 196', 0.3), additive: true, order: 5 }, (index) => {
-    const [side, speed, start, size] = [between(-4.4, 4.4), between(1, 2.6), (index / 46) * 1.6, between(0.08, 0.22)];
-    return (seconds) => {
+}
+
+/** A picture that is drawn all around, from its top, as if by a hand. The hand burns. */
+const TRACED = /* glsl */`
+uniform sampler2D uMap;
+uniform float uDrawn, uLight;
+varying vec2 vUv;
+void main() {
+  vec2 place = vUv - .5;
+  float around = fract(atan(place.x, place.y) / 6.2831853 + 1.);
+  float left = uDrawn - around;
+  if (left < 0.) discard;
+  vec4 line = texture2D(uMap, vUv);
+  float hot = uDrawn < 1. ? exp(-left * 26.) : 0.;
+  gl_FragColor = vec4(mix(line.rgb, vec3(.9, 1., .94), hot * .8) * (1. + 2.2 * hot), line.a * uLight);
+}`;
+
+/** When the circle is closed, when the star is, when the spell is cast, and when it is over. */
+const [TRACED_AT, STARRED, CAST, ENDS, OVER] = [0.78, 1.02, 1.24, 3.05, 3.7];
+const [CIRCLE, POINTS] = [10.8, 7];
+const TIP = CIRCLE * 0.355;
+const tipAt = (point: number, share = 1): Point => [Math.sin((point / POINTS) * TAU) * TIP * share, Math.cos((point / POINTS) * TAU) * TIP * share];
+/** From one branch to the third one after it, until it comes back: one line. */
+const STAR = Array.from({ length: POINTS }, (_, side) => {
+  const [[fromX, fromY], [toX, toY]] = [tipAt(side * 3), tipAt(side * 3 + 3)];
+  return Array.from({ length: 12 }, (__, step): Point => [fromX + ((toX - fromX) * step) / 12, fromY + ((toY - fromY) * step) / 12]);
+}).flat().concat([tipAt(0)]);
+/** The bands of letters around the die: how wide, how high, which way they lean, and how fast they turn. */
+const BANDS = [
+  {
+    reach: 1.75, high: 0.5, lean: [0.62, 0.2], pace: 2.3, late: 0,
+  }, {
+    reach: 2.35, high: 0.44, lean: [-0.75, 0.5], pace: -1.7, late: 0.1,
+  }, {
+    reach: 3, high: 0.38, lean: [0.35, -0.95], pace: 1.25, late: 0.2,
+  },
+] as const;
+const bandOnce = once(() => Object.assign(paintRuneBand('150 255 200'), { wrapS: RepeatWrapping }));
+const sealOnce = once(() => paintSeal('120 252 178'));
+
+/** A spell, from its first line to its last word: the glyph draws itself, its branches light up, and the die takes all of it. */
+export const phylactery: Triumph = (theatre) => {
+  const { x, y } = theatre;
+  theatre.lasts(3.9);
+  theatre.strike({ at: CAST, shake: 0.14 }, { at: ENDS + 0.32, shake: 0.05 });
+  const held = (seconds: number) => envelope(seconds, [CAST, CAST + 0.4, ENDS, ENDS + 0.4]);
+  theatre.lead((seconds) => {
+    const [called, up] = [0.05 * envelope(seconds, [STARRED - 0.1, CAST - 0.02, CAST, CAST + 0.05]), ease(held(seconds))];
+    return {
+      lift: 1.15 * up + 0.12 * Math.sin(seconds * 3.1) * up, turn: Math.sin(seconds * 63) * called + TAU * easeOut((seconds - CAST) / 1.1), size: 1 + 0.12 * up,
+    };
+  });
+  addMist(theatre, 14, {
+    light: '40 190 110', reach: [2, 5.4], from: 0, to: 3.6, strength: 0.3,
+  });
+
+  // The two circles, the one in the other, that do not turn the same way.
+  const undone = (seconds: number) => 1 - ease((seconds - ENDS - 0.1) / (OVER - ENDS - 0.1));
+  ([[runesOnce(), CIRCLE, 0, 0.3, 1], [runesOnce(), CIRCLE * 0.47, 0.42, -0.62, 0.8]] as const).forEach(([map, wide, from, pace, strength], rank) => {
+    const uniforms = { uMap: { value: map }, uDrawn: { value: 0 }, uLight: { value: 0 } };
+    const circle = new Mesh(new PlaneGeometry(1, 1), createPainting(TRACED, uniforms));
+    theatre.put(circle, { order: rank, z: 0.006 + rank * 0.002 }, [circle.geometry, circle.material, map], (seconds, span) => {
+      const drawn = ease((seconds - from) / (TRACED_AT - from * 0.6)) * undone(seconds);
+      uniforms.uDrawn.value = drawn >= 0.999 ? 1 : drawn;
+      // The small one steps back once the bands are there.
+      uniforms.uLight.value = strength * (1 - 0.7 * rank * ease((seconds - CAST) / 0.5)) * (0.86 + 0.14 * Math.sin(seconds * 9 + rank)) * (1 + 0.9 * Math.exp(-5 * Math.max(0, seconds - CAST)) * Number(seconds > CAST));
+      circle.visible = drawn > 0.002;
+      circle.scale.setScalar(fitted(CIRCLE, span) * (wide / CIRCLE));
+      circle.rotation.z = Math.max(0, seconds - TRACED_AT) * pace;
+    });
+  });
+  const beam = paintBeam('rgb(236 255 244)', 'rgb(70 236 146');
+  const share = (span: Span) => fitted(CIRCLE, span) / CIRCLE;
+  const lit = (seconds: number) => 1 - ease((seconds - ENDS) / 0.4);
+  theatre.thread(STAR, {
+    width: 0.13, map: beam, additive: true, order: 2, z: 0.012,
+  }, (seconds, span) => ({ drawn: clamp01((seconds - 0.34) / (STARRED - 0.34)), size: share(span), opacity: (0.85 - 0.6 * ease((seconds - CAST) / 0.5)) * lit(seconds) }));
+  // At each of its branches, a seal, as soon as the line gets there.
+  const branches = Array.from({ length: POINTS }, (_, side) => ({ point: (side * 3) % POINTS, at: 0.34 + ((STARRED - 0.34) * side) / POINTS }));
+  theatre.swarm(POINTS, {
+    map: sealOnce(), additive: true, order: 3, z: 0.02,
+  }, (index) => {
+    const { point, at } = branches[index];
+    const [left, up] = tipAt(point);
+    return (seconds, span) => {
+      const size = pop((seconds - at) / 0.32) * lit(seconds) * (1 + 0.35 * Math.exp(-7 * Math.abs(seconds - CAST)));
+      return size > 0 ? {
+        x: left * share(span), y: up * share(span), turn: (index % 2 ? 1 : -1) * seconds * 1.6, width: 1.75 * size * share(span),
+      } : null;
+    };
+  });
+  // All that they hold goes to the die at once.
+  const bolts = Array.from({ length: POINTS * 2 }, (_, index) => jaggedLine(tipAt(index % POINTS, 0.86), tipAt(index % POINTS, 0.16), 12, 0.2));
+  ([bolts.slice(0, POINTS), bolts.slice(POINTS)]).forEach((lines, rank) => theatre.strokes(lines, {
+    width: 0.2, map: beam, additive: true, order: 5, z: 0.5,
+  }, (seconds, span) => {
+    const struck = envelope(seconds, [STARRED + 0.02, STARRED + 0.08, CAST + 0.1, CAST + 0.34]);
+    // They never strike twice at the same place.
+    return { drawn: struck > 0 ? 1 : 0, size: share(span), opacity: struck * (Math.floor(seconds * 26) % 2 === rank ? 1 : 0.18) };
+  }));
+  theatre.sheet({
+    map: paintSpot('190 255 218', 0.14), additive: true, order: 4, z: 1.2,
+  }, (seconds) => ({ width: 3 + 7 * easeOut((seconds - CAST + 0.05) / 0.4), opacity: 0.95 * envelope(seconds, [STARRED, CAST, CAST + 0.06, CAST + 0.6]) }));
+  addShockwave(theatre, {
+    at: CAST, light: '110 255 170', reach: 26, lasts: 0.85,
+  });
+  addRays(theatre, ['96 246 160', '196 255 222'], 0.62, CAST);
+
+  // The words themselves, that go round it: they pass behind the die, then in front of it.
+  const letters = bandOnce();
+  BANDS.forEach(({
+    reach, high, lean: [leanX, leanY], pace, late,
+  }) => {
+    const words = new MeshBasicMaterial({
+      map: letters, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, toneMapped: false,
+    });
+    const band = new Mesh(new CylinderGeometry(reach, reach, high, 80, 1, true).rotateX(TAU / 4), words);
+    const spin = new Quaternion();
+    theatre.put(band, { order: 6, z: 1 }, [band.geometry, words, letters], (seconds, span) => {
+      const age = seconds - CAST - late;
+      const shut = ease((seconds - ENDS - 0.2 + late) / 0.4);
+      const size = pop(age / 0.5) * (1 - 0.94 * shut);
+      band.visible = size > 0.02 && shut < 1;
+      if (!band.visible) return;
+      band.position.set(x, y, 1.6);
+      band.scale.setScalar(size * Math.min(1, share(span) * 1.08));
+      band.quaternion.setFromEuler(new Euler(leanX + 0.5 * Math.sin(seconds * 0.9 + late * 9), leanY + 0.4 * Math.cos(seconds * 0.8 + late * 7), 0)).multiply(spin.setFromAxisAngle(UPWARDS, pace * seconds));
+      words.opacity = 0.95 * (1 - shut) * (0.9 + 0.1 * Math.sin(seconds * 21));
+    });
+  });
+
+  const souls = Array.from({ length: SOULS }, (_, index) => ({
+    start: CAST + 0.12 + index * APART, first: index * (TAU / SOULS + APART * PACE), size: between(0.85, 1.25),
+  }));
+  const placeOf = (index: number, seconds: number) => {
+    const { start, first } = souls[index];
+    const age = Math.max(0, seconds - start);
+    const [angle, reach] = [first + PACE * age, 0.7 + age * 3];
+    return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach * 0.86 + age ** 2 * 0.9 };
+  };
+  addSouls(theatre, {
+    placeOf, shine: (index, seconds) => envelope(seconds - souls[index].start, [0, 0.3, 0.95, 1.5]) * souls[index].size, trail: (seconds) => 0.27 * (1 - ease((seconds - ENDS) / 0.6)),
+  });
+  // What the lines throw as they are drawn, then what goes up with the spell.
+  const embers = 90;
+  theatre.swarm(embers, {
+    map: paintSpot('170 255 206', 0.3), additive: true, order: 5, z: 0.3,
+  }, (index) => {
+    const isDrawn = index < 34;
+    const start = isDrawn ? (index / 34) * TRACED_AT : CAST + ((index - 34) / 56) * 1.4;
+    const [size, speed, sway] = [between(0.08, 0.24), between(1.2, 3.4), between(0, TAU)];
+    return (seconds, span) => {
       const age = seconds - start;
-      const left = envelope(age, [0, 0.2, 0.8, 1.6]);
-      return left ? { x: side + Math.sin(age * 4 + side) * 0.2, y: speed * age - 0.8, width: size * left } : null;
+      const left = envelope(age, [0, 0.06, 0.4, isDrawn ? 0.7 : 1.3]);
+      if (!left) return null;
+      const angle = isDrawn ? TAU * ease(start / TRACED_AT) : sway;
+      const reach = fitted(CIRCLE, span) * (isDrawn ? 0.43 : 0.1 + 0.33 * ((index * 0.618) % 1));
+      const out = isDrawn ? speed * 0.35 * age : 0;
+      return { x: Math.sin(angle) * (reach + out), y: Math.cos(angle) * (reach + out) + (isDrawn ? 0 : speed * age), width: size * left };
     };
   });
 };

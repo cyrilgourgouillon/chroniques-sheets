@@ -11,6 +11,8 @@ const CHAPTERS: readonly { id: Chapter; labelKey: TranslationKey; icon: IconName
   { id: 'histoire', labelKey: 'chapterStory', icon: 'quetes' },
 ];
 
+const RISE = 'M0 45.5C16 45.5 26.5 39.2 31 26A37 37 0 0 1 101 26C105.5 39.2 116 45.5 132 45.5';
+
 interface ChaptersProps {
   current: Chapter;
   /** A character without spells has one page less. */
@@ -20,7 +22,7 @@ interface ChaptersProps {
   onToggleDice: () => void;
 }
 
-/** On a phone, the sheet is read one chapter at a time, with the dice in the middle of the bar. */
+/** On a phone, the sheet is read one chapter at a time, with the dice above the middle of the bar. */
 export default function Chapters({
   current, magic, diceOpen, onChoose, onToggleDice,
 }: ChaptersProps) {
@@ -33,11 +35,15 @@ export default function Chapters({
   );
   return (
     <nav className="chapters" aria-label={t('chapters')}>
-      {chapters.slice(0, 2).map(link)}
+      {chapters.map(link)}
       <button type="button" className="chapters-die" aria-label={t('diceRoller')} aria-expanded={diceOpen} aria-controls="dice-tray" onClick={onToggleDice}>
+        {/* The thread of gold leaves the bar, goes over the die and comes back. */}
+        <svg className="chapters-rise" viewBox="0 0 132 46" aria-hidden="true" focusable="false">
+          <path d={`${RISE}V46H0Z`} />
+          <path d={RISE} />
+        </svg>
         <LauncherDie />
       </button>
-      {chapters.slice(2).map(link)}
     </nav>
   );
 }

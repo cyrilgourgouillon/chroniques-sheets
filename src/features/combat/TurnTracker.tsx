@@ -1,5 +1,5 @@
 import {
-  currentRound, endFight, endingText, isPartSpent, nextTurn, startFight, TURN_PARTS, withPart, type TurnPart,
+  currentRound, endFight, endingText, isPartSpent, nextTurn, TURN_PARTS, withPart, type TurnPart,
 } from '@/features/character/model';
 import { t, type TranslationKey } from '@/shared/i18n';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -13,19 +13,7 @@ const PARTS: Record<TurnPart, { labelKey: TranslationKey; nameKey?: TranslationK
   reaction: { labelKey: 'reaction', shape: 'm10 1.4 8.6 8.6-8.6 8.6L1.4 10Z' },
 };
 
-/** Follows the fight, for those who want to: nothing of it shows before that. */
-export function FightButton() {
-  const { data, apply } = useSheet();
-  const isFighting = currentRound(data) !== null;
-  return (
-    <button type="button" className="fact-button fight-button" aria-pressed={isFighting} title={t('fightHint')} onClick={() => apply(isFighting ? endFight : startFight)}>
-      <Icon name="combat" />
-      {t(isFighting ? 'endFight' : 'startFight')}
-    </button>
-  );
-}
-
-/** The turn in hand, above the dice: what is left of it, and the next one. */
+/** The turn in hand, above the dice: what is left of it, and the next one. A fight starts from the band. */
 export default function TurnTracker({ notify }: { notify: NotifyStatus }) {
   const { data, apply } = useSheet();
   const round = currentRound(data);

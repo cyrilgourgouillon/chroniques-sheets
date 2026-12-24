@@ -29,9 +29,9 @@ export const ERROR_SCREEN_STYLES = `
 .app-error-card > .app-error-safe { display: flex; align-items: center; gap: 10px; margin-top: 22px; padding: 11px 14px; border-radius: 9px; background: color-mix(in srgb, var(--success, #3d6f51) 11%, var(--paper)); }
 .app-error-safe svg { flex: none; width: 20px; color: var(--success, #3d6f51); }
 .app-error-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.app-error button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); font: 650 15px/1.3 var(--ui-font, 'DM Sans', 'Segoe UI', sans-serif); cursor: pointer; }
+.app-error button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in oklab, var(--paper) 94%, var(--text)); color: var(--text); font: 650 15px/1.3 var(--ui-font, 'DM Sans', 'Segoe UI', sans-serif); cursor: pointer; }
 .app-error button:hover { border-color: var(--accent); color: var(--accent); }
-.app-error button.app-error-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+.app-error button.app-error-primary { border-color: var(--accent); background: var(--accent); color: var(--on-red, #fff); }
 .app-error button.app-error-primary:hover { filter: brightness(.9); }
 .app-error :is(button, summary):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .app-error h2 { margin: 26px 0 4px; font: 700 16px var(--ui-font, 'DM Sans', 'Segoe UI', sans-serif); }

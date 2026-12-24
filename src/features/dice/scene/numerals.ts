@@ -2,7 +2,9 @@ import {
   add, scale, unit, type Vector,
 } from '../model/dieMesh';
 import type { Gem, Matter } from '../model/gems';
-import { HANDS, writeDigits, type HandName } from './digits';
+import {
+  HANDS, PIXEL_DIGITS, writeDigits, type HandName,
+} from './digits';
 import { PIXEL_EMBLEM, type Emblem } from './emblems';
 import {
   blend, paintBoth, surfaceColor, type Paintings,
@@ -55,13 +57,16 @@ function inkOf(context: CanvasRenderingContext2D, shades: readonly string[]) {
   return gradient;
 }
 
+/** What clears the pattern around a numeral hardly lets any of it through. */
+const RIM = 0.52;
+
 /** Metal set in the matter. */
 function inlay({ color, surface }: Paintings, {
   text, gem, matter, isOnPale,
 }: Numeral, height: number) {
   const layers = [
     { context: color, ink: isOnPale && gem.metalOnPale ? gem.metalOnPale : gem.metal, rim: rimOf(gem, isOnPale) },
-    { context: surface, ink: [surfaceColor(88 / 255, matter.inkMetalness)], rim: surfaceColor(matter.roughness, matter.metalness) },
+    { context: surface, ink: [surfaceColor(88 / 255, matter.inkMetalness, 1)], rim: surfaceColor(matter.roughness, matter.metalness, RIM) },
   ];
   layers.forEach(({ context, ink, rim }) => {
     context.font = matter.numerals === 'fine' ? FINE_FONT : INLAID_FONT;
@@ -94,7 +99,7 @@ function drawEmblem({ color, surface }: Paintings, { gem, matter, isOnPale }: Om
   const zoom = size / EMBLEM_GRID;
   const layers = [
     { context: color, ink: inkOf(color, isOnPale && gem.metalOnPale ? gem.metalOnPale : gem.metal), rim: rimOf(gem, isOnPale) },
-    { context: surface, ink: surfaceColor(88 / 255, matter.inkMetalness), rim: surfaceColor(matter.roughness, matter.metalness) },
+    { context: surface, ink: surfaceColor(88 / 255, matter.inkMetalness, 1), rim: surfaceColor(matter.roughness, matter.metalness, RIM) },
   ];
   layers.forEach(({ context, ink, rim }) => {
     context.save();
@@ -137,12 +142,6 @@ function onDisc(paintings: Paintings, numeral: Numeral) {
   });
 }
 
-/** Three squares by five, row after row. */
-const PIXEL_DIGITS = [
-  '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
-  '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111',
-];
-
 /** Squares of a sprite, with its outline. */
 function paintSprite(paintings: Paintings, { gem, matter: { roughness, metalness } }: Numeral, lit: readonly (readonly number[])[], square: number) {
   const paintSquares = (color: string, squares: readonly (readonly number[])[]) => paintBoth(paintings, { color, roughness, metalness }, (context) => {
@@ -180,7 +179,9 @@ const RUNE_COUNT = 12;
 /** The circle that keeps something in, and its runes. The numeral is then set in the middle. */
 function drawSeal(paintings: Paintings, { text, gem }: Numeral) {
   // Dimmer than the numeral, which has to be read first.
-  const light = { color: blend(gem.metal[2], gem.ramp[1], 0.42), roughness: 0.3, metalness: 0 };
+  const light = {
+    color: blend(gem.metal[2], gem.ramp[1], 0.42), roughness: 0.3, metalness: 0, ink: 0.8,
+  };
   // All in one stroke: a d20 has two hundred and forty of them.
   const runes = new Path2D();
   for (let rune = 0; rune < RUNE_COUNT; rune += 1) {
@@ -209,7 +210,7 @@ function byHand({ color, surface }: Paintings, {
   const path = writeDigits(name, text, needsUnderline(text));
   const layers = [
     { context: color, paint: inkOf(color, gem.metal), rim: rimOf(gem, false) },
-    { context: surface, paint: surfaceColor(matter.roughness * 0.7, matter.inkMetalness), rim: surfaceColor(matter.roughness, matter.metalness) },
+    { context: surface, paint: surfaceColor(matter.roughness * 0.7, matter.inkMetalness, 1), rim: surfaceColor(matter.roughness, matter.metalness, RIM) },
   ];
   const zoom = size * crowding(text);
   layers.forEach(({ context, paint, rim }) => {

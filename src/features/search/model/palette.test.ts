@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
+import { setLanguage, t } from '@/shared/i18n';
 import { SECTIONS } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
 import { paletteHome, paletteResults } from './palette';
@@ -402,4 +403,19 @@ describe('what is written down', () => {
     assert.equal(change('luth abandonnée', data)?.quete1_statut, 'abandonnee');
     assert.equal(paletteResults('luth', context({ data })).entries[0].actions[0].id, 'show');
   });
+});
+
+test('a dice set is only named once it was found, even to who types its name', () => {
+  const sets = (query: string, foundDice: PaletteContext['foundDice'] = []) => search(query, { foundDice }).filter(({ kind }) => kind === t('diceSet')).map(({ key }) => key);
+  try {
+    for (const [language, name] of [['fr', 'Os ancien'], ['en', 'Ancient bone']] as const) {
+      setLanguage(language);
+      assert.deepEqual(sets(name), []);
+      assert.deepEqual(sets(name, ['ember']), []);
+      assert.deepEqual(sets(name, ['bone']), ['dice-set-bone']);
+      assert.deepEqual([sets(t('randomDice')), sets(t('randomDice'), ['bone'])], [[], ['dice-set-random']]);
+    }
+  } finally {
+    setLanguage('fr');
+  }
 });

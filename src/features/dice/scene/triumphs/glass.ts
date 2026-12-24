@@ -4,11 +4,11 @@ import {
 } from '../criticalEffect';
 import { once, paintTexture } from '../textures';
 import { addGlints, addRays, paintSpot } from './props';
-import type { Triumph } from './theatre';
+import type { Theatre, Triumph } from './theatre';
 
 /** When the rings of the window stop turning, all at once. */
 const FITS = 0.95;
-const RADIUS = 4.5;
+export const RADIUS = 4.5;
 /** Where the window is cut, as shares of its radius: each ring turns on its own. */
 const CUTS = [0.12, 0.45, 0.66, 1];
 
@@ -105,7 +105,7 @@ const paintWindow = () => paintTexture(1024, (context, radius) => {
   }
 });
 
-const windowOnce = once(paintWindow);
+export const windowOnce = once(paintWindow);
 /** The same colours without the lead: what is left of a window once its light has travelled. */
 const glowOnce = once(() => paintTexture(256, (context, radius) => {
   context.imageSmoothingQuality = 'high';
@@ -128,29 +128,38 @@ const glowOnce = once(() => paintTexture(256, (context, radius) => {
   context.fillRect(-radius, -radius, radius * 2, radius * 2);
 }));
 
-/** A rose window whose rings turn until they fit. Then the sun comes through. */
-export const glass: Triumph = (theatre) => {
-  theatre.strike({ at: FITS, shake: 0 });
-  addRays(theatre, ['255 90 120', '255 190 70', '80 220 150', '90 160 255', '180 120 255'], 1.15, FITS - 0.12);
+/** The rings of the window, from the heart to the edge. Each keeps the place that it has in the painting. */
+export function addRings(theatre: Theatre, turnRing: (pane: Mesh<RingGeometry, MeshBasicMaterial>, index: number, seconds: number) => void) {
   const map = windowOnce();
   CUTS.slice(1).forEach((far, index) => {
     const ring = new RingGeometry(CUTS[index] * RADIUS, far * RADIUS, 96, 1);
-    // Each point keeps the place it has in the painting.
     const [points, uvs] = [ring.getAttribute('position'), ring.getAttribute('uv')];
     for (let point = 0; point < points.count; point += 1) uvs.setXY(point, points.getX(point) / RADIUS / 2 + 0.5, points.getY(point) / RADIUS / 2 + 0.5);
     const pane = new Mesh(ring, new MeshBasicMaterial({
       map, transparent: true, depthWrite: false, toneMapped: false,
     }));
-    const [way, start] = [index % 2 ? 1 : -1, index * 0.09];
-    theatre.put(pane, { order: 2, z: 0.03 + index * 0.002 }, [ring, pane.material, map], (seconds) => {
-      const progress = easeOut((seconds - start) / (FITS - start));
-      // Dark until it fits, then lit from behind, more at first.
-      const lit = seconds < FITS ? 0.5 + 0.25 * progress : 1.12 + 0.6 * Math.exp(-3 * (seconds - FITS));
-      pane.material.color.setScalar(lit);
-      pane.material.opacity = 0.97 * envelope(seconds, [start, start + 0.25, 2.6, 3.25]);
-      pane.rotation.z = way * (2.4 - index * 0.5) * (1 - progress) + Math.max(0, seconds - FITS) * 0.05;
-      pane.scale.setScalar(0.82 + 0.18 * progress + 0.06 * clamp01((seconds - 2.6) / 0.65));
-    });
+    theatre.put(pane, { order: 2, z: 0.03 + index * 0.002 }, [ring, pane.material, map], (seconds) => turnRing(pane, index, seconds));
+  });
+}
+
+/** How far a ring still has to turn before it fits, and its share of the way there. */
+export function fitting(index: number, seconds: number, fits = FITS) {
+  const start = index * 0.09;
+  const progress = easeOut((seconds - start) / (fits - start));
+  return { start, progress, turn: (index % 2 ? 1 : -1) * (2.4 - index * 0.5) * (1 - progress) };
+}
+
+/** A rose window whose rings turn until they fit. Then the sun comes through. */
+export const glass: Triumph = (theatre) => {
+  theatre.strike({ at: FITS, shake: 0 });
+  addRays(theatre, ['255 90 120', '255 190 70', '80 220 150', '90 160 255', '180 120 255'], 1.15, FITS - 0.12);
+  addRings(theatre, ({ material, rotation, scale }, index, seconds) => {
+    const { start, progress, turn } = fitting(index, seconds);
+    // Dark until it fits, then lit from behind, more at first.
+    material.color.setScalar(seconds < FITS ? 0.5 + 0.25 * progress : 1.12 + 0.6 * Math.exp(-3 * (seconds - FITS)));
+    Object.assign(material, { opacity: 0.97 * envelope(seconds, [start, start + 0.25, 2.6, 3.25]) });
+    rotation.set(0, 0, turn + Math.max(0, seconds - FITS) * 0.05);
+    scale.setScalar(0.82 + 0.18 * progress + 0.06 * clamp01((seconds - 2.6) / 0.65));
   });
   // The sun is behind it: the glass glows, and its colours lie on the table, larger and turning.
   const glow = glowOnce();

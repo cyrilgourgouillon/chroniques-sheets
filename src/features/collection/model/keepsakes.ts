@@ -1,9 +1,9 @@
 import { DAY_SIGHTS, NIGHT_SIGHTS } from '@/features/appearance/pixels/sights';
 
 /** What the search understands and never offers. */
-export const WORD_KEEPSAKES = ['meow', 'abracadabra', 'tavern', 'mimic', 'cheat', 'dracarys', 'nox', 'mellon', 'yeepee', 'answer', 'dog'] as const;
+export const WORD_KEEPSAKES = ['meow', 'abracadabra', 'tavern', 'mimic', 'cheat', 'dracarys', 'nox', 'mellon', 'yeepee', 'answer', 'dog', 'insult'] as const;
 /** What only happens to who plays. */
-export const EVENT_KEEPSAKES = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'grave', 'race', 'credits'] as const;
+export const EVENT_KEEPSAKES = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'whelp', 'nothing', 'grave', 'race', 'credits', 'code'] as const;
 export const SIGHT_KEEPSAKES = [...NIGHT_SIGHTS, ...DAY_SIGHTS] as const;
 
 export type WordKeepsake = (typeof WORD_KEEPSAKES)[number];

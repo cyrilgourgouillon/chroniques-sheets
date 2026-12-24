@@ -56,3 +56,16 @@ test('the fire answers when it is poked, and a marshmallow comes to who insists'
   assert.ok(difference(at(POKES.offered), at(0)) > 20);
   assert.ok(difference(at(POKES.burnt), at(POKES.golden)) > 6);
 });
+
+test('wherever the cat sleeps, it goes by the fire first, and jumps', () => {
+  const camp = setUpCamp(readLook({}));
+  const columnsOf = (cat: 'fire' | 'blanket' | 'head', tick: number) => {
+    const [without, withCat] = [camp({ tick, asleep: true }), camp({ tick, asleep: true, cat })];
+    const places = withCat.pixels.flatMap((pixel, index) => (String(pixel) === String(without.pixels[index]) ? [] : [[index % withCat.width, Math.floor(index / withCat.width)]]));
+    return { left: Math.min(...places.map(([x]) => x)), top: Math.min(...places.map(([, y]) => y)) };
+  };
+  const [fire, blanket, head] = (['fire', 'blanket', 'head'] as const).map((bed) => columnsOf(bed, CURLS_UP));
+  assert.ok(blanket.left < fire.left && head.left < blanket.left);
+  assert.ok(head.top < blanket.top - 20, `${head.top} ${blanket.top}`);
+  assert.deepEqual(columnsOf('head', 30), columnsOf('fire', 30));
+});

@@ -44,7 +44,20 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
 }`;
 
+/** A piece of the view, measured in die radii from the middle of what it shows. */
+export const FRAMED = /* glsl */`
+uniform vec2 uSpan;
+uniform vec2 uCentre;
+varying vec2 vAt;
+void main() {
+  vAt = position.xy * uSpan - uCentre;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+}`;
+
+/** How a surface meets what is under it: its light adds up, it covers, or its opacity only says how much it hides, whatever its light. */
+type Meeting = 'light' | 'paint' | 'veil';
+
 /** A surface computed point by point. Its colours are those of the screen: nothing lights it. */
-export const createPainting = (fragmentShader: string, uniforms: Record<string, IUniform>, { vertexShader = VERTEX, additive = true }: { vertexShader?: string; additive?: boolean } = {}) => new ShaderMaterial({
-  fragmentShader, vertexShader, uniforms, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, blending: additive ? AdditiveBlending : NormalBlending,
+export const createPainting = (fragmentShader: string, uniforms: Record<string, IUniform>, { vertexShader = VERTEX, meets = 'light' }: { vertexShader?: string; meets?: Meeting } = {}) => new ShaderMaterial({
+  fragmentShader, vertexShader, uniforms, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, blending: meets === 'light' ? AdditiveBlending : NormalBlending, premultipliedAlpha: meets === 'veil',
 });

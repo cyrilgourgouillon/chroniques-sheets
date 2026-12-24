@@ -5,14 +5,14 @@ import { addBurst, paintEmblem } from './props';
 import type { Triumph } from './theatre';
 
 /** Signs in one column, each a few squares: no font has them. */
-const SIGNS = 14;
-const COLUMNS = 42;
+export const SIGNS = 14;
+export const COLUMNS = 42;
 const FRAMES_A_SECOND = 15;
 
 /** The room of a sign, in dots, and the size of a dot in the picture. */
 const CELL = { width: 5, height: 6 };
 const DOT = 6;
-const paintColumn = () => paintTexture(CELL.width * DOT, (context, radius) => {
+export const paintColumn = () => paintTexture(CELL.width * DOT, (context, radius) => {
   const top = (-SIGNS * CELL.height * DOT) / 2;
   for (let sign = 0; sign < SIGNS; sign += 1) {
     // White at the bottom, where it falls from, and dimmer and dimmer above.

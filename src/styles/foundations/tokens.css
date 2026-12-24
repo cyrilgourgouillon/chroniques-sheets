@@ -2,23 +2,40 @@
   color-scheme: light;
   --ink: #202722;
   --ink-light: #55615a;
+  --note: #4b564f; /* small words on a tinted ground */
+  --faint: #6f7771; /* what is only there until something is written */
   --parch: #fbf9f3;
   --parch-dark: #f1ede2;
   --parch-mid: #f7f4ec;
   --section-bg: #eee8dc;
-  --red: #9b442f;
-  --red-light: #c5684f;
+  /* The accent of the theme, whatever its hue: its stone, in a shade that can be read. It carries small text on its own
+     9 to 15 % tints, and --on-red over it: both at 4.5:1 or more. */
+  --stone: #9b442f;
+  --red: var(--stone);
+  --on-red: #fff;
   /* --gold is an accent for borders, icons and tints: about 3:1 on --parch, too
      light for text. Gold text uses --gold-text, a darker shade of the same hue
      that every theme keeps at 4.5:1 or more on --parch and --section-bg. */
   --gold: #9c7a3b;
   --yellow: #e3bc64;
+  /* What was hidden, whatever the theme: the notebook, its pages and its messages. For dark grounds. */
+  --treasure: #e6bc64;
+  --treasure-light: #ffdb87;
   --gold-text: #725a32; /* was --gold-light: it is the darker gold, not a lighter one */
   --border: #d2c7b5;
   --shadow: rgba(23, 31, 26, 0.11);
   --dark: #252b27;
   --success: #3d6f51;
   --failure: #a54843;
+  --alarm: #a3271f;
+  --added: #2f6344;
+  --removed: #9b3a35;
+  --corner: 14px;
+  /* What is written on the band and on the page, what is hollow in them, and the words that shine there. A theme may have
+     pale bars: nothing on them is white by itself. */
+  --on-band: #fff;
+  --sunk: #000;
+  --glint: var(--yellow);
   --toolbar-start: #18231f;
   --toolbar-end: #26352e;
   --toolbar-hover: rgba(227, 188, 100, 0.16);
@@ -42,10 +59,23 @@ body {
   --tint: color-mix(in oklab, var(--red) 10%, var(--parch));
   /* Dark enough to be read on white. */
   --deep: color-mix(in oklab, var(--toolbar-end) 55%, var(--toolbar-start));
-  /* The bar, the dice, the titles of the blocks and of the windows are cut in it. White on top. */
+  /* The bar, the dice, the titles of the blocks and of the windows are cut in it. --on-band on top. */
   --band: var(--toolbar-end) linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end));
   --band-line: color-mix(in srgb, var(--gold) 70%, transparent);
   --page-width: 1500px;
+}
+
+/* What a phone keeps at the bottom of the screen: the bar of the chapters, the turn in hand during a fight, and the die above them. */
+@media (max-width: 760px) {
+  body {
+    --chapters-height: calc(66px + max(0px, env(safe-area-inset-bottom) - 6px));
+    --turn-height: 59px;
+    --foot: var(--chapters-height);
+    /* Clear of the die. */
+    --above-foot: calc(var(--foot) + 52px);
+  }
+
+  body:has(.turn:not(.quick-tour-sample .turn)) { --foot: calc(var(--chapters-height) + var(--turn-height)); }
 }
 
 /*

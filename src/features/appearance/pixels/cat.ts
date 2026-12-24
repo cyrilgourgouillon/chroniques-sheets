@@ -178,6 +178,13 @@ const blinkingCat = (cat: CatLook, tick: number) => posesOf(cat).blinking[Math.f
 export const sleepingCat = (cat: CatLook, tick: number, left: number, feet: number) => stand(curledCat(cat, tick), left, feet);
 export const sittingCat = (cat: CatLook, tick: number, left: number, feet: number, isBlinking = false) => stand((isBlinking ? blinkingCat : satCat)(cat, tick), left, feet);
 
+/** From its place by the fire to somewhere better, in one leap: `way` goes from 0 to 1. */
+export const catLeaping = (cat: CatLook, tick: number, to: { x: number; feet: number }, way: number) => stand(
+  catWalking(cat, tick).mirrored(),
+  PLACE.x + (to.x - PLACE.x) * way,
+  PLACE.feet + (to.feet - PLACE.feet) * way - Math.sin(way * Math.PI) * 9,
+);
+
 /** The cat of the camp. It comes out of the woods, warms itself, then sleeps. */
 export function catAt(cat: CatLook, tick: number) {
   if (tick < ARRIVES) return null;

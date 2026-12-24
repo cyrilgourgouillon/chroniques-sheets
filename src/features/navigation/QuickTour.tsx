@@ -1,265 +1,206 @@
 import {
-  useEffect, useRef, useState, type CSSProperties,
+  useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
 } from 'react';
-import { t, useLanguage, type TranslationKey } from '@/shared/i18n';
-import { sectionAnchor, type Chapter } from '@/shared/sheet/sections';
+import { TurnTracker } from '@/features/combat';
+import { t, useLanguage } from '@/shared/i18n';
+import type { EditTarget } from '@/shared/sheet/editing';
+import type { Chapter } from '@/shared/sheet/sections';
+import SheetProvider from '@/shared/sheet/SheetProvider';
 import { scrollBehavior } from '@/shared/utils/scrollTo';
+import {
+  placeCard, scrollPlace, shadesAround, spotlightOn, type Box,
+} from './placement';
+import {
+  stepsFor, TOURS, type TourId, type TourStep,
+} from './tours';
 import './QuickTour.css';
 
-type TourStep = {
-  target: string;
-  title: TranslationKey;
-  description: TranslationKey;
-  /** Where a phone has to be for the target to show. */
-  chapter?: Chapter;
-};
-
-const STEPS: readonly TourStep[] = [
-  {
-    target: '#sheet-band', title: 'quickTourBandTitle', description: 'quickTourBandDescription', chapter: 'combat',
-  },
-  {
-    target: '.hp', title: 'quickTourHitPointsTitle', description: 'quickTourHitPointsDescription', chapter: 'combat',
-  },
-  {
-    target: `#${sectionAnchor('caracteristiques')}`, title: 'quickTourAbilitiesTitle', description: 'quickTourAbilitiesDescription', chapter: 'tests',
-  },
-  {
-    target: `#${sectionAnchor('armes')}`, title: 'quickTourWeaponsTitle', description: 'quickTourWeaponsDescription', chapter: 'combat',
-  },
-  { target: `#${sectionAnchor('sorts')} .level, #${sectionAnchor('capacites')}`, title: 'quickTourSuppliesTitle', description: 'quickTourSuppliesDescription' },
-  { target: '.dock-in, .chapters', title: 'quickTourDiceTitle', description: 'quickTourDiceDescription' },
-  { target: '.search', title: 'quickTourSearchTitle', description: 'quickTourSearchDescription' },
-  { target: '#toolbar-actions, #toolbar-menu-toggle', title: 'quickTourMenuTitle', description: 'quickTourMenuDescription' },
-];
-
-type SpotlightRect = {
-  spotlightTop: number;
-  left: number;
-  width: number;
-  height: number;
-  cardTop: number;
-  cardLeft: number;
-};
-
-type BackdropStyles = {
-  above: CSSProperties;
-  left: CSSProperties;
-  right: CSSProperties;
-  bottom: CSSProperties;
-};
-
 interface QuickTourProps {
-  isOpen: boolean;
+  /** Null while nobody asks for a guide. */
+  tour: TourId | null;
   onClose: () => void;
   onShowChapter: (chapter: Chapter) => void;
+  /** Opens the panel that a step tells about, or closes it. */
+  onShowPanel: (panel: EditTarget | null) => void;
 }
 
-function getSpotlightRect(target: Element): SpotlightRect {
-  const rect = target.getBoundingClientRect();
-  const viewportWidth = document.documentElement.clientWidth;
-  const viewportHeight = window.innerHeight;
-  const cardWidth = Math.min(360, viewportWidth - 24);
-  const cardHeight = Math.min(220, viewportHeight - 24);
-  const left = Math.max(4, Math.min(rect.left - 7, viewportWidth - 4));
-  const cardLeft = Math.min(Math.max(12, rect.left), viewportWidth - cardWidth - 12);
-  const fitsBelow = rect.bottom + cardHeight + 12 <= viewportHeight;
-
-  return {
-    spotlightTop: Math.max(4, rect.top - 7),
-    left,
-    width: Math.min(viewportWidth - left - 4, rect.width + 14),
-    height: rect.height + 14,
-    cardTop: fitsBelow
-      ? rect.bottom + 12
-      : Math.max(12, rect.top - cardHeight - 12),
-    cardLeft,
-  };
+const nothing = () => {};
+/** A fight that nobody fights: the second round, its bonus action already spent. */
+function TurnSample() {
+  return (
+    <figure className="quick-tour-sample" inert>
+      <SheetProvider data={{ tour: '2', tour_bonus: 'true' }} update={nothing} apply={nothing} actionHistory={[]} rollback={nothing}>
+        <TurnTracker notify={nothing} />
+      </SheetProvider>
+      <figcaption className="visually-hidden">{t('tourSample')}</figcaption>
+    </figure>
+  );
 }
 
-function getBackdropStyles(rect: SpotlightRect): BackdropStyles {
-  const viewportWidth = document.documentElement.clientWidth;
-  const viewportHeight = window.innerHeight;
-  const topEdge = Math.max(0, Math.min(rect.spotlightTop, viewportHeight));
-  const left = Math.max(0, Math.min(rect.left, viewportWidth));
-  const right = Math.max(left, Math.min(rect.left + rect.width, viewportWidth));
-  const bottom = Math.max(topEdge, Math.min(rect.spotlightTop + rect.height, viewportHeight));
-  const sideHeight = bottom - topEdge;
+/** What the card draws is not on the page. */
+const targetsOf = ({ target }: TourStep) => target.split(', ').flatMap((selector) => [...document.querySelectorAll<HTMLElement>(selector)]).filter((element) => !element.closest('.quick-tour-card'));
+const isShown = (element: Element) => element.getClientRects().length > 0;
+/** The first that shows, in the order of the step. */
+const targetOf = (step: TourStep) => targetsOf(step).find(isShown);
+/** What is lit up, unless the card has to draw it. */
+const needsSample = (step: TourStep) => step.sample === 'turn' && !targetsOf(step).some((element) => element.matches('.turn'));
+/** These stay where they are while the page scrolls. */
+const STILL = '#toolbar, .dock, .chapters, .turn, .drawer';
 
-  return {
-    above: {
-      top: 0,
-      left: 0,
-      width: viewportWidth,
-      height: topEdge,
-    },
-    left: {
-      top: topEdge,
-      left: 0,
-      width: left,
-      height: sideHeight,
-    },
-    right: {
-      top: topEdge,
-      left: right,
-      width: viewportWidth - right,
-      height: sideHeight,
-    },
-    bottom: {
-      top: bottom,
-      left: 0,
-      width: viewportWidth,
-      height: viewportHeight - bottom,
-    },
-  };
-}
-
+/** Lights up a part of the page at a time, and tells what it is for. Nothing can be changed meanwhile. */
 export default function QuickTour({
-  isOpen, onClose, onShowChapter,
+  tour, onClose, onShowChapter, onShowPanel,
 }: QuickTourProps) {
-  useLanguage();
-  const dialogRef = useRef<HTMLElement>(null);
+  const language = useLanguage();
+  const card = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
   const [steps, setSteps] = useState<readonly TourStep[]>([]);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
-  const currentStep = steps[stepIndex];
+  const [index, setIndex] = useState(0);
+  const [spotlight, setSpotlight] = useState<Box | null>(null);
+  const [place, setPlace] = useState<Pick<Box, 'top' | 'left'> | null>(null);
+  const step = tour ? steps[index] : undefined;
 
   useEffect(() => {
-    if (!isOpen) return;
-    setSteps(STEPS.filter(({ target }) => document.querySelector(target)));
-    setStepIndex(0);
-  }, [isOpen]);
+    if (!tour) return;
+    const hand = window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse';
+    // What a panel holds is only there once it is open.
+    setSteps(stepsFor(tour, hand).filter((one) => one.panel || targetsOf(one).length > 0));
+    setIndex(0);
+  }, [tour]);
 
   useEffect(() => {
-    if (!isOpen || !currentStep) {
-      setSpotlightRect(null);
+    if (!step) {
+      setSpotlight(null);
       return undefined;
     }
-    const targets = () => Array.from(document.querySelectorAll<HTMLElement>(currentStep.target));
-    const chapter = currentStep.chapter ?? targets()[0]?.closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
+    onShowPanel(step.panel ?? null);
+    const chapter = step.chapter ?? targetsOf(step)[0]?.closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
     if (chapter) onShowChapter(chapter as Chapter);
 
     const measure = () => {
-      const target = targets().find((element) => element.getClientRects().length > 0);
-      if (target) setSpotlightRect(getSpotlightRect(target));
+      const target = targetOf(step);
+      if (target) setSpotlight(spotlightOn(target.getBoundingClientRect(), window));
       return target;
     };
-    // Once the page has turned to the right chapter.
-    let frame = window.requestAnimationFrame(() => {
+    const bring = () => {
       const target = measure();
-      if (!target) return;
-      // Taller than the screen, a part is read from its top.
-      const tall = target.getBoundingClientRect().height > window.innerHeight * 0.6;
-      target.scrollIntoView({ behavior: scrollBehavior(), block: tall ? 'start' : 'center', inline: 'nearest' });
-    });
-    const handleViewportChange = () => {
+      if (!target || target.closest(STILL)) return;
+      const head = document.getElementById('toolbar')?.offsetHeight ?? 0;
+      const { top: from, height } = target.getBoundingClientRect();
+      window.scrollBy({ top: from - scrollPlace(height, card.current?.offsetHeight ?? 280, { head, innerHeight: window.innerHeight }), behavior: scrollBehavior() });
+    };
+    // Once the page has turned to the right chapter, and the panel is there.
+    let frame = window.requestAnimationFrame(bring);
+    const follow = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(measure);
     };
-    window.addEventListener('scroll', handleViewportChange, { passive: true });
-    window.addEventListener('resize', handleViewportChange);
+    // A panel slides in, and the page moves under it.
+    const settled = window.setTimeout(() => {
+      const box = targetOf(step)?.getBoundingClientRect();
+      // Nothing to show here: the guide goes on without it.
+      if (!box) setIndex((current) => (current < steps.length - 1 ? current + 1 : current));
+      // The chapter was still turning: the page has moved since.
+      else if (box.bottom < 0 || box.top > window.innerHeight) bring();
+      else follow();
+    }, 260);
+    window.addEventListener('scroll', follow, { passive: true });
+    window.addEventListener('resize', follow);
     return () => {
       window.cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', handleViewportChange);
-      window.removeEventListener('resize', handleViewportChange);
+      window.clearTimeout(settled);
+      window.removeEventListener('scroll', follow);
+      window.removeEventListener('resize', follow);
     };
-  }, [currentStep, isOpen, onShowChapter]);
+  }, [step, steps.length, onShowChapter, onShowPanel]);
 
+  // The card is as tall as what it tells: it is only placed once it is there.
+  useLayoutEffect(() => {
+    if (spotlight && card.current) setPlace(placeCard(spotlight, { width: card.current.offsetWidth, height: card.current.offsetHeight }, window));
+  }, [spotlight, step, language]);
+
+  const isReady = step !== undefined && spotlight !== null;
   useEffect(() => {
-    if (isOpen && currentStep && spotlightRect && !wasOpen.current) {
+    if (isReady) {
       wasOpen.current = true;
-      window.requestAnimationFrame(() => dialogRef.current?.querySelector('button')?.focus());
-    } else if (!isOpen && wasOpen.current) {
-      wasOpen.current = false;
-      const returnFocusTarget = ['btn-help', 'toolbar-menu-toggle'].map((id) => document.getElementById(id)).find((element) => element?.getClientRects().length);
-      returnFocusTarget?.focus({ preventScroll: true });
+      // A panel that opens takes the focus for itself.
+      const frame = window.requestAnimationFrame(() => {
+        if (!card.current?.contains(document.activeElement)) card.current?.querySelector<HTMLButtonElement>('.quick-tour-next')?.focus({ preventScroll: true });
+      });
+      return () => window.cancelAnimationFrame(frame);
     }
-  }, [currentStep, isOpen, spotlightRect]);
+    if (!tour && wasOpen.current) {
+      wasOpen.current = false;
+      ['btn-help', 'toolbar-menu-toggle'].map((id) => document.getElementById(id)).find((element) => element && isShown(element))?.focus({ preventScroll: true });
+    }
+    return undefined;
+  }, [isReady, index, tour]);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKeydown = (event: globalThis.KeyboardEvent) => {
+    if (!tour) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
         return;
       }
       if (event.key !== 'Tab') return;
-      const dialog = dialogRef.current;
-      const buttons = Array.from(dialog?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
-      const first = buttons[0];
-      const last = buttons.at(-1);
-      if (!dialog || !first || !last) return;
-      const focusIsOutside = !dialog.contains(document.activeElement);
-      if (event.shiftKey && (document.activeElement === first || focusIsOutside)) {
+      const buttons = [...card.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []];
+      const [first, last] = [buttons[0], buttons.at(-1)];
+      if (!first || !last) return;
+      const isOutside = !card.current?.contains(document.activeElement);
+      if (event.shiftKey ? document.activeElement === first || isOutside : document.activeElement === last || isOutside) {
         event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || focusIsOutside)) {
-        event.preventDefault();
-        first.focus();
+        (event.shiftKey ? last : first).focus();
       }
     };
-    window.addEventListener('keydown', handleKeydown);
-    return () => window.removeEventListener('keydown', handleKeydown);
-  }, [isOpen, onClose]);
+    // Before the panel, which also answers to these keys.
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [tour, onClose]);
 
-  if (!isOpen || !currentStep || !spotlightRect) return null;
+  if (!tour || !step || !spotlight) return null;
 
-  const isLastStep = stepIndex === steps.length - 1;
-  const spotlightStyle = {
-    top: spotlightRect.spotlightTop,
-    left: spotlightRect.left,
-    width: spotlightRect.width,
-    height: spotlightRect.height,
-  } satisfies CSSProperties;
-  const cardStyle = {
-    top: spotlightRect.cardTop,
-    left: spotlightRect.cardLeft,
-  } satisfies CSSProperties;
-  const backdropStyles = getBackdropStyles(spotlightRect);
-
+  const isLast = index === steps.length - 1;
   return (
     <>
       <div className="quick-tour-blocker" aria-hidden="true">
-        <div className="quick-tour-backdrop-shade" style={backdropStyles.above} />
-        <div className="quick-tour-backdrop-shade" style={backdropStyles.left} />
-        <div className="quick-tour-backdrop-shade" style={backdropStyles.right} />
-        <div className="quick-tour-backdrop-shade" style={backdropStyles.bottom} />
+        {shadesAround(spotlight, window).map((style, side) => (
+          // eslint-disable-next-line react/no-array-index-key -- the four sides of the light
+          <div key={side} className="quick-tour-backdrop-shade" style={style} />
+        ))}
       </div>
-      <div className="quick-tour-spotlight" style={spotlightStyle} aria-hidden="true" />
+      <div className="quick-tour-spotlight" style={spotlight satisfies CSSProperties} aria-hidden="true" />
       <section
-        ref={dialogRef}
+        ref={card}
         className="quick-tour-card"
-        style={cardStyle}
+        style={place ?? undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-tour-title"
         aria-describedby="quick-tour-description"
       >
-        <div className="quick-tour-progress" aria-live="polite">
-          {t('quickTourProgress', { current: stepIndex + 1, total: steps.length })}
+        <header>
+          <p className="quick-tour-progress" aria-live="polite">
+            <b>{t(TOURS[tour].titleKey)}</b>
+            {` ${t('quickTourProgress', { current: index + 1, total: steps.length })}`}
+          </p>
+          <div className="quick-tour-steps" aria-hidden="true">
+            {steps.map(({ title }, one) => <i key={title.en} data-done={one <= index || undefined} />)}
+          </div>
+        </header>
+        <h2 id="quick-tour-title">{step.title[language]}</h2>
+        <div id="quick-tour-description">
+          <p>{step.text[language]}</p>
+          {needsSample(step) && <TurnSample />}
+          {step.points && step.points.length > 0 && <ul>{step.points.map((point) => <li key={point.en}>{point[language]}</li>)}</ul>}
         </div>
-        <h2 id="quick-tour-title">{t(currentStep.title)}</h2>
-        <p id="quick-tour-description">{t(currentStep.description)}</p>
         <div className="quick-tour-actions">
           <button type="button" className="quick-tour-close" onClick={onClose}>{t('quickTourClose')}</button>
           <div className="quick-tour-step-actions">
-            <button
-              type="button"
-              className="quick-tour-previous"
-              disabled={stepIndex === 0}
-              onClick={() => setStepIndex((current) => current - 1)}
-            >
-              {t('quickTourPrevious')}
-            </button>
-            <button
-              type="button"
-              className="quick-tour-next"
-              onClick={() => (isLastStep ? onClose() : setStepIndex((current) => current + 1))}
-            >
-              {t(isLastStep ? 'quickTourFinish' : 'quickTourNext')}
-            </button>
+            <button type="button" className="quick-tour-previous" disabled={index === 0} onClick={() => setIndex(index - 1)}>{t('quickTourPrevious')}</button>
+            <button type="button" className="quick-tour-next" onClick={() => (isLast ? onClose() : setIndex(index + 1))}>{t(isLast ? 'quickTourFinish' : 'quickTourNext')}</button>
           </div>
         </div>
       </section>

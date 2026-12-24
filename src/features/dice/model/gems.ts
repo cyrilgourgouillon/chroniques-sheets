@@ -1,3 +1,6 @@
+/** What one finds under the faces of a die, for those that have something in there. */
+export type Depth = 'space' | 'soul' | 'fires' | 'ice' | 'lava' | 'gilt' | 'star' | 'gas' | 'ocean';
+
 /** Colours of a die, from its shaded depths to where the light comes through. */
 export interface Gem {
   /** Hue the gem is matched on, in degrees. */
@@ -11,14 +14,28 @@ export interface Gem {
   halo?: string;
   /** Colours of the polished edges, when they are not those of the faces. */
   edge?: readonly string[];
-  /** Other colours: they seep into it from the shadow side, or are the fires of an opal, the panes of a window. */
+  /** How much of the die is lit, as the moon is: from 0 for a new one to 1 for a full one. */
+  phase?: number;
+  /** What is drawn on its sides, in a set whose dice are not alike. */
+  skin?: 'moon';
+  /** The light that it sheds around itself, instead of a shadow. Its size is in die radii. */
+  corona?: { color: string; size: number; strength: number };
+  /** Other colours: they seep into it from the shadow side, or are the fires of an opal, the panes of a window, the gold that mends, what a jelly has swallowed. */
   stain?: readonly string[];
+  /** What is under its faces, when the others of its set do not have the same. */
+  inside?: Depth;
+  /** The weather of a planet of gas: how many belts, how torn they are, how much they are twisted, and whether a storm never ends there. */
+  weather?: readonly [belts: number, torn: number, twisted: number, storm: number];
+  /** How much of it there is, 1 being a die that is half dyed. */
+  dye?: number;
+  /** The light that goes through it, and falls on the table in place of its shadow. */
+  cast?: readonly string[];
 }
 
 /** What a die is made of, and how it takes the light. From 0 to 1, except for the flakes. */
 export interface Matter {
   /** How its colours run through it. */
-  grain: 'marble' | 'cracks' | 'rings' | 'glass' | 'brushed' | 'polished' | 'halves' | 'opal' | 'code' | 'ball' | 'panes' | 'pixels' | 'soul' | 'paper';
+  grain: 'marble' | 'cracks' | 'rings' | 'glass' | 'brushed' | 'polished' | 'halves' | 'opal' | 'code' | 'ball' | 'panes' | 'pixels' | 'soul' | 'paper' | 'mended' | 'sky' | 'jelly' | 'dust' | 'lacquer';
   /** How the numerals are set, when they are not inlaid in bold. */
   numerals?: 'fine' | 'disc' | 'pixels' | 'seal';
   /** Who draws them, when they are not those of a font. */
@@ -33,8 +50,24 @@ export interface Matter {
   gloss: number;
   /** The light it gives back from inside. */
   glow: number;
+  /** How much of the room it mirrors, varnish aside. All of it, unless told. */
+  specular?: number;
   /** How much its colours turn with the angle, like a film of oil. */
   iridescence?: number;
+  /** One sees through it, by this much. */
+  clarity?: number;
+  /** What it has swallowed is really inside, and it trembles. */
+  isJelly?: boolean;
+  /** Its other side is seen through the first one. */
+  isHollow?: boolean;
+  /** What lies under its faces, and is not painted on them. */
+  inside?: Depth;
+  /** Its edges are of the same matter as its faces: nothing cuts it. */
+  isSeamless?: boolean;
+  /** The light does not catch on its edges as it does on its faces. */
+  hasSoftEdges?: boolean;
+  /** How far what is painted on it stands out. */
+  relief?: number;
   /** Specks on each face. Without a colour, they are of the metal of the numerals. */
   flakes: { count: number; size: number; color?: string };
 }
@@ -58,13 +91,14 @@ export const GEMS = {
 } as const satisfies Record<string, Gem>;
 
 export type GemName = keyof typeof GEMS;
+export const GEM_NAMES = Object.keys(GEMS) as GemName[];
 
 /** A discarded die loses its colour. */
 export const SMOKE: Gem = { hue: 0, metal: SILVER, ramp: ['#141416', '#2f3034', '#505257', '#7b7e85', '#b4b7bd'] };
 
 const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
-export const closestGem = (hue: number) => (Object.keys(GEMS) as GemName[])
+export const closestGem = (hue: number) => GEM_NAMES
   .reduce((best, name) => (hueGap(GEMS[name].hue, hue) < hueGap(GEMS[best].hue, hue) ? name : best));
 
 /** Cheap swirls: sines bent by other sines, continuous across the whole solid. */

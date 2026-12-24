@@ -1,0 +1,63 @@
+/*
+ * The themes of the code editors. The sheet is written with their syntax: a name is a function, its kind a string, its
+ * dice a number. Without these colours, the other themes keep their ink.
+ */
+@media screen {
+  .cards > .card .card-name strong { color: var(--syn-function, inherit); }
+  .act:not(:disabled) b { color: var(--syn-number, inherit); }
+  .tags em { color: var(--syn-string, var(--note)); }
+  .level > header h3 { color: var(--syn-keyword, inherit); }
+  .ability-name strong { color: var(--syn-type, inherit); }
+}
+
+/* The band goes on from the bar, with a light or two. */
+.band:is([data-theme='monokai'], [data-theme='solarized'], [data-theme='commit']) > canvas { display: none; }
+.band:is([data-theme='monokai'], [data-theme='solarized'], [data-theme='commit'])::before { background: var(--lights), linear-gradient(100deg, var(--toolbar-start), var(--toolbar-end)); mask-image: linear-gradient(#000 66%, transparent); }
+[data-theme='monokai'] { --lights: radial-gradient(36% 100% at 92% 0, rgb(249 38 114 / .24), transparent), radial-gradient(32% 80% at 60% 100%, rgb(166 226 46 / .13), transparent); }
+[data-theme='solarized'] { --lights: radial-gradient(40% 110% at 94% 0, rgb(181 137 0 / .2), transparent), radial-gradient(30% 90% at 30% 100%, rgb(253 246 227 / .7), transparent); }
+[data-theme='commit'] { --lights: radial-gradient(38% 110% at 92% 0, rgb(9 105 218 / .1), transparent), radial-gradient(30% 90% at 34% 100%, rgb(255 255 255 / .9), transparent); }
+
+html[data-tiles='dark'] [data-theme='solarized'] { --lights: radial-gradient(38% 100% at 92% 0, rgb(181 137 0 / .24), transparent), radial-gradient(34% 90% at 40% 100%, rgb(42 161 152 / .2), transparent); }
+html[data-tiles='dark'] [data-theme='commit'] { --lights: radial-gradient(38% 100% at 90% 0, rgb(88 166 255 / .2), transparent), radial-gradient(32% 80% at 50% 100%, rgb(57 211 83 / .12), transparent); }
+
+/* On pale bars, what was pale. The buttons are those of the editor, with an ink that can be read on them. */
+:where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) :is(.primary:not(:disabled), .modes input:checked + span) { --on-red: var(--button-ink); background: var(--button); color: var(--button-ink); }
+:where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) #btn-notebook { color: var(--glint); }
+:where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) .hp-bar i { background: var(--full); }
+:where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) .hp-bar .temp { background: var(--more); }
+:where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) .hp-gauge[data-low] .hp-bar i:first-child { background: var(--low); }
+:where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) .chapters-die .shape { stroke: var(--parch); }
+[data-theme='solarized'] { --button: #b3a45e; --button-ink: #06303b; --full: #5c6a00; --more: #268bd2; --low: #cb4b16; }
+[data-theme='commit'] { --button: #1a7f37; --button-ink: #fff; --full: #1a7f37; --more: #54aeff; --low: #bc4c00; }
+html[data-tiles='dark'] body[data-theme='commit'] .primary:not(:disabled) { --on-red: #fff; background: #23803a; color: #fff; }
+/* These keep white words, whatever the bars. */
+body[data-theme='solarized'] .dice-gift, .roster-list li[data-theme='solarized'] { --toolbar-start: #073642; --toolbar-end: #0a4a5a; --yellow: #f0cf6a; }
+body[data-theme='commit'] .dice-gift, .roster-list li[data-theme='commit'] { --toolbar-start: #161b22; --toolbar-end: #2d333b; --yellow: #f0cf6a; }
+.roster-list li[data-theme='solarized'] { background: linear-gradient(100deg, #073642, #0a4a5a 60%, #6b5300); }
+.roster-list li[data-theme='commit'] { background: linear-gradient(100deg, #161b22, #24292f 60%, #1a5c30); }
+
+/* A few lines of it. */
+.theme-picker :is([data-theme='darkula'], [data-theme='monokai'], [data-theme='solarized'], [data-theme='commit']) span::before {
+  content: ''; position: absolute; inset: 9px 8px 10px;
+  background:
+    linear-gradient(var(--syn-keyword) 0 0) 0 0 / 14px 4px, linear-gradient(var(--syn-function) 0 0) 18px 0 / 20px 4px, linear-gradient(var(--syn-number) 0 0) 100% 0 / 12px 4px,
+    linear-gradient(var(--syn-string) 0 0) 8px 10px / 17px 4px, linear-gradient(var(--syn-type) 0 0) 100% 10px / 21px 4px,
+    linear-gradient(var(--syn-type) 0 0) 8px 20px / 12px 4px, linear-gradient(var(--syn-string) 0 0) calc(100% - 6px) 20px / 13px 4px,
+    linear-gradient(var(--syn-number) 0 0) 8px 30px / 16px 4px, linear-gradient(var(--syn-function) 0 0) 100% 30px / 18px 4px,
+    linear-gradient(var(--syn-keyword) 0 0) 0 100% / 8px 4px;
+  background-repeat: no-repeat;
+}
+.theme-picker [data-theme='solarized'] span { background: var(--parch); box-shadow: inset 0 0 0 1px var(--border), inset 0 -3px 0 var(--gold); }
+.theme-picker [data-theme='commit'] span { background: var(--parch); box-shadow: inset 0 0 0 1px var(--border), inset 0 -3px 0 var(--gold); }
+
+/* 1984: whatever is written there is lit. */
+.band[data-theme='synthwave'] > canvas { mask-image: none; }
+.band[data-theme='synthwave']::before { background: linear-gradient(90deg, rgb(18 11 30 / .5), rgb(18 11 30 / .06) 32% 40%, rgb(18 11 30 / .36)); mask-image: linear-gradient(#000 60%, transparent 80%); }
+.band[data-theme='synthwave'] .band-in { padding-bottom: 60px; }
+.band[data-theme='synthwave'] h1 { text-shadow: 0 0 3px #fff, 0 0 16px rgb(255 92 200 / .95); }
+@media screen {
+  body[data-theme='synthwave'] .block-head h2 { text-shadow: 0 0 12px rgb(255 92 200 / .9); }
+  [data-theme='synthwave'] .cards > .card .card-name strong { text-shadow: 0 0 9px rgb(54 249 246 / .55); }
+  [data-theme='synthwave'] :is(.block, .ability) { border-color: rgb(255 126 219 / .42); box-shadow: 0 0 22px rgb(255 60 180 / .16); }
+}
+.theme-picker [data-theme='synthwave'] span { background: linear-gradient(#ff8fe0 0 0) 0 41px / 100% 1px no-repeat, repeating-linear-gradient(0deg, transparent 0 4px, #1c1130 4px 5px) 0 100% / 100% 16px no-repeat, radial-gradient(circle at 50% 40px, #ffb15c 0, #ff3f9e 25px, transparent 25.6px) 0 0 / 100% 41px no-repeat, linear-gradient(#1c1130, #5d2272 41px, #1a0f2c 41px); }

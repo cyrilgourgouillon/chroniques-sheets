@@ -1,15 +1,54 @@
-/* The session on its card. */
+/* The session on its card, with everything there is to do with it beside: all of it at once, whatever the screen. */
 .app-modal--session { width: min(500px, calc(100vw - 28px)); }
-.session-card { display: block; overflow: hidden; aspect-ratio: 4 / 5; border-radius: 14px; box-shadow: 0 10px 34px rgba(20, 8, 18, .4); }
+.app-modal--session:has(.session-view) { width: fit-content; }
+/* What the window leaves to the card: its title and its sides are taken off. */
+.session-view { --room: calc(min(820px, 100dvh - 32px) - 104px); display: flex; align-items: stretch; gap: 26px; }
+.session-card { display: block; width: min(var(--room) * .8, 500px, 100vw - 356px); flex: none; align-self: center; overflow: hidden; aspect-ratio: 4 / 5; border-radius: 14px; box-shadow: 0 10px 34px rgba(20, 8, 18, .4); }
 .session-card canvas { display: block; width: 100%; height: 100%; }
-.app-modal--session .hint { margin-top: 12px; }
+.session-acts { display: flex; width: 252px; flex-direction: column; gap: 9px; }
+.session-acts button { min-height: 46px; padding: 6px 14px; border-radius: 11px; font-size: 16px; }
+.session-acts .secondary { border: 1px solid var(--border); background: var(--paper); font-weight: 600; }
+.session-acts .secondary:hover { border-color: var(--red); }
+.session-acts .session-restart { color: var(--alarm); }
+.session-acts .session-restart[data-armed] { border-color: #a3271f; background: #a3271f; color: #fff; }
 .session-restart { margin-right: auto; }
+/* What cannot be taken back stays apart, at the foot. */
+.session-acts .session-restart { margin: auto 0 0; }
 .session-restart[data-armed] { background: #a3271f; color: #fff; }
-.session-empty { padding: 8px 0 6px; font: 400 17px/1.55 var(--body-font); }
+/* From the session to everything before it. */
+.session-everything { display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 8px 14px; border: 1px solid var(--band-line); border-radius: 11px; background: var(--band); color: var(--on-band); font-size: 16px; font-weight: 600; }
+.session-everything:hover { filter: brightness(1.14); }
+.session-everything .line-icon { width: 21px; height: 21px; flex: none; }
+.session-acts .session-everything { margin-block: 14px; }
+.session-empty { padding: 8px 0 18px; font: 400 17px/1.55 var(--body-font); }
 
-@media (max-width: 760px) {
-  .app-modal--session .app-modal-foot { display: grid; grid-template-columns: 1fr 1fr; }
-  .app-modal--session .app-modal-foot button { min-height: 46px; margin: 0; }
+/* On a phone that lies down, there is more room beside the card than under it. */
+@media (max-width: 760px) { .session-view { --room: calc(92dvh - 102px); } }
+@media (max-height: 560px) {
+  .session-view { gap: 18px; }
+  .session-acts { display: grid; width: auto; flex: 1; align-content: start; grid-template-columns: 1fr 1fr; }
+  .session-acts button { min-height: 42px; }
+  .session-acts .session-restart { margin: 0; }
+  .session-acts .session-everything { grid-column: 1 / -1; order: 1; margin-block: 0; }
+  .session-acts .hint { grid-column: 1 / -1; order: 2; }
   /* Left alone on its line, the main one takes all of it. */
-  .app-modal--session .app-modal-foot .primary:nth-child(odd) { grid-column: 1 / -1; }
+  .session-acts .primary:nth-last-of-type(4) { grid-column: 1 / -1; }
 }
+
+/* Upright, the card is over the buttons, as large as they let it be. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .app-modal--session:has(.session-view) { width: 100%; }
+  .session-view { --room: calc(92dvh - 316px - env(safe-area-inset-bottom)); flex-direction: column; align-items: center; gap: 12px; }
+  .session-card { width: min(var(--room) * .8, 100%, 480px); }
+  .session-acts { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .session-acts .session-restart { margin: 0; }
+  .session-acts .session-everything { grid-column: 1 / -1; order: 1; margin-block: 0; }
+  .session-acts .hint { grid-column: 1 / -1; order: 2; margin-top: 2px; text-align: center; }
+  .session-acts .primary:nth-last-of-type(4) { grid-column: 1 / -1; }
+}
+/* Too short for words: the card comes first. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 720px) {
+  .session-view { --room: calc(92dvh - 268px - env(safe-area-inset-bottom)); }
+  .session-acts .hint { display: none; }
+}
+@media (max-width: 350px) { .session-acts button { padding-inline: 6px; font-size: 15px; } }

@@ -4,8 +4,8 @@ import type { DiceSetId } from '../model/diceSets';
 /** Long enough for the page to be there, or for a theme to be chosen among others. */
 const DELAY_MS = 700;
 
-/** The first throw is as quick as the next ones: the dice are made ready while the player reads the sheet. */
-export function useDiceWarmUp(theme: unknown, set: DiceSetId) {
+/** The first throw is as quick as the next ones: the dice are made ready while the player reads the sheet. `dye` tells the colours of the d20 apart. */
+export function useDiceWarmUp(dye: string, set: DiceSetId) {
   useEffect(() => {
     let isWanted = true;
     const timer = window.setTimeout(() => {
@@ -18,5 +18,5 @@ export function useDiceWarmUp(theme: unknown, set: DiceSetId) {
       isWanted = false;
       window.clearTimeout(timer);
     };
-  }, [theme, set]);
+  }, [dye, set]);
 }

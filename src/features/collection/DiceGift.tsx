@@ -8,11 +8,12 @@ import {
 import { t } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
+import { themeFoundWith } from '@/shared/theme';
 import type { NotifyStatus } from '@/shared/types/status';
 import { useDeeds } from './hooks/useDeeds';
-import { useSecret, type Secret } from './hooks/useSecret';
+import { useKnocks } from './hooks/useKnocks';
 import {
-  dismissEarned, findEverySet, FINDS, FOUND_SETS, remember, useCollection, useEarnedSets,
+  dismissEarned, findEverySet, FINDS, GIVEN_SETS, RAREST_SET, remember, useCollection, useEarnedSets,
 } from './model';
 
 /** Over the page, even over a panel. */
@@ -28,6 +29,7 @@ function GiftCard({ title, isBox = false, children }: { title: string; isBox?: b
 function FoundSet({ set, onTake, onLater }: { set: DiceSetId; onTake: () => void; onLater: () => void }) {
   const name = t(diceSetNamed(set).nameKey);
   const find = FINDS.find((candidate) => candidate.set === set);
+  const theme = themeFoundWith(set);
   return (
     <GiftCard title={name}>
       <SetPhoto set={set} />
@@ -35,6 +37,7 @@ function FoundSet({ set, onTake, onLater }: { set: DiceSetId; onTake: () => void
         <p>{t('diceFound')}</p>
         <h2>{name}</h2>
         {find && <p>{t(find.storyKey)}</p>}
+        {theme && <p className="dice-gift-theme">{t('themeFound', { theme: t(theme.labelKey) })}</p>}
       </div>
       <footer>
         <button type="button" onClick={onLater}>{t('diceLater')}</button>
@@ -44,16 +47,17 @@ function FoundSet({ set, onTake, onLater }: { set: DiceSetId; onTake: () => void
   );
 }
 
-/** The whole collection at once, for who knew where to knock. */
-function DiceBox({ secret, onTake, onClose }: { secret: Secret; onTake: (set: DiceSetId) => void; onClose: () => void }) {
+/** The dice sets at once, for who knew where to knock. One place is empty, unless somebody has filled it. */
+function DiceBox({ onTake, onClose }: { onTake: (set: DiceSetId) => void; onClose: () => void }) {
+  const { found } = useCollection();
   return (
     <GiftCard title={t('diceBox')} isBox>
       <div role="status">
         <h2>{t('diceBox')}</h2>
-        <p>{t(secret === 'code' ? 'diceBoxCode' : 'diceBoxTaps')}</p>
+        <p>{t('diceBoxTaps')}</p>
       </div>
       <ul>
-        {FOUND_SETS.map((set) => (
+        {(found.includes(RAREST_SET) ? [...GIVEN_SETS, RAREST_SET] : GIVEN_SETS).map((set) => (
           <li key={set}>
             <button type="button" onClick={() => onTake(set)}>
               <SetPhoto set={set} />
@@ -61,37 +65,42 @@ function DiceBox({ secret, onTake, onClose }: { secret: Secret; onTake: (set: Di
             </button>
           </li>
         ))}
+        {!found.includes(RAREST_SET) && (
+          <li className="dice-gift-missing">
+            <i aria-hidden="true">?</i>
+            <b>{t('diceBoxMissing')}</b>
+          </li>
+        )}
       </ul>
       <footer><button type="button" onClick={onClose}>{t('closeDiceBox')}</button></footer>
     </GiftCard>
   );
 }
 
-/** Dice nobody was told about, once the table is clear: those just earned, or all of them for who knows a secret. */
-export default function DiceGift({ notify }: { notify: NotifyStatus }) {
-  useDeeds();
+/** Dice nobody was told about, once the table is clear: those just earned, or all of them for who insists. */
+export default function DiceGift({ characterId, notify }: { characterId: string; notify: NotifyStatus }) {
+  useDeeds(characterId);
   const [set] = useEarnedSets();
   const { found } = useCollection();
   const { data, update } = useSheet();
   const { rolling } = useDice();
   const isThrowShown = useThrowShown();
-  const [secret, setSecret] = useState<Secret | null>(null);
-  useSecret((way) => {
+  const [isBoxOpen, setIsBoxOpen] = useState(false);
+  useKnocks(() => {
     remember('box', fieldText(data.nom_personnage));
-    if (found.length === FOUND_SETS.length) {
-      notify(t('diceBoxEmpty'), 'info');
+    if (GIVEN_SETS.every((given) => found.includes(given))) {
+      notify(t('diceBoxEmpty'), 'info', { icon: 'star' });
       return;
     }
     findEverySet();
-    setSecret(way);
+    setIsBoxOpen(true);
   });
 
   if (rolling || isThrowShown) return null;
-  if (secret) {
-    const close = () => setSecret(null);
+  if (isBoxOpen) {
+    const close = () => setIsBoxOpen(false);
     return (
       <DiceBox
-        secret={secret}
         onTake={(taken) => {
           update(DICE_SET_FIELD, taken);
           close();

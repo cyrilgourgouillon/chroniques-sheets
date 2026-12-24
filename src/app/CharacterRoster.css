@@ -1,7 +1,7 @@
 /* Each character is a strip of its own page: its theme, its portrait, its name. */
 .app-modal--roster { width: min(560px, calc(100vw - 28px)); }
 .roster-list { display: grid; gap: 10px; }
-.roster-list li { border-radius: 12px; background: var(--toolbar-start) linear-gradient(100deg, var(--toolbar-start), color-mix(in oklab, var(--red) 70%, var(--toolbar-start))); color: #fff; }
+.roster-list li { border-radius: 12px; background: var(--toolbar-start) linear-gradient(100deg, var(--toolbar-start), color-mix(in oklab, var(--stone) 70%, var(--toolbar-start))); color: #fff; }
 .roster-list li[data-active] { box-shadow: 0 0 0 2px var(--parch), 0 0 0 5px var(--gold); }
 .roster-list li[data-active]:not(:last-child) { margin-bottom: 5px; }
 .roster-list :focus-visible { outline: 2px solid #fff; outline-offset: -5px; }

@@ -1,18 +1,25 @@
 /* Always in sight: who is played, the search, and everything about the sheet itself. */
-.bar { position: sticky; z-index: 45; top: 0; border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; }
-.bar-in { display: flex; height: 56px; max-width: var(--page-width); align-items: center; gap: 10px; margin: auto; padding: 0 28px; }
-.bar :focus-visible { outline-color: #fff; }
+.bar { position: sticky; z-index: 45; top: 0; border-bottom: 1px solid var(--band-line); background: var(--band); color: var(--on-band); }
+/* It goes on above the screen: pulled down, or under the clock of an iPad, the page never shows over it. */
+.bar::before { content: ''; position: absolute; z-index: -1; inset: auto 0 100%; height: 60vh; background: inherit; pointer-events: none; }
+/* It is laid out on its own width, which is not that of the screen when the JSON editor is open. */
+.bar-in { container: bar / inline-size; display: flex; height: 56px; max-width: var(--page-width); align-items: center; gap: 10px; margin: auto; padding: 0 28px; }
+.bar :focus-visible { outline-color: var(--on-band); }
 /* Its results come over an open panel. */
 .bar:has(.search[data-open]) { z-index: 70; }
 .bar-who { display: flex; min-width: 0; flex: 1 1 0; align-items: center; gap: 12px; white-space: nowrap; }
+/* The name gives way first, down to a few letters, then the search. What is counted never does. */
+.bar[data-brief] .bar-who { min-width: 480px; flex: 1 100 auto; }
+.bar[data-brief] :is(.pixel-avatar, .bar-armor) { flex: none; }
+.bar[data-brief] .bar-name { flex: 0 1000 auto; }
 .bar-brand, .bar-name { overflow: hidden; font: 400 20px var(--display-font); text-overflow: ellipsis; }
 .bar-brand { display: flex; align-items: center; gap: 10px; cursor: default; -webkit-user-select: none; user-select: none; }
 .bar-brand svg { width: 32px; height: 32px; flex: none; }
 .bar-who .pixel-avatar { width: 32px; }
 .bar-armor { font-weight: 600; }
-.bar-states { min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 3px 11px; border-radius: 14px; background: rgba(255, 255, 255, .16); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+.bar-states { min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 3px 11px; border-radius: 14px; background: color-mix(in srgb, var(--on-band) 16%, transparent); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
 .bar-states b { display: none; }
-.bar-states:hover { background: rgba(255, 255, 255, .28); }
+.bar-states:hover { background: color-mix(in srgb, var(--on-band) 28%, transparent); }
 .bar-states[data-urgent] { flex: none; background: #fff; color: #234a9c; }
 .bar .hp-gauge { width: 168px; flex: none; margin-left: 6px; }
 .bar .hp-value { flex-wrap: nowrap; }
@@ -24,16 +31,39 @@
 
 .bar-actions { display: flex; gap: 2px; }
 .bar-button { display: inline-flex; min-width: 38px; min-height: 38px; align-items: center; justify-content: center; gap: 10px; padding: 4px 9px; border-radius: 9px; font-weight: 600; }
-.bar-button:is(:hover, [aria-expanded='true']):not(:disabled) { background: rgba(255, 255, 255, .14); }
+.bar-button:is(:hover, [aria-expanded='true']):not(:disabled) { background: color-mix(in srgb, var(--on-band) 14%, transparent); }
 .bar-button:disabled { opacity: .45; }
 .bar-button span { display: none; }
 .bar-button .line-icon { width: 20px; height: 20px; }
-@media (min-width: 1100px) { #roster-launcher span { display: inline; } }
+/* The notebook is no tool like the others: it shines, for who has already found something. */
+#btn-notebook { position: relative; overflow: hidden; background: linear-gradient(100deg, color-mix(in srgb, var(--treasure) 26%, transparent), color-mix(in srgb, var(--treasure) 8%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--treasure) 62%, transparent), 0 0 14px color-mix(in srgb, var(--treasure) 26%, transparent); color: var(--treasure-light); }
+#btn-notebook:hover { background: linear-gradient(100deg, color-mix(in srgb, var(--treasure) 42%, transparent), color-mix(in srgb, var(--treasure) 20%, transparent)); }
+#btn-notebook .line-icon { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--treasure) 75%, transparent)); }
+/* A gleam that goes by a few times when the button appears, then under the pointer. */
+#btn-notebook::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 207, .42) 50%, transparent 62%); pointer-events: none; translate: -110%; animation: notebook-gleams 2.6s 250ms ease-in-out 3; }
+#btn-notebook:is(:hover, :focus-visible)::after { animation: notebook-glances 800ms ease-in-out; }
+/* Something was found that has not been read yet. On a phone, the menu says so too: the notebook is inside. */
+.news-dot { position: absolute; inset: 4px 4px auto auto; width: 10px; height: 10px; border-radius: 50%; background: #ff5d4d; box-shadow: 0 0 0 2px var(--toolbar-end); }
+#toolbar-menu-toggle { position: relative; }
+#toolbar-menu-toggle .news-dot { inset: 5px 5px auto auto; }
+@keyframes notebook-gleams { from { translate: -110%; } 40%, to { translate: 110%; } }
+@keyframes notebook-glances { from { translate: -110%; } to { translate: 110%; } }
+@container bar (min-width: 1184px) { #roster-launcher span { display: inline; } }
 #toolbar-menu-toggle { display: none; }
 
-@media (max-width: 1000px) {
+@container bar (max-width: 1044px) {
+  .bar[data-brief] .bar-who { min-width: 390px; }
   .bar[data-brief] .bar-name { display: none; }
+}
+@container bar (max-width: 944px) {
+  .bar[data-brief] .bar-who { min-width: 0; }
+  .bar-states { flex: none; }
+  .bar-states:not([data-urgent]) span { display: none; }
+  .bar-states b { display: inline; }
   .bar:not([data-brief]):has(.search) .bar-who { flex: none; }
+}
+@container bar (max-width: 720px) {
+  .bar .hp-gauge { width: 150px; }
 }
 
 @media (max-width: 760px) {
@@ -50,6 +80,7 @@
   .bar[data-menu-open] .bar-actions { display: grid; }
   .bar-actions .bar-button { min-height: 46px; justify-content: flex-start; padding-inline: 12px; }
   .bar-actions .bar-button span { display: inline; }
+  #btn-notebook .news-dot { inset: calc(50% - 5px) 14px auto auto; }
 }
 
 /* What just happened, said over whatever is open. */
@@ -61,7 +92,22 @@
 #save-status[data-tone='warning'] { border-color: #d19a4e; background: #fff1dc; color: #70440e; }
 #save-status[data-icon]:popover-open { display: flex; width: max-content; align-items: center; gap: 12px; text-align: start; }
 #save-status > .line-icon { width: 24px; height: 24px; flex: none; }
-#save-status[data-icon='notebook'] { max-width: min(380px, calc(100vw - 24px)); border-color: var(--gold); background: var(--parch); color: var(--ink); line-height: 1.4; }
-#save-status[data-icon='notebook'] > .line-icon { color: var(--red); }
-
-@media print { .bar, #save-status { display: none; } }
+/* A rare discovery has its own notice, away from the dice and routine status messages. */
+#discovery-notices { position: fixed; inset: max(66px, calc(env(safe-area-inset-top) + 58px)) 14px auto auto; width: min(380px, calc(100vw - 28px)); margin: 0; overflow: visible; padding: 0; border: 0; background: transparent; pointer-events: none; }
+#discovery-notices:popover-open { display: grid; gap: 8px; }
+.discovery-notice { position: relative; display: flex; align-items: center; gap: 14px; overflow: hidden; padding: 14px 17px; border: 2px solid #e6bc64; border-radius: 14px; background: radial-gradient(ellipse at 0% 0%, #54402b, #231e2c 75%); box-shadow: 0 8px 30px #0e0a13a6, 0 0 22px #e6bc6480, inset 0 0 18px #e6bc6429; color: #fff7e5; line-height: 1.45; }
+.discovery-notice > .line-icon { width: 36px; height: 36px; flex: none; color: #ffda87; filter: drop-shadow(0 0 7px #e6bc64); }
+.discovery-notice strong { display: block; margin-bottom: 3px; color: #ffdb87; font: 400 23px/1.2 var(--display-font); }
+.discovery-notice p { font-size: 15px; overflow-wrap: anywhere; }
+.discovery-notice::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 38%, #fff4cf38 50%, transparent 62%) 100% 0 / 300% 100% no-repeat; }
+@keyframes notebook-gleam { from { background-position-x: 100%; } to { background-position-x: 0%; } }
+@keyframes notebook-arrive { from { opacity: 0; translate: 0 -12px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion]) .discovery-notice { animation: notebook-arrive 260ms ease-out both; }
+  html:not([data-reduce-motion]) .discovery-notice::before { animation: notebook-gleam 1400ms 200ms ease-in-out 2 both; }
+}
+@media (max-width: 760px) {
+  #save-status { bottom: var(--above-foot); }
+  #discovery-notices { inset: max(62px, calc(env(safe-area-inset-top) + 54px)) 10px auto 10px; width: min(380px, calc(100vw - 20px)); margin-inline: auto; }
+}
+@media print { .bar, #save-status, #discovery-notices { display: none; } }

@@ -58,6 +58,7 @@ export function ActionFace({ sides, value, label }: { sides: number; value: stri
 interface ExpressionButtonProps {
   roll: RollExpression;
   owner: string;
+  fromSheet?: boolean;
   className: string;
   /** Runs once the player has seen the result. */
   onReveal?: () => void;
@@ -65,7 +66,7 @@ interface ExpressionButtonProps {
 }
 
 function ExpressionButton({
-  roll: { name, expression }, owner, className, onReveal, children,
+  roll: { name, expression }, owner, fromSheet = true, className, onReveal, children,
 }: ExpressionButtonProps) {
   const { rollExpression } = useDice();
   const parsed = parseDiceExpression(expression);
@@ -75,13 +76,22 @@ function ExpressionButton({
   const buttonLabel = t('rollNamed', { label: title, value: readable(expression) });
   if (allowsAdvantage(parsed)) {
     return (
-      <RollModeButton label={title} buttonLabel={buttonLabel} className={className} sides={sides} modes={ROLL_MODES} onRoll={(mode) => rollExpression(expression, { name: title, mode, onReveal })}>
+      <RollModeButton
+        label={title}
+        buttonLabel={buttonLabel}
+        className={className}
+        sides={sides}
+        modes={ROLL_MODES}
+        onRoll={(mode) => rollExpression(expression, {
+          name: title, mode, onReveal, fromSheet,
+        })}
+      >
         {children(sides)}
       </RollModeButton>
     );
   }
   return (
-    <button type="button" className={className} data-sides={sides} aria-label={buttonLabel} onClick={() => rollExpression(expression, { name: title, onReveal })}>
+    <button type="button" className={className} data-sides={sides} aria-label={buttonLabel} onClick={() => rollExpression(expression, { name: title, onReveal, fromSheet })}>
       {children(sides)}
     </button>
   );
@@ -97,9 +107,9 @@ export function RollAct({ roll, owner, onReveal }: { roll: RollExpression; owner
 }
 
 /** The same on a single line, for an item of the bag or a favorite roll. */
-export function RollChip({ roll, owner = '' }: { roll: RollExpression; owner?: string }) {
+export function RollChip({ roll, owner = '', fromSheet = true }: { roll: RollExpression; owner?: string; fromSheet?: boolean }) {
   return (
-    <ExpressionButton roll={roll} owner={owner} className="chip">
+    <ExpressionButton roll={roll} owner={owner} fromSheet={fromSheet} className="chip">
       {(sides) => (
         <>
           <DieShape sides={sides} />

@@ -1,7 +1,7 @@
 {
   "name": "chroniques-sheets",
   "private": true,
-  "version": "6.1.0",
+  "version": "6.2.0",
   "type": "module",
   "engines": {
     "node": ">=26.14.0 <27"
@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:obsidian": "vite build -c obsidian_plugin/vite.config.ts",
     "preview": "vite preview",
     "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\" \"vite.config.ts\"",
     "typecheck": "tsc --noEmit -p .",

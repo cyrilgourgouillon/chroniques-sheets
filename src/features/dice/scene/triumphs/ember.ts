@@ -10,7 +10,9 @@ import { addShockwave } from './decor';
 import { addSparks, paintSpot } from './props';
 import { CLOUDS, createPainting, FIRE } from './shaders';
 import { addSolids } from './solids';
-import { around, thrown, type Triumph } from './theatre';
+import {
+  around, thrown, type Theatre, type Triumph,
+} from './theatre';
 
 /** The die falls back, the ground gives way, and everything that was under it comes out. */
 const [BURSTS, COOLS] = [0.6, 2.35];
@@ -19,7 +21,7 @@ const REACH = 6;
 
 /** Fire that leaves the die in every direction, behind the front of the blast. */
 const FLAMES = /* glsl */`
-uniform float uTime, uPower, uFront, uBlast;
+uniform float uTime, uPower, uFront, uBlast, uSpirit;
 varying vec2 vUv;
 ${CLOUDS}
 ${FIRE}
@@ -45,6 +47,8 @@ void main() {
     heat = max(heat, uBlast * exp(-off * off) * (.75 + (curls - .4) * 1.6));
   }
   gl_FragColor = fire(clamp(heat * smoothstep(${REACH.toFixed(1)}, ${(REACH - 0.9).toFixed(1)}, away), 0., 1.05));
+  // What burns souls has their colour.
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(.0, .2, .6)), dot(gl_FragColor.rgb, vec3(.52, .46, .0)), dot(gl_FragColor.rgb, vec3(.26, .42, .3))), uSpirit);
 }`;
 
 /** The ground, broken from the die outwards, and what shines through. */
@@ -76,6 +80,37 @@ const paintLava = () => paintTexture(1024, (context, radius) => {
 });
 const lavaOnce = once(paintLava);
 
+/** What shines through the broken ground. `glow` gives its colour to the given one, and says how wide it is. */
+export function addLava(theatre: Theatre, glow: (seconds: number, color: Color) => { width: number; opacity: number } | null) {
+  const lava = lavaOnce();
+  const ground = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
+    map: lava, transparent: true, depthWrite: false, toneMapped: false,
+  }));
+  theatre.put(ground, { order: 1, z: 0.01 }, [ground.geometry, ground.material, lava], (seconds) => {
+    const pose = glow(seconds, ground.material.color);
+    ground.visible = pose !== null;
+    if (!pose) return;
+    ground.scale.setScalar(pose.width);
+    ground.material.opacity = pose.opacity;
+  });
+}
+
+/** Fire around the die: how strong it is, how far the front of the blast has gone, and what is left of the blast. That of the spirits is green. */
+export function addFlames(theatre: Theatre, burn: (seconds: number) => { power: number; front?: number; blast?: number }, isSpirit = false) {
+  const uniforms = {
+    uTime: { value: 0 }, uPower: { value: 0 }, uFront: { value: 0 }, uBlast: { value: 0 }, uSpirit: { value: isSpirit ? 1 : 0 },
+  };
+  const flames = new Mesh(new PlaneGeometry(REACH * 2, REACH * 2), createPainting(FLAMES, uniforms));
+  theatre.put(flames, { order: 2, z: 0.05 }, [flames.geometry, flames.material], (seconds) => {
+    const { power, front = 0, blast = 0 } = burn(seconds);
+    uniforms.uTime.value = seconds;
+    uniforms.uFront.value = front;
+    uniforms.uBlast.value = blast;
+    uniforms.uPower.value = power;
+    flames.visible = power > 0.01;
+  });
+}
+
 export const ember: Triumph = (theatre) => {
   const { swarm } = theatre;
   theatre.lead((seconds) => {
@@ -91,32 +126,21 @@ export const ember: Triumph = (theatre) => {
     map: paintSpot('255 200 120', 0.25), additive: true, order: 5, z: 0.5,
   }, (seconds) => (seconds > BURSTS && seconds < BURSTS + 0.4 ? { width: 20, opacity: 0.7 * (1 - (seconds - BURSTS) / 0.4) ** 2 } : null));
 
-  const lava = lavaOnce();
-  const ground = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
-    map: lava, transparent: true, depthWrite: false, toneMapped: false,
-  }));
-  const [hot, cold, heat] = [new Color(1.5, 1.35, 1.1), new Color(0.75, 0.16, 0.05), new Color()];
-  theatre.put(ground, { order: 1, z: 0.01 }, [ground.geometry, ground.material, lava], (seconds) => {
+  const [hot, cold] = [new Color(1.5, 1.35, 1.1), new Color(0.75, 0.16, 0.05)];
+  addLava(theatre, (seconds, heat) => {
     const age = seconds - BURSTS;
-    ground.visible = age > 0 && seconds < 3.36;
-    ground.scale.setScalar(11.5 * (0.35 + 0.65 * easeOut(age / 0.28)));
     // It cools down as it is looked at, and still breathes.
-    ground.material.color.copy(heat.lerpColors(hot, cold, clamp01(age / 1.9))).multiplyScalar(1 + 0.12 * Math.sin(seconds * 8));
-    ground.material.opacity = 1 - clamp01((seconds - COOLS - 0.25) / 0.72);
+    heat.lerpColors(hot, cold, clamp01(age / 1.9)).multiplyScalar(1 + 0.12 * Math.sin(seconds * 8));
+    return age > 0 && seconds < 3.36 ? { width: 11.5 * (0.35 + 0.65 * easeOut(age / 0.28)), opacity: 1 - clamp01((seconds - COOLS - 0.25) / 0.72) } : null;
   });
-
-  const uniforms = {
-    uTime: { value: 0 }, uPower: { value: 0 }, uFront: { value: 0 }, uBlast: { value: 0 },
-  };
-  const flames = new Mesh(new PlaneGeometry(REACH * 2, REACH * 2), createPainting(FLAMES, uniforms));
-  theatre.put(flames, { order: 2, z: 0.05 }, [flames.geometry, flames.material], (seconds) => {
+  addFlames(theatre, (seconds) => {
     const age = seconds - BURSTS;
-    uniforms.uTime.value = seconds;
-    uniforms.uFront.value = 0.8 + 6.2 * easeOut(age / 0.75);
-    uniforms.uBlast.value = age > 0 ? 1.5 * (1 - clamp01(age / 0.7)) ** 1.2 : 0;
-    // It blazes up, settles, and goes out from the outside in.
-    uniforms.uPower.value = age < 0 ? 0.14 * clamp01(seconds / 0.3) : (0.78 + 0.5 * Math.exp(-3.4 * age)) * easeOut(age / 0.14) * (1 - clamp01((seconds - COOLS) / 0.95));
-    flames.visible = uniforms.uPower.value > 0.01;
+    return {
+      front: 0.8 + 6.2 * easeOut(age / 0.75),
+      blast: age > 0 ? 1.5 * (1 - clamp01(age / 0.7)) ** 1.2 : 0,
+      // It blazes up, settles, and goes out from the outside in.
+      power: age < 0 ? 0.14 * clamp01(seconds / 0.3) : (0.78 + 0.5 * Math.exp(-3.4 * age)) * easeOut(age / 0.14) * (1 - clamp01((seconds - COOLS) / 0.95)),
+    };
   });
 
   // Pieces of the ground, still burning.

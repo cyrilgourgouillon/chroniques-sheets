@@ -8,6 +8,8 @@ export interface EffectView {
   width: number;
   height: number;
   unit: number;
+  /** How much of the height the result takes, in pixels: under the scene, or over it when it is negative. */
+  card?: number;
 }
 
 export interface CriticalEffect {
@@ -81,6 +83,10 @@ export function createEffectKit(scene: Scene) {
       mesh.frustumCulled = false;
       disposables.push(mesh);
       return place(mesh, order);
+    },
+    /** Brings everything on stage at once, or keeps it behind the curtain. */
+    show(isShown: boolean) {
+      objects.forEach((object) => Object.assign(object, { visible: isShown }));
     },
     destroy() {
       objects.forEach((object) => object.removeFromParent());

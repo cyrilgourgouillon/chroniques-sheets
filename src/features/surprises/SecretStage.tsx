@@ -1,16 +1,21 @@
 import {
   useEffect, useMemo, useRef, useState,
 } from 'react';
-import { MovingPicture } from '@/features/appearance';
+import { MovingPicture, PACE_MS } from '@/features/appearance';
 import {
-  clueAt, useCat, useCollection, type WordKeepsake,
+  clueAt, RAREST_SET, useCat, useCollection, type WordKeepsake,
 } from '@/features/collection';
-import { DieShape } from '@/features/dice';
+import { DieShape, diceSetOf, ShownThrow } from '@/features/dice';
 import { t, useLanguage } from '@/shared/i18n';
+import { useSheet } from '@/shared/sheet/SheetContext';
 import { prefersStillness } from '@/shared/utils/stillness';
-import { RUMOURS } from './model';
+import {
+  insultFor, RITUAL, RUMOURS, tellsRitual,
+} from './model';
+import { drawBard } from './pixels/bard';
 import { DOOR_OPEN, drawDoor } from './pixels/door';
 import { DOG_SITS, drawGarden, FETCH_LASTS } from './pixels/garden';
+import { drawMachine, MACHINE_ANSWERS, MACHINE_ENDS } from './pixels/machine';
 import { drawMimic } from './pixels/mimic';
 import { drawTavern } from './pixels/tavern';
 import { drawTower, TOWER_ENDS } from './pixels/tower';
@@ -34,11 +39,13 @@ function Meow() {
 
 function Tavern() {
   const language = useLanguage();
+  const hasDice = useCollection().found.includes(RAREST_SET);
   const [turn, setTurn] = useState(() => { visits += 1; return visits; });
+  const rumour = tellsRitual('tavern', turn, hasDice) ? RITUAL.tavern : RUMOURS[turn % RUMOURS.length];
   return (
     <>
       <MovingPicture className="secret-scene" label={t('secretTavernScene')} draw={drawTavern} stillAt={3} />
-      <p role="status">{t('secretRumour', { rumour: RUMOURS[turn % RUMOURS.length][language] })}</p>
+      <p role="status">{t('secretRumour', { rumour: rumour[language] })}</p>
       <button type="button" className="quiet" onClick={() => { visits += 1; setTurn(visits); }}>{t('secretAnotherRumour')}</button>
     </>
   );
@@ -62,24 +69,19 @@ function Mimic() {
   );
 }
 
-const CAUGHT_MS = 1500;
-const ROLLED_MS = 2300;
-
-/** The die is laid on its 20, and does not stay there. */
+/** A real d20 lands on its 20, and does not stay there. */
 function Cheat() {
-  const [act, setAct] = useState<'laid' | 'caught' | 'rolled'>(() => (prefersStillness() ? 'rolled' : 'laid'));
-  useEffect(() => {
-    if (prefersStillness()) return undefined;
-    const timers = [window.setTimeout(() => setAct('caught'), CAUGHT_MS), window.setTimeout(() => setAct('rolled'), ROLLED_MS)];
-    return () => timers.forEach(window.clearTimeout);
-  }, []);
+  const { data } = useSheet();
+  const [isCaught, setIsCaught] = useState(prefersStillness);
   return (
     <>
-      <div className="secret-die" data-act={act} aria-hidden="true">
-        <DieShape sides={20} facets />
-        <b>{act === 'rolled' ? 1 : 20}</b>
-      </div>
-      <p role="status">{t(act === 'rolled' ? 'secretCheatCaught' : 'secretCheat')}</p>
+      {isCaught ? (
+        <div className="secret-die" aria-hidden="true">
+          <DieShape sides={20} facets />
+          <b>1</b>
+        </div>
+      ) : <ShownThrow set={diceSetOf(data)} title={t('secretCheatRoll')} caught={t('secretCheatCaught')} onEnd={() => setIsCaught(true)} />}
+      <p role="status">{t(isCaught ? 'secretCheatCaught' : 'secretCheat')}</p>
     </>
   );
 }
@@ -96,22 +98,34 @@ function Dracarys() {
 /** Whoever says the word is a friend: friends deserve a clue. */
 function Mellon() {
   const language = useLanguage();
-  const { memories } = useCollection();
+  const { memories, found } = useCollection();
+  const hasDice = found.includes(RAREST_SET);
   // The door itself is found in the meantime: the clue does not change under the eyes of the player.
-  const [clue] = useState(() => { visits += 1; return clueAt({ ...memories, mellon: { on: '', who: '' } }, visits); });
+  const [clue] = useState(() => {
+    visits += 1;
+    return tellsRitual('door', visits, hasDice) ? RITUAL.door : clueAt({ ...memories, mellon: { on: '', who: '' } }, visits);
+  });
   return (
     <>
       <MovingPicture className="secret-scene" label={t('secretDoor')} draw={drawDoor} stillAt={DOOR_OPEN} />
-      <p role="status">{clue ? clue[language] : t('secretNothingLeft')}</p>
+      <p role="status">{clue ? clue[language] : t(hasDice ? 'secretNothingLeft' : 'secretOneLeft')}</p>
     </>
   );
 }
 
+/** The machine takes its time, then answers. */
 function Answer() {
+  const [isTold, setIsTold] = useState(prefersStillness);
+  useEffect(() => {
+    if (isTold) return undefined;
+    const timer = window.setTimeout(() => setIsTold(true), MACHINE_ANSWERS * PACE_MS);
+    return () => window.clearTimeout(timer);
+  }, [isTold]);
+  const label = t(isTold ? 'secretAnswer' : 'secretAnswerSoon');
   return (
     <>
-      <strong className="secret-answer" aria-hidden="true">42</strong>
-      <p role="status">{t('secretAnswer')}</p>
+      <MovingPicture className="secret-scene" label={label} draw={drawMachine} stillAt={MACHINE_ANSWERS + 20} endsAt={MACHINE_ENDS} />
+      <p role="status">{label}</p>
     </>
   );
 }
@@ -148,8 +162,23 @@ function Dog() {
   );
 }
 
+/** The more one asks, the worse it gets. */
+function Insult() {
+  const { data } = useSheet();
+  const language = useLanguage();
+  const [turn, setTurn] = useState(() => { visits += 1; return visits; });
+  return (
+    <>
+      {/* Each verse is sung from its first note. */}
+      <MovingPicture key={turn} className="secret-scene" label={t('secretBard')} draw={drawBard} stillAt={6} />
+      <p role="status">{t('secretInsult', { insult: insultFor(data, turn)[language] })}</p>
+      <button type="button" className="quiet" onClick={() => { visits += 1; setTurn(visits); }}>{t('secretAnotherInsult')}</button>
+    </>
+  );
+}
+
 const STAGES: Partial<Record<WordKeepsake, () => React.ReactNode>> = {
-  meow: Meow, tavern: Tavern, mimic: Mimic, cheat: Cheat, dracarys: Dracarys, mellon: Mellon, answer: Answer, dog: Dog,
+  meow: Meow, tavern: Tavern, mimic: Mimic, cheat: Cheat, dracarys: Dracarys, mellon: Mellon, answer: Answer, dog: Dog, insult: Insult,
 };
 
 /** The words that play in the search itself. The others play on the page. */

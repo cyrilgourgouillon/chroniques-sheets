@@ -2,11 +2,15 @@ import {
   useEffect, useMemo, useRef, useState, type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Campfire, MovingPicture } from '@/features/appearance';
+import {
+  Campfire, MovingPicture, PACE_MS, readLook,
+} from '@/features/appearance';
 import { PixelGrid } from '@/features/appearance/pixels/PixelGrid';
 import { characterLevel } from '@/features/character/model';
-import { remember, useCat, useCollection } from '@/features/collection';
-import { diceSetNamed, diceSetOf } from '@/features/dice/model';
+import {
+  hasFoundAll, RAREST_SET, remember, usedCode, useCat, useCollection,
+} from '@/features/collection';
+import { diceSetNamed, diceSetOf, hasRandomDice } from '@/features/dice/model';
 import { t } from '@/shared/i18n';
 import { COIN_TYPES, readPurse } from '@/shared/sheet/currency';
 import { fieldText } from '@/shared/sheet/fieldText';
@@ -17,6 +21,7 @@ import type { SheetData } from '@/shared/sheet/types';
 import Icon from '@/shared/ui/common/Icon';
 import Logo from '@/shared/ui/common/Logo';
 import { prefersStillness } from '@/shared/utils/stillness';
+import { everyoneBy, setUpFamily } from './pixels/family';
 import { drawTheft, THEFT, THEFT_ENDS } from './pixels/wall';
 import './Secrets.css';
 
@@ -50,7 +55,7 @@ function useLines(): Line[] {
     [t('creditsEffects'), list(named(data, 'sorts'))],
     [t('creditsStory'), list(quests)],
     [t('creditsBudget'), [coins || t('creditsNoBudget')]],
-    [t('creditsDice'), [t(diceSetNamed(diceSetOf(data)).nameKey), ...times(deeds.naturalTwenties, 'creditsTriumphs'), ...times(deeds.naturalOnes, 'creditsFumbles')]],
+    [t('creditsDice'), [t(hasRandomDice(data) ? 'randomDice' : diceSetNamed(diceSetOf(data)).nameKey), ...times(deeds.naturalTwenties, 'creditsTriumphs'), ...times(deeds.naturalOnes, 'creditsFumbles')]],
     [t('creditsLodging'), times(deeds.nights, 'creditsNights')],
     [t('creditsBackFromDead'), times(deeds.returns, 'creditsReturns')],
     [t('creditsCat'), cat ? [cat.name || t('creditsCatNameless')] : []],
@@ -65,15 +70,34 @@ function Theft() {
   return <MovingPicture className="credits-theft" label={t(cat ? 'creditsTheft' : 'creditsDieLeaves')} draw={draw} stillAt={34} endsAt={THEFT_ENDS} />;
 }
 
+/** Whoever has found everything has met everybody. They come and sit by the fire, one by one, for as long as the names go by. */
+function Family({ isOver, rollMs }: { isOver: boolean; rollMs: number }) {
+  const { data } = useSheet();
+  const cat = useCat();
+  const look = useMemo(() => readLook(data), [data]);
+  const [first, pace] = [24, Math.max(12, Math.floor((rollMs / PACE_MS - 60) / 8))];
+  const family = useMemo(() => setUpFamily(look, cat, { first, pace }), [look, cat, first, pace]);
+  const draw = useMemo(() => (tick: number) => family(tick, isOver), [family, isOver]);
+  return (
+    <div className="credits-family" data-over={isOver || undefined}>
+      <MovingPicture className="credits-photo" label={t('creditsFamily')} draw={draw} stillAt={everyoneBy(first, pace)} />
+    </div>
+  );
+}
+
 /** The end of the story, by the fire. */
 export default function Credits({ onClose }: { onClose: () => void }) {
   const { data } = useSheet();
   const cat = useCat();
   const lines = useLines();
+  const collection = useCollection();
+  // Seeing the credits is itself one of the finds: it is written down as they open.
+  const [isComplete] = useState(() => hasFoundAll({ ...collection, memories: { credits: { on: '', who: '' }, ...collection.memories } }));
   const dialog = useRef<HTMLDialogElement>(null);
   const [isOver, setIsOver] = useState(prefersStillness);
   const who = fieldText(data.nom_personnage);
-  const count = lines.reduce((sum, [, names]) => sum + names.length + 1.4, 7);
+  const count = lines.reduce((sum, [, names]) => sum + names.length + 1.4, isComplete ? 11 : 7);
+  const rollMs = Math.round(count * LINE_MS);
 
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => remember('credits', who), [who]);
@@ -84,7 +108,8 @@ export default function Credits({ onClose }: { onClose: () => void }) {
       className="credits"
       aria-label={t('creditsTitle')}
       data-still={prefersStillness() || undefined}
-      style={{ '--roll': `${Math.round(count * LINE_MS)}ms` } as CSSProperties}
+      data-complete={isComplete || undefined}
+      style={{ '--roll': `${rollMs}ms` } as CSSProperties}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
     >
       <button type="button" className="credits-close" aria-label={t('closeWindow')} onClick={onClose}><Icon name="close" /></button>
@@ -101,13 +126,23 @@ export default function Credits({ onClose }: { onClose: () => void }) {
             ))}
           </dl>
           <p>{t('creditsKobold')}</p>
+          {isComplete && (
+            <p className="credits-thanks">
+              {t(usedCode(collection) ? 'creditsThanksCode' : 'creditsThanks')}
+              {collection.found.includes(RAREST_SET) && <span>{t('creditsThanksEclipse')}</span>}
+            </p>
+          )}
           <p className="credits-author">{t('creditsMadeBy')}</p>
         </div>
       </div>
       <div className="credits-ground">
-        {/* The same cat cannot be in two places. */}
-        <Campfire data={data} cat={isOver ? null : cat} />
-        {isOver && <Theft />}
+        {isComplete ? <Family isOver={isOver} rollMs={rollMs} /> : (
+          <>
+            {/* The same cat cannot be in two places. */}
+            <Campfire data={data} cat={isOver ? null : cat} />
+            {isOver && <Theft />}
+          </>
+        )}
       </div>
     </dialog>,
     document.body,

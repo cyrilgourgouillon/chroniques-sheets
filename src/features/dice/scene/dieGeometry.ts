@@ -35,13 +35,17 @@ function addTriangle({ positions, normals, uvs }: Buffers, corners: Corner[], ou
 const middle = (points: Vector[]) => scale(points.reduce(add), 1 / points.length);
 
 /** Tints the edges with the resin around them, a little brighter since they catch the light. */
-function tintEdges(positions: number[], { ramp, edge = ramp, stain }: Gem, matter: Matter) {
-  const shade = createGemShader({ ramp: edge, stain }, matter);
+function tintEdges(positions: number[], {
+  ramp, edge = ramp, stain, phase, dye,
+}: Gem, matter: Matter) {
+  const shade = createGemShader({
+    ramp: edge, stain, phase, dye,
+  }, matter);
   const tint = new Color();
   return positions.flatMap((_, index) => {
     if (index % 3) return [];
     const [r, g, b] = shade([positions[index], positions[index + 1], positions[index + 2]]);
-    return tint.setRGB(r / 255, g / 255, b / 255, SRGBColorSpace).multiplyScalar(1.25).toArray();
+    return tint.setRGB(r / 255, g / 255, b / 255, SRGBColorSpace).multiplyScalar(matter.isSeamless ? 1 : 1.25).toArray();
   });
 }
 

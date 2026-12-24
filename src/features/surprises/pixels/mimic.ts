@@ -6,7 +6,7 @@ import { painted, STRIP } from './strip';
 const COLORS = {
   o: INK, b: '#a5663c', B: '#c98a55', d: '#7a4730', g: '#d9a441', G: '#ffe08a', k: '#241a1e', y: '#ffe08a', w: '#fffaf0', r: '#5a1226', t: '#e8607a', T: '#ff9aa8', e: '#ffd23f',
 };
-const CHEST = drawRows([
+export const CHEST = drawRows([
   '...oooooooooooooooooooo...',
   '..oBBBBBBBBBBBBBBBBBBBBo..',
   '.ogBbbbbbbbbbbbbbbbbbbbgo.',
@@ -24,7 +24,7 @@ const CHEST = drawRows([
   '.oooooooooooooooooooooooo.',
 ], COLORS);
 /** One eye opens in the lock, when nobody looks. */
-const PEEKING = drawRows(['yeky', 'yeey'], COLORS);
+export const PEEKING = drawRows(['yeky', 'yeey'], COLORS);
 const LID = drawRows([
   '..oooooooooooooooooooooo..',
   '.ogBBBBBBBBBBBBBBBBBBBBgo.',

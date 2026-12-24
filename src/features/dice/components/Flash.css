@@ -26,10 +26,10 @@
 }
 
 /* What to do with the waiting dice, in the band of the theme. */
-.dice-manual-tools { position: absolute; inset: max(14px, env(safe-area-inset-top)) auto auto 50%; display: flex; width: max-content; max-width: min(560px, calc(100% - 24px)); align-items: center; gap: 14px; padding: 9px 10px 9px 18px; border: 1px solid var(--band-line); border-radius: 14px; background: var(--band); box-shadow: 0 12px 34px rgba(0, 0, 0, .4); color: #fff; font-size: 14.5px; line-height: 1.35; translate: -50%; }
-.dice-manual-tools button { min-height: 40px; flex: none; padding: 5px 14px; border-radius: 9px; background: rgba(255, 255, 255, .14); font-weight: 600; }
-.dice-manual-tools button:hover { background: rgba(255, 255, 255, .24); }
-.dice-manual-tools :focus-visible { outline-color: #fff; }
+.dice-manual-tools { position: absolute; inset: max(14px, env(safe-area-inset-top)) auto auto 50%; display: flex; width: max-content; max-width: min(560px, calc(100% - 24px)); align-items: center; gap: 14px; padding: 9px 10px 9px 18px; border: 1px solid var(--band-line); border-radius: 14px; background: var(--band); box-shadow: 0 12px 34px rgba(0, 0, 0, .4); color: var(--on-band); font-size: 14.5px; line-height: 1.35; translate: -50%; }
+.dice-manual-tools button { min-height: 40px; flex: none; padding: 5px 14px; border-radius: 9px; background: color-mix(in srgb, var(--on-band) 14%, transparent); font-weight: 600; }
+.dice-manual-tools button:hover { background: color-mix(in srgb, var(--on-band) 24%, transparent); }
+.dice-manual-tools :focus-visible { outline-color: var(--on-band); }
 
 .dice-manual-die {
   position: absolute;
@@ -70,6 +70,17 @@
   animation: dice-backdrop-enter 260ms ease-out both;
 }
 
+/* These dice put out the light for as long as they roll. Only the opacity changes: nothing is painted again. */
+.dice-backdrop:is([data-set='eclipse'], [data-conjunction])::after { content: ''; position: absolute; inset: 0; background: #04050d; opacity: .82; transition: opacity 700ms ease-out; }
+.dice-backdrop[data-set='eclipse'][data-settled='true']::after { opacity: .2; }
+/* Night in the middle of the day, for as long as their scenes last. They start once the die is in the middle. */
+.dice-backdrop[data-set='eclipse'][data-critique='reussite'] { background: none; }
+.dice-backdrop[data-set='eclipse'][data-critique='reussite']::after { opacity: .7; animation: sun-rises 3500ms 360ms linear backwards; }
+.dice-backdrop[data-set='eclipse'][data-critique='echec']::after { background: #0b0206; animation: moon-reddens 3400ms 360ms linear backwards; }
+.dice-backdrop[data-conjunction]::after { opacity: .2; }
+@keyframes sun-rises { 0% { opacity: .94; } 9%, 89% { opacity: .16; } 100% { opacity: .7; } }
+@keyframes moon-reddens { 0% { opacity: .82; } 12%, 86% { opacity: .6; } 100% { opacity: .2; } }
+
 .dice-backdrop[data-critique='reussite'] {
   background-image:
     radial-gradient(ellipse, rgb(var(--triumph) / .3), transparent 62%),
@@ -82,6 +93,11 @@
   -webkit-backdrop-filter: grayscale(.7) brightness(.6);
   backdrop-filter: grayscale(.7) brightness(.6);
 }
+
+/* The storm is for the Gems. The other sets darken the page in a way of their own, see `disasterGloom`. */
+.dice-backdrop[data-critique='echec']:not([data-set='gems']) { background: var(--gloom); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* No colour is left anywhere. */
+.dice-backdrop[data-critique='echec'][data-set='opal'] { -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1); }
 
 @keyframes dice-backdrop-enter {
   from { opacity: 0; }
@@ -103,20 +119,23 @@
   100% { opacity: 0; }
 }
 
-/* The result is a small block of the sheet, laid over the table. */
+/* The result is a small block of the sheet, laid over the table. The dice of a set dress it in their matter: see `ThrowResultCard.css`. */
 .dice-flash-result { position: absolute; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px); left: 50%; display: grid; width: max-content; min-width: min(216px, calc(100% - 24px)); max-width: min(440px, calc(100% - 24px)); justify-items: center; gap: 10px; translate: -50%; }
 .dice-flash-result[data-side='top'] { top: calc(max(16px, env(safe-area-inset-top)) + 56px); bottom: auto; }
 .result-card { width: 100%; overflow: hidden; border: 1px solid var(--band-line); border-radius: 16px; background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg)); box-shadow: 0 18px 50px rgba(0, 0, 0, .5); color: var(--ink); text-align: center; }
-.result-card > header { padding: 7px 20px 8px; border-bottom: 1px solid var(--band-line); background: var(--band); color: #fff; font: 400 19px/1.25 var(--display-font); overflow-wrap: anywhere; }
-.result-card > header small { margin-left: 9px; color: var(--yellow); font: 600 13.5px/1 var(--ui-font); white-space: nowrap; }
+.result-card > header { padding: 7px 20px 8px; border-bottom: 1px solid var(--band-line); background: var(--band); color: var(--on-band); font: 400 19px/1.25 var(--display-font); overflow-wrap: anywhere; }
+.result-card > header small { margin-left: 9px; color: var(--glint); font: 600 13.5px/1 var(--ui-font); white-space: nowrap; }
 .result-totals { display: flex; justify-content: center; padding: 12px 8px 14px; }
 .result-totals > div { display: grid; min-width: 0; flex: 1; align-content: start; justify-items: center; gap: 7px; padding: 0 14px; }
 .result-totals > div + div { border-left: 1px solid var(--border); }
 .result-totals > div > span:first-child:not(.fallen-dice) { color: var(--ink-light); font-size: 14px; font-weight: 600; line-height: 1.1; }
-.result-totals .fallen-dice { justify-content: center; color: #4b564f; font-size: 16px; }
-.result-totals > div > small { color: #4b564f; font-size: 14.5px; font-weight: 600; }
+.result-totals .fallen-dice { justify-content: center; color: var(--card-note, var(--note)); font-size: 16px; }
+.result-totals > div > small { color: var(--card-note, var(--note)); font-size: 14.5px; font-weight: 600; }
 .dice-flash-total { font: 700 66px/.95 var(--ui-font); letter-spacing: -.035em; }
 .dice-flash-total[data-long] { font-size: 44px; }
+/* As high as the figures of a font of the same size. */
+.set-number { display: block; height: .76em; margin: .095em auto; overflow: visible; stroke: currentColor; }
+.set-number[data-squares] { margin-block: .1em; fill: currentColor; stroke: none; shape-rendering: crispedges; }
 .result-verdict { margin: 0 14px 12px; padding: 4px 12px; border-radius: 9px; background: #f6dcda; color: #8a1f1b; font-size: 17px; font-weight: 700; text-align: center; }
 .result-verdict[data-success] { background: #dcefdf; color: #1d5a2c; }
 .strikes { display: grid; min-width: 264px; margin: 0; padding: 10px 16px 6px; list-style: none; }
@@ -126,10 +145,10 @@
 .strikes li > span:last-child { font-size: 16px; font-weight: 600; text-align: right; }
 .strikes [data-missed] { color: var(--ink-light); }
 .strikes [data-missed] > :not(:last-child) { opacity: .55; }
-.strikes [data-critique='reussite'] > :is(strong, span:last-child) { color: #8a5a00; }
+.strikes [data-critique='reussite'] > :is(strong, span:last-child) { color: var(--card-triumph, #8a5a00); }
 .strikes-total { margin: 0; padding: 8px 16px 12px; border-top: 2px solid var(--border); font-size: 17px; font-weight: 700; text-align: right; }
 .dice-follow-up { width: calc(100% - 24px); min-height: 44px; margin: 0 12px 12px; pointer-events: auto; }
-.dice-follow-up .shape { --die: #fff; width: 21px; height: 21px; }
+.dice-follow-up .shape { --die: var(--on-red); width: 21px; height: 21px; }
 .dice-follow-up .shape path { stroke: var(--red); }
 
 @media (max-height: 479px) {
@@ -174,7 +193,7 @@
 
 .dice-flash[data-critique='echec'] .result-card { border-color: #7f90b4; box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 34px rgba(110, 134, 184, .35); }
 .dice-flash[data-critique='echec'] .result-card > header { border-bottom-color: #7f90b4; background: linear-gradient(100deg, #232b42, #3b4767); }
-.dice-flash[data-critique='echec'] .dice-flash-total { color: #a3271f; }
+.dice-flash[data-critique='echec'] .dice-flash-total { color: var(--card-wound, var(--alarm)); }
 
 .dice-flash[data-still] :is(.dice-critical-title, .dice-critical-title > span) { animation: none; }
 

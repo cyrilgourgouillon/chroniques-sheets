@@ -4,7 +4,7 @@ import {
 import { useDice } from '@/features/dice';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import {
-  currentSession, followHistory, readSession, rollContribution, withContribution, writeSession, type CountedChange, type SessionStats,
+  changeTally, currentSession, followHistory, readSession, rollContribution, withContribution, withRoll, writeSession, type CountedChange, type SessionStats, type Tally,
 } from '../model';
 
 /**
@@ -19,10 +19,14 @@ export function useSessionLog(characterId: string, revision: number) {
   const counted = useRef<{ revision: number; changes: CountedChange[] }>({ revision, changes: [] });
   const latest = useRef(stats);
 
-  const record = useCallback((change: (session: SessionStats) => SessionStats) => {
+  /** The session, then everything since the first day, which outlives it. */
+  const record = useCallback((change: (session: SessionStats) => SessionStats, changeAll: (tally: Tally, now: number) => Tally) => {
     const now = Date.now();
     // Another tab may have played too.
-    const next = { ...change(currentSession(readSession(characterId) ?? latest.current, now)), updatedAt: now };
+    const before = readSession(characterId) ?? latest.current;
+    const session = currentSession(before, now);
+    const next = { ...change(session), updatedAt: now };
+    changeTally((tally) => changeAll(session === before ? tally : { ...tally, sessions: tally.sessions + 1 }, now), now);
     latest.current = next;
     writeSession(characterId, next);
     setStats(next);
@@ -36,7 +40,7 @@ export function useSessionLog(characterId: string, revision: number) {
       const { bestHit, ...contribution } = rollContribution(roll);
       const next = withContribution(sum, contribution);
       return bestHit && bestHit.total > (sum.bestHit?.total ?? 0) ? { ...next, bestHit } : next;
-    }, session));
+    }, session), (tally, now) => fresh.reduce((sum, roll) => withRoll(sum, roll, now), tally));
   }, [log, record]);
 
   useEffect(() => {
@@ -45,10 +49,11 @@ export function useSessionLog(characterId: string, revision: number) {
     const { changes, takenBack, added } = followHistory(known, actionHistory);
     counted.current = { revision, changes };
     if (!takenBack.length && !added.length) return;
-    record((session) => {
-      const without = takenBack.reduce<SessionStats>((sum, contribution) => withContribution(sum, contribution, -1), session);
-      return added.reduce<SessionStats>((sum, contribution) => withContribution(sum, contribution), without);
-    });
+    const recount = <Counted extends SessionStats | Tally>(counts: Counted) => {
+      const without = takenBack.reduce<Counted>((sum, contribution) => withContribution(sum, contribution, -1), counts);
+      return added.reduce<Counted>((sum, contribution) => withContribution(sum, contribution), without);
+    };
+    record(recount, recount);
   }, [actionHistory, revision, record]);
 
   const restart = useCallback(() => {

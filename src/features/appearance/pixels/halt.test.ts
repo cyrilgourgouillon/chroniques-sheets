@@ -6,7 +6,7 @@ import { CURLS_UP, STRAY } from './cat';
 import { BITES, setUpHalt } from './halt';
 import type { PixelGrid } from './PixelGrid';
 import {
-  DAY_SIGHTS, NIGHT_SIGHTS, REST_PER_SIGHT, sightOf,
+  bedOf, DAY_SIGHTS, NIGHT_SIGHTS, REST_PER_SIGHT, sightOf,
 } from './sights';
 
 const difference = (one: PixelGrid, other: PixelGrid) => one.pixels.filter((pixel, index) => String(pixel) !== String(other.pixels[index])).length;
@@ -84,4 +84,20 @@ test('the same moment always shows the same sky, and one rest out of a few has s
   // One night does not call for the same the next one.
   const inARow = drawn.filter((sight, index) => sight && drawn[index + 1]).length;
   assert.ok(inARow < (moments.length / REST_PER_SIGHT ** 2) * 1.6, `${inARow}`);
+});
+
+test('what nobody has seen yet comes first, then anything may come back', () => {
+  const [first, ...others] = NIGHT_SIGHTS;
+  const moments = Array.from({ length: 400 }, (_, night) => `Isolde|31|3|900|${night}`);
+  const seen = (isKnown: (sight: string) => boolean) => new Set(moments.map((moment) => sightOf(NIGHT_SIGHTS, moment, isKnown)).filter(Boolean));
+  assert.deepEqual([...seen((sight) => sight !== first)], [first]);
+  assert.deepEqual([...seen((sight) => sight === first)].sort(), [...others].sort());
+  assert.equal(seen(() => true).size, NIGHT_SIGHTS.length);
+});
+
+test('the cat most often sleeps by the fire, and hardly ever on a head', () => {
+  const beds = Array.from({ length: 600 }, (_, night) => bedOf(`Isolde|31|3|900|${night}`));
+  const [fire, blanket, head] = (['fire', 'blanket', 'head'] as const).map((bed) => beds.filter((own) => own === bed).length / beds.length);
+  assert.ok(fire > blanket && blanket > head && head > 0.05, `${fire} ${blanket} ${head}`);
+  assert.equal(bedOf('Isolde|31'), bedOf('Isolde|31'));
 });

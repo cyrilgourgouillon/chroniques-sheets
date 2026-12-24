@@ -2,9 +2,10 @@
  * Photographs every dice set with the 3D scene of the app, so that the settings only show plain images.
  *
  *   npm run photos
+ *   npm run photos -- ruby     only that sheet
  *
- * One sheet per gem that a theme gives to its d20: a theme only loads its own, named in `themes.css`. To be run again
- * whenever a set changes. It needs the Chromium of Playwright, or the one given by CHROME_EXE.
+ * One sheet per gem that a theme gives to its d20, and one for a d20 that has nothing from the theme: a page only loads
+ * its own, named in `themes.css`. To be run again whenever a set changes. It needs the Chromium of Playwright, or the one given by CHROME_EXE.
  */
 import { writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -12,13 +13,13 @@ import { createServer } from 'vite';
 
 const FOLDER = new URL('../src/features/dice/photos/', import.meta.url);
 
-/** Runs in the page. The accent of a theme for each of the sheets that the styles ask for. */
+/** Runs in the page. What the d20 is dyed with, for each of the sheets that the styles ask for: the accent of a theme, or `none`. */
 function readSheets() {
   const sheets = {};
   for (const { cssRules } of document.styleSheets) {
     for (const { selectorText, style } of cssRules) {
-      const sheet = /^\[data-theme/.test(selectorText ?? '') && /(\w+)\.webp/.exec(style.getPropertyValue('--dice-photos'));
-      if (sheet) sheets[sheet[1]] = style.getPropertyValue('--red').trim();
+      const sheet = selectorText && /(\w+)\.webp/.exec(style.getPropertyValue('--dice-photos'));
+      if (sheet) sheets[sheet[1]] = (style.getPropertyValue('--dice-dye') || style.getPropertyValue('--stone')).trim();
     }
   }
   return sheets;
@@ -51,7 +52,8 @@ async function photograph({ base, accent }) {
     const shadows = createGlow([0, 0, 0], { core: 0.3 });
     const nowhere = { add: () => {} };
     display.forEach(({ sides, value, x, turn }) => {
-      const figure = createDieFigure({ sides, value, dropped: false }, materials, shadows.add(nowhere));
+      // The light that some dice shed is a part of them.
+      const figure = createDieFigure({ sides, value, dropped: false }, materials, shadows.add(materials.coronaOf({ sides }) ? stage.scene : nowhere));
       figure.rest(x, 0);
       figure.perform({ turn });
       stage.scene.add(figure.object);
@@ -78,7 +80,9 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ deviceScaleFactor: 2 });
   await page.goto(url);
+  const asked = process.argv.slice(2);
   for (const [gem, accent] of Object.entries(await page.evaluate(readSheets))) {
+    if (asked.length && !asked.includes(gem)) continue;
     const image = await page.evaluate(photograph, { base: new URL(url).pathname, accent });
     const bytes = Buffer.from(image.split(',')[1], 'base64');
     await writeFile(new URL(`${gem}.webp`, FOLDER), bytes);

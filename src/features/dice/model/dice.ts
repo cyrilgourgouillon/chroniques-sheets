@@ -42,6 +42,8 @@ export interface RollRequest {
   formula: string;
   expression: DiceExpression;
   mode?: RollMode;
+  /** A roll initiated through a sheet action rather than a free expression. */
+  fromSheet?: boolean;
   /** The damage of an attack: thrown with it, or offered once the attack has landed. */
   damage?: AttackDamage;
   /** What the roll has to reach. */
@@ -294,6 +296,7 @@ export function performRoll(request: RollRequest): Roll {
 /** A d20 check against a bonus. */
 export const checkRequest = (label: string, bonus = 0, mode: RollMode = 'normal'): RollRequest => ({
   label,
+  fromSheet: true,
   name: label,
   formula: bonus ? signed(bonus) : '',
   expression: { groups: [{ count: 1, sides: D20 }], modifier: bonus },
@@ -306,16 +309,17 @@ export interface ExpressionOptions {
   label?: string;
   mode?: RollMode;
   critical?: boolean;
+  fromSheet?: boolean;
 }
 
 /** A typed expression such as the damage line of a weapon, or `null` when it cannot be read. */
 export function expressionRequest(input: string, {
-  name = '', label = name || input.trim(), mode = 'normal', critical = false,
+  name = '', label = name || input.trim(), mode = 'normal', critical = false, fromSheet = false,
 }: ExpressionOptions = {}): RollRequest | null {
   const parsed = parseDiceExpression(input);
   if (!parsed) return null;
   const expression = critical ? doubleDice(parsed) : parsed;
   return {
-    label, name, formula: formatDiceExpression(applyMode(expression, mode)), expression, mode,
+    label, name, formula: formatDiceExpression(applyMode(expression, mode)), expression, mode, ...(fromSheet ? { fromSheet } : {}),
   };
 }

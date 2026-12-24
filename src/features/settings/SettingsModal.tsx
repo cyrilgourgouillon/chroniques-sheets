@@ -1,125 +1,137 @@
-import { useId, type CSSProperties } from 'react';
+import { useId, useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { Choice, Section, Switch } from '@/shared/ui/fields/Fields';
 import { DiceSetPicker } from '@/features/collection';
-import { LayoutThumbnail, type PageColumns } from '@/features/layout';
-import { DieShape } from '@/features/dice';
-import { PREFERENCE_LIMITS, updatePreferences, usePreferences } from '@/shared/preferences';
+import { LayoutBoard, type PageColumns } from '@/features/layout';
+import {
+  diceSetOf, drawOtherDice, hasRandomDice, TriumphButton,
+} from '@/features/dice';
+import { updatePreferences, usePreferences } from '@/shared/preferences';
 import { setLanguage, t, useLanguage } from '@/shared/i18n';
-import { THEMES, type Theme } from './data/themes';
+import { useSheet } from '@/shared/sheet/SheetContext';
+import { keepsItsTiles, type Theme } from '@/shared/theme';
+import D20ColorPicker from './D20ColorPicker';
+import PercentSlider from './PercentSlider';
+import SettingsNav, { tabIdOf, type SettingsPage } from './SettingsNav';
+import ThemePicker from './ThemePicker';
 
-interface SettingsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onOpenLayout: () => void;
+interface SettingsProps {
   columns: PageColumns;
-  openAtDice?: boolean;
   theme: string;
   onThemeChange: (theme: Theme) => void;
 }
 
-const percent = (value: number, language: string) => (value / 100).toLocaleString(language, { style: 'percent' });
+interface SettingsModalProps extends SettingsProps {
+  /** The page that it opens at, when it is open. */
+  openAt: SettingsPage | null;
+  onClose: () => void;
+}
 
-/** Each theme shows its own colours: the page, and the gem of its d20. */
-function ThemePicker({ theme, onChange }: { theme: string; onChange: (theme: Theme) => void }) {
+function Appearance({ theme, onThemeChange }: Pick<SettingsProps, 'theme' | 'onThemeChange'>) {
+  const { darkTiles } = usePreferences();
+  const hasOwnTiles = keepsItsTiles(theme);
   return (
-    <div className="theme-picker" role="radiogroup" aria-label={t('sheetAppearance')}>
-      {THEMES.map(({ value, labelKey }) => (
-        <label key={value} data-theme={value}>
-          <input type="radio" name="sheet-theme" checked={theme === value} onChange={() => onChange(value)} />
-          <span data-sides={20}><DieShape sides={20} facets /></span>
-          <b>{t(labelKey)}</b>
-        </label>
-      ))}
-    </div>
+    <>
+      <Section title={t('theme')}><ThemePicker theme={theme} onChange={onThemeChange} /></Section>
+      <Section>
+        <Switch
+          label={t('darkTiles')}
+          hint={t(hasOwnTiles ? 'darkTilesOwn' : 'darkTilesHint')}
+          checked={darkTiles}
+          disabled={hasOwnTiles}
+          onChange={(isOn) => updatePreferences({ darkTiles: isOn })}
+        />
+      </Section>
+    </>
   );
 }
 
-/** The mark on the track is 100 %, the normal value. */
-function PercentSlider({ preference }: { preference: keyof typeof PREFERENCE_LIMITS }) {
-  const id = useId();
+function Display() {
+  const { reduceMotion } = usePreferences();
   const language = useLanguage();
-  const value = usePreferences()[preference];
-  const { min, max } = PREFERENCE_LIMITS[preference];
-  const share = (percentage: number) => (percentage - min) / (max - min);
   return (
-    <div className="slider">
-      <label htmlFor={id}>{t(preference)}</label>
-      <output htmlFor={id} aria-hidden="true">{percent(value, language)}</output>
-      <input
-        type="range"
-        id={id}
-        min={min}
-        max={max}
-        value={value}
-        style={{ '--filled': `${share(value) * 100}%`, '--normal': share(100) } as CSSProperties}
-        aria-valuetext={percent(value, language)}
-        onChange={({ currentTarget }) => updatePreferences({ [preference]: currentTarget.valueAsNumber })}
-      />
-    </div>
+    <>
+      <Section title={t('language')}>
+        <Choice
+          label={t('language')}
+          value={language}
+          options={[{ value: 'fr', label: t('french') }, { value: 'en', label: t('english') }]}
+          onPick={(value) => setLanguage(value === 'en' ? 'en' : 'fr')}
+        />
+      </Section>
+      <Section>
+        <Switch label={t('reduceMotion')} hint={t('reduceMotionHint')} checked={reduceMotion} onChange={(isOn) => updatePreferences({ reduceMotion: isOn })} />
+      </Section>
+    </>
   );
 }
 
-export default function SettingsModal({
-  isOpen,
-  onClose,
-  onOpenLayout,
-  columns,
-  openAtDice = false,
-  theme,
-  onThemeChange,
-}: SettingsModalProps) {
-  const preferences = usePreferences();
-  const language = useLanguage();
-
+/** What shows on the photographs comes first: with every set found, they fill more than a page. */
+function Dice() {
+  const { data } = useSheet();
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={t('sheetSettings')}
-      closeLabel={t('closeSettings')}
-      className="app-modal--settings"
-      initialFocus={openAtDice ? '#settings-dice' : undefined}
-      scrollToInitialFocus={openAtDice}
-    >
-      <Section title={t('sheetAppearance')}>
-        <ThemePicker theme={theme} onChange={onThemeChange} />
+    <>
+      <Section title={t('d20Color')}>
+        <D20ColorPicker />
+        <TriumphButton set={hasRandomDice(data) ? drawOtherDice : diceSetOf(data)} />
       </Section>
+      <Section><DiceSetPicker /></Section>
+    </>
+  );
+}
 
-      <Section title={t('display')}>
-        <div className="line">
-          <span className="line-label">{t('language')}</span>
-          <Choice
-            label={t('language')}
-            value={language}
-            options={[{ value: 'fr', label: t('french') }, { value: 'en', label: t('english') }]}
-            onPick={(value) => setLanguage(value === 'en' ? 'en' : 'fr')}
-          />
-        </div>
-        <Switch label={t('reduceMotion')} hint={t('reduceMotionHint')} checked={preferences.reduceMotion} onChange={(reduceMotion) => updatePreferences({ reduceMotion })} />
-      </Section>
-
-      <Section id="settings-dice" title={t('diceRoller')}>
-        {isOpen && <DiceSetPicker />}
+function Throws() {
+  const { criticalEffects, manualDiceThrow, dismissDiceOnClick } = usePreferences();
+  return (
+    <>
+      <Section>
         <PercentSlider preference="diceSize" />
-        <Switch label={t('manualDiceThrow')} hint={t('manualDiceThrowHint')} checked={preferences.manualDiceThrow} onChange={(manualDiceThrow) => updatePreferences({ manualDiceThrow })} />
-        {!preferences.manualDiceThrow && (
+        <Switch label={t('manualDiceThrow')} hint={t('manualDiceThrowHint')} checked={manualDiceThrow} onChange={(isOn) => updatePreferences({ manualDiceThrow: isOn })} />
+        {!manualDiceThrow && (
           <>
             <PercentSlider preference="diceThrowPower" />
             <PercentSlider preference="diceSpinPower" />
           </>
         )}
-        <Switch label={t('dismissDiceOnClick')} hint={t('dismissDiceOnClickHint')} checked={preferences.dismissDiceOnClick} onChange={(dismissDiceOnClick) => updatePreferences({ dismissDiceOnClick })} />
       </Section>
+      <Section>
+        <Switch label={t('criticalEffects')} hint={t('criticalEffectsHint')} checked={criticalEffects} onChange={(isOn) => updatePreferences({ criticalEffects: isOn })} />
+        <Switch label={t('dismissDiceOnClick')} hint={t('dismissDiceOnClickHint')} checked={dismissDiceOnClick} onChange={(isOn) => updatePreferences({ dismissDiceOnClick: isOn })} />
+      </Section>
+    </>
+  );
+}
 
-      <button type="button" className="ask layout-open" onClick={onOpenLayout}>
-        <LayoutThumbnail columns={columns} />
-        <span>
-          <strong>{t('arrangePanels')}</strong>
-          <small>{t('arrangePanelsSummary')}</small>
-        </span>
-      </button>
+/** One page at a time, chosen from the summary. */
+function Settings({ firstPage, ...props }: SettingsProps & { firstPage: SettingsPage }) {
+  const [page, setPage] = useState(firstPage);
+  const panelId = useId();
+  return (
+    <div className="settings">
+      <SettingsNav page={page} panelId={panelId} onPick={setPage} />
+      {/* Each page starts from its top. */}
+      <div key={page} className="settings-page" id={panelId} role="tabpanel" aria-labelledby={tabIdOf(page)}>
+        {page === 'appearance' && <Appearance {...props} />}
+        {page === 'display' && <Display />}
+        {page === 'dice' && <Dice />}
+        {page === 'throws' && <Throws />}
+        {page === 'layout' && <LayoutBoard columns={props.columns} />}
+      </div>
+    </div>
+  );
+}
 
+export default function SettingsModal({ openAt, onClose, ...props }: SettingsModalProps) {
+  return (
+    <Modal
+      isOpen={openAt !== null}
+      onClose={onClose}
+      title={t('sheetSettings')}
+      closeLabel={t('closeSettings')}
+      className="app-modal--settings"
+      initialFocus={openAt ? `#${tabIdOf(openAt)}` : undefined}
+    >
+      {openAt && <Settings key={openAt} firstPage={openAt} {...props} />}
       <footer className="app-modal-foot">
         <p className="hint">{t('autosaveNotice')}</p>
         <button type="button" className="primary" onClick={onClose}>{t('done')}</button>

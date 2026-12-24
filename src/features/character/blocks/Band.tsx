@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import {
-  characterLevel, derivedPassivePerception, hasEarnedLevel, initiativeBonus, maxHitDice, nextLevel, proficiencyBonus, remainingHitDice,
+  characterLevel, currentRound, derivedPassivePerception, endFight, hasEarnedLevel, initiativeBonus, maxHitDice, nextLevel, proficiencyBonus, remainingHitDice, startFight,
 } from '@/features/character/model';
 import { CheckDie } from '@/features/dice';
 import { t } from '@/shared/i18n';
@@ -9,6 +9,8 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
 import { formatModifier } from '@/shared/utils/formatModifier';
+import { paintScene } from '../model/bandScenes';
+import { letCodeRain } from '../model/codeRain';
 import { paintResin } from '../model/resin';
 import HitPoints from './HitPoints';
 import Inspiration from './Inspiration';
@@ -16,18 +18,26 @@ import Portrait from './Portrait';
 
 /** Who the character is, and everything the table asks for before an action. */
 export default function Band({ theme }: { theme: string }) {
-  const { data } = useSheet();
+  const { data, apply } = useSheet();
   const { edit } = useEditing();
   const resin = useRef<HTMLCanvasElement>(null);
+  const name = fieldText(data.nom_personnage).trim();
   // Read on the band itself: the page only takes its new theme afterwards.
   useLayoutEffect(() => {
-    if (resin.current) paintResin(resin.current, getComputedStyle(resin.current).getPropertyValue('--red').trim());
-  }, [theme]);
+    if (!resin.current) return undefined;
+    if (theme === 'terminal') return letCodeRain(resin.current);
+    const stop = paintScene(resin.current, theme);
+    if (!stop) paintResin(resin.current, resin.current);
+    return stop;
+    // The scenes leave room for the name.
+  }, [theme, name]);
 
   const read = (field: string) => fieldText(data[field]).trim();
   const level = characterLevel(data);
   const trade = read('classe') ? t('classAndLevel', { className: read('classe'), level }) : t('levelNumber', { level });
   const armorClass = read('classe_armure') || '—';
+  const isFighting = currentRound(data) !== null;
+  const fight = t(isFighting ? 'endFight' : 'startFight');
   const facts = [
     [t('speed'), read('vitesse') || '—'],
     [t('proficiencyLabel'), formatModifier(proficiencyBonus(data))],
@@ -73,7 +83,12 @@ export default function Band({ theme }: { theme: string }) {
               </div>
             ))}
           </dl>
+          {/* The moments of the game: a fight, then what one does after it. */}
           <div className="rests">
+            <button type="button" className="fight" data-on={isFighting || undefined} aria-label={fight} title={isFighting ? fight : t('fightHint')} onClick={() => apply(isFighting ? endFight : startFight)}>
+              <Icon name="combat" />
+              {t('fight')}
+            </button>
             <button type="button" onClick={() => edit({ kind: 'shortRest' })}>
               <Icon name="shortRest" />
               {t('shortRest')}

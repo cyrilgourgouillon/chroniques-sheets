@@ -7,6 +7,7 @@ import type { IconName } from '@/shared/ui/common/Icon';
 import { hasInspiration, nextLevel } from '@/features/character/model';
 import { afterAttack } from '@/features/combat/model';
 import type { DiceSetId, RollRequest } from '@/features/dice/model';
+import { TOURS, toursFor } from '@/features/navigation/tours';
 import { inspirationEntry } from './paletteAmounts';
 import { diceSetEntries } from './paletteDice';
 import { turnEntries } from './paletteTurn';
@@ -107,10 +108,16 @@ export function commandEntries({
     command('session', 'session', {
       titleKey: 'sessionSummary', words: 'bilan seance statistiques stats resume chance partager image recap share luck', shortcut: ['S'], effect: shell('open-tool', 'session'),
     }),
+    command('statistics', 'die', {
+      titleKey: 'statistics', words: 'stats chance moyenne des depuis toujours total record average luck lifetime all time', effect: shell('open-tool', 'statistics'),
+    }),
     ...(isNotebookFound ? [command('notebook', 'notebook', { titleKey: 'notebook', words: 'carnet trouvailles souvenirs cartes secrets notebook finds', effect: shell('open-tool', 'notebook') })] : []),
     command('shortcuts', 'info', {
       titleKey: 'openKeyboardShortcuts', words: 'aide clavier syntaxe help keyboard', shortcut: ['?'], effect: shell('open-tool', 'shortcuts'),
     }),
+    ...toursFor(data).map((id) => command(`guide-${id}`, 'tour', {
+      titleKey: TOURS[id].titleKey, title: t('paletteGuide', { name: t(TOURS[id].titleKey) }), words: 'guide aide comment tutoriel tour rapide apprendre how help tutorial learn', effect: shell('guide', id), rank: 13,
+    })),
     command('export', 'file', { titleKey: 'paletteExport', words: 'sauvegarder telecharger json download backup save', effect: shell('export') }),
     command('language', 'tour', { titleKey: 'paletteLanguage', words: 'langue francais anglais english french language', effect: { type: 'preference', language: nextLanguage } }),
     ...characters.map(({ id, label, detail }): PaletteEntry => ({

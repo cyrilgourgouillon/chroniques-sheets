@@ -49,6 +49,8 @@
 .rest-stage button { position: absolute; border-radius: 10px; }
 .spot-fire { inset: 52% 18% 2% 63.5%; }
 .spot-cat { inset: 68% 36.5% 1% 47%; cursor: pointer; }
+.spot-cat[data-bed='blanket'] { inset: 74% 49.5% 1% 31%; }
+.spot-cat[data-bed='head'] { inset: 18% 57% 58% 23%; }
 .spot-cat[data-day] { inset: 68% 32% 3% 56%; }
 
 .cat-home { aspect-ratio: 96 / 34; }

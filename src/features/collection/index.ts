@@ -1,8 +1,10 @@
 export { default as CatVisit, VisitingCat } from './CatVisit';
 export { default as DiceGift } from './DiceGift';
 export { default as DiceSetPicker } from './DiceSetPicker';
+export { default as LastLine } from './LastLine';
 export { default as Notebook } from './Notebook';
+export { useOldCode } from './hooks/useOldCode';
 export { clueAt } from './model/clues';
 export {
-  findEverySet, FOUND_SETS, hasNotebook, LINKED_FILE, changeCat, nearnessOfCat, readTaps, recordDeeds, recordRace, remember, useCat, useCollection, type Cat, type EventKeepsake, type Keepsake, type WordKeepsake,
+  callEclipse, countFinds, findEverything, FOUND_SETS, hasFoundAll, hasNews, hasNotebook, leftToFind, LINKED_FILE, changeCat, nearnessOfCat, NIGHTS_BEFORE_CAT, readTaps, recordDeeds, recordRace, RAREST_SET, remember, usedCode, useCat, useCollection, type Cat, type EventKeepsake, type Keepsake, type WordKeepsake,
 } from './model';

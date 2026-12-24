@@ -8,7 +8,6 @@ import { sectionLabelKey } from '@/shared/sheet/sections';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { DEFAULT_TILE_LAYOUT, orderedTiles } from '@/shared/sheet/tileLayout';
 import Icon from '@/shared/ui/common/Icon';
-import Modal from '@/shared/ui/common/Modal';
 import LayoutTile from './LayoutTile';
 import {
   COLUMN_SIDES, hiddenBlocks, hideBlock, layoutOfColumns, nudgeBlock, placeBlock,
@@ -19,7 +18,7 @@ import { useTileDrag } from './useTileDrag';
 const SIDE_LABELS: Record<ColumnSide, TranslationKey> = { left: 'leftColumn', right: 'rightColumn' };
 
 /** A small page to arrange like the real one: what is dropped here moves on the sheet at once. */
-export default function LayoutModal({ isOpen, onClose, columns: saved }: { isOpen: boolean; onClose: () => void; columns: PageColumns }) {
+export default function LayoutBoard({ columns: saved }: { columns: PageColumns }) {
   const { update } = useSheet();
   const shownTiles = orderedTiles(useTileLayout());
   const fixed: FixedParts = { checks: shownTiles.includes('caracteristiques'), coins: shownTiles.includes('pieces') };
@@ -79,60 +78,53 @@ export default function LayoutModal({ isOpen, onClose, columns: saved }: { isOpe
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t('arrangePanels')} closeLabel={t('closeLayout')} className="app-modal--layout">
-      {isOpen && (
-        <div className="layout-editor" ref={board} data-dragging={drag ? true : undefined}>
-          <p className="hint">{t('arrangePanelsHelp')}</p>
-          <p id="layout-keyboard-hint" hidden>{t('layoutKeyboardHint')}</p>
-          <div className="layout-page">
-            {COLUMN_SIDES.map((side) => (
-              <section key={side} className="layout-zone" data-zone={side} aria-label={t(SIDE_LABELS[side])}>
-                <h3>{t(SIDE_LABELS[side])}</h3>
-                <ol>{columns[side].map((id) => renderTile(id, true))}</ol>
-                {!columns[side].length && <p className="layout-empty">{t('dropPanelHere')}</p>}
-              </section>
-            ))}
-          </div>
-          <section className="layout-zone layout-hidden" data-zone="hidden" aria-label={t('hiddenPanels')}>
-            <h3>{t('hiddenPanels')}</h3>
-            <ul>{hidden.map((id) => renderTile(id, false))}</ul>
-            {!hidden.length && <p className="layout-empty">{t('allPanelsAreShown')}</p>}
+    <div className="layout-editor" ref={board} data-dragging={drag ? true : undefined}>
+      <p className="hint">{t('arrangePanelsHelp')}</p>
+      <p id="layout-keyboard-hint" hidden>{t('layoutKeyboardHint')}</p>
+      <div className="layout-page">
+        {COLUMN_SIDES.map((side) => (
+          <section key={side} className="layout-zone" data-zone={side} aria-label={t(SIDE_LABELS[side])}>
+            <h3>{t(SIDE_LABELS[side])}</h3>
+            <ol>{columns[side].map((id) => renderTile(id, true))}</ol>
+            {!columns[side].length && <p className="layout-empty">{t('dropPanelHere')}</p>}
           </section>
-          <fieldset className="layout-fixed">
-            <legend>{t('fixedParts')}</legend>
-            <label>
-              <input type="checkbox" checked={fixed.checks} onChange={(event) => setFixed({ checks: event.target.checked })} />
-              {t('abilityScoresSkills')}
-            </label>
-            <label>
-              <input type="checkbox" checked={fixed.coins} onChange={(event) => setFixed({ coins: event.target.checked })} />
-              {t('coinsInBag')}
-            </label>
-          </fieldset>
-          <footer className="app-modal-foot">
-            <button
-              type="button"
-              className="sheet-button layout-reset"
-              onClick={() => {
-                update('tile_layout', structuredClone(DEFAULT_TILE_LAYOUT));
-                setAnnouncement(t('layoutWasReset'));
-              }}
-            >
-              <Icon name="undo" />
-              {t('resetLayout')}
-            </button>
-            <button type="button" className="primary" onClick={onClose}>{t('done')}</button>
-          </footer>
-          <p role="status" className="visually-hidden">{announcement}</p>
-          {drag && (
-            <div className="layout-ghost" style={{ width: drag.width, translate: `${drag.x}px ${drag.y}px` } as CSSProperties} aria-hidden="true">
-              <Icon name="grip" />
-              <Icon name={drag.id} />
-              {t(sectionLabelKey(drag.id))}
-            </div>
-          )}
+        ))}
+      </div>
+      <section className="layout-zone layout-hidden" data-zone="hidden" aria-label={t('hiddenPanels')}>
+        <h3>{t('hiddenPanels')}</h3>
+        <ul>{hidden.map((id) => renderTile(id, false))}</ul>
+        {!hidden.length && <p className="layout-empty">{t('allPanelsAreShown')}</p>}
+      </section>
+      <fieldset className="layout-fixed">
+        <legend>{t('fixedParts')}</legend>
+        <label>
+          <input type="checkbox" checked={fixed.checks} onChange={(event) => setFixed({ checks: event.target.checked })} />
+          {t('abilityScoresSkills')}
+        </label>
+        <label>
+          <input type="checkbox" checked={fixed.coins} onChange={(event) => setFixed({ coins: event.target.checked })} />
+          {t('coinsInBag')}
+        </label>
+      </fieldset>
+      <button
+        type="button"
+        className="sheet-button layout-reset"
+        onClick={() => {
+          update('tile_layout', structuredClone(DEFAULT_TILE_LAYOUT));
+          setAnnouncement(t('layoutWasReset'));
+        }}
+      >
+        <Icon name="undo" />
+        {t('resetLayout')}
+      </button>
+      <p role="status" className="visually-hidden">{announcement}</p>
+      {drag && (
+        <div className="layout-ghost" style={{ width: drag.width, translate: `${drag.x}px ${drag.y}px` } as CSSProperties} aria-hidden="true">
+          <Icon name="grip" />
+          <Icon name={drag.id} />
+          {t(sectionLabelKey(drag.id))}
         </div>
       )}
-    </Modal>
+    </div>
   );
 }

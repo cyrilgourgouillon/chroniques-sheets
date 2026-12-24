@@ -10,7 +10,9 @@ import { setUpHalt } from './pixels/halt';
 import type { CatLook } from './pixels/cat';
 import type { DaySight } from './pixels/sights';
 
-const SIGHT_KEYS = { dragon: 'sightDragon', crow: 'sightCrow', butterfly: 'sightButterfly' } as const;
+const SIGHT_KEYS = {
+  dragon: 'sightDragon', crow: 'sightCrow', butterfly: 'sightButterfly', cube: 'sightCube',
+} as const;
 /** By then the crow is on its branch, the dragon over the glade and the butterfly at rest. */
 const STILL_AT = 52;
 

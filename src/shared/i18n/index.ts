@@ -23,6 +23,7 @@ import { secrets } from './messages/secrets';
 import { session } from './messages/session';
 import { settings } from './messages/settings';
 import { shortcuts } from './messages/shortcuts';
+import { statistics } from './messages/statistics';
 import { turn } from './messages/turn';
 
 export type Language = 'fr' | 'en';
@@ -64,6 +65,7 @@ const messages = {
   ...session,
   ...settings,
   ...shortcuts,
+  ...statistics,
   ...turn,
 };
 

@@ -1,11 +1,26 @@
-/* On a phone, the sheet is read one chapter at a time. */
+/* On a phone, the sheet is read one chapter at a time. The bar is cut in the same band as the one at the top. */
 .chapters { display: none; }
 
 @media (max-width: 760px) {
-  .chapters { position: fixed; z-index: 35; inset: auto 0 0; display: flex; padding: 4px 4px max(4px, env(safe-area-inset-bottom)); background: var(--paper); box-shadow: 0 -6px 24px rgba(20, 8, 18, .14); }
-  .chapters button { display: grid; flex: 1 1 0; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 52px; border-radius: 10px; color: var(--ink-light); font-size: 12px; font-weight: 600; }
-  .chapters .line-icon { width: 21px; height: 21px; }
-  .chapters [aria-current] { color: var(--red); background: var(--tint); }
-  .chapters-die .shape { --die: var(--red); width: 46px; height: 46px; }
+  .chapters { position: fixed; z-index: 35; inset: auto 0 0; display: flex; height: var(--chapters-height); align-items: flex-start; padding: 7px 6px 0; border-top: 1px solid var(--band-line); background: var(--band); box-shadow: 0 -8px 26px rgba(10, 5, 12, .3); color: color-mix(in srgb, var(--on-band) 80%, transparent); }
+  .chapters button { touch-action: manipulation; }
+  .chapters > button { position: relative; display: grid; flex: 1 1 0; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 52px; border-radius: 12px; font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+  .chapters > button > .line-icon { width: 23px; height: 23px; }
+  .chapters :focus-visible { outline-color: var(--on-band); }
+  /* The chapter in hand catches the light, over a thread of gold. */
+  .chapters > [aria-current] { background: radial-gradient(ellipse 60% 74% at 50% 46%, color-mix(in srgb, var(--glint) 24%, transparent), transparent); color: var(--glint); }
+  .chapters > [aria-current]::after { content: ''; position: absolute; bottom: -2px; left: 50%; width: 22px; height: 3px; border-radius: 2px; background: var(--glint); box-shadow: 0 0 8px color-mix(in srgb, var(--glint) 70%, transparent); translate: -50%; }
+
+  /* The d20 stands on a rise of the bar, above the chapters: it no longer takes the room of one of them. */
+  .chapters > .chapters-die { position: absolute; top: -46px; left: 50%; display: grid; flex: none; width: 74px; height: 56px; min-height: 0; padding: 0; border-radius: 28px 28px 12px 12px; translate: -50%; transition: translate 220ms ease-out; }
+  .chapters-rise { position: absolute; z-index: -1; top: 0; left: 50%; width: 132px; height: 46px; fill: color-mix(in srgb, var(--toolbar-start), var(--toolbar-end)); stroke: none; pointer-events: none; translate: -50%; }
+  .chapters-rise path + path { fill: none; stroke: var(--band-line); stroke-width: 1; }
+  .chapters-die .shape { --die: color-mix(in oklab, var(--stone) 88%, #fff); width: 46px; height: 46px; stroke: var(--yellow); filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .45)); transition: rotate 420ms cubic-bezier(.2, .8, .3, 1.2); }
+  .chapters-die .shape path { stroke: rgba(255, 255, 255, .55); }
+  .chapters-die:active .shape { rotate: 60deg; transition-duration: 0s; }
+  .chapters-die[aria-expanded='true'] .shape { filter: drop-shadow(0 0 9px var(--yellow)); }
+  /* During a fight, the turn lies on the bar: the die goes and stands above it. */
+  body:has(.turn:not(.quick-tour-sample .turn)) .chapters > .chapters-die { translate: -50% calc(-1 * var(--turn-height)); }
 }
+
 @media print { .chapters { display: none; } }

@@ -3,3 +3,7 @@ export * from './sessionStats';
 export * from './sessionStore';
 export * from './sessionText';
 export * from './sessionTitle';
+export * from './tally';
+export * from './tallyStore';
+export * from './player';
+export * from './possessions';

@@ -1,41 +1,42 @@
 /* The turn in hand: a tab that rises from the bar of the dice, only during a fight. */
-.turn { position: fixed; z-index: 29; bottom: 54px; left: 50%; display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 16px; border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--toolbar-end) linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end)); box-shadow: 0 -8px 26px rgba(10, 5, 12, .3); color: #fff; translate: -50%; animation: turn-rise 220ms ease-out; }
+.turn { position: fixed; z-index: 29; bottom: 54px; left: 50%; display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 16px; border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--toolbar-end) linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end)); box-shadow: 0 -8px 26px rgba(10, 5, 12, .3); color: var(--on-band); translate: -50%; animation: turn-rise 220ms ease-out; }
 @keyframes turn-rise { from { transform: translateY(100%); } }
-.turn :focus-visible { outline-color: #fff; }
+.turn :focus-visible { outline-color: var(--on-band); }
 .turn-round { display: flex; align-items: baseline; gap: 5px; margin-right: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.turn-round b { color: var(--yellow); font-size: 21px; font-weight: 700; line-height: 1; }
+.turn-round b { color: var(--glint); font-size: 21px; font-weight: 700; line-height: 1; }
 .turn-parts { display: flex; gap: 2px; }
 .turn-parts button { display: flex; min-height: 38px; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 9px; font-size: 14.5px; font-weight: 600; }
-.turn-parts button:hover { background: rgba(255, 255, 255, .14); }
+.turn-parts button:hover { background: color-mix(in srgb, var(--on-band) 14%, transparent); }
 .turn-parts svg { width: 19px; height: 19px; overflow: visible; fill: var(--part); stroke: color-mix(in oklab, var(--part) 55%, #fff); stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--part) 65%, transparent)); transition: fill 160ms, scale 160ms; }
 .turn-parts button:active svg { scale: .8; }
 [data-part='action'] { --part: #45c46f; }
 [data-part='bonus'] { --part: #f59b38; }
 [data-part='reaction'] { --part: #c07df0; }
-.turn-parts [data-spent] { color: rgba(255, 255, 255, .72); font-weight: 500; text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, .5); }
-.turn-parts [data-spent] svg { fill: none; stroke: rgba(255, 255, 255, .55); filter: none; }
+.turn-parts [data-spent] { color: color-mix(in srgb, var(--on-band) 72%, transparent); font-weight: 500; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--on-band) 50%, transparent); }
+.turn-parts [data-spent] svg { fill: none; stroke: color-mix(in srgb, var(--on-band) 55%, transparent); filter: none; }
 .turn-next { min-height: 38px; margin-left: 8px; padding: 3px 14px; border-radius: 9px; background: var(--yellow); color: #2b1b10; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
 .turn-next:hover { background: #fff1be; }
 .turn-end { display: grid; width: 34px; height: 38px; place-items: center; border-radius: 9px; }
-.turn-end:hover { background: rgba(255, 255, 255, .14); }
-/* What it covers can still be scrolled into view, and the messages come above. */
-body:has(.turn) .sheet-footer { padding-bottom: 140px; }
-body:has(.turn) #save-status { bottom: 124px; }
-.fight-button { display: inline-flex; align-items: center; gap: 7px; }
-@media (max-width: 400px) { .fight-button .line-icon { display: none; } }
-.fight-button[aria-pressed='true'] { background: rgba(255, 255, 255, .16); }
+.turn-end:hover { background: color-mix(in srgb, var(--on-band) 14%, transparent); }
+/* What it covers can still be scrolled into view, and the messages come above. Not for the one that a guide draws. */
+body:has(.turn:not(.quick-tour-sample .turn)) .sheet-footer { padding-bottom: 140px; }
+body:has(.turn:not(.quick-tour-sample .turn)) #save-status { bottom: 124px; }
 
 /* On a phone it stretches above the chapters, within reach of the thumb. */
 @media (max-width: 760px) {
-  .turn { right: 0; bottom: calc(60px + max(0px, env(safe-area-inset-bottom) - 4px)); left: 0; gap: 4px; padding: 4px 8px 4px 12px; border-width: 1px 0 0; border-radius: 14px 14px 0 0; translate: none; }
+  .turn { right: 0; bottom: var(--chapters-height); left: 0; height: var(--turn-height); gap: 4px; padding: 4px 8px 4px 12px; border-width: 1px 0 0; border-radius: 14px 14px 0 0; translate: none; }
   .turn-round { display: grid; gap: 3px; margin-right: 2px; justify-items: center; font-size: 12px; line-height: 1.1; }
   .turn-parts { flex: 1; }
   .turn-parts button { display: grid; flex: 1 1 0; min-width: 0; min-height: 50px; align-content: center; justify-items: center; gap: 3px; padding: 2px; font-size: 12.5px; }
   .turn-next { min-height: 46px; margin: 0; padding: 3px 11px; }
-  /* The fight also ends from the attacks, right above. */
-  .turn-end { display: none; }
-  body:has(.turn) .sheet-footer { padding-bottom: 160px; }
-  body:has(.turn) .dice-tray { bottom: calc(136px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 220px); }
-  body:has(.turn) #save-status { bottom: calc(136px + env(safe-area-inset-bottom)); }
+  .turn-end { flex: none; width: 40px; height: 46px; }
+  body:has(.turn:not(.quick-tour-sample .turn)) .sheet-footer { padding-bottom: var(--above-foot); }
+  body:has(.turn:not(.quick-tour-sample .turn)) #save-status { bottom: var(--above-foot); }
+}
+@media (max-width: 380px) {
+  .turn { padding-inline: 5px; gap: 2px; }
+  .turn-next { padding-inline: 6px; font-size: 12px; }
+  .turn-parts button { font-size: 11px; }
+  .turn-end { width: 36px; }
 }
 @media print { .turn { display: none; } }

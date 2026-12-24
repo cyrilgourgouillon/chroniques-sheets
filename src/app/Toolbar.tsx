@@ -26,6 +26,8 @@ interface ToolbarProps {
   onOpenSession: () => void;
   /** Missing until there is something to read in it. */
   onOpenNotebook?: () => void;
+  /** Something in the notebook has yet to be read. */
+  hasNews?: boolean;
   onOpenSettings: () => void;
   onOpenHelp: () => void;
 }
@@ -59,7 +61,7 @@ function BriefCharacter() {
 
 /** The top bar: who is played, the search, and everything about the sheet itself. */
 export default function Toolbar({
-  hasCharacter, brief, search, roster, fileActions, canUndo, onUndo, onOpenHistory, onOpenSession, onOpenNotebook, onOpenSettings, onOpenHelp,
+  hasCharacter, brief, search, roster, fileActions, canUndo, onUndo, onOpenHistory, onOpenSession, onOpenNotebook, hasNews = false, onOpenSettings, onOpenHelp,
 }: ToolbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toolbarRef = useRef<HTMLElement>(null);
@@ -113,6 +115,7 @@ export default function Toolbar({
           onClick={() => setMenuOpen((current) => !current)}
         >
           <Icon name={menuOpen ? 'close' : 'menu'} />
+          {hasNews && !menuOpen && <i className="news-dot" aria-hidden="true" />}
         </button>
         <div
           id="toolbar-actions"
@@ -140,9 +143,10 @@ export default function Toolbar({
                 <span>{t('sessionSummary')}</span>
               </button>
               {onOpenNotebook && (
-                <button type="button" id="btn-notebook" className="bar-button" aria-label={t('notebook')} title={t('notebook')} onClick={onOpenNotebook}>
+                <button type="button" id="btn-notebook" className="bar-button" aria-label={t('notebook')} title={t(hasNews ? 'notebookNews' : 'notebook')} onClick={onOpenNotebook}>
                   <Icon name="notebook" />
                   <span>{t('notebook')}</span>
+                  {hasNews && <i className="news-dot" aria-hidden="true" />}
                 </button>
               )}
               <button type="button" id="btn-settings" className="bar-button" aria-label={t('settings')} title={t('settings')} onClick={onOpenSettings}>

@@ -1,0 +1,9 @@
+{
+  "id": "chroniques-des",
+  "name": "Chroniques : dés 3D",
+  "version": "1.2.0",
+  "minAppVersion": "1.5.0",
+  "description": "Les dés de Chroniques Sheets à la place de ceux de Dice Roller.",
+  "author": "Cyril",
+  "isDesktopOnly": false
+}
