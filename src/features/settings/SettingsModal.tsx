@@ -1,13 +1,14 @@
 import { useId, useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
 import { Choice, Section, Switch } from '@/shared/ui/fields/Fields';
-import { DiceSetPicker } from '@/features/collection';
+import { DiceSetPicker, hasNotebook, useCollection } from '@/features/collection';
 import { LayoutBoard, type PageColumns } from '@/features/layout';
 import {
   diceSetOf, drawOtherDice, hasOneColor, hasRandomDice, TriumphButton,
 } from '@/features/dice';
 import { updatePreferences, usePreferences } from '@/shared/preferences';
 import { setLanguage, t, useLanguage } from '@/shared/i18n';
+import { canKeepAwake } from '@/shared/hooks/useScreenAwake';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { keepsItsTiles, type Theme } from '@/shared/theme';
 import D20ColorPicker from './D20ColorPicker';
@@ -47,7 +48,11 @@ function Appearance({ theme, onThemeChange }: Pick<SettingsProps, 'theme' | 'onT
 }
 
 function Display() {
-  const { reduceMotion } = usePreferences();
+  const {
+    reduceMotion, keepAwake, keyShortcuts, plainSheet,
+  } = usePreferences();
+  // Before the first find, it would give away that there is something to find.
+  const isPlainOffered = hasNotebook(useCollection()) || plainSheet;
   const language = useLanguage();
   return (
     <>
@@ -61,7 +66,20 @@ function Display() {
       </Section>
       <Section>
         <Switch label={t('reduceMotion')} hint={t('reduceMotionHint')} checked={reduceMotion} onChange={(isOn) => updatePreferences({ reduceMotion: isOn })} />
+        <Switch
+          label={t('keepAwake')}
+          hint={t(canKeepAwake() ? 'keepAwakeHint' : 'keepAwakeUnavailable')}
+          checked={keepAwake && canKeepAwake()}
+          disabled={!canKeepAwake()}
+          onChange={(isOn) => updatePreferences({ keepAwake: isOn })}
+        />
+        <Switch label={t('keyShortcuts')} hint={t('keyShortcutsHint')} checked={keyShortcuts} onChange={(isOn) => updatePreferences({ keyShortcuts: isOn })} />
       </Section>
+      {isPlainOffered && (
+        <Section>
+          <Switch label={t('plainSheet')} hint={t(plainSheet ? 'plainSheetOn' : 'plainSheetHint')} checked={plainSheet} onChange={(isOn) => updatePreferences({ plainSheet: isOn })} />
+        </Section>
+      )}
     </>
   );
 }
@@ -81,22 +99,34 @@ function Dice() {
 }
 
 function Throws() {
-  const { criticalEffects, manualDiceThrow, dismissDiceOnClick } = usePreferences();
+  const {
+    animatedDice, askRollMode, criticalEffects, manualDiceThrow, dismissDiceOnClick,
+  } = usePreferences();
   return (
     <>
       <Section>
-        <PercentSlider preference="diceSize" />
-        <Switch label={t('manualDiceThrow')} hint={t('manualDiceThrowHint')} checked={manualDiceThrow} onChange={(isOn) => updatePreferences({ manualDiceThrow: isOn })} />
-        {!manualDiceThrow && (
+        <Switch label={t('animatedDice')} hint={t('animatedDiceHint')} checked={animatedDice} onChange={(isOn) => updatePreferences({ animatedDice: isOn })} />
+        {animatedDice && (
           <>
+            <PercentSlider preference="diceSize" />
+            <Switch label={t('manualDiceThrow')} hint={t('manualDiceThrowHint')} checked={manualDiceThrow} onChange={(isOn) => updatePreferences({ manualDiceThrow: isOn })} />
+          </>
+        )}
+        {animatedDice && !manualDiceThrow && (
+          <div className="slider-pair">
             <PercentSlider preference="diceThrowPower" />
             <PercentSlider preference="diceSpinPower" />
-          </>
+          </div>
         )}
       </Section>
       <Section>
-        <Switch label={t('criticalEffects')} hint={t('criticalEffectsHint')} checked={criticalEffects} onChange={(isOn) => updatePreferences({ criticalEffects: isOn })} />
-        <Switch label={t('dismissDiceOnClick')} hint={t('dismissDiceOnClickHint')} checked={dismissDiceOnClick} onChange={(isOn) => updatePreferences({ dismissDiceOnClick: isOn })} />
+        <Switch label={t('askRollMode')} hint={t('askRollModeHint')} checked={askRollMode} onChange={(isOn) => updatePreferences({ askRollMode: isOn })} />
+        {animatedDice && (
+          <>
+            <Switch label={t('criticalEffects')} hint={t('criticalEffectsHint')} checked={criticalEffects} onChange={(isOn) => updatePreferences({ criticalEffects: isOn })} />
+            <Switch label={t('dismissDiceOnClick')} hint={t('dismissDiceOnClickHint')} checked={dismissDiceOnClick} onChange={(isOn) => updatePreferences({ dismissDiceOnClick: isOn })} />
+          </>
+        )}
       </Section>
     </>
   );

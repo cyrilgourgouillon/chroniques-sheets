@@ -8,6 +8,7 @@ import {
 } from '@/features/dice';
 import { setMourning } from '@/features/surprises';
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { useEditing } from '@/shared/sheet/editing';
 import { changeHitPoints, readHitPoints, type HitPointChange } from '@/shared/sheet/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -39,6 +40,7 @@ export function HitPointGauge({ onEdit }: { onEdit?: () => void }) {
 function DeathSaves() {
   const { data, apply } = useSheet();
   const { rollCheck } = useDice();
+  const { plainSheet } = usePreferences();
   const over = areDeathSavesOver(data);
   const marks = (group: string, label: string, tone: 'good' | 'bad') => {
     const count = deathSaveMarks(data, group);
@@ -66,7 +68,7 @@ function DeathSaves() {
         <DieShape sides={20} facets />
         {t('rollTheSave')}
       </RollModeButton>
-      {isDead(data) && <button type="button" className="quiet" onClick={() => setMourning(true)}>{t('gravePayRespects')}</button>}
+      {isDead(data) && !plainSheet && <button type="button" className="quiet" onClick={() => setMourning(true)}>{t('gravePayRespects')}</button>}
     </div>
   );
 }

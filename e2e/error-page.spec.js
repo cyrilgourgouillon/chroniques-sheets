@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import {
-  characterName, expect, openApp, test,
+  ANY_SCREEN, characterName, expect, openApp, test,
 } from './fixtures.js';
 
 const ORIN = '22222222-2222-4222-8222-222222222222';
@@ -28,7 +28,7 @@ async function breakTheSheet(page, message = 'Cannot read properties of undefine
   await expect(page.locator('.app-error')).toBeVisible();
 }
 
-test('a broken sheet leaves a way out in the language of the app', async ({ page }) => {
+test('a broken sheet leaves a way out in the language of the app', ANY_SCREEN, async ({ page }) => {
   await breakTheSheet(page);
 
   await expect(page.getByRole('heading', { name: 'Échec critique' })).toBeFocused();
@@ -50,7 +50,7 @@ test('a broken sheet leaves a way out in the language of the app', async ({ page
   expect(Object.values(backup.characters).map(({ data }) => data.nom_personnage)).toEqual(['Kaela', 'Orin']);
 });
 
-test('the other characters still open from the error page', async ({ page }) => {
+test('the other characters still open from the error page', ANY_SCREEN, async ({ page }) => {
   await breakTheSheet(page);
 
   await expect(page.getByRole('button', { name: /Kaela/ })).toHaveCount(0);

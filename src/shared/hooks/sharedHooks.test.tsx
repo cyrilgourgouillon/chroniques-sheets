@@ -11,6 +11,7 @@ const { createElement } = await import('react');
 const { SheetContext } = await import('@/shared/sheet/SheetContext');
 const { useArmedAction } = await import('./useArmedAction');
 const { useOutsideClick } = await import('./useOutsideClick');
+const { useScreenAwake } = await import('./useScreenAwake');
 const { useTileLayout } = await import('./useTileLayout');
 
 function wrapperFor(data: SheetData) {
@@ -69,6 +70,49 @@ describe('useOutsideClick', () => {
     rerender({ enabled: false });
     press(page);
     assert.equal(heard, 1);
+  });
+});
+
+describe('useScreenAwake', () => {
+  test('asks again after a refusal or a hidden page, but never twice at once, and lets the screen go', async () => {
+    const locks: { released: boolean; release: () => Promise<void> }[] = [];
+    let isRefused = true;
+    let requests = 0;
+    const request = async () => {
+      requests += 1;
+      // As Safari does until the page is touched.
+      if (isRefused) throw new Error('NotAllowedError');
+      const lock = { released: false, release: async () => { lock.released = true; } };
+      locks.push(lock);
+      return lock;
+    };
+    Object.defineProperty(window.navigator, 'wakeLock', { configurable: true, value: { request } });
+    const settle = () => act(async () => { await new Promise((resolve) => { setTimeout(resolve); }); });
+    const { rerender } = renderHook(({ isWanted }) => useScreenAwake(isWanted), { initialProps: { isWanted: false } });
+    await settle();
+    assert.equal(requests, 0);
+    rerender({ isWanted: true });
+    await settle();
+    assert.deepEqual([requests, locks.length], [1, 0]);
+    isRefused = false;
+    window.document.body.click();
+    window.document.body.click();
+    await settle();
+    window.document.body.click();
+    await settle();
+    assert.deepEqual([requests, locks.length], [2, 1]);
+    // The browser takes it back when the page is hidden.
+    locks[0].released = true;
+    window.document.dispatchEvent(new window.Event('visibilitychange'));
+    await settle();
+    assert.equal(locks.length, 2);
+    rerender({ isWanted: false });
+    await settle();
+    assert.equal(locks[1].released, true);
+    window.document.body.click();
+    await settle();
+    assert.equal(locks.length, 2);
+    Reflect.deleteProperty(window.navigator, 'wakeLock');
   });
 });
 

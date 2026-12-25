@@ -20,7 +20,7 @@ en français et en anglais.
 - Tour rapide guidé, proposé avec le premier personnage, et des guides pour chaque moment : faire un jet, se battre, lancer un sort, se reposer, monter de niveau, remplir sa fiche. Ils éclairent les bons endroits sans rien changer, depuis l’aide (`?`) ou la recherche.
 - Suivi du combat tour par tour, pour qui le veut, et bilan de séance à partager en image.
 - Un thème par classe, ceux des éditeurs de code les plus connus et quelques ambiances, sur tuiles claires ou sombres.
-- Des paramètres rangés en cinq sections (apparence, affichage, dés, lancers, organisation des blocs) et des raccourcis clavier (`?` pour la liste).
+- Des paramètres rangés en cinq sections (apparence, affichage, dés, lancers, organisation des blocs) et des raccourcis clavier (`?` pour la liste), qu’on peut couper.
 - Sauvegarde auto, import/export JSON et mode hors ligne.
 - Le JSON de la fiche se lit et se modifie sur place, en arbre ou en texte, sur ordinateur comme sur téléphone (`Fichier`, ou `json` dans la recherche).
 - Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
@@ -44,6 +44,7 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 
 - Le bouton « Combat » (`T`) compte les tours, les actions qu’il reste et la durée des effets.
 - La recherche (`Ctrl`/`⌘` + `K` ou `/`) comprend ce qui se dit en jeu : `-12/2`, `rapière x3`, `athlétisme dd 15`, `+empoisonné 3`, `20 po en pp`, `note Brok nous a trahis`.
+- « Garder l’écran allumé » évite qu’une tablette s’endorme entre deux tours.
 - Le bilan de séance (`S`) retient les 20, les 1, les dégâts, les soins et l’or, et tient sur une image à partager.
 - Elle répond aussi aux questions rapides (`ca`, `perception passive`, `xp`), ouvre chaque panneau et chaque réglage, et change le thème, les dés ou leur couleur avec un aperçu.
 - Les statistiques complètes, depuis le bilan ou la recherche, comptent tout depuis le premier lancer : la moyenne de chaque dé, les 1 sauvés par un avantage, la plus longue attente d’un 20. Elles se lisent comme un bloc du bestiaire, et la créature, c’est vous.
@@ -53,8 +54,8 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 **Les dés**
 
 - Une barre en bas de la page garde les dés seuls, les jets favoris et le dernier résultat sous la main.
-- À la main, la force et la rotation viennent du geste, même avec plusieurs dés.
-- Au doigt, toucher un bonus propose l’avantage, le jet normal ou le désavantage. Et si on y pense trop tard, « J’avais l’avantage », sous le résultat, lance le second d20 sans toucher au premier.
+- À la main, la force et la rotation viennent du geste, même avec plusieurs dés. Et sans « Animer les dés », le résultat s’affiche aussitôt.
+- Au doigt, toucher un bonus propose l’avantage, le jet normal ou le désavantage. Et si on y pense trop tard, « J’avais l’avantage », sous le résultat, lance le second d20 sans toucher au premier. Un réglage fait partir le dé aussitôt, pour qui préfère choisir le mode avant ou après.
 - Des jeux de dés se gagnent en jouant. Chacun fête le 20 naturel et rate le 1 naturel à sa façon, et le plus rare ne se donne pas. Le résultat s’affiche dans la matière et l’écriture des dés lancés. « Voir le 20 naturel » et « Voir le 1 naturel » les montrent sans rien compter, et un réglage coupe ces effets.
 - Le d20 porte la couleur du thème, celle de son jeu ou l’une de six gemmes : c’est au choix. Un jeu qui n’a qu’une couleur la prend en entier, jusqu’à son 20 et son 1 naturels. « Au hasard » sort d’autres dés à chaque lancer.
 
@@ -89,6 +90,7 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 
 - La première trouvaille ouvre un carnet, qui garde les dés, les rencontres et les secrets. Une pastille signale ce qu’on n’y a pas encore lu, et « Afficher les indices » aide pour le reste.
 - La recherche comprend quelques mots qu’elle ne propose jamais, et le générique a un mot pour qui a tout trouvé.
+- Qui préfère s’en passer a la « Fiche sobre », dans les paramètres : ni trouvailles, ni surprises, et le carnet attend là où on l’a laissé.
 
 ## Démarrage rapide
 
@@ -113,7 +115,7 @@ et React, et `npm run typecheck` vérifie les types avec `tsc` (la CI lance les 
 utilisent le runner natif de Node.js. Les polices sont embarquées via Fontsource, sans appel
 réseau, pour que l’application fonctionne hors ligne dès le premier lancement.
 
-Les tests E2E utilisent Playwright sur Chromium bureau et mobile émulé. Ils se limitent à ce que les tests
+Les tests E2E utilisent Playwright sur Chromium bureau, et sur mobile émulé pour ce qui dépend de l’écran. Ils se limitent à ce que les tests
 unitaires ne peuvent pas prouver : parcours complets, gestes, téléphone et sécurité des données. `npm run test:e2e`
 construit l’application et la sert en local pour vérifier aussi le chemin de production et le mode hors ligne.
 Installez le navigateur une fois avec `npx playwright install chromium`.
@@ -176,7 +178,7 @@ l’application avec une fiche remplie, importez
 
 ```json
 {
-  "metadata": { "version": "6.3.0", "formatVersion": "2.0" },
+  "metadata": { "version": "6.3.1", "formatVersion": "2.0" },
   "character": {
     "identity": { "characterName": "Kresk", "class": "Guerrier" },
     "traits": ["Endurance implacable"]

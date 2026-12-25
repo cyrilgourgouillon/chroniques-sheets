@@ -62,6 +62,14 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   },
 ];
 
+/** Those that still work once the single keys are turned off: with Ctrl, Escape, and all that moves in the search. */
+export const GROUPS_WITHOUT_SINGLE_KEYS: readonly ShortcutGroup[] = SHORTCUT_GROUPS
+  .map((group) => (group.id === 'palette' ? group : {
+    ...group,
+    shortcuts: group.shortcuts.filter(({ keys }) => ['Ctrl', 'Échap'].includes(keys[0])).map((shortcut) => ({ ...shortcut, or: undefined })),
+  }))
+  .filter(({ shortcuts }) => shortcuts.length > 0);
+
 /** The command of a letter, a slash or a question mark pressed on its own. */
 export function commandOfKey(key: string): ShortcutCommand | undefined {
   return SHORTCUT_GROUPS

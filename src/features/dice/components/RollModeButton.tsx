@@ -1,9 +1,11 @@
 import { t, type TranslationKey } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import {
-  useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode,
+  useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode,
 } from 'react';
 import { ROLL_MODES } from '../model/diceTypes';
 import { useNextRoll } from '../context/NextRollContext';
+import DieShape from './DieShape';
 
 interface RollModeButtonProps<Mode extends string> {
   /** What is rolled, as the title of the result says it. */
@@ -37,15 +39,13 @@ const aroundFinger = (finger: number, down: number, height: number, room: number
   return wanted < MARGIN ? finger + CLEAR : wanted;
 };
 
-/** A finger cannot right-click. A mouse plugged into a tablet can, and a browser that does not tell them apart goes by the screen. */
-const isFinger = ({ nativeEvent }: MouseEvent) => {
-  const pointer = 'pointerType' in nativeEvent && String(nativeEvent.pointerType);
-  return pointer ? pointer !== 'mouse' : window.matchMedia('(pointer: coarse)').matches;
-};
+/** A finger cannot right-click. The screen tells, not the click: Safari passes every one of them off as one of a mouse. */
+const isTouchScreen = () => window.matchMedia('(pointer: coarse)').matches;
 
 /**
  * A click rolls, and the other modes are a right click away. A finger is asked which one it wants: a second
  * tap at the same place rolls normally. A d20 whose mode was chosen beforehand asks nothing, then goes back to normal.
+ * A setting spares the d20s the question: their mode is chosen beforehand, or added under the result. Critical damage has no other way in.
  */
 export default function RollModeButton<Mode extends string>({
   label, modes, onRoll, buttonLabel, className, sides, quiet = false, disabled = false, children,
@@ -55,9 +55,11 @@ export default function RollModeButton<Mode extends string>({
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const nextRoll = useNextRoll();
+  const { askRollMode } = usePreferences();
   const waiting = (modes as readonly unknown[]) === ROLL_MODES ? nextRoll : null;
   const [plain] = modes.filter(({ value }) => value === PLAIN);
   const chosen = modes.find(({ value }) => value !== PLAIN && value === waiting?.mode);
+  const asks = !chosen && (askRollMode || !waiting);
   const rollIn = (mode: Mode) => {
     onRoll(mode);
     waiting?.setMode('normal');
@@ -68,16 +70,18 @@ export default function RollModeButton<Mode extends string>({
   useLayoutEffect(() => {
     const box = menuRef.current;
     if (!menu || !box) return;
+    // Above everything: in the band, the sheet would cover what goes past its edge.
+    box.showPopover?.();
     const { offsetWidth: width, offsetHeight: height } = box;
     const option = plainOption();
     const place = menu.byFinger && option ? {
       left: menu.x - width / 2,
       top: aroundFinger(menu.y, option.offsetTop + option.offsetHeight / 2, height, window.innerHeight),
     } : { left: menu.x, top: menu.y };
-    Object.assign(box.style, {
-      left: `${within(place.left, width, window.innerWidth)}px`,
-      top: `${within(place.top, height, window.innerHeight)}px`,
-    });
+    const left = within(place.left, width, window.innerWidth);
+    const top = within(place.top, height, window.innerHeight);
+    // It grows out of what was pressed.
+    Object.assign(box.style, { left: `${left}px`, top: `${top}px`, transformOrigin: `${menu.x - left}px ${menu.y - top}px` });
   }, [menu]);
 
   useEffect(() => {
@@ -122,7 +126,7 @@ export default function RollModeButton<Mode extends string>({
         aria-controls={menu ? menuId : undefined}
         disabled={disabled}
         onClick={(event) => {
-          if (chosen || !isFinger(event)) {
+          if (!asks || !isTouchScreen()) {
             rollIn((chosen ?? plain).value);
             return;
           }
@@ -135,7 +139,7 @@ export default function RollModeButton<Mode extends string>({
         }}
         onContextMenu={(event) => {
           event.preventDefault();
-          setMenu({ x: event.clientX, y: event.clientY, byFinger: isFinger(event) });
+          setMenu({ x: event.clientX, y: event.clientY, byFinger: isTouchScreen() });
         }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown') {
@@ -151,6 +155,7 @@ export default function RollModeButton<Mode extends string>({
           ref={menuRef}
           id={menuId}
           className="roll-mode-menu"
+          popover="manual"
           role="menu"
           tabIndex={-1}
           aria-label={t('chooseRollMode', { label })}
@@ -175,14 +180,15 @@ export default function RollModeButton<Mode extends string>({
             }
           }}
         >
-          {/* Around the finger, it hides what was tapped. */}
-          {menu.byFinger && <span className="roll-mode-title" aria-hidden="true">{label}</span>}
+          {/* It may well hide what was pressed. */}
+          <span className="roll-mode-title" aria-hidden="true">{label}</span>
           {modes.map(({ value, labelKey }) => (
             <button
               key={value}
               type="button"
               className="roll-mode-option"
               data-mode={value}
+              data-sides={sides}
               role="menuitem"
               onClick={() => {
                 rollIn(value);
@@ -190,6 +196,11 @@ export default function RollModeButton<Mode extends string>({
                 buttonRef.current?.focus();
               }}
             >
+              {/* Two dice, unless it is a normal roll: the one that counts is in colour. */}
+              <span className="mode-dice" aria-hidden="true">
+                {value !== PLAIN && <DieShape sides={sides ?? 20} facets />}
+                <DieShape sides={sides ?? 20} facets />
+              </span>
               {t(labelKey)}
             </button>
           ))}

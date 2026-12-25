@@ -1,4 +1,5 @@
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { useDice } from '../context/DiceContext';
 import { isJailed } from '../model/jail';
 import DieShape from './DieShape';
@@ -6,7 +7,8 @@ import DieShape from './DieShape';
 /** The d20 that opens the dice, behind bars when it has it coming. */
 export default function LauncherDie() {
   const { log, rolling } = useDice();
-  if (rolling || !isJailed(log)) return <DieShape sides={20} facets />;
+  const { plainSheet } = usePreferences();
+  if (rolling || plainSheet || !isJailed(log)) return <DieShape sides={20} facets />;
   return (
     <span className="jail" role="img" aria-label={t('dieInJail')} title={t('dieInJail')}>
       <DieShape sides={20} facets />

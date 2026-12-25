@@ -1,5 +1,5 @@
 import {
-  characterName, expect, expectSaved, finishPanel, openApp, openChapter, openSettings, panel, readActiveCharacter, test,
+  ANY_SCREEN, characterName, expect, expectSaved, finishPanel, openApp, openChapter, openSettings, panel, readActiveCharacter, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await openApp(page);
 });
 
-test('finds a weapon and rolls any of its actions from the keyboard', async ({ page }) => {
+test('finds a weapon and rolls any of its actions from the keyboard', ANY_SCREEN, async ({ page }) => {
   const search = await searchQuery(page, 'epee');
   await expect(selectedRow(page)).toContainText('Épée longue');
   await search.press('ArrowRight');
@@ -61,7 +61,7 @@ test('goes to what it finds, wherever it is on the page', async ({ page }) => {
   await expect(quest).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('runs commands, and switches character', async ({ page }) => {
+test('runs commands, and switches character', ANY_SCREEN, async ({ page }) => {
   await searchQuery(page, '>');
   await expect(page.locator('.palette-row').first()).toBeVisible();
   await runCommand(page, 'repos long');
@@ -76,7 +76,7 @@ test('runs commands, and switches character', async ({ page }) => {
   await expect(characterName(page)).toHaveText('Kaela');
 });
 
-test('leads to every theme, and to the dice once some were found', async ({ page }) => {
+test('leads to every theme, and to the dice once some were found', ANY_SCREEN, async ({ page }) => {
   const rows = page.locator('.palette-row');
   await searchQuery(page, '>');
   await expect(rows.filter({ hasText: 'Changer de thème' })).toBeVisible();
@@ -95,7 +95,7 @@ test('leads to every theme, and to the dice once some were found', async ({ page
   await expectSaved(page, { jeu_de_des: 'frost' });
 });
 
-test('opens the panels, the settings, the files and the characters that it names', async ({ page }) => {
+test('opens the panels, the settings, the files and the characters that it names', ANY_SCREEN, async ({ page }) => {
   for (const [query, title] of [['modifier les compétences', 'Compétences'], ['monnaie', 'Pièces'], ['langues', 'Maîtrises'], ['modifier la force', 'Force']]) {
     await runCommand(page, query);
     await expect(panel(page)).toContainText(title);
@@ -154,7 +154,23 @@ test('answers to single keys, but never while typing', async ({ page, isMobile }
   await expect(search).toHaveValue('-12');
 });
 
-test('speaks English after switching languages', async ({ page }) => {
+test('leaves the single keys alone, for who turns them off', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a keyboard');
+  await openSettings(page, 'Affichage');
+  await page.getByRole('switch', { name: /^Raccourcis à une touche/ }).press('Space');
+  await page.getByRole('button', { name: 'Terminé' }).click();
+  const search = page.getByRole('combobox', { name: 'Rechercher et commandes rapides' });
+  for (const key of ['1', 'v', 'i', '/', '?']) await page.keyboard.press(key);
+  await expect(page.locator('.dice-flash')).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Normal', exact: true })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Inspiration', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(search).not.toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+});
+
+test('speaks English after switching languages', ANY_SCREEN, async ({ page }) => {
   await openSettings(page, 'Affichage');
   await page.getByRole('radio', { name: 'English' }).check();
   await page.getByRole('button', { name: 'Done' }).click();

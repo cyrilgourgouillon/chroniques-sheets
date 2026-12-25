@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import appPackage from '../package.json' with { type: 'json' };
 import {
-  characterName, clickToolbarAction, expect, openApp, panel, readActiveCharacter, rename, revealToolbarActions, test,
+  ANY_SCREEN, characterName, clickToolbarAction, expect, openApp, panel, readActiveCharacter, rename, revealToolbarActions, test,
 } from './fixtures.js';
 import { openJsonEditor } from './helpers/commands.js';
 
@@ -35,7 +35,7 @@ async function upload(page, kind, data) {
   await (await chooser).setFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(data) });
 }
 
-test('opens a character from its link, older ones included, and follows the browser history', async ({ page, context }) => {
+test('opens a character from its link, older ones included, and follows the browser history', ANY_SCREEN, async ({ page, context }) => {
   await openApp(page);
   await expect(page).toHaveURL(/#\/characters\/[0-9a-z]{8}$/);
   const kaelaUrl = page.url();
@@ -137,7 +137,7 @@ test('switches independent sheets from the header, persists the selection, and c
   expect(positions.scrollWidth).toBeLessThanOrEqual(positions.viewport);
 });
 
-test('uses all four file menu operations, merges safely and confirms replacement', async ({ page }) => {
+test('uses all four file menu operations, merges safely and confirms replacement', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const legacy = JSON.stringify({
     metadata: { version: '2.0' },
@@ -238,7 +238,7 @@ test('uses all four file menu operations, merges safely and confirms replacement
   await expect(characterName(page)).toHaveText('Orin');
 });
 
-test('recovers edits when reloaded in the same browser turn as input', async ({ page }) => {
+test('recovers edits when reloaded in the same browser turn as input', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await characterName(page).getByRole('button').click();
   await expect(panel(page)).toBeVisible();
@@ -254,7 +254,7 @@ test('recovers edits when reloaded in the same browser turn as input', async ({ 
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('perso_characters:draft:')))).toEqual([]);
 });
 
-test('keeps a stale draft after another tab deletes its character', async ({ page, context }) => {
+test('keeps a stale draft after another tab deletes its character', ANY_SCREEN, async ({ page, context }) => {
   await openApp(page);
   const other = await context.newPage();
   await openApp(other);
@@ -283,7 +283,7 @@ test('keeps a stale draft after another tab deletes its character', async ({ pag
 });
 
 
-test('flushes the JSON drawer before switching and keeps the other character unchanged', async ({ page }, testInfo) => {
+test('flushes the JSON drawer before switching and keeps the other character unchanged', ANY_SCREEN, async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', 'elsewhere, the JSON covers the page');
   await openApp(page);
   await upload(page, 'Importer un personnage', '{"nom_personnage":"Mira"}');
@@ -303,7 +303,7 @@ test('flushes the JSON drawer before switching and keeps the other character unc
   await expect(characterName(page)).toHaveText('Kaela JSON');
 });
 
-test('lets an invalid JSON draft block browser back navigation', async ({ page }) => {
+test('lets an invalid JSON draft block browser back navigation', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const kaelaUrl = page.url();
   await upload(page, 'Importer un personnage', '{"nom_personnage":"Mira"}');

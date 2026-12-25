@@ -1,5 +1,5 @@
 import {
-  characterName, expect, openApp, readActiveCharacter, test,
+  ANY_SCREEN, characterName, expect, openApp, readActiveCharacter, test,
 } from './fixtures.js';
 import { openJsonEditor } from './helpers/commands.js';
 
@@ -78,7 +78,7 @@ test('finds its way in the text, up to the line that is wrong', async ({ page })
   expect(await editor.evaluate((field) => Math.abs(field.scrollHeight - field.previousElementSibling.offsetHeight))).toBeLessThan(3);
 });
 
-test('saves valid edits, never invalid ones, and asks before losing a draft', async ({ page }) => {
+test('saves valid edits, never invalid ones, and asks before losing a draft', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const drawer = await openJsonEditor(page);
   const editor = drawer.getByRole('textbox', { name: 'JSON brut éditable' });

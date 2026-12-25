@@ -3,6 +3,7 @@ import {
 } from 'react';
 import { TurnTracker } from '@/features/combat';
 import { t, useLanguage } from '@/shared/i18n';
+import { getPreferences } from '@/shared/preferences';
 import type { EditTarget } from '@/shared/sheet/editing';
 import type { Chapter } from '@/shared/sheet/sections';
 import SheetProvider from '@/shared/sheet/SheetProvider';
@@ -64,7 +65,7 @@ export default function QuickTour({
     if (!tour) return;
     const hand = window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse';
     // What a panel holds is only there once it is open.
-    setSteps(stepsFor(tour, hand).filter((one) => one.panel || targetsOf(one).length > 0));
+    setSteps(stepsFor(tour, hand, getPreferences()).filter((one) => one.panel || targetsOf(one).length > 0));
     setIndex(0);
   }, [tour]);
 

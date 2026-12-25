@@ -6,7 +6,7 @@ This project uses OpenWolf for context management. Read and follow .wolf/OPENWOL
 
 # Verification before commits
 
-Before creating a commit, use the Node version in `.nvmrc` and run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and the complete Playwright suite with `CI=1 npm run test:e2e`. Fix any failures and verify the full stack before committing.
+Before creating a commit, use the Node version in `.nvmrc` and run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and the complete Playwright suite with `npm run test:e2e`. Fix any failures and verify the full stack before committing.
 
 # Finding your way
 

@@ -16,7 +16,8 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 | 6.0.0 | 22 décembre 2026 | Une seule page remplace la fiche et le résumé de combat. |
 | 6.1.x | 22 et 23 décembre 2026 | Jeux de dés à gagner, carnet, suivi du combat. |
 | 6.2.0 | 24 décembre 2026 | Thèmes, statistiques complètes, guides, plugin Obsidian. |
-| 6.3.0 | | Compagnons de table. |
+| 6.3.0 | 24 décembre 2026 | Compagnons de table. |
+| 6.3.1 | 25 décembre 2026 | Avantage au doigt sur iPhone et iPad, réglages de confort, fiche sobre. |
 
 ## Les données d’abord
 
@@ -33,7 +34,7 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 - **Un réseau lent ne retient pas la fiche.** Passé une seconde, on ouvre la version déjà là. Une nouvelle version sert alors à l’ouverture d’après, et seulement si tous ses fichiers sont arrivés.
 - **Peu de dépendances.** React, three.js et cannon-es pour les dés, et le CSS écrit à la main. Une bibliothèque de plus doit rendre un service qu’on ne peut pas écrire simplement.
 - **Le téléphone compte autant que l’ordinateur.** Une fenêtre doit tenir à l’écran sans défiler quand c’est possible.
-- **Au doigt, un d20 demande avant de se lancer.** Le menu s’ouvre sous le doigt, « Normal » au milieu : deux touches au même endroit font un jet normal. Une souris lance tout de suite, puisqu’elle a le clic droit.
+- **Au doigt, un d20 demande avant de se lancer.** Le menu s’ouvre sous le doigt, « Normal » au milieu : deux touches au même endroit font un jet normal. Une souris lance tout de suite, puisqu’elle a le clic droit. C’est l’écran qui dit s’il est tactile, jamais le clic : sur iPhone et iPad, tous les navigateurs font passer le doigt pour une souris. Un réglage supprime la question, sauf pour les dégâts critiques, qui n’ont pas d’autre chemin au doigt. Pas d’appui long pour la remplacer : rien ne l’annonce, et quand le doigt se relève, Safari clique sur le menu qui vient de s’ouvrir dessous.
 - **Les dés 3D montrent un résultat, ils ne le décident pas.** Le nombre est tiré d’abord, puis le dé est préparé pour tomber dessus.
 
 ## L’allure
@@ -46,6 +47,7 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 ## Ce qui ne s’annonce pas
 
 - **Un secret ne se devine pas à l’interface.** La recherche ne propose jamais un mot secret, et le carnet n’existe pas avant la première trouvaille. Ensuite, une tuile « ? » tient la place de chacun.
+- **On peut s’en passer.** « Fiche sobre » fait taire tout ce qui surprend et arrête le suivi : rien ne s’ajoute au carnet, et rien n’arrive en retard quand on y revient. Le réglage n’est proposé qu’après la première trouvaille, sinon il l’annoncerait. Il ne débloque rien.
 - **Un thème qui manque ne se montre pas.** Ni case vide, ni compteur.
 - **La documentation ne dévoile rien.** Pas de liste des secrets ni de façon de les trouver, ici ou dans le readme. Les images laissent un « ? » à la place.
 - **Ce qui dépend des dés les plus rares ne compte pas dans « tout trouvé ».** Personne n’est censé les avoir.

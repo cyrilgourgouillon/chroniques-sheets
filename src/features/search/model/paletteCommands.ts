@@ -3,6 +3,7 @@ import {
 } from '@/shared/i18n';
 import type { EditTarget } from '@/shared/sheet/editing';
 import { nameOf, readCompanions } from '@/shared/sheet/companions';
+import { canKeepAwake } from '@/shared/hooks/useScreenAwake';
 import { DEFAULT_PREFERENCES, type Preferences } from '@/shared/preferences';
 import { ABILITIES } from '@/shared/sheet/abilities';
 import { DEFAULT_THEME } from '@/shared/sheet/defaults';
@@ -78,13 +79,27 @@ const panel = (kind: PanelKind): PaletteEffect => ({ type: 'edit', target: { kin
 /** Those that are turned on or off without opening anything. */
 const TOGGLES = [
   { id: 'dark-tiles', preference: 'darkTiles', words: 'mode theme sombre dark mode theme' },
+  { id: 'keep-awake', preference: 'keepAwake', words: 'veille batterie sleep awake battery' },
+  { id: 'key-shortcuts', preference: 'keyShortcuts', words: 'clavier keyboard' },
+  { id: 'plain-sheet', preference: 'plainSheet', words: 'simple calme trouvailles calm quiet finds' },
+  { id: 'animated-dice', preference: 'animatedDice', words: 'rapide 3d resultat fast result' },
   { id: 'reduce-motion', preference: 'reduceMotion', words: 'animations mouvement calme animation' },
   { id: 'critical-effects', preference: 'criticalEffects', words: 'critiques critique 20 1 scene critical' },
+  { id: 'ask-roll-mode', preference: 'askRollMode', words: 'desavantage tactile ecran disadvantage touch finger' },
   { id: 'manual-throw', preference: 'manualDiceThrow', words: 'manuel main souris doigt manual hand' },
 ] as const;
 
-function toggleEntries(data: SheetData, preferences: Preferences): PaletteEntry[] {
-  return TOGGLES.filter(({ preference }) => preference !== 'darkTiles' || !keepsItsTiles(fieldText(data.theme) || DEFAULT_THEME)).map(({ id, preference, words }) => {
+/** As in the settings, those that would change nothing are left out. */
+function hasSay(preference: (typeof TOGGLES)[number]['preference'], data: SheetData, { animatedDice, plainSheet }: Preferences, isNotebookFound: boolean) {
+  if (preference === 'darkTiles') return !keepsItsTiles(fieldText(data.theme) || DEFAULT_THEME);
+  if (preference === 'keepAwake') return canKeepAwake();
+  // Nothing says that there is something to find.
+  if (preference === 'plainSheet') return isNotebookFound || plainSheet;
+  return animatedDice || !['criticalEffects', 'manualDiceThrow'].includes(preference);
+}
+
+function toggleEntries(data: SheetData, preferences: Preferences, isNotebookFound: boolean): PaletteEntry[] {
+  return TOGGLES.filter(({ preference }) => hasSay(preference, data, preferences, isNotebookFound)).map(({ id, preference, words }) => {
     const isOn = preferences[preference];
     const message = t('paletteFact', { name: t(preference), value: t(isOn ? 'paletteOff' : 'paletteOn').toLocaleLowerCase() });
     const entry = command(id, 'settings', {
@@ -178,7 +193,7 @@ export function commandEntries({
     command('dice-settings', 'settings', { titleKey: 'diceSettings', words: 'reglages options couleur settings', effect: shell('open-tool', 'settings-dice') }),
     command('throw-settings', 'settings', { titleKey: 'paletteThrowSettings', words: 'reglages taille puissance rotation des options size power spin dice', effect: shell('open-tool', 'settings-throws') }),
     command('display-settings', 'settings', { titleKey: 'paletteDisplaySettings', words: 'reglages langue animations ecran options language screen', effect: shell('open-tool', 'settings-display') }),
-    ...toggleEntries(data, preferences),
+    ...toggleEntries(data, preferences, isNotebookFound),
     command('history', 'history', {
       titleKey: 'paletteHistory', words: 'historique modifications changes', shortcut: ['H'], effect: shell('open-tool', 'history'),
     }),

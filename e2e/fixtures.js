@@ -44,6 +44,9 @@ export const SHEET_FIXTURE = {
   emplacement_sort_1_1: 'true',
 };
 
+/** For a test that would find the same on any screen: it only runs on the desktop. Without it, a test runs on a phone as well. */
+export const ANY_SCREEN = { tag: '@any-screen' };
+
 export const test = base.extend({
   context: async ({ context }, use) => {
     await context.addInitScript((sheet) => {

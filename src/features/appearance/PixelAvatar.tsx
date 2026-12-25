@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import type { SheetData } from '@/shared/sheet/types';
 import { avatarRaceName, readLook } from './avatarLook';
 import { drawNap } from './pixels/camp';
@@ -22,6 +23,8 @@ export default function PixelAvatar({
   cat?: CatLook | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  // The plain sheet leaves some of it out.
+  usePreferences();
   const read = readLook(data);
   const key = JSON.stringify(read);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- what they look like, not when it was read: most changes of the sheet do not show

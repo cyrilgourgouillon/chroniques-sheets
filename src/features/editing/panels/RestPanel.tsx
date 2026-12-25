@@ -10,6 +10,7 @@ import {
 } from '@/features/collection';
 import { DieShape, useDice, useThrowShown } from '@/features/dice';
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { nameOf, readCompanions } from '@/shared/sheet/companions';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { readHitPoints } from '@/shared/sheet/model';
@@ -66,15 +67,21 @@ const seedOf = ({
   nom_personnage: name, points_vie_actuel: points, des_vie: dice, px,
 }: SheetData, nights: number) => [name, points, dice, px, nights].join('|');
 
-/** What this rest shows, if anything. It goes into the notebook, and the same rest shows it again. */
+/** What this rest shows, if anything. It goes into the notebook, and the same rest shows it again. The plain sheet only knows ordinary ones. */
 function useSight<Sight extends Keepsake>(sights: readonly Sight[], kind: 'long' | 'short') {
   const { data } = useSheet();
   const { deeds: { nights = 0 }, memories, lastSight } = useCollection();
+  const { plainSheet } = usePreferences();
   const who = fieldText(data.nom_personnage);
   const [moment] = useState(() => `${kind}|${seedOf(data, nights)}`);
-  const [sight] = useState(() => (lastSight?.moment === moment && sights.find((known) => known === lastSight.sight)) || sightOf(sights, moment, (known) => memories[known] !== undefined));
+  const [sight] = useState(() => {
+    if (plainSheet) return null;
+    return (lastSight?.moment === moment && sights.find((known) => known === lastSight.sight)) || sightOf(sights, moment, (known) => memories[known] !== undefined);
+  });
   useEffect(() => { if (sight) remember(sight, who, moment); }, [sight, who, moment]);
-  return { sight, who, nights };
+  return {
+    sight, who, nights, plainSheet,
+  };
 }
 
 /** Who comes along, if there is anybody. The same until the panel closes. */
@@ -86,13 +93,24 @@ function useFriend(kind: 'long' | 'short', nights: number) {
 function LongRestScene({ onCat }: { onCat: () => void }) {
   const { data } = useSheet();
   const cat = useCat();
-  const { sight, who, nights } = useSight(NIGHT_SIGHTS, 'long');
+  const {
+    sight, who, nights, plainSheet,
+  } = useSight(NIGHT_SIGHTS, 'long');
   // The night it joins, it is still shy.
   const [bed] = useState(() => (nights > NIGHTS_BEFORE_CAT ? bedOf(seedOf(data, nights)) : 'fire'));
   const friend = useFriend('long', nights);
   return (
     <>
-      <Campfire data={data} cat={cat} bed={bed} watcher={nearnessOfCat(nights)} sight={sight} friend={friend} onCat={onCat} onTreat={() => remember('marshmallow', who)} />
+      <Campfire
+        data={data}
+        cat={cat}
+        bed={bed}
+        watcher={plainSheet ? undefined : nearnessOfCat(nights)}
+        sight={sight}
+        friend={friend}
+        onCat={onCat}
+        onTreat={plainSheet ? undefined : () => remember('marshmallow', who)}
+      />
       {friend && <p className="aside rest-friend">{t('restCompanion', { name: nameOf(friend) })}</p>}
     </>
   );

@@ -1,8 +1,8 @@
 import {
-  clickToolbarAction, expect, openApp, test,
+  ANY_SCREEN, clickToolbarAction, expect, openApp, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
-import { nextRolls } from './helpers/dice.js';
+import { nextRolls, rollNormally } from './helpers/dice.js';
 
 const card = (page) => page.getByRole('dialog', { name: 'Bilan de séance' }).getByRole('img');
 
@@ -14,7 +14,7 @@ test('tells the session on a card, without what was undone, and starts over', as
   await page.keyboard.press('Escape');
 
   await nextRolls(page, [[20, 20], [7, 8]]);
-  await page.getByRole('button', { name: 'Lancer ensemble l’attaque et les dégâts de Épée longue' }).click();
+  await rollNormally(page.getByRole('button', { name: 'Lancer ensemble l’attaque et les dégâts de Épée longue' }));
   await page.keyboard.press('Enter');
   await runCommand(page, '-9');
   await runCommand(page, '+4 po');
@@ -34,7 +34,7 @@ test('tells the session on a card, without what was undone, and starts over', as
   await expect(page.getByRole('dialog', { name: 'Bilan de séance' })).toContainText('Rien à raconter pour l’instant');
 });
 
-test('tells everything since the first roll, what an advantage saved included', async ({ page }) => {
+test('tells everything since the first roll, what an advantage saved included', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await clickToolbarAction(page, 'Bilan de séance');

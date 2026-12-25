@@ -39,13 +39,34 @@
 .chip-name { max-width: 128px; overflow: hidden; color: var(--ink-light); font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .chip:is(button) { cursor: pointer; }
 
-/* The right click of a roll, or its tap: its other modes. */
-.roll-mode-menu { position: fixed; z-index: 130; display: grid; min-width: 172px; gap: 2px; padding: 5px; border: 1px solid var(--border); border-radius: 10px; background: var(--parch); box-shadow: 0 10px 30px rgba(20, 8, 18, .3); color: var(--ink); }
-.roll-mode-title { max-width: 210px; padding: 5px 12px 3px; overflow: hidden; color: var(--ink-light); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.roll-mode-option { min-height: 36px; padding: 5px 12px; border-radius: 7px; font-size: 14px; font-weight: 600; text-align: start; touch-action: manipulation; }
-.roll-mode-option:is(:hover, :focus-visible) { outline: 0; background: var(--tint); }
-.roll-mode-option[data-mode='avantage'] { color: var(--success); }
-.roll-mode-option[data-mode='desavantage'] { color: var(--failure); }
+/* The right click of a roll, or its tap: its other modes. A block of its own, under a title cut in the band of the theme. */
+.roll-mode-menu { position: fixed; inset: auto; display: grid; margin: 0; min-width: 186px; max-width: 250px; gap: 4px; padding: 0 0 6px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--parch); box-shadow: 0 12px 34px rgba(20, 8, 18, .38); color: var(--ink); text-align: start; animation: roll-mode-opens 150ms cubic-bezier(.2, .8, .3, 1.15); }
+@keyframes roll-mode-opens { from { opacity: 0; scale: .86; } }
+.roll-mode-title { margin-bottom: 2px; padding: 7px 14px 8px; overflow: hidden; border-bottom: 1px solid var(--band-line); background: var(--band); color: var(--on-band); font: 400 17px/1.2 var(--display-font); text-overflow: ellipsis; white-space: nowrap; }
+.roll-mode-option { display: flex; min-height: 42px; align-items: center; gap: 10px; margin-inline: 6px; padding: 3px 12px 3px 8px; border-radius: 9px; background: color-mix(in oklab, var(--die) 10%, var(--paper)); font-size: 15px; font-weight: 600; text-align: start; touch-action: manipulation; }
+.roll-mode-option:not([data-sides]) { --die: var(--stone); }
+.roll-mode-option[data-mode='avantage'] { --die: var(--success); }
+.roll-mode-option[data-mode='desavantage'] { --die: var(--failure); }
+/* Between the two, it takes no side: the red of some themes is that of a disadvantage. */
+.roll-mode-option[data-mode='avantage'] + .roll-mode-option { --die: var(--ink-light); }
+.roll-mode-option:is(:hover, :focus-visible) { background: color-mix(in oklab, var(--die) 22%, var(--paper)); }
+.roll-mode-option:focus-visible { outline: 2px solid color-mix(in oklab, var(--die) 60%, transparent); outline-offset: -2px; }
+
+/* The better die stands above the other, the worse one below. Both count for a critical hit. */
+.mode-dice { position: relative; width: 38px; height: 34px; flex: none; }
+.mode-dice .shape { position: absolute; top: 4px; left: 6px; width: 26px; height: 26px; transition: rotate 380ms cubic-bezier(.2, .8, .3, 1.2); }
+.mode-dice .shape:not(:only-child) { width: 23px; height: 23px; }
+.mode-dice .shape:first-child:not(:only-child) { left: 0; animation: mode-dice-part 320ms cubic-bezier(.2, .8, .3, 1.2); }
+.mode-dice .shape:last-child:not(:only-child) { left: 15px; stroke: color-mix(in oklab, var(--die) 10%, var(--paper)); stroke-width: 2.4; }
+@keyframes mode-dice-part { from { translate: 13px 0; } }
+[data-mode='avantage'] .mode-dice .shape:first-child { top: 10px; }
+[data-mode='avantage'] .mode-dice .shape:last-child { top: 1px; }
+[data-mode='desavantage'] .mode-dice .shape:first-child { top: 1px; }
+[data-mode='desavantage'] .mode-dice .shape:last-child { top: 10px; }
+[data-mode='critical'] .mode-dice .shape { top: 6px; }
+:is([data-mode='avantage'], [data-mode='desavantage']) .mode-dice .shape:first-child { fill: color-mix(in oklab, var(--die) 12%, var(--paper)); stroke: color-mix(in oklab, var(--die) 45%, var(--border)); }
+:is([data-mode='avantage'], [data-mode='desavantage']) .mode-dice .shape:first-child path { stroke: color-mix(in oklab, var(--die) 30%, transparent); }
+.roll-mode-option:hover .shape:last-child { rotate: 60deg; }
 
 /* A die on its own, its number inside. A darker tone: the white reads on every gem. */
 :is(.bare-dice button, .fallen-die, .roll-add button) { display: grid; place-items: center; color: var(--on-die, #fff); }
@@ -63,4 +84,4 @@
   .check--s b { font-size: 14px; }
   .chip { min-height: 42px; padding-inline: 9px 12px; }
 }
-@media (pointer: coarse) { .roll-mode-option { min-height: 48px; font-size: 16px; } }
+@media (pointer: coarse) { .roll-mode-option { min-height: 50px; font-size: 16.5px; } }

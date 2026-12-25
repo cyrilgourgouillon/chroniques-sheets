@@ -2,6 +2,7 @@ import {
   useEffect, useId, useRef, useState,
 } from 'react';
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
 import { useDice } from '../context/DiceContext';
@@ -28,6 +29,7 @@ export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayPr
     log, rolling, roll, rollExpression, clear,
   } = useDice();
   const { data } = useSheet();
+  const { plainSheet } = usePreferences();
   const { mode, setMode } = useNextRoll();
   const lastRoll = rolling ? null : log[0];
   const [expression, setExpression] = useState('');
@@ -93,7 +95,7 @@ export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayPr
             onChange={(event) => setExpression(event.target.value)}
             onKeyDown={(event) => {
               // The formula is still refused, as any other that means nothing. Whoever insists gets what it is worth.
-              if (event.key !== 'Enter' || event.nativeEvent.isComposing || !isNoDie(expression)) return;
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing || plainSheet || !isNoDie(expression)) return;
               event.preventDefault();
               throwNoDie(expression);
             }}

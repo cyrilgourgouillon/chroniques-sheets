@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { TourGuides, type TourId } from '@/features/navigation';
 import { PALETTE_EXAMPLE_GROUPS } from '@/features/search';
 import { t, useLanguage } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import Modal from '@/shared/ui/common/Modal';
 import ShortcutKeys from '@/shared/ui/common/ShortcutKeys';
-import { SHORTCUT_GROUPS } from './shortcuts';
+import { GROUPS_WITHOUT_SINGLE_KEYS, SHORTCUT_GROUPS } from './shortcuts';
 
 interface ShortcutsHelpProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export default function ShortcutsHelp({
   isOpen, onClose, onStartTour, onTryExample, children,
 }: ShortcutsHelpProps) {
   const language = useLanguage();
+  const { keyShortcuts } = usePreferences();
   return (
     <Modal
       id="keyboard-shortcuts-dialog"
@@ -52,7 +54,7 @@ export default function ShortcutsHelp({
           ))}
         </section>
         <div className="shortcuts-groups">
-          {SHORTCUT_GROUPS.map(({ id, titleKey, shortcuts }) => (
+          {(keyShortcuts ? SHORTCUT_GROUPS : GROUPS_WITHOUT_SINGLE_KEYS).map(({ id, titleKey, shortcuts }) => (
             <section key={id} aria-labelledby={`shortcuts-${id}-title`}>
               <h3 id={`shortcuts-${id}-title`}>{t(titleKey)}</h3>
               <dl>
@@ -68,7 +70,7 @@ export default function ShortcutsHelp({
               </dl>
             </section>
           ))}
-          <p className="shortcuts-note">{t('keyboardShortcutsHelp')}</p>
+          <p className="shortcuts-note">{t(keyShortcuts ? 'keyboardShortcutsHelp' : 'keyShortcutsOff')}</p>
         </div>
       </div>
     </Modal>

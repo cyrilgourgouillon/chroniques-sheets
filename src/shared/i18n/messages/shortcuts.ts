@@ -2,6 +2,7 @@ export const shortcuts = {
   closeShortcuts: { fr: 'Fermer les raccourcis', en: 'Close shortcuts' },
   keyboardShortcuts: { fr: 'Aide et raccourcis', en: 'Help and shortcuts' },
   keyboardShortcutsHelp: { fr: 'Les touches seules sont inactives pendant la saisie.', en: 'Single keys are disabled while typing.' },
+  keyShortcutsOff: { fr: 'Les raccourcis à une touche sont coupés dans les paramètres.', en: 'Single-key shortcuts are turned off in the settings.' },
   quickGuide: { fr: 'Guide rapide', en: 'Quick guide' },
   shortcutsInPalette: { fr: 'Dans la recherche', en: 'In the search' },
   typedCommands: { fr: 'Ce que vous pouvez écrire', en: 'What you can type' },

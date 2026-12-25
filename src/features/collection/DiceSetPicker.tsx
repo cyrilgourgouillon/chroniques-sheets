@@ -4,6 +4,7 @@ import {
 } from '@/features/dice';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { DEFAULT_THEME } from '@/shared/sheet/defaults';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -18,6 +19,7 @@ export default function DiceSetPicker() {
   const { data, update } = useSheet();
   const collection = useCollection();
   const { found } = collection;
+  const { plainSheet } = usePreferences();
   const isRandom = hasRandomDice(data);
   const chosen = isRandom ? undefined : diceSetOf(data);
   const [isForgotten, setIsForgotten] = useState(false);
@@ -51,13 +53,18 @@ export default function DiceSetPicker() {
           </span>
         </label>
       </div>
-      {!isRandom && <p className="hint">{story ? t(story.storyKey) : t('gemStory')}</p>}
-      {missing > 0 && <p className="hint">{t(missing === 1 ? 'oneSetMissing' : 'setsMissing', { count: missing })}</p>}
-      {missing > 0 && hasNotebook(collection) && <p className="hint">{t('diceNotebookHint')}</p>}
-      {!found.includes(RAREST_SET) && <SealedSet />}
-      <div className="dice-sets-actions">
-        <button type="button" className="quiet" data-armed={armed || undefined} onClick={trigger} onBlur={disarm}>{t(armed ? 'confirmForgetCollection' : 'forgetCollection')}</button>
-      </div>
+      {/* Where they come from, and what is still missing, are for who plays along. */}
+      {!plainSheet && (
+        <>
+          {!isRandom && <p className="hint">{story ? t(story.storyKey) : t('gemStory')}</p>}
+          {missing > 0 && <p className="hint">{t(missing === 1 ? 'oneSetMissing' : 'setsMissing', { count: missing })}</p>}
+          {missing > 0 && hasNotebook(collection) && <p className="hint">{t('diceNotebookHint')}</p>}
+          {!found.includes(RAREST_SET) && <SealedSet />}
+          <div className="dice-sets-actions">
+            <button type="button" className="quiet" data-armed={armed || undefined} onClick={trigger} onBlur={disarm}>{t(armed ? 'confirmForgetCollection' : 'forgetCollection')}</button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

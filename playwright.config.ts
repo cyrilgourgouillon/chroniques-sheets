@@ -9,7 +9,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  // The dice are drawn in software: more browsers than that would only wait for each other.
+  workers: process.env.CI ? 2 : '35%',
   reporter: [['list'], ['html', { open: 'never' }]],
   // Machines without a graphics card draw the dice in software, which slows the throws down.
   timeout: 60_000,
@@ -29,6 +30,8 @@ export default defineConfig({
     },
     {
       name: 'chromium-mobile',
+      // A finger, a small screen, one chapter at a time: only what they change.
+      grepInvert: /@any-screen/,
       use: { ...devices['Pixel 7'] },
     },
   ],

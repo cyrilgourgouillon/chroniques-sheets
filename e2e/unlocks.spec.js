@@ -1,8 +1,8 @@
 import {
-  clickToolbarAction, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, rename, test,
+  ANY_SCREEN, clickToolbarAction, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, rename, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
-import { nextRolls } from './helpers/dice.js';
+import { nextRolls, rollNormally } from './helpers/dice.js';
 
 /* Everything that is found by playing, with the very gesture that finds it, then read again after a reload. */
 
@@ -49,57 +49,49 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
-test('dragon: the tenth natural 20, on a roll of the sheet only', async ({ page }) => {
+test('dragon: the tenth natural 20, on a roll of the sheet only', ANY_SCREEN, async ({ page }) => {
   await start(page, { deeds: { naturalTwenties: 9 } });
   await land(page, [[20, 20]], () => runCommand(page, 'd20'));
   expect((await stored(page)).deeds.naturalTwenties).toBe(9);
-  await land(page, [[20, 20]], () => initiative(page).click());
+  await land(page, [[20, 20]], () => rollNormally(initiative(page)));
   await expectFound(page, 'Trésor de dragon', 'dragon');
 });
 
-test('obsidian: the fifth blow that could not hit harder', async ({ page, isMobile }) => {
+test('obsidian: the fifth blow that could not hit harder', ANY_SCREEN, async ({ page }) => {
   await start(page, { deeds: { highestBlows: 4 } });
-  const strike = async () => {
-    const damage = page.getByRole('button', { name: /^Lancer Épée longue · dégâts, / });
-    if (!isMobile) return damage.click();
-    // A finger is asked which damage it wants.
-    await damage.tap();
-    return page.getByRole('menuitem', { name: 'Normal' }).tap();
-  };
+  const strike = () => rollNormally(page.getByRole('button', { name: /^Lancer Épée longue · dégâts, / }));
   await land(page, [[7, 8]], strike);
   await land(page, [[8, 8]], strike);
   await expectFound(page, 'Obsidienne', 'obsidian');
 });
 
-test('bone: the third return from 0 hit points', async ({ page }) => {
+test('bone: the third return from 0 hit points', ANY_SCREEN, async ({ page }) => {
   await start(page, { deeds: { returns: 2 } });
   await changeHitPoints(page, 99, 'Dégâts');
   await changeHitPoints(page, 5, 'Soins');
   await expectFound(page, 'Os ancien', 'bone');
 });
 
-test('frost: the fifth spell held through the blows', async ({ page, isMobile }) => {
+test('frost: the fifth spell held through the blows', ANY_SCREEN, async ({ page }) => {
   await start(page, { deeds: { heldSpells: 4 } });
   await runCommand(page, '+ sort Bénédiction');
   await panel(page).locator('.fold').filter({ hasText: 'Particularités' }).locator('summary').click();
   await panel(page).getByRole('checkbox', { name: 'Concentration' }).check();
   await finishPanel(page, 'Ajouter');
-  if (isMobile) await openChapter(page, 'Magie');
   await page.getByRole('button', { name: 'Se concentrer sur Bénédiction' }).click();
-  if (isMobile) await openChapter(page, 'Combat');
   await changeHitPoints(page, 9, 'Dégâts');
-  await land(page, [[14, 20]], () => page.getByRole('button', { name: /^Lancer Concentration, DD/ }).click());
+  await land(page, [[14, 20]], () => rollNormally(page.getByRole('button', { name: /^Lancer Concentration, DD/ })));
   await expectFound(page, 'Givre', 'frost');
 });
 
-test('night: the third long rest', async ({ page }) => {
+test('night: the third long rest', ANY_SCREEN, async ({ page }) => {
   await start(page, { deeds: { nights: 2 } });
   await page.getByRole('button', { name: 'Repos long' }).click();
   await finishPanel(page, 'Finir le repos long');
   await expectFound(page, 'Nuit étoilée', 'night');
 });
 
-test('steel: ten rounds without an idle one, even if the page is loaded again in the middle', async ({ page }) => {
+test('steel: ten rounds without an idle one, even if the page is loaded again in the middle', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   await page.getByRole('button', { name: 'Suivre le combat' }).click();
   const turn = page.getByRole('region', { name: 'Suivi du combat' });
@@ -119,7 +111,7 @@ test('steel: ten rounds without an idle one, even if the page is loaded again in
   await expectFound(page, 'Acier', 'steel');
 });
 
-test('steel: a round without doing anything costs the fight', async ({ page }) => {
+test('steel: a round without doing anything costs the fight', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   await page.getByRole('button', { name: 'Suivre le combat' }).click();
   const turn = page.getByRole('region', { name: 'Suivi du combat' });
@@ -132,7 +124,7 @@ test('steel: a round without doing anything costs the fight', async ({ page }) =
   expect((await stored(page)).found ?? []).toEqual([]);
 });
 
-test('fate: the fifth time the second d20 changes everything', async ({ page }) => {
+test('fate: the fifth time the second d20 changes everything', ANY_SCREEN, async ({ page }) => {
   await start(page, { deeds: { twists: 4 } });
   await land(page, [[1, 20], [13, 20]], async () => {
     await initiative(page).click({ button: 'right' });
@@ -141,16 +133,16 @@ test('fate: the fifth time the second d20 changes everything', async ({ page }) 
   await expectFound(page, 'Destin', 'fate');
 });
 
-test('glass: dice thrown under a sixth theme', async ({ page }) => {
+test('glass: dice thrown under a sixth theme', ANY_SCREEN, async ({ page }) => {
   await start(page, { themes: ['wizard', 'cleric', 'rogue', 'bard', 'monk'] });
-  await land(page, [[7, 20]], () => initiative(page).click());
+  await land(page, [[7, 20]], () => rollNormally(initiative(page)));
   await expectFound(page, 'Vitrail', 'glass');
 });
 
-test('phylactery: the sixth death save passed', async ({ page }) => {
+test('phylactery: the sixth death save passed', ANY_SCREEN, async ({ page }) => {
   await start(page, { deeds: { deathSaves: 5 } });
   await changeHitPoints(page, 99, 'Dégâts');
-  await land(page, [[15, 20]], () => page.getByRole('button', { name: 'Lancer une sauvegarde contre la mort' }).click());
+  await land(page, [[15, 20]], () => rollNormally(page.getByRole('button', { name: 'Lancer une sauvegarde contre la mort' })));
   await expectFound(page, 'Phylactère', 'phylactery');
 });
 
@@ -158,26 +150,26 @@ test('phylactery: the sixth death save passed', async ({ page }) => {
 async function fall(page, successes) {
   await changeHitPoints(page, 99, 'Dégâts');
   const save = page.getByRole('button', { name: 'Lancer une sauvegarde contre la mort' });
-  for (const value of [4, 7, ...Array.from({ length: successes }, () => 13)]) await land(page, [[value, 20]], () => save.click());
+  for (const value of [4, 7, ...Array.from({ length: successes }, () => 13)]) await land(page, [[value, 20]], () => rollNormally(save));
   return save;
 }
 
-test('kintsugi: the third success when two failures are already there', async ({ page }) => {
+test('kintsugi: the third success when two failures are already there', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   const save = await fall(page, 2);
   await expect(page.getByRole('region', { name: 'Kintsugi' })).toHaveCount(0);
-  await land(page, [[12, 20]], () => save.click());
+  await land(page, [[12, 20]], () => rollNormally(save));
   await expectFound(page, 'Kintsugi', 'kintsugi');
 });
 
-test('kintsugi: a natural 20 on the brink, and not a hit point given by a companion', async ({ page }) => {
+test('kintsugi: a natural 20 on the brink, and not a hit point given by a companion', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   await fall(page, 0);
   await changeHitPoints(page, 1, 'Soins');
   await expect.poll(async () => (await stored(page)).deeds?.returns).toBe(1);
   expect((await stored(page)).found).not.toContain('kintsugi');
   const save = await fall(page, 0);
-  await land(page, [[20, 20]], () => save.click());
+  await land(page, [[20, 20]], () => rollNormally(save));
   await expectFound(page, 'Kintsugi', 'kintsugi');
 });
 
@@ -187,7 +179,7 @@ const pick = async (page, mode) => {
   await page.getByRole('menuitem', { name: mode, exact: true }).click();
 };
 
-test('eclipse: a 1 and a 20 that fall together, on a roll of the sheet only', async ({ page }) => {
+test('eclipse: a 1 and a 20 that fall together, on a roll of the sheet only', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   await land(page, [[1, 20], [19, 20]], () => pick(page, 'Avantage'));
   expect((await stored(page)).found).toEqual([]);
@@ -199,7 +191,7 @@ test('eclipse: a 1 and a 20 that fall together, on a roll of the sheet only', as
   await expect(notebook(page).locator('.discovery-plate')).toContainText('Obtenu aux dés');
 });
 
-test('eclipse: the sky stops the first time, whatever the dice, then only for its own', async ({ page }) => {
+test('eclipse: the sky stops the first time, whatever the dice, then only for its own', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await start(page, {});
   const sky = page.locator('.dice-flight canvas[data-critical-effect="conjunction"]');
@@ -262,7 +254,7 @@ test('eclipse: without inspiration, the dice let go of each other, and can still
   await expect(page.locator('.dice-flash-total')).toBeVisible();
 });
 
-test('jelly: the fourth effect on a character, whatever it is', async ({ page }) => {
+test('jelly: the fourth effect on a character, whatever it is', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   await runCommand(page, '+empoisonné');
   await runCommand(page, 'effet bénédiction 10');
@@ -275,7 +267,7 @@ test('jelly: the fourth effect on a character, whatever it is', async ({ page })
   await expectFound(page, 'Gelée', 'jelly');
 });
 
-test('forgotten: the last line of the help has to be typed', async ({ page }) => {
+test('forgotten: the last line of the help has to be typed', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   const help = page.getByRole('dialog', { name: 'Aide et raccourcis' });
   await clickToolbarAction(page, 'Aide et raccourcis');
@@ -295,9 +287,9 @@ test('forgotten: the last line of the help has to be typed', async ({ page }) =>
   await expect(last).toHaveText('L’OubliéIl attendait ici. Il n’attend plus');
 });
 
-test('opal: comes with the tenth of the others', async ({ page }) => {
+test('opal: comes with the tenth of the others', ANY_SCREEN, async ({ page }) => {
   await start(page, { found: ['dragon', 'obsidian', 'bone', 'frost', 'night', 'steel', 'fate', 'code', 'billiards'], deeds: { naturalOnes: 9 } });
-  await land(page, [[1, 20]], () => initiative(page).click());
+  await land(page, [[1, 20]], () => rollNormally(initiative(page)));
   await page.getByRole('region', { name: 'Braise' }).getByRole('button', { name: 'Plus tard' }).click();
   await expectFound(page, 'Opale', 'opal');
 });
@@ -329,7 +321,7 @@ test('pixels: every choice of the workshop is a touch, and quick ones all count'
   await expectFound(page, 'Pixels', 'pixels');
 });
 
-test('each secret word is written down, and still is after a reload', async ({ page }) => {
+test('each secret word is written down, and still is after a reload', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   const words = {
     miaou: 'meow', abracadabra: 'abracadabra', taverne: 'tavern', mimique: 'mimic', tricher: 'cheat', dracarys: 'dracarys', nox: 'nox', mellon: 'mellon', yeepee: 'yeepee', 42: 'answer', pixel: 'dog', insulte: 'insult',
@@ -348,10 +340,10 @@ test('each secret word is written down, and still is after a reload', async ({ p
   await expect(list.locator('p')).toHaveCount(0);
 });
 
-test('what happens to who plays is written down as well', async ({ page }) => {
+test('what happens to who plays is written down as well', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
-  await land(page, [[1, 20]], () => initiative(page).click());
-  await land(page, [[1, 20]], () => initiative(page).click());
+  await land(page, [[1, 20]], () => rollNormally(initiative(page)));
+  await land(page, [[1, 20]], () => rollNormally(initiative(page)));
   await expect.poll(() => memories(page)).toEqual(['jail']);
   await page.getByRole('button', { name: 'Le mot de la fin' }).click();
   await expect(page.getByRole('dialog', { name: 'Générique' })).toBeVisible();
@@ -368,7 +360,7 @@ test('what happens to who plays is written down as well', async ({ page }) => {
   await expect(notebook(page).locator('.postcards--secrets').last().getByRole('button')).toHaveCount(all.length);
 });
 
-test('a die without a face, a rich purse and the last word are written down too', async ({ page }) => {
+test('a die without a face, a rich purse and the last word are written down too', ANY_SCREEN, async ({ page }) => {
   await start(page, {});
   const card = page.locator('.no-die');
   await runCommand(page, 'd0');
@@ -405,7 +397,7 @@ for (const [sight, rest, nights] of [
   ['butterfly', 'Repos court', 16],
   ['cube', 'Repos court', 10],
 ]) {
-  test(`a rest shows and keeps: ${sight}`, async ({ page }) => {
+  test(`a rest shows and keeps: ${sight}`, ANY_SCREEN, async ({ page }) => {
     await start(page, { found: ['night'], deeds: { nights } });
     await page.getByRole('button', { name: rest }).click();
     await expect(panel(page).getByRole('img').first()).toBeVisible();
@@ -441,7 +433,7 @@ test('the notebook has a badge while something in it is unread, and only then', 
   await expect(menuBadge).toHaveCount(0);
 });
 
-test('the tavern and the door may tell of the ritual, to who has not done it yet', async ({ page }) => {
+test('the tavern and the door may tell of the ritual, to who has not done it yet', ANY_SCREEN, async ({ page }) => {
   // The visits are counted from the hour: at this one, the next is one of the few that hear of it.
   const NEXT_IS_RARE = new Date((Math.floor(Date.UTC(2026, 11, 24) / 60_000 / 300) * 300 - 1) * 60_000);
   await page.clock.setFixedTime(NEXT_IS_RARE);
@@ -467,7 +459,7 @@ test('the tavern and the door may tell of the ritual, to who has not done it yet
   await expect(said).not.toContainText('voyageur inspiré');
 });
 
-test('the clues only show to who asks for them, and stay as they were left', async ({ page }) => {
+test('the clues only show to who asks for them, and stay as they were left', ANY_SCREEN, async ({ page }) => {
   await start(page, { found: ['ember'] });
   await clickToolbarAction(page, 'Le carnet');
   const clues = notebook(page).getByRole('switch', { name: /^Afficher les indices/ });

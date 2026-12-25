@@ -7,12 +7,13 @@ import { weaponRolls } from '@/features/combat/model';
 import {
   checkRequest, expressionRequest, performRoll, withSecondD20, type Roll, type RollRequest,
 } from '@/features/dice/model';
+import { updatePreferences } from '@/shared/preferences';
 import {
   afterConcentrationSave, changeHitPoints, concentrateOn, getSheetActionMergeKey, getSheetChanges, recordSheetAction, setHitPoints, type SheetHistoryEntry,
 } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import {
-  hasFoundAll, hasNews, hasNotebook, leftToFind, normalizeCollection, usedCode, withDeeds, withEverything, type Collection,
+  callEclipse, findEverySet, findEverything, forgetCollection, getCollection, hasFoundAll, hasNews, hasNotebook, leftToFind, normalizeCollection, recordDeeds, recordRace, remember, usedCode, withDeeds, withEverything, type Collection,
 } from './collectionStore';
 import {
   countHighestBlows, deedsOfChange, deedsOfRoll, FINDS, followFight, FOUND_SETS, GIVEN_SETS, isLongFight, LINKED_FILE, nearnessOfCat, RAREST_SET, SETS_BEFORE_OPAL, sinceLastLook, type Deeds, type Fight,
@@ -413,4 +414,24 @@ test('the notebook appears with the first find, and a find leaves the cat and it
   assert.equal(hasNotebook(before), true);
   const { collection } = withDeeds(before, { naturalOnes: 1 });
   assert.deepEqual([collection.cat, collection.memories], [before.cat, before.memories]);
+});
+
+test('the plain sheet writes nothing, whoever asks, and starts again where it stopped', () => {
+  const before = getCollection();
+  const doEverything = () => {
+    recordDeeds({ naturalTwenties: 99, nights: 99 }, 'Isolde');
+    remember('moth', 'Isolde');
+    recordRace(120, 'Isolde');
+    callEclipse('Isolde');
+    findEverySet();
+    findEverything('Isolde');
+  };
+  updatePreferences({ plainSheet: true });
+  doEverything();
+  assert.equal(getCollection(), before);
+  updatePreferences({ plainSheet: false });
+  assert.equal(getCollection(), before);
+  doEverything();
+  assert.notDeepEqual(getCollection(), before);
+  forgetCollection();
 });

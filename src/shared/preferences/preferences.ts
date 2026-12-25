@@ -11,10 +11,20 @@ export interface Preferences {
   reduceMotion: boolean;
   /** The blocks and the windows are dark, with the themes that leave the choice. */
   darkTiles: boolean;
+  /** The screen does not turn off while the page shows. */
+  keepAwake: boolean;
+  /** A letter or a digit on its own does something. Those with Ctrl always work. */
+  keyShortcuts: boolean;
+  /** Nothing to find, nothing that surprises: only the sheet. What was found is kept, and waits. */
+  plainSheet: boolean;
+  /** Without them the result shows at once, and what follows about throws no longer matters. */
+  animatedDice: boolean;
   dismissDiceOnClick: boolean;
   /** What a natural 20 or a natural 1 sets off. Without it, the die falls and gives its result all the same. */
   criticalEffects: boolean;
   manualDiceThrow: boolean;
+  /** On a touch screen, a d20 asks for advantage or disadvantage before it rolls. */
+  askRollMode: boolean;
   /** Percentages. The first two only matter when no hand throws the dice. */
   diceThrowPower: number;
   diceSpinPower: number;
@@ -26,9 +36,14 @@ const STORAGE_KEY = 'perso_preferences';
 export const DEFAULT_PREFERENCES: Preferences = {
   reduceMotion: false,
   darkTiles: false,
+  keepAwake: false,
+  keyShortcuts: true,
+  plainSheet: false,
+  animatedDice: true,
   dismissDiceOnClick: true,
   criticalEffects: true,
   manualDiceThrow: false,
+  askRollMode: true,
   diceThrowPower: 100,
   diceSpinPower: 100,
   diceSize: 100,
@@ -54,12 +69,18 @@ function readPercentage(value: unknown, key: keyof typeof PREFERENCE_LIMITS) {
 }
 
 export function normalizePreferences(source: Partial<Record<keyof Preferences, unknown>>): Preferences {
+  const flag = (key: Exclude<keyof Preferences, keyof typeof PREFERENCE_LIMITS>) => readFlag(source[key], DEFAULT_PREFERENCES[key]);
   return {
-    reduceMotion: readFlag(source.reduceMotion, DEFAULT_PREFERENCES.reduceMotion),
-    darkTiles: readFlag(source.darkTiles, DEFAULT_PREFERENCES.darkTiles),
-    dismissDiceOnClick: readFlag(source.dismissDiceOnClick, DEFAULT_PREFERENCES.dismissDiceOnClick),
-    criticalEffects: readFlag(source.criticalEffects, DEFAULT_PREFERENCES.criticalEffects),
-    manualDiceThrow: readFlag(source.manualDiceThrow, DEFAULT_PREFERENCES.manualDiceThrow),
+    reduceMotion: flag('reduceMotion'),
+    darkTiles: flag('darkTiles'),
+    keepAwake: flag('keepAwake'),
+    keyShortcuts: flag('keyShortcuts'),
+    plainSheet: flag('plainSheet'),
+    animatedDice: flag('animatedDice'),
+    dismissDiceOnClick: flag('dismissDiceOnClick'),
+    criticalEffects: flag('criticalEffects'),
+    manualDiceThrow: flag('manualDiceThrow'),
+    askRollMode: flag('askRollMode'),
     diceThrowPower: readPercentage(source.diceThrowPower, 'diceThrowPower'),
     diceSpinPower: readPercentage(source.diceSpinPower, 'diceSpinPower'),
     diceSize: readPercentage(source.diceSize, 'diceSize'),

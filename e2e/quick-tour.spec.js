@@ -1,5 +1,5 @@
 import {
-  expect, openApp, openEmptyApp, revealToolbarActions, test,
+  ANY_SCREEN, expect, openApp, openEmptyApp, revealToolbarActions, test,
 } from './fixtures.js';
 
 test('guides through the page, chapter by chapter on a phone, and gives the focus back', async ({ page, isMobile }) => {
@@ -56,7 +56,7 @@ test('guides through a fight or a level, opens what it tells about, and changes 
   await expect(page.getByRole('button', { name: 'Annuler la dernière modification' })).toBeDisabled();
 });
 
-test('offers the tour after a first character, once', async ({ page }) => {
+test('offers the tour after a first character, once', ANY_SCREEN, async ({ page }) => {
   await openEmptyApp(page);
   const prompt = page.getByRole('dialog', { name: 'Votre premier personnage !' });
   await expect(prompt).toHaveCount(0);

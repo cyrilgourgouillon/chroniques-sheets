@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DEFAULT_PREFERENCES } from '@/shared/preferences';
 import {
   placeCard, scrollPlace, shadesAround, spotlightOn,
 } from './placement';
@@ -57,15 +58,32 @@ test('the guides speak both languages, briefly, and only of what a character has
     const { steps } = TOURS[id];
     assert.ok(steps.length >= 3 && steps.length <= 10, `${id}: ${steps.length} steps`);
     steps.forEach(({ title, text, points = [] }) => {
-      assert.ok(points.length <= 3, title.en);
       [title, text, ...points].forEach(({ fr, en }) => {
         assert.ok(fr && en && fr !== en, fr || en);
         assert.ok(Math.max(fr.length, en.length) <= 150, `too long: ${fr}`);
       });
     });
     // A mouse is never told to tap, nor a finger to right-click.
-    assert.ok(stepsFor(id, 'touch').every(({ on, points = [] }) => on !== 'mouse' && points.every((point) => point.on !== 'mouse')));
+    assert.ok(stepsFor(id, 'touch', DEFAULT_PREFERENCES).every(({ on, points = [] }) => on !== 'mouse' && points.every((point) => point.on !== 'mouse')));
+    // Whatever the hand and the settings, as many steps, and none that goes on for too long.
+    for (const hand of ['mouse', 'touch'] as const) {
+      for (const isOn of [true, false]) {
+        const followed = stepsFor(id, hand, { ...DEFAULT_PREFERENCES, askRollMode: isOn, keyShortcuts: isOn });
+        assert.equal(followed.length, stepsFor(id, 'mouse', DEFAULT_PREFERENCES).length, id);
+        assert.ok(followed.every(({ points = [] }) => points.length <= 3), id);
+      }
+    }
   });
+  const told = (settings: { askRollMode: boolean; keyShortcuts: boolean }) => (['mouse', 'touch'] as const)
+    .map((hand) => JSON.stringify(TOUR_IDS.map((id) => stepsFor(id, hand, { ...DEFAULT_PREFERENCES, ...settings }))));
+  // What a setting takes away is not told about.
+  const [byMouse, byFinger] = told({ askRollMode: false, keyShortcuts: false });
+  assert.doesNotMatch(byMouse, /Au clavier/);
+  assert.match(byFinger, /il sert au prochain d20/);
+  assert.doesNotMatch(byFinger, /Au toucher, il demande|Deux touches au même endroit/);
+  const [byKeyboard, byTap] = told({ askRollMode: true, keyShortcuts: true });
+  assert.match(byKeyboard, /Au clavier : V/);
+  assert.match(byTap, /Au toucher, il demande/);
   const [fighter, wizard] = [{ classe: 'Guerrier', niveau: '20' }, {
     classe: 'Magicien', niveau: '3', sorts_lignes: '1', sort1_nom: 'Projectile magique',
   }];
