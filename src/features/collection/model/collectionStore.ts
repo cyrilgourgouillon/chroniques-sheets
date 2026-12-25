@@ -4,6 +4,7 @@ import {
 } from '@/features/appearance/pixels/cat';
 import { TURN_PARTS } from '@/features/character/model';
 import type { DiceSetId } from '@/features/dice/model';
+import { getPreferences, usePreferences } from '@/shared/preferences';
 import type { SheetHistoryEntry } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import {
@@ -197,17 +198,22 @@ function write(next: Collection) {
   publish(next);
 }
 
+/** Nothing is found with the plain sheet, and nothing counts towards it either: the notebook stays as it was. */
+const unlessPlain = <Args extends unknown[]>(record: (...args: Args) => void) => (...args: Args) => {
+  if (!getPreferences().plainSheet) record(...args);
+};
+
 const now = (who: string): Memory => ({ on: new Date().toISOString(), who: who.trim() });
 
-export function recordDeeds(done: Deeds, who = '') {
+export const recordDeeds = unlessPlain((done: Deeds, who: string = '') => {
   if (!Object.values(done).some(Boolean)) return;
   const { collection, earned } = withDeeds(getCollection(), done);
   if (earned.length) waiting = [...waiting, ...earned];
   write(earned.includes(RAREST_SET) ? { ...collection, eclipse: { by: 'luck', ...now(who) } } : collection);
-}
+});
 
 /** The two dice were held as they should. The dice of the eclipse only come once, and luck may have brought them first. */
-export function callEclipse(who: string) {
+export const callEclipse = unlessPlain((who: string) => {
   const collection = getCollection();
   const { found, memories } = collection;
   const memory = now(who);
@@ -218,10 +224,10 @@ export function callEclipse(who: string) {
   }
   waiting = [...waiting, RAREST_SET];
   write({ ...noted, found: FOUND_SETS.filter((set) => set === RAREST_SET || found.includes(set)), eclipse: { by: 'ritual', ...memory } });
-}
+});
 
 /** What a change of this character's sheet has earned, a fight that lasts included. */
-export function recordChange(change: SheetHistoryEntry<SheetData>, character: string) {
+export const recordChange = unlessPlain((change: SheetHistoryEntry<SheetData>, character: string) => {
   const collection = getCollection();
   const fight = collection.fights[character] ?? null;
   const next = followFight(fight, change);
@@ -230,22 +236,22 @@ export function recordChange(change: SheetHistoryEntry<SheetData>, character: st
     write({ ...collection, fights: next ? { ...others, [character]: next } : others });
   }
   recordDeeds({ ...deedsOfChange(change), longFights: !isLongFight(fight) && isLongFight(next) ? 1 : 0 });
-}
+});
 
 /** Only the first time is written down. A rest gives its moment as well. */
-export function remember(keepsake: Keepsake, who: string, moment?: string) {
+export const remember = unlessPlain((keepsake: Keepsake, who: string, moment?: string) => {
   const collection = getCollection();
   if (collection.memories[keepsake]) return;
   write({
     ...collection, memories: { ...collection.memories, [keepsake]: now(who) }, lastSight: moment ? { moment, sight: keepsake } : collection.lastSight,
   });
-}
+});
 
 /** Only the longest race is kept, whoever runs. */
-export function recordRace(metres: number, who: string) {
+export const recordRace = unlessPlain((metres: number, who: string) => {
   const collection = getCollection();
   if (metres > (collection.race?.metres ?? 0)) write({ ...collection, race: { metres, who: who.trim() } });
-}
+});
 
 export const changeCat = (changes: Partial<Cat>) => write({ ...getCollection(), cat: normalizeCat({ ...getCollection().cat, ...changes }) });
 
@@ -266,7 +272,7 @@ export function dismissEarned() {
 /** What is given at once, with what was found: the rarest of them has to be there already. */
 const withGiven = (found: readonly DiceSetId[]) => FOUND_SETS.filter((set) => GIVEN_SETS.includes(set) || found.includes(set));
 
-export const findEverySet = () => write({ ...getCollection(), found: withGiven(getCollection().found) });
+export const findEverySet = unlessPlain(() => write({ ...getCollection(), found: withGiven(getCollection().found) }));
 
 /** What the notebook still hides: dice, sights, the cat and the secrets. The rarest dice are apart, with what they show: nobody is expected to have them. */
 export const leftToFind = ({ found, hasCat, memories }: Collection) => (
@@ -281,11 +287,11 @@ export const withEverything = (collection: Collection, memory: Memory): Collecti
   memories: { ...Object.fromEntries(COMMON_KEEPSAKES.map((keepsake) => [keepsake, memory])), ...collection.memories },
 });
 
-export function findEverything(who: string) {
+export const findEverything = unlessPlain((who: string) => {
   // Nothing is left to unwrap one by one.
   waiting = [];
   write(withEverything(getCollection(), now(who)));
-}
+});
 
 /** How much of each kind was found, out of all there is, as the notebook tells it. */
 export function countFinds({ found, hasCat, memories }: Pick<Collection, 'found' | 'hasCat' | 'memories'>) {
@@ -324,14 +330,22 @@ function subscribe(listener: () => void) {
 
 export const useCollection = (): Collection => useSyncExternalStore(subscribe, getCollection);
 
-/** Null as long as it only watches from the woods. */
+/** Null as long as it only watches from the woods. It goes back there with the plain sheet. */
 export function useCat(): Cat | null {
   const { hasCat, cat } = useCollection();
-  return hasCat ? cat : null;
+  const { plainSheet } = usePreferences();
+  return hasCat && !plainSheet ? cat : null;
 }
 
 /** The notebook only exists once there is something to write in it. */
 export const hasNotebook = ({ found, hasCat, memories }: Collection) => found.length > 0 || hasCat || Object.keys(memories).length > 0;
+
+/** Whether it shows: the plain sheet puts it away. */
+export function useHasNotebook() {
+  const collection = useCollection();
+  const { plainSheet } = usePreferences();
+  return hasNotebook(collection) && !plainSheet;
+}
 
 /** The sets that wait to be shown, the oldest first. */
 export const useEarnedSets = () => useSyncExternalStore(subscribe, () => waiting);

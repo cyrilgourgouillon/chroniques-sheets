@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import {
-  clickToolbarAction, expect, expectSaved, openApp, test,
+  ANY_SCREEN, clickToolbarAction, expect, expectSaved, openApp, test,
 } from './fixtures.js';
 import { openJsonEditor } from './helpers/commands.js';
 
@@ -15,7 +15,7 @@ async function startWith(page, finds) {
   await openApp(page);
 }
 
-test('says nothing of the themes to be found, then offers the one that comes with the dice', async ({ page }) => {
+test('says nothing of the themes to be found, then offers the one that comes with the dice', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   await clickToolbarAction(page, 'Paramètres');
@@ -54,7 +54,7 @@ test('says nothing of the themes to be found, then offers the one that comes wit
   await expect(themes).toHaveCount(24);
 });
 
-test('the card of the dice says that a theme comes with them', async ({ page }) => {
+test('the card of the dice says that a theme comes with them', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startWith(page, { deeds: { jsonFixes: 4 } });
   const drawer = await openJsonEditor(page, 'Arbre');
@@ -71,7 +71,7 @@ test('the card of the dice says that a theme comes with them', async ({ page }) 
   await expectSaved(page, { jeu_de_des: 'code', niveau: '6' });
 });
 
-test('darkens the tiles of every character of this browser, and keeps the paper white', async ({ page }) => {
+test('darkens the tiles of every character of this browser, and keeps the paper white', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const tile = () => page.locator('.block').filter({ visible: true }).first().evaluate((block) => {
     const context = document.createElement('canvas').getContext('2d');

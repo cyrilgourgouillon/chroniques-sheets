@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { commandOfKey, type ShortcutCommand } from '@/features/shortcuts';
 import { isTyping } from '@/shared/hooks/usePageKeys';
+import { getPreferences } from '@/shared/preferences';
 
 interface AppKeyboardShortcutsOptions {
   enabled: boolean;
@@ -9,7 +10,7 @@ interface AppKeyboardShortcutsOptions {
   onCommand: (command: ShortcutCommand) => void;
 }
 
-/** Ctrl or ⌘ with K and Z, then the single keys listed in `features/shortcuts`. */
+/** Ctrl or ⌘ with K and Z, then the single keys listed in `features/shortcuts`, which a setting turns off. */
 export function useAppKeyboardShortcuts({ enabled, openTool, onCommand }: AppKeyboardShortcutsOptions) {
   const readCommand = (event: KeyboardEvent): ShortcutCommand | undefined => {
     const key = event.key.toLowerCase();
@@ -20,7 +21,7 @@ export function useAppKeyboardShortcuts({ enabled, openTool, onCommand }: AppKey
       // A field undoes its own typing.
       return key === 'z' && !event.shiftKey && !isTyping(event.target) && !openTool ? 'undo' : undefined;
     }
-    if (isTyping(event.target)) return undefined;
+    if (isTyping(event.target) || !getPreferences().keyShortcuts) return undefined;
     const command = commandOfKey(event.key);
     return openTool && openTool !== command ? undefined : command;
   };

@@ -6,7 +6,7 @@ import {
   currentRound, endingText, hasInspiration, nextTurn, startFight, withInspiration,
 } from '@/features/character/model';
 import {
-  CatVisit, DiceGift, hasNews, hasNotebook, LastLine, Notebook, useCollection,
+  CatVisit, DiceGift, hasNews, LastLine, Notebook, useCollection, useHasNotebook,
 } from '@/features/collection';
 import { TurnTracker } from '@/features/combat';
 import { Companions } from '@/features/companions';
@@ -35,6 +35,7 @@ import type { Chapter } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
 import SheetProvider from '@/shared/sheet/SheetProvider';
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { openThemes } from '@/shared/theme';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { characterDetail, characterName } from '@/shared/sheet/characterLabels';
@@ -172,7 +173,8 @@ export default function CharacterWorkspace({
   });
   const columns = usePageColumns(data);
   const finds = useCollection();
-  const isNotebookFound = hasNotebook(finds);
+  const isNotebookFound = useHasNotebook();
+  const { plainSheet } = usePreferences();
   const magic = castsSpells(data);
   const currentChapter = chapter === 'magie' && !magic ? 'combat' : chapter;
   const {
@@ -337,7 +339,7 @@ export default function CharacterWorkspace({
               onOpenHistory={() => setActiveTool('history')}
               onOpenSession={() => setActiveTool('session')}
               onOpenNotebook={isNotebookFound ? () => setActiveTool('notebook') : undefined}
-              hasNews={hasNews(finds)}
+              hasNews={isNotebookFound && hasNews(finds)}
               onOpenSettings={() => setActiveTool('settings')}
               onOpenHelp={() => setActiveTool('shortcuts')}
             />
@@ -382,11 +384,11 @@ export default function CharacterWorkspace({
                 <Notebook isOpen={activeTool === 'notebook'} onClose={() => setActiveTool(null)} />
                 <SheetHistoryModal isOpen={activeTool === 'history'} onClose={() => setActiveTool(null)} />
                 <ShortcutsHelp isOpen={activeTool === 'shortcuts'} onClose={() => setActiveTool(null)} onStartTour={openTour} onTryExample={tryExample}>
-                  <LastLine />
+                  {!plainSheet && <LastLine />}
                 </ShortcutsHelp>
                 <DiceFlash />
                 <DiceGift characterId={activeId} notify={notify} />
-                <Surprises notify={notify} />
+                {!plainSheet && <Surprises notify={notify} />}
                 <SaveRecovery
                   state={saveState}
                   onRetrySave={flush}

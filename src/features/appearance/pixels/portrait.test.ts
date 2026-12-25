@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { updatePreferences } from '@/shared/preferences';
 import { readLook } from '../avatarLook';
 import { BEARD_NAMES } from './beard';
 import { FROG_LASTS } from './frog';
@@ -119,6 +120,9 @@ test('a spell gone wrong leaves a frog in the place of the character, who then c
 
 test('two famous names have something of their legend, and only as whole words', () => {
   assert.deepEqual(['Minsc', 'Vecna l’Archiliche', 'Minscarade', ''].map((name) => readLook({ nom_personnage: name }).fame), ['hamster', 'lostEye', null, null]);
+  updatePreferences({ plainSheet: true });
+  assert.equal(readLook({ nom_personnage: 'Minsc' }).fame, null);
+  updatePreferences({ plainSheet: false });
   const drawn = (name: string) => drawPortrait(readLook({ nom_personnage: name })).pixels.map(String).join();
   assert.equal(new Set(['Minsc', 'Vecna', 'Isolde'].map(drawn)).size, 3);
 });

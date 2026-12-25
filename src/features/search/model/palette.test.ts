@@ -485,7 +485,7 @@ describe('what players ask for, in their own words', () => {
       ['importer', 'command-import'], ['nouveau personnage', 'command-new-character'], ['nouvelle séance', 'command-session'], ['aide', 'command-shortcuts'], ['langues', 'command-proficiencies'], ['personnages', 'command-roster'],
       ['ca', 'fact-armor-class'], ['classe d’armure', 'fact-armor-class'], ['xp', 'fact-experience'], ['perception passive', 'fact-passive-perception'], ['dd des sorts', 'fact-spell-dc'], ['perception', 'skill-perception'],
       ['modifier les compétences', 'command-skills'], ['modifier la force', 'command-ability-force'], ['monnaie', 'command-coins'], ['personnalité', 'command-story'], ['notes du sac', 'command-bag-notes'], ['ordonner les sorts', 'command-order-sorts'], ['inventaire', 'section-equipement'],
-      ['paramètres des dés', 'command-dice-settings'], ['taille des dés', 'command-throw-settings'], ['mode sombre', 'command-dark-tiles'], ['animations', 'command-reduce-motion'], ['effets critiques', 'command-critical-effects'], ['lancer à la main', 'command-manual-throw'], ['couleur des dés', 'dice-color-theme'],
+      ['paramètres des dés', 'command-dice-settings'], ['taille des dés', 'command-throw-settings'], ['mode sombre', 'command-dark-tiles'], ['animations', 'command-reduce-motion'], ['effets critiques', 'command-critical-effects'], ['lancer à la main', 'command-manual-throw'], ['avantage au doigt', 'command-ask-roll-mode'], ['animer les dés', 'command-animated-dice'], ['raccourcis à une touche', 'command-key-shortcuts'], ['couleur des dés', 'dice-color-theme'],
       ['coller un json', 'command-paste'], ['json', 'command-json'], ['exporter tous les personnages', 'command-export-all'], ['lier un fichier', 'command-file'], ['photo de groupe', 'command-party-photo'],
       ['lancer 2d6', 'dice'], ['jette un d20', 'dice'], ['épuisement 2', 'state-exhaustion-level'],
     ],
@@ -510,6 +510,12 @@ describe('what players ask for, in their own words', () => {
     assert.deepEqual([entry.detail, entry.actions[0].label], ['Activé', 'Désactiver']);
     const { effect } = entry.actions[0];
     assert.deepEqual(effect.type === 'preference' && effect.changes, { reduceMotion: false });
+    // Without its animation, a throw has neither scene nor gesture.
+    const offered = (query: string, animatedDice: boolean) => search(query, { preferences: { ...DEFAULT_PREFERENCES, animatedDice } }).some(({ key }) => key === `command-${query === 'effets critiques' ? 'critical-effects' : 'manual-throw'}`);
+    assert.deepEqual(['effets critiques', 'lancer à la main'].flatMap((query) => [offered(query, true), offered(query, false)]), [true, false, true, false]);
+    // Before the first find, a plain sheet would tell that there is something to find.
+    const plain = (isNotebookFound: boolean, plainSheet: boolean) => search('fiche sobre', { isNotebookFound, preferences: { ...DEFAULT_PREFERENCES, plainSheet } }).some(({ key }) => key === 'command-plain-sheet');
+    assert.deepEqual([plain(false, false), plain(true, false), plain(false, true)], [false, true, true]);
     // A theme that has its own tiles leaves no choice.
     assert.deepEqual(search('tuiles sombres', { data: { ...SHEET, theme: 'darkula' } }), []);
   });

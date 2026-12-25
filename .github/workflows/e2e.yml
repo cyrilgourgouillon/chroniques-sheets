@@ -1,0 +1,41 @@
+name: Browser tests
+
+# Both the pull requests and the deployment call it.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    name: ${{ matrix.part }} of 4
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      # The other parts go on: one run tells everything that is wrong.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps --only-shell chromium
+
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/4
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.part }}
+          path: playwright-report/
+          retention-days: 7

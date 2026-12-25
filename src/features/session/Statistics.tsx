@@ -1,13 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { abilityModifier, formatModifier } from '@/features/character/model';
 import {
-  countFinds, hasNotebook, useCat, useCollection,
+  countFinds, useCat, useCollection, useHasNotebook,
 } from '@/features/collection';
 import { DieShape } from '@/features/dice';
 import { useArmedAction } from '@/shared/hooks/useArmedAction';
 import {
   t, useLanguage, type Language, type TranslationKey,
 } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Modal from '@/shared/ui/common/Modal';
@@ -230,6 +231,10 @@ function StatBlock({ tally }: { tally: Tally }) {
   const own = useMemo(() => possessionsOf(data), [data]);
   const { deeds } = collection;
   const done = (deed: keyof typeof deeds) => deeds[deed] ?? 0;
+  const hasFinds = useHasNotebook();
+  const { plainSheet } = usePreferences();
+  /** What the notebook counts stands still with the plain sheet: it would be wrong before long. */
+  const noted = (deed: keyof typeof deeds) => (plainSheet ? 0 : done(deed));
   const level = playerLevel(tally);
   const pile = pileOf(tally);
   const day = favouriteDay(tally);
@@ -299,7 +304,7 @@ function StatBlock({ tally }: { tally: Tally }) {
             tally.longestStreak > 1 && { labelKey: 'statStreak', value: figure(tally.longestStreak), note: odds(streakOdds(tally.longestStreak)) },
             tally.longestDrought > 0 && { labelKey: 'statDrought', value: `${figure(tally.longestDrought)} d20`, note: t('statDroughtChance', { share: percent(droughtChance(tally.longestDrought)) }) },
             tally.drought > 0 && tally.drought < tally.longestDrought && { labelKey: 'statDroughtNow', value: `${figure(tally.drought)} d20` },
-            count('statHighestBlows', done('highestBlows')),
+            count('statHighestBlows', noted('highestBlows')),
           )}
         >
           <p className="stat-caption">{t('statOddsHint')}</p>
@@ -314,11 +319,11 @@ function StatBlock({ tally }: { tally: Tally }) {
             count('statTaken', tally.damageTaken),
             count('statHealed', tally.healed),
             count('statFalls', tally.falls),
-            count('statDeathSaves', done('deathSaves')),
+            count('statDeathSaves', noted('deathSaves')),
             count('statFightCount', tally.fights),
             count('statRounds', tally.rounds),
             count('statSlots', tally.slots),
-            count('statHeldSpells', done('heldSpells')),
+            count('statHeldSpells', noted('heldSpells')),
           )}
         />
         <Facts
@@ -336,7 +341,7 @@ function StatBlock({ tally }: { tally: Tally }) {
             count('statWords', own.words, own.pages >= 1 ? t((language === 'fr' ? own.pages < 2 : about(own.pages) === '1') ? 'statPage' : 'statPages', { pages: about(own.pages) }) : undefined),
           )}
         />
-        {hasNotebook(collection) && <Finds />}
+        {hasFinds && <Finds />}
         <Facts
           title={t('statHabits')}
           rows={facts(
@@ -344,10 +349,10 @@ function StatBlock({ tally }: { tally: Tally }) {
             { labelKey: 'statSessions', value: figure(tally.sessions) },
             day !== null && { labelKey: 'statFavouriteDay', value: dayName(day, language), note: t(tally.week[day] === 1 ? 'statRollThatDay' : 'statRollsThatDay', { count: figure(tally.week[day]) }) },
             { labelKey: 'statAfterMidnight', value: figure(tally.afterMidnight) },
-            count('statNights', done('nights')),
-            count('statHandThrows', done('handThrows')),
-            count('statCommands', done('commands')),
-            count('statTouches', done('touches')),
+            count('statNights', noted('nights')),
+            count('statHandThrows', noted('handThrows')),
+            count('statCommands', noted('commands')),
+            count('statTouches', noted('touches')),
           )}
         />
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { setOmens, setRandomPool, useDice } from '@/features/dice';
 import { DEFAULT_THEME } from '@/shared/sheet/defaults';
+import { usePreferences } from '@/shared/preferences';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import {
@@ -14,7 +15,8 @@ export function useDeeds(character: string) {
   const theme = fieldText(data.theme) || DEFAULT_THEME;
   const who = fieldText(data.nom_personnage);
   const { found } = useCollection();
-  const isAwaited = !found.includes(RAREST_SET);
+  const { plainSheet } = usePreferences();
+  const isAwaited = !found.includes(RAREST_SET) && !plainSheet;
   // The dice have to know before they land: the first conjunction stops the sky, whatever they are made of.
   useEffect(() => setOmens({ isAwaited }), [isAwaited]);
   useEffect(() => setRandomPool(found), [found]);

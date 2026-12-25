@@ -6,6 +6,7 @@ import {
   DICE_SET_FIELD, diceSetNamed, SetPhoto, useDice, useThrowShown, type DiceSetId,
 } from '@/features/dice';
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { themeFoundWith } from '@/shared/theme';
@@ -80,6 +81,11 @@ function DiceBox({ onTake, onClose }: { onTake: (set: DiceSetId) => void; onClos
 /** Dice nobody was told about, once the table is clear: those just earned, or all of them for who insists. */
 export default function DiceGift({ characterId, notify }: { characterId: string; notify: NotifyStatus }) {
   useDeeds(characterId);
+  const { plainSheet } = usePreferences();
+  return plainSheet ? null : <Gifts notify={notify} />;
+}
+
+function Gifts({ notify }: { notify: NotifyStatus }) {
   const [set] = useEarnedSets();
   const { found } = useCollection();
   const { data, update } = useSheet();

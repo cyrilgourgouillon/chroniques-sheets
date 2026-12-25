@@ -1,8 +1,8 @@
 import {
-  characterName, clickToolbarAction, editCard, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, restingBox, test,
+  ANY_SCREEN, characterName, clickToolbarAction, editCard, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, restingBox, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
-import { nextRolls } from './helpers/dice.js';
+import { nextRolls, rollNormally } from './helpers/dice.js';
 
 /** Results without the throw: what is tested here is the sheet. */
 test.beforeEach(async ({ page }) => {
@@ -52,7 +52,7 @@ test('changes hit points during a fight, down to the death saves', async ({ page
 
   const saves = page.getByRole('group', { name: 'Jets de sauvegarde contre la mort' });
   await nextRolls(page, [[1, 20]]);
-  await saves.getByRole('button', { name: 'Lancer une sauvegarde contre la mort' }).click();
+  await rollNormally(saves.getByRole('button', { name: 'Lancer une sauvegarde contre la mort' }));
   await expect(saves.getByRole('group', { name: /^Échecs : 2 sur 3/ })).toBeVisible();
   await page.keyboard.press('Enter');
   await saves.getByRole('button', { name: 'Rendre : Échecs' }).click();
@@ -108,7 +108,7 @@ test('reads a card, puts it away and takes it back', async ({ page }) => {
   await expect(weapons.locator('summary')).toHaveCount(0);
 });
 
-test('a click outside closes the panel, and keeps what was typed', async ({ page }) => {
+test('a click outside closes the panel, and keeps what was typed', ANY_SCREEN, async ({ page }) => {
   // Above the panel on a phone, beside it on a larger screen.
   const clickOutside = () => page.mouse.click(8, 70);
   await characterName(page).getByRole('button').click();
@@ -165,7 +165,7 @@ test('follows a fight turn by turn, and ends what was counted in rounds', async 
   await expect(turn).toContainText('Tour1');
 
   await nextRolls(page, [[12, 20]]);
-  await page.getByRole('button', { name: /^Lancer Épée longue · attaque, / }).click();
+  await rollNormally(page.getByRole('button', { name: /^Lancer Épée longue · attaque, / }));
   await page.keyboard.press('Enter');
   await expect(turn.getByRole('button', { name: 'Action dépensée' })).toBeVisible();
   await turn.getByRole('button', { name: 'Réaction disponible' }).click();
@@ -185,7 +185,7 @@ test('follows a fight turn by turn, and ends what was counted in rounds', async 
   await expect(turn).toHaveCount(0);
 });
 
-test('pays with the change, and exchanges coins of the same worth', async ({ page }) => {
+test('pays with the change, and exchanges coins of the same worth', ANY_SCREEN, async ({ page }) => {
   await runCommand(page, '+3 po');
   await runCommand(page, '+2 pp');
   await openChapter(page, 'Sac');
@@ -256,7 +256,7 @@ test('counts the bag and puts it in order, by the keyboard or by hand', async ({
   await expectSaved(page, { inventaire1_quantite: '3', inventaire3_nom: 'Torche', po: '25' });
 });
 
-test('goes back to the character from the panels it leads to', async ({ page }) => {
+test('goes back to the character from the panels it leads to', ANY_SCREEN, async ({ page }) => {
   await characterName(page).getByRole('button').click();
   await panel(page).getByRole('button', { name: 'Caractéristiques' }).click();
   await panel(page).getByRole('radio', { name: /^DEX/ }).check();
@@ -268,7 +268,7 @@ test('goes back to the character from the panels it leads to', async ({ page }) 
   await finishPanel(page);
 });
 
-test('merges rapid typing into one step of the history, and goes back to it', async ({ page }) => {
+test('merges rapid typing into one step of the history, and goes back to it', ANY_SCREEN, async ({ page }) => {
   await characterName(page).getByRole('button').click();
   const name = panel(page).getByRole('textbox', { name: 'Nom du personnage' });
   await name.fill('');
@@ -305,7 +305,7 @@ test('reads one chapter at a time on a phone, hit points always in sight', async
   await finishPanel(page);
 });
 
-test('follows the pace of the class for the slots, once the player agrees', async ({ page }) => {
+test('follows the pace of the class for the slots, once the player agrees', ANY_SCREEN, async ({ page }) => {
   await characterName(page).getByRole('button').click();
   await panel(page).getByRole('textbox', { name: 'Classe', exact: true }).fill('Paladin');
   await finishPanel(page);
@@ -325,7 +325,7 @@ test('follows the pace of the class for the slots, once the player agrees', asyn
   await expectSaved(page, { progression_sorts: 'half' });
 });
 
-test('sets the slots of a character who does not have as many as a wizard', async ({ page }) => {
+test('sets the slots of a character who does not have as many as a wizard', ANY_SCREEN, async ({ page }) => {
   await openChapter(page, 'Magie');
   const magic = page.locator('#section-sorts');
   await magic.getByRole('button', { name: 'Niveau 1, régler les emplacements de sorts' }).click();
@@ -377,13 +377,13 @@ test('takes a level, then leads to what is left to choose', async ({ page }) => 
   });
 });
 
-test('counts in the bag what a weapon shoots', async ({ page }) => {
+test('counts in the bag what a weapon shoots', ANY_SCREEN, async ({ page }) => {
   await editCard(page, 'Épée longue');
   await panel(page).locator('.fold').filter({ hasText: /^Munitions/ }).locator('summary').click();
   await panel(page).getByRole('radio', { name: 'Potion de soin' }).check();
   await finishPanel(page);
   await nextRolls(page, [[12, 20]]);
-  await page.getByRole('button', { name: 'Lancer Épée longue · attaque, +6' }).click();
+  await rollNormally(page.getByRole('button', { name: 'Lancer Épée longue · attaque, +6' }));
   await expect(page.locator('.dice-flash').getByRole('status')).toHaveText('Épée longue · attaque : 18');
   await expectSaved(page, { inventaire1_quantite: '1' });
 });

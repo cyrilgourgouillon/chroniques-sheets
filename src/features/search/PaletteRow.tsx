@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import {
   DieShape, RANDOM_DICE, SetPhoto, swatchOf,
 } from '@/features/dice';
+import { usePreferences } from '@/shared/preferences';
 import Icon from '@/shared/ui/common/Icon';
 import ShortcutKeys from '@/shared/ui/common/ShortcutKeys';
 import type { PaletteAction, PaletteEntry, PaletteLook } from './model';
@@ -33,6 +34,7 @@ export default function PaletteRow({
   entry, activeCell, cellId, onChoose, onRun,
 }: PaletteRowProps) {
   const [first, ...others] = entry.actions;
+  const { keyShortcuts } = usePreferences();
   return (
     <div role="row" className="palette-row" data-worn={entry.isWorn || undefined} aria-selected={activeCell !== null} onPointerMove={() => { if (activeCell === null) onChoose(0); }}>
       <button
@@ -51,7 +53,7 @@ export default function PaletteRow({
           <strong>{entry.title}</strong>
           {(entry.kind || entry.detail) && <small>{[entry.kind, entry.detail].filter(Boolean).join(' · ')}</small>}
         </span>
-        {entry.shortcut && <ShortcutKeys keys={entry.shortcut} />}
+        {entry.shortcut && (keyShortcuts || entry.shortcut.length > 1) && <ShortcutKeys keys={entry.shortcut} />}
         <span className="palette-action">
           {first.label}
           {first.value && (

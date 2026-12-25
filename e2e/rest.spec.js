@@ -1,5 +1,5 @@
 import {
-  expect, openApp, panel, test,
+  ANY_SCREEN, expect, openApp, panel, test,
 } from './fixtures.js';
 
 const rested = (page) => page.locator('html').getAttribute('data-rested');
@@ -24,7 +24,7 @@ for (const [name, message, left] of [
   });
 }
 
-test('a rest that is given up says nothing', async ({ page }) => {
+test('a rest that is given up says nothing', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'Repos long' }).click();
   await panel(page).getByRole('button', { name: 'Annuler', exact: true }).click();

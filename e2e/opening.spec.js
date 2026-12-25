@@ -1,4 +1,4 @@
-import { characterName, expect, test } from './fixtures.js';
+import { ANY_SCREEN, characterName, expect, test } from './fixtures.js';
 import { serveBuild } from './helpers/server.js';
 
 const opening = (page) => page.locator('#opening');
@@ -25,7 +25,7 @@ async function visit(page) {
 /** The entry of the page that is kept for the next time. */
 const keptEntry = (page) => page.evaluate(async () => /assets\/[^"]+\.js/.exec(await (await caches.match(new URL('./', window.location.href).href)).text())[0]);
 
-test('opens at once on a network that drags, and on one that fails', async ({ page }) => {
+test('opens at once on a network that drags, and on one that fails', ANY_SCREEN, async ({ page }) => {
   await visit(page);
   server.network.pageDelay = 15_000;
   await page.reload({ waitUntil: 'commit', timeout: 5000 });
@@ -36,7 +36,7 @@ test('opens at once on a network that drags, and on one that fails', async ({ pa
   await expect(characterName(page)).toHaveText('Kaela');
 });
 
-test('a new version waits until all of it is there, and leaves the one before it whole', async ({ page }) => {
+test('a new version waits until all of it is there, and leaves the one before it whole', ANY_SCREEN, async ({ page }) => {
   await visit(page);
   const first = await entryOf(page);
 
@@ -62,7 +62,7 @@ test('a new version waits until all of it is there, and leaves the one before it
   expect(await entryOf(page)).toContain('New.js');
 });
 
-test('never keeps a page that is not the app, such as that of a hotel', async ({ page }) => {
+test('never keeps a page that is not the app, such as that of a hotel', ANY_SCREEN, async ({ page }) => {
   await visit(page);
   const kept = await keptEntry(page);
   server.network.isPortal = true;
@@ -76,7 +76,7 @@ test('never keeps a page that is not the app, such as that of a hotel', async ({
   await expect(characterName(page)).toHaveText('Kaela');
 });
 
-test('a die rolls until the sheet is there, in the colours and the language of the last visit', async ({ page }) => {
+test('a die rolls until the sheet is there, in the colours and the language of the last visit', ANY_SCREEN, async ({ page }) => {
   await page.goto(server.url);
   await expect(characterName(page)).toHaveText('Kaela');
   await expect(opening(page)).toHaveCount(0);

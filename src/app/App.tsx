@@ -11,6 +11,7 @@ import Icon from '@/shared/ui/common/Icon';
 import type { NotifyStatus } from '@/shared/types/status';
 import Modal from '@/shared/ui/common/Modal';
 import { t, useLanguage } from '@/shared/i18n';
+import { useScreenAwake } from '@/shared/hooks/useScreenAwake';
 import { usePreferences } from '@/shared/preferences';
 import { forgetSessions } from '@/features/session';
 import CharacterRoster from './CharacterRoster';
@@ -24,7 +25,10 @@ import NotebookNotice from './NotebookNotice';
 
 export default function App() {
   const language = useLanguage();
-  const { reduceMotion, darkTiles } = usePreferences();
+  const {
+    reduceMotion, darkTiles, keepAwake, plainSheet,
+  } = usePreferences();
+  useScreenAwake(keepAwake);
   const roster = useCharacterCollection();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -62,7 +66,7 @@ export default function App() {
   }, [notifyNotebook, notifySecret, notifyStatus]);
   const statusRef = useRef<HTMLSpanElement>(null);
   const discoveryNoticesRef = useRef<HTMLDivElement>(null);
-  const hasDiscoveryNotice = Boolean(notebookNotice.message || secretNotice.message);
+  const hasDiscoveryNotice = !plainSheet && Boolean(notebookNotice.message || secretNotice.message);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   const previousId = useRef<string | null>(null);
   const wasRosterOpen = useRef(false);

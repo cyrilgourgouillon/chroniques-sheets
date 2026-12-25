@@ -59,10 +59,12 @@ Le code commun est dans `src/shared/` : `src/shared/sheet/` (modèle de la fiche
 | Une fenêtre | `src/app/hooks/useSheetTools.ts` et `src/app/CharacterWorkspace.tsx`. |
 | Un bloc de la page | `src/shared/sheet/sections.ts`, `src/shared/sheet/tileLayout.ts` et `src/app/SheetPage.tsx`. |
 | Une commande de recherche | `src/features/search/model/paletteCommands.ts`. Ses mots ne doivent évoquer aucun secret : `src/features/search/model/palette.test.ts` le vérifie. |
+| Un réglage du navigateur | `src/shared/preferences/preferences.ts`, `src/features/settings/SettingsModal.tsx`, puis `TOGGLES` dans `src/features/search/model/paletteCommands.ts`. |
 | Un raccourci clavier | `src/features/shortcuts/shortcuts.ts`, puis `runShortcut` dans `src/app/CharacterWorkspace.tsx`. |
 | Un thème | `src/shared/theme/themes.ts`, `src/styles/foundations/themes.css`, et `src/styles/themes/` pour ce que les couleurs ne disent pas. |
 | Un jeu de dés | `src/features/dice/model/diceSets.ts` (avec `ownHue` s’il n’a qu’une couleur, à choisir pour tous ses dés), `src/features/dice/scene/triumphs/` et `src/features/dice/scene/disasters/`, `src/features/collection/model/deeds.ts`, puis `npm run photos`. |
 | Une trouvaille du carnet | `src/features/collection/model/keepsakes.ts`, `src/features/collection/model/notebookPages.ts`, `src/features/collection/model/clues.ts`. |
+| Une surprise | Comme une trouvaille, et elle se tait quand `plainSheet` est actif : `e2e/plain.spec.js` en provoque la plupart, à compléter avec la nouvelle. |
 | Un lieu pour la tablée | `src/features/appearance/pixels/party/`, `src/features/appearance/pixels/sights.ts` et `src/features/companions/model/whereabouts.ts`, puis comme pour une trouvaille. |
 | Une étape de guide | `src/features/navigation/tours.ts`. |
 
@@ -82,5 +84,5 @@ Le code commun est dans `src/shared/` : `src/shared/sheet/` (modèle de la fiche
 ## Les tests
 
 - À côté de chaque module, `*.test.ts` pour ce qui se calcule. `npm test` les lance tous.
-- `e2e/` pour les parcours entiers, sur ordinateur et téléphone émulé. `e2e/fixtures.js` contient la fiche de test et les gestes communs, `e2e/helpers/` les commandes et les dés truqués.
+- `e2e/` pour les parcours entiers, sur ordinateur et téléphone émulé. Un test qui donnerait la même chose sur tous les écrans porte `ANY_SCREEN` : il ne tourne que sur ordinateur. `e2e/fixtures.js` contient la fiche de test et les gestes communs, `e2e/helpers/` les commandes et les dés truqués.
 - Avant de livrer : `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`.

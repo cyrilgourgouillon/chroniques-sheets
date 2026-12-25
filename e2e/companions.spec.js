@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import {
-  characterName, expect, expectSaved, openApp, openChapter, readActiveCharacter, revealToolbarActions, test,
+  ANY_SCREEN, characterName, expect, expectSaved, openApp, openChapter, readActiveCharacter, revealToolbarActions, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
 
@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('shares who the character is, and nothing else of the sheet', async ({ page }) => {
+test('shares who the character is, and nothing else of the sheet', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await runCommand(page, 'note Le roi ment');
   await runCommand(page, 'compagnons de table');
@@ -84,7 +84,7 @@ test('a friend sits down, comes along to rest, changes clothes and leaves', asyn
   await expect(page.getByRole('button', { name: 'Compagnons : brok' })).toBeVisible();
 });
 
-test('takes a photo of the whole party, and only when there is one', async ({ page }) => {
+test('takes a photo of the whole party, and only when there is one', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await page.locator('#sheet-band').getByRole('button', { name: 'Compagnons', exact: true }).click();
   const camera = table(page).getByRole('button', { name: 'Photo de groupe' });
@@ -112,7 +112,7 @@ test('takes a photo of the whole party, and only when there is one', async ({ pa
   await expect(table(page).getByRole('img', { name: /^Photo de groupe : Kaela, Brok, / })).toBeVisible();
 });
 
-test('keeps only the portrait of a whole sheet, and finds the characters of this device', async ({ page }) => {
+test('keeps only the portrait of a whole sheet, and finds the characters of this device', ANY_SCREEN, async ({ page }) => {
   const sheet = readFileSync('docs/exemple-personnage.json');
   await openApp(page);
   await page.locator('input[type=file]').first().setInputFiles({ name: 'isolde.json', mimeType: 'application/json', buffer: sheet });
@@ -162,7 +162,7 @@ async function seatFriends(page, count) {
   await page.keyboard.press('Escape');
 }
 
-test('the party is not always at the inn, and the notebook remembers it', async ({ page, isMobile }) => {
+test('the party is not always at the inn, and the notebook remembers it', ANY_SCREEN, async ({ page }) => {
   // In June: no snow to be expected.
   await page.clock.install({ time: new Date('2026-06-15T20:00:00') });
   await openApp(page);
@@ -180,7 +180,7 @@ test('the party is not always at the inn, and the notebook remembers it', async 
   await page.locator('#sheet-band').getByRole('button', { name: 'Suivre le combat' }).click();
   await page.keyboard.press('c');
   await expect(scene('Kaela, Ami 1, cernés par les monstres d’un donjon')).toBeVisible();
-  if (!isMobile) await expect(table(page).getByRole('button', { name: 'Hourra !' })).toBeVisible();
+  await expect(table(page).getByRole('button', { name: 'Hourra !' })).toBeVisible();
   await page.keyboard.press('Escape');
 
   await revealToolbarActions(page);

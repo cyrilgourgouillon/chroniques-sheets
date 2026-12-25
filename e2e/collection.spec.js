@@ -1,13 +1,13 @@
 import {
-  clickToolbarAction, expect, expectSaved, openApp, openSettings, test,
+  ANY_SCREEN, clickToolbarAction, expect, expectSaved, openApp, openSettings, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
-import { nextRolls } from './helpers/dice.js';
+import { nextRolls, rollNormally } from './helpers/dice.js';
 
 const gift = (page) => page.getByRole('region', { name: 'Braise' });
 const sets = (page) => page.getByRole('radiogroup', { name: 'Jeu de dés' });
 
-test('finds dice by playing and points to the notebook for the rest', async ({ page }) => {
+test('finds dice by playing and points to the notebook for the rest', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: [], deeds: { naturalOnes: 9 } }));
@@ -21,7 +21,7 @@ test('finds dice by playing and points to the notebook for the rest', async ({ p
   await page.keyboard.press('Escape');
 
   await nextRolls(page, [[1, 20]]);
-  await page.getByRole('button', { name: 'Lancer Initiative, +2' }).click();
+  await rollNormally(page.getByRole('button', { name: 'Lancer Initiative, +2' }));
   await expect(page.locator('.dice-flash').getByRole('status')).toContainText('Initiative');
   // The card waits for the dice to leave the table.
   await expect(gift(page)).toHaveCount(0);
@@ -46,7 +46,7 @@ test('finds dice by playing and points to the notebook for the rest', async ({ p
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')).found)).toEqual(['ember']);
 });
 
-test('lets a cat in after ten nights', async ({ page }) => {
+test('lets a cat in after ten nights', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['night'], deeds: { nights: 9 } }));
@@ -61,7 +61,7 @@ test('lets a cat in after ten nights', async ({ page }) => {
   await expect(camp).toHaveAccessibleName(/à côté d’un chat/);
 });
 
-test('a short rest is a meal, that rarely shows something else', async ({ page }) => {
+test('a short rest is a meal, that rarely shows something else', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('chroniques-des', JSON.stringify({ found: ['night'], hasCat: true, deeds: { nights: 19 } })));
   await openApp(page);
@@ -106,7 +106,7 @@ test('the cat comes to sit by the dice when nobody plays, purrs, then runs away 
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('chroniques-des')).memories))).toContain('visit');
 });
 
-test('rewards a throw by hand, a copy of the sheet, and the care of a portrait', async ({ page }) => {
+test('rewards a throw by hand, a copy of the sheet, and the care of a portrait', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) {
@@ -186,7 +186,7 @@ test('opens the whole box to who insists on the d20, then forgets it all', async
   });
 });
 
-test('the notebook can erase all finds and secrets with confirmation', async ({ page }) => {
+test('the notebook can erase all finds and secrets with confirmation', ANY_SCREEN, async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['ember'], hasCat: true, deeds: { naturalOnes: 10 }, memories: { meow: { on: '2026-12-22T10:00:00Z', who: 'Kaela' } } }));
   });
@@ -200,7 +200,7 @@ test('the notebook can erase all finds and secrets with confirmation', async ({ 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')))).toMatchObject({ found: [], hasCat: false, deeds: {}, memories: {}, themes: [], race: null });
 });
 
-test('opens the story and critical effect of a discovered dice set without spoiling missing sets', async ({ page }) => {
+test('opens the story and critical effect of a discovered dice set without spoiling missing sets', ANY_SCREEN, async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('chroniques-des', JSON.stringify({ found: ['ember'] })));
   await openApp(page);
   await clickToolbarAction(page, 'Le carnet');
@@ -247,7 +247,7 @@ test('the notebook keeps its size while it is leafed through, without a scrollba
   expect(seen).toHaveLength(1);
 });
 
-test('shows a natural 20 and a natural 1 to who asks, and counts them nowhere', async ({ page }) => {
+test('shows a natural 20 and a natural 1 to who asks, and counts them nowhere', ANY_SCREEN, async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['frost'], deeds: { naturalOnes: 9, naturalTwenties: 9 } }));
   });
@@ -336,7 +336,7 @@ test('gives the d20 the colour of its dice, or of a gem, for this character', as
   await expectSaved(page, { couleur_d20: 'theme' });
 });
 
-test('gives a set of a single colour the one that is asked for, down to its natural 20', async ({ page }) => {
+test('gives a set of a single colour the one that is asked for, down to its natural 20', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['code', 'steel'] }));
@@ -374,7 +374,7 @@ test('gives a set of a single colour the one that is asked for, down to its natu
   await expect(page.getByRole('radiogroup', { name: 'Couleur du d20' }).getByRole('radio', { name: 'Saphir' })).toBeChecked();
 });
 
-test('takes other dice for each throw, for who leaves it to chance', async ({ page }) => {
+test('takes other dice for each throw, for who leaves it to chance', ANY_SCREEN, async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('chroniques-des')) localStorage.setItem('chroniques-des', JSON.stringify({ found: ['ember', 'frost', 'steel'] }));
   });
@@ -391,7 +391,7 @@ test('takes other dice for each throw, for who leaves it to chance', async ({ pa
   await page.keyboard.press('Escape');
   const seen = [];
   for (let roll = 0; roll < 4; roll += 1) {
-    await page.getByRole('button', { name: 'Lancer Initiative, +2' }).click();
+    await rollNormally(page.getByRole('button', { name: 'Lancer Initiative, +2' }));
     seen.push(await page.locator('.dice-backdrop').getAttribute('data-set'));
     await page.keyboard.press('Enter');
     await expect(page.locator('.dice-flash')).toHaveCount(0);

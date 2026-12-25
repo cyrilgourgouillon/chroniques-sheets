@@ -1,8 +1,9 @@
 import {
-  expect, openApp, openChapter, openDice, openSettings, readActiveCharacter, test,
+  ANY_SCREEN, expect, openApp, openChapter, openDice, openSettings, readActiveCharacter, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
-import { keepResults, nextRolls } from './helpers/dice.js';
+import { keepResults, nextRolls, rollNormally } from './helpers/dice.js';
+import { clickLikeSafari } from './helpers/safari.js';
 
 const flash = (page) => page.locator('.dice-flash');
 const announced = (page) => flash(page).getByRole('status');
@@ -13,10 +14,10 @@ test.describe('results', () => {
     await openApp(page);
   });
 
-  test('offers the damage after an attack, already critical after a natural 20, without imposing it', async ({ page }) => {
+  test('offers the damage after an attack, already critical after a natural 20, without imposing it', ANY_SCREEN, async ({ page }) => {
     const attack = page.getByRole('button', { name: 'Lancer Épée longue · attaque, +6' });
     await nextRolls(page, [[12, 20]]);
-    await attack.click();
+    await rollNormally(attack);
     await expect(announced(page)).toHaveText('Épée longue · attaque : 18');
     await nextRolls(page, [[5, 8]]);
     await flash(page).getByRole('button', { name: 'Lancer les dégâts', exact: true }).click();
@@ -26,21 +27,21 @@ test.describe('results', () => {
     await expect(flash(page)).toHaveCount(0);
 
     await nextRolls(page, [[20, 20]]);
-    await attack.click();
+    await rollNormally(attack);
     await nextRolls(page, [[5, 8], [7, 8]]);
     await flash(page).getByRole('button', { name: 'Lancer les dégâts critiques' }).click();
     await expect(announced(page)).toHaveText('Épée longue · dégâts critiques : 15');
     await page.keyboard.press('Enter');
 
     await nextRolls(page, [[1, 20]]);
-    await attack.click();
+    await rollNormally(attack);
     await expect(announced(page)).toContainText('Échec critique');
     await expect(flash(page).locator('.dice-follow-up')).toHaveCount(0);
   });
 
   test('throws an attack and its damage together, then completes a critical hit', async ({ page }) => {
     await nextRolls(page, [[20, 20], [6, 8]]);
-    await page.getByRole('button', { name: 'Lancer ensemble l’attaque et les dégâts de Épée longue' }).click();
+    await rollNormally(page.getByRole('button', { name: 'Lancer ensemble l’attaque et les dégâts de Épée longue' }));
     await expect(flash(page).locator('canvas[data-dice-count="2"]')).toBeVisible();
     await expect(announced(page)).toHaveText('Épée longue · attaque : 26, Critique, Épée longue · dégâts : 9');
     await nextRolls(page, [[4, 8]]);
@@ -65,7 +66,7 @@ test.describe('results', () => {
     await page.keyboard.press('Enter');
     // It serves once.
     await nextRolls(page, [[4, 20]]);
-    await check.click();
+    await rollNormally(check);
     await expect(announced(page)).toHaveText('Force · test : 7');
     await page.keyboard.press('Enter');
 
@@ -79,7 +80,7 @@ test.describe('results', () => {
     const late = (mode) => flash(page).getByRole('button', { name: `J’avais ${mode} : lancer le second d20` });
     const attack = page.getByRole('button', { name: 'Lancer Épée longue · attaque, +6' });
     await nextRolls(page, [[7, 20]]);
-    await attack.click();
+    await rollNormally(attack);
     await expect(announced(page)).toHaveText('Épée longue · attaque : 13');
     await nextRolls(page, [[16, 20]]);
     await late('l’avantage').click();
@@ -92,7 +93,7 @@ test.describe('results', () => {
 
     // An advantage does nothing for a 20. From the tray, once the result is gone.
     await nextRolls(page, [[20, 20]]);
-    await attack.click();
+    await rollNormally(attack);
     await expect(announced(page)).toHaveText('Épée longue · attaque : 26, Critique');
     await expect(late('l’avantage')).toHaveCount(0);
     await page.keyboard.press('Enter');
@@ -103,12 +104,12 @@ test.describe('results', () => {
     await expect(tray.locator('.tray-log summary')).toHaveText('Historique des jets2');
   });
 
-  test('never completes a roll that has already changed the sheet', async ({ page }) => {
+  test('never completes a roll that has already changed the sheet', ANY_SCREEN, async ({ page }) => {
     const life = page.getByRole('group', { name: 'Points de vie' });
     await life.getByRole('textbox', { name: 'Points de vie à retirer ou à rendre' }).fill('99');
     await life.getByRole('button', { name: 'Dégâts' }).click();
     await nextRolls(page, [[7, 20]]);
-    await page.locator('.death-roll').click();
+    await rollNormally(page.locator('.death-roll'));
     await expect(announced(page)).toHaveText('Sauvegarde contre la mort : 7');
     await expect(flash(page).locator('.second-d20')).toHaveCount(0);
   });
@@ -151,13 +152,44 @@ test.describe('results', () => {
     expect(box.y + box.height).toBeLessThan(edge);
   });
 
-  test('throws the d20 without its show, for who prefers it that way', async ({ page }) => {
+  test('asks a finger in Safari too, where every click comes from a mouse', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'a mouse has its right click');
+    await clickLikeSafari(page);
+    await openChapter(page, 'Tests');
+    await page.getByRole('button', { name: 'Lancer Force · test, +3' }).tap();
+    await nextRolls(page, [[4, 20], [15, 20]]);
+    await page.getByRole('menuitem', { name: 'Désavantage' }).tap();
+    await expect(announced(page)).toHaveText('Force · test : 7');
+  });
+
+  test('rolls at once under a finger, for who prefers it that way, but still asks about critical damage', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'a mouse has its right click');
+    await openSettings(page, 'Lancers');
+    const setting = page.getByRole('switch', { name: /^Choisir l’avantage au doigt/ });
+    await expect(setting).toBeChecked();
+    await setting.tap();
+    await expect(setting).not.toBeChecked();
+    await page.getByRole('button', { name: 'Terminé' }).tap();
+
+    await openChapter(page, 'Tests');
+    await nextRolls(page, [[4, 20]]);
+    await page.getByRole('button', { name: 'Lancer Force · test, +3' }).tap();
+    await expect(announced(page)).toHaveText('Force · test : 7');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+
+    await openChapter(page, 'Combat');
+    await page.getByRole('button', { name: /^Lancer Épée longue · dégâts, / }).tap();
+    await expect(page.getByRole('menuitem')).toHaveText(['Normal', 'Critique']);
+  });
+
+  test('throws the d20 without its show, for who prefers it that way', ANY_SCREEN, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const effects = page.getByRole('switch', { name: /^Effets du 20 et du 1 naturels/ });
     const canvas = flash(page).locator('canvas');
     const roll = async (value) => {
       await nextRolls(page, [[value, 20]]);
-      await page.getByRole('button', { name: 'Lancer Initiative, +2' }).click();
+      await rollNormally(page.getByRole('button', { name: 'Lancer Initiative, +2' }));
       await expect(page.locator('.dice-flash-total')).toHaveText(String(value + 2));
     };
     const toggle = async (isOn) => {
@@ -203,7 +235,7 @@ test.describe('results', () => {
     }
   });
 
-  test('says whether a typed roll reaches its target, and throws a series of attacks at once', async ({ page }) => {
+  test('says whether a typed roll reaches its target, and throws a series of attacks at once', ANY_SCREEN, async ({ page }) => {
     await nextRolls(page, [[13, 20]]);
     await runCommand(page, 'force dd 15');
     await expect(announced(page)).toHaveText('Force · test : 16, Réussi');
@@ -218,14 +250,12 @@ test.describe('results', () => {
     await expect(flash(page)).toContainText('23 dégâts en tout');
   });
 
-  test('holds a spell through damage, until a saving throw fails', async ({ page, isMobile }) => {
+  test('holds a spell through damage, until a saving throw fails', ANY_SCREEN, async ({ page }) => {
     await runCommand(page, '+ sort Bénédiction');
     await page.locator('.drawer .fold').filter({ hasText: 'Particularités' }).locator('summary').click();
     await page.locator('.drawer').getByRole('checkbox', { name: 'Concentration' }).check();
     await page.locator('.drawer').getByRole('button', { name: 'Ajouter', exact: true }).click();
-    if (isMobile) await openChapter(page, 'Magie');
     await page.getByRole('button', { name: 'Se concentrer sur Bénédiction' }).click();
-    if (isMobile) await openChapter(page, 'Combat');
 
     const states = page.getByRole('group', { name: 'États', exact: true });
     const damage = page.getByRole('textbox', { name: 'Points de vie à retirer ou à rendre' });
@@ -234,13 +264,13 @@ test.describe('results', () => {
     await damage.fill('9');
     await damage.press('Enter');
     await nextRolls(page, [[14, 20]]);
-    await save.click();
+    await rollNormally(save);
     await expect(states.getByText('15 : vous gardez Bénédiction.')).toBeVisible();
     await page.keyboard.press('Enter');
     await damage.fill('2');
     await damage.press('Enter');
     await nextRolls(page, [[3, 20]]);
-    await save.click();
+    await rollNormally(save);
     await expect(states.getByText('4 : vous perdez Bénédiction.')).toBeVisible();
     await expect(states.getByRole('button', { name: 'Concentration : Bénédiction' })).toHaveCount(0);
   });
@@ -279,14 +309,14 @@ test.describe('results', () => {
   });
 });
 
-test('shows the result and starts the right effect for a natural 20 or 1', async ({ page }) => {
+test('shows the result and starts the right effect for a natural 20 or 1', ANY_SCREEN, async ({ page }) => {
   test.slow();
   await openApp(page);
   await keepResults(page, 4560);
   const initiative = page.getByRole('button', { name: 'Lancer Initiative, +2' });
   const canvas = flash(page).locator('.dice-flight[data-sides="20"] canvas');
   await nextRolls(page, [[20, 20]]);
-  await initiative.click();
+  await rollNormally(initiative);
   await expect(canvas).toBeVisible();
   // Nothing gives the result away while the die is in the air.
   await expect(flash(page)).toHaveAttribute('data-settled', 'false');
@@ -299,10 +329,38 @@ test('shows the result and starts the right effect for a natural 20 or 1', async
   await expect(flash(page)).toHaveCount(0);
 
   await nextRolls(page, [[1, 20]]);
-  await initiative.click();
+  await rollNormally(initiative);
   await expect(flash(page)).toHaveAttribute('data-critique', 'echec', { timeout: 30_000 });
   await expect(announced(page)).toContainText(': 3');
   await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
+});
+
+test('shows the result at once, without the dice, for who would rather not wait', ANY_SCREEN, async ({ page }) => {
+  await openApp(page);
+  // The dice are only made ready once the page is there: they are, before the setting puts them away.
+  await page.waitForFunction(() => performance.getEntriesByName('dice-ready').length > 0);
+  await openSettings(page, 'Lancers');
+  const animated = page.getByRole('switch', { name: /^Animer les dés/ });
+  await expect(animated).toBeChecked();
+  await animated.press('Space');
+  await expect(page.getByRole('switch', { name: /^Effets du 20/ })).toHaveCount(0);
+  await expect(page.getByRole('slider')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Terminé' }).click();
+
+  await nextRolls(page, [[20, 20]]);
+  await rollNormally(page.getByRole('button', { name: 'Lancer Initiative, +2' }));
+  await expect(announced(page)).toHaveText('Initiative : 22, Critique');
+  await expect(page.locator('.dice-flight, .dice-backdrop')).toHaveCount(0);
+  // A click on the page closes the card, and does what it was for.
+  await page.getByRole('button', { name: 'Inspiration', exact: true }).click();
+  await expect(flash(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Inspiration', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  const tray = await openDice(page);
+  await nextRolls(page, [[4, 6]]);
+  await tray.getByRole('textbox', { name: 'Jet personnalisé' }).fill('1d6');
+  await tray.getByRole('button', { name: 'Lancer', exact: true }).click();
+  await expect(tray.locator('.tray-last strong')).toHaveText('4');
 });
 
 test('gathers the dice in the hand, throws them in one gesture, and remembers the setting', async ({ page, isMobile }) => {

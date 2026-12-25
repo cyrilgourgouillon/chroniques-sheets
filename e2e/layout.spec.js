@@ -1,5 +1,5 @@
 import {
-  clickToolbarAction, expect, expectSaved, openApp, openChapter, openSettings, readActiveCharacter, rename, restingBox, test,
+  ANY_SCREEN, clickToolbarAction, expect, expectSaved, openApp, openChapter, openSettings, readActiveCharacter, rename, restingBox, test,
 } from './fixtures.js';
 
 const settings = (page) => page.getByRole('dialog', { name: 'Paramètres de la fiche' });
@@ -12,7 +12,7 @@ const bandIsBlue = (page) => page.locator('#sheet-band > canvas').evaluate((canv
   return blue > red;
 });
 
-test('only fetches the letters that the page is written with', async ({ page }) => {
+test('only fetches the letters that the page is written with', ANY_SCREEN, async ({ page }) => {
   const fonts = [];
   page.on('request', (request) => { if (request.resourceType() === 'font') fonts.push(request.url()); });
   await openApp(page);
@@ -33,7 +33,7 @@ test('nothing of the abilities is cut on the smallest phones', async ({ page, is
   expect(past).toEqual([]);
 });
 
-test('keeps the theme with the character and reduced motion with the browser', async ({ page }) => {
+test('keeps the theme with the character and reduced motion with the browser', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   expect(await bandIsBlue(page)).toBe(false);
   await openSettings(page);

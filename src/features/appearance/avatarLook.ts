@@ -1,6 +1,7 @@
 import {
   activeConditions, characterLevel, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, hasInspiration, isDying,
 } from '@/features/character/model';
+import { getPreferences } from '@/shared/preferences';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { concentrationSpell, readHitPoints } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
@@ -199,7 +200,7 @@ export function readLook(data: SheetData): Look {
     focused: Boolean(concentrationSpell(data)),
     conditions: activeConditions(data).map(({ value }) => value),
     deathSaves: { successes: deathSaveMarks(data, DEATH_SAVE_SUCCESS), failures: deathSaveMarks(data, DEATH_SAVE_FAILURE) },
-    fame: fameOf(data.nom_personnage),
+    fame: getPreferences().plainSheet ? null : fameOf(data.nom_personnage),
   };
 }
 

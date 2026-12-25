@@ -1,8 +1,8 @@
 import {
-  characterName, expect, finishPanel, openApp, openChapter, panel, test,
+  ANY_SCREEN, characterName, expect, finishPanel, openApp, openChapter, panel, test,
 } from './fixtures.js';
 
-test('serves the app shell and lazy markdown preview offline', async ({ page, context }) => {
+test('serves the app shell and lazy markdown preview offline', ANY_SCREEN, async ({ page, context }) => {
   await openApp(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);

@@ -1,6 +1,7 @@
 import { nextLevel } from '@/features/character/model';
 import { castsSpells } from '@/features/magic/model';
 import type { Language, TranslationKey } from '@/shared/i18n';
+import type { Preferences } from '@/shared/preferences';
 import type { EditTarget } from '@/shared/sheet/editing';
 import { sectionAnchor, type Chapter } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
@@ -10,11 +11,15 @@ type Words = Readonly<Record<Language, string>>;
 /** A mouse and a finger do not do everything the same way. */
 type Hand = 'mouse' | 'touch';
 
-export interface TourPoint extends Words {
+interface Condition {
   on?: Hand;
+  /** With some settings, it would be wrong. */
+  when?: (preferences: Preferences) => boolean;
 }
 
-export interface TourStep {
+export interface TourPoint extends Words, Condition {}
+
+export interface TourStep extends Condition {
   /** What is lit up: the first of these that is on the screen. Without any, the step is left out. */
   target: string;
   title: Words;
@@ -28,7 +33,6 @@ export interface TourStep {
   panel?: EditTarget;
   /** What is told is only on the page during a fight: the card draws it. */
   sample?: 'turn';
-  on?: Hand;
 }
 
 export const TOUR_IDS = ['quick', 'checks', 'fight', 'magic', 'rest', 'level', 'fill'] as const;
@@ -45,6 +49,10 @@ export interface Tour {
 const block = (id: Parameters<typeof sectionAnchor>[0]) => `#${sectionAnchor(id)}`;
 const DICE = '.dock-in, .chapters-die';
 const MENU = '#toolbar-actions, #toolbar-menu-toggle';
+const asksWhenTapped = ({ askRollMode }: Preferences) => askRollMode;
+const rollsWhenTapped = ({ askRollMode }: Preferences) => !askRollMode;
+const hasKeys = ({ keyShortcuts }: Preferences) => keyShortcuts;
+const FORGOTTEN = { fr: 'Oublié ? Sous le résultat, « J’avais l’avantage » ajoute le second d20.', en: 'Forgot? Under the result, “I had advantage” adds the second d20.' };
 
 export const TOURS: Readonly<Record<TourId, Tour>> = {
   quick: {
@@ -79,7 +87,12 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         text: { fr: 'Le grand fait le test, le petit la sauvegarde. Plein, il signale une sauvegarde maîtrisée.', en: 'The large one rolls the check, the small one the save. Filled, it marks a proficient save.' },
         points: [
           { on: 'mouse', fr: 'Clic droit : avantage ou désavantage.', en: 'Right-click: advantage or disadvantage.' },
-          { on: 'touch', fr: 'Au toucher, il demande : normal, avantage ou désavantage ?', en: 'When tapped, it asks: normal, advantage, or disadvantage?' },
+          {
+            on: 'touch', when: asksWhenTapped, fr: 'Au toucher, il demande : normal, avantage ou désavantage ?', en: 'When tapped, it asks: normal, advantage, or disadvantage?',
+          },
+          {
+            on: 'touch', when: rollsWhenTapped, fr: 'L’avantage se choisit avant, avec les dés, ou après, sous le résultat.', en: 'Advantage is chosen before, with the dice, or after, under the result.',
+          },
           { fr: 'Le nom de la caractéristique ouvre sa valeur.', en: 'The name of the ability opens its score.' },
         ],
       },
@@ -174,19 +187,31 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         text: { fr: 'Choisissez Avantage ou Désavantage ici : il sert au prochain d20, puis s’efface.', en: 'Choose Advantage or Disadvantage here: it serves the next d20, then goes away.' },
         points: [
           { fr: 'Un clic droit sur n’importe quel bonus fait la même chose.', en: 'A right-click on any bonus does the same.' },
-          { fr: 'Au clavier : V pour l’avantage, X pour le désavantage.', en: 'On the keyboard: V for advantage, X for disadvantage.' },
-          { fr: 'Oublié ? Sous le résultat, « J’avais l’avantage » ajoute le second d20.', en: 'Forgot? Under the result, “I had advantage” adds the second d20.' },
+          { when: hasKeys, fr: 'Au clavier : V pour l’avantage, X pour le désavantage.', en: 'On the keyboard: V for advantage, X for disadvantage.' },
+          FORGOTTEN,
         ],
       },
       {
         target: block('caracteristiques'),
         chapter: 'tests',
         on: 'touch',
+        when: asksWhenTapped,
         title: { fr: '« Avec avantage »', en: '“With advantage”' },
         text: { fr: 'Touchez un bonus : il propose normal, avantage ou désavantage avant de lancer.', en: 'Tap a bonus: it offers normal, advantage, or disadvantage before it rolls.' },
         points: [
           { fr: 'Deux touches au même endroit : un jet normal.', en: 'Two taps at the same place: a normal roll.' },
-          { fr: 'Oublié ? Sous le résultat, « J’avais l’avantage » ajoute le second d20.', en: 'Forgot? Under the result, “I had advantage” adds the second d20.' },
+          FORGOTTEN,
+        ],
+      },
+      {
+        target: block('caracteristiques'),
+        chapter: 'tests',
+        on: 'touch',
+        when: rollsWhenTapped,
+        title: { fr: '« Avec avantage »', en: '“With advantage”' },
+        text: { fr: 'Touchez le bonus, puis « J’avais l’avantage » sous le résultat : le second d20 s’ajoute.', en: 'Tap the bonus, then “I had advantage” under the result: the second d20 is added.' },
+        points: [
+          { fr: 'Ou choisissez-le d’abord avec les dés, en bas : il sert au prochain d20.', en: 'Or choose it first with the dice, at the bottom: it serves the next d20.' },
         ],
       },
       {
@@ -220,7 +245,9 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         title: { fr: 'Le combat commence', en: 'The fight begins' },
         text: { fr: 'Lancez l’initiative avec son hexagone, puis cliquez sur « Combat » pour compter les tours.', en: 'Roll initiative with its hexagon, then click “Fight” to count the rounds.' },
         points: [
-          { on: 'mouse', fr: 'Au clavier, T commence le combat, puis passe au tour suivant.', en: 'On the keyboard, T starts the fight, then goes to the next round.' },
+          {
+            on: 'mouse', when: hasKeys, fr: 'Au clavier, T commence le combat, puis passe au tour suivant.', en: 'On the keyboard, T starts the fight, then goes to the next round.',
+          },
         ],
       },
       {
@@ -463,5 +490,8 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
 /** The guides that have something to show to this character, the tour of the whole page first. */
 export const toursFor = (data: SheetData) => TOUR_IDS.filter((id) => TOURS[id].isFor?.(data) ?? true);
 
-/** The steps that a hand can follow. */
-export const stepsFor = (id: TourId, hand: Hand) => TOURS[id].steps.filter(({ on }) => !on || on === hand).map((step) => ({ ...step, points: step.points?.filter(({ on }) => !on || on === hand) }));
+/** The steps that a hand can follow, with these settings. */
+export function stepsFor(id: TourId, hand: Hand, preferences: Preferences): TourStep[] {
+  const isTrue = ({ on, when }: Condition) => (!on || on === hand) && (!when || when(preferences));
+  return TOURS[id].steps.filter(isTrue).map((step) => ({ ...step, points: step.points?.filter(isTrue) }));
+}

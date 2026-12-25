@@ -1,6 +1,7 @@
 import { readyRollExpressions, RollChip } from '@/features/dice';
 import { Moth, Whelp } from '@/features/surprises';
 import { t } from '@/shared/i18n';
+import { usePreferences } from '@/shared/preferences';
 import { purseValue, readPurse } from '@/shared/sheet/currency';
 import { useEditing } from '@/shared/sheet/editing';
 import { fieldText } from '@/shared/sheet/fieldText';
@@ -50,6 +51,7 @@ export function HandyItems() {
 function Purse() {
   const { data } = useSheet();
   const { edit } = useEditing();
+  const { plainSheet } = usePreferences();
   const purse = readPurse(data);
   // Gold alone already says what it is worth.
   const isMixed = purseValue(purse) !== purseValue({
@@ -66,8 +68,12 @@ function Purse() {
         ))}
         {isMixed && <small>{t('worthNamed', { worth: purseWorth(purse).toLowerCase() })}</small>}
       </button>
-      <Moth coins={purseValue(purse)} who={fieldText(data.nom_personnage)} />
-      <Whelp coins={purseValue(purse)} who={fieldText(data.nom_personnage)} />
+      {!plainSheet && (
+        <>
+          <Moth coins={purseValue(purse)} who={fieldText(data.nom_personnage)} />
+          <Whelp coins={purseValue(purse)} who={fieldText(data.nom_personnage)} />
+        </>
+      )}
     </div>
   );
 }

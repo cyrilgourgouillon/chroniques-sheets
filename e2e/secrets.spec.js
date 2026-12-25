@@ -1,8 +1,8 @@
 import {
-  clickToolbarAction, editCard, expect, finishPanel, openApp, openChapter, openSettings, panel, restingBox, revealToolbarActions, test,
+  ANY_SCREEN, clickToolbarAction, editCard, expect, finishPanel, openApp, openChapter, openSettings, panel, restingBox, revealToolbarActions, test,
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
-import { nextRolls } from './helpers/dice.js';
+import { nextRolls, rollNormally } from './helpers/dice.js';
 
 const palette = (page) => page.locator('.palette-body');
 const notebook = (page) => page.getByRole('dialog', { name: 'Le carnet' });
@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
-test('answers a secret word only once it is said, and writes it in a notebook', async ({ page }) => {
+test('answers a secret word only once it is said, and writes it in a notebook', ANY_SCREEN, async ({ page }) => {
   await page.clock.install();
   await openApp(page);
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 10_000));
@@ -134,7 +134,7 @@ test('the notice of a new page opens the notebook, even over a window', async ({
   await expect(notice).toHaveCount(0);
 });
 
-test('the old code asks first, then reveals everything', async ({ page }) => {
+test('the old code asks first, then reveals everything', ANY_SCREEN, async ({ page }) => {
   await withFinds(page, { found: ['ember'], memories: { nox: { on: '2026-12-22T10:00:00.000Z', who: 'Isolde' } } });
   await openApp(page);
   const typeCode = async () => {
@@ -173,7 +173,7 @@ test('the old code asks first, then reveals everything', async ({ page }) => {
   await expect(seal).toHaveCount(0);
 });
 
-test('a cheated die lands on its 20, then turns over onto its 1 under the storm', async ({ page }) => {
+test('a cheated die lands on its 20, then turns over onto its 1 under the storm', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openApp(page);
   await runCommand(page, 'tricher');
@@ -190,7 +190,7 @@ test('a cheated die lands on its 20, then turns over onto its 1 under the storm'
   expect(deeds).toEqual({});
 });
 
-test('the machine thinks for a while, then answers', async ({ page }) => {
+test('the machine thinks for a while, then answers', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openApp(page);
   await runCommand(page, '42');
@@ -199,7 +199,7 @@ test('the machine thinks for a while, then answers', async ({ page }) => {
   await expect(status).toHaveText('C’est bien la réponse. Il vous manque la question.');
 });
 
-test('the old code can be written in the search, where there are no arrows to press', async ({ page }) => {
+test('the old code can be written in the search, where there are no arrows to press', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const seal = page.getByRole('dialog', { name: 'Briser le sceau ?' });
   for (const code of ['haut haut bas bas gauche droite gauche droite b a', 'up up down down left right left right b a', '⬆️⬆️⬇️⬇️⬅️➡️⬅️➡️🅱️🅰️']) {
@@ -218,7 +218,7 @@ test('the old code can be written in the search, where there are no arrows to pr
   await expect.poll(async () => (await finds(page)).memories?.code?.who).toBe('Kaela');
 });
 
-test('a small dog brings the ball back, as often as one likes', async ({ page }) => {
+test('a small dog brings the ball back, as often as one likes', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await runCommand(page, 'pixel');
   const stage = palette(page).locator('.secret-stage');
@@ -230,7 +230,7 @@ test('a small dog brings the ball back, as often as one likes', async ({ page })
   expect(Object.keys((await finds(page)).memories)).toContain('dog');
 });
 
-test('keeps the caller’s discovery anonymous until the companion joins camp', async ({ page }) => {
+test('keeps the caller’s discovery anonymous until the companion joins camp', ANY_SCREEN, async ({ page }) => {
   await withFinds(page, { found: ['night'], deeds: { nights: 9 } });
   await openApp(page);
   const stage = palette(page).locator('.secret-stage');
@@ -272,7 +272,7 @@ test('keeps the caller’s discovery anonymous until the companion joins camp', 
   expect((await finds(page)).memories.meow).toEqual(memory);
 });
 
-test('a secret word plays above what the sheet has under the same name, and hides none of it', async ({ page }) => {
+test('a secret word plays above what the sheet has under the same name, and hides none of it', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const stage = palette(page).locator('.secret-stage');
   const result = (name) => palette(page).getByRole('row').filter({ hasText: name });
@@ -307,7 +307,7 @@ test('a secret word plays above what the sheet has under the same name, and hide
   await expect(page.locator('.palette')).toHaveCount(0);
 });
 
-test('a secret word written in a note leads to both', async ({ page }) => {
+test('a secret word written in a note leads to both', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await editCard(page, 'Épée longue');
   await panel(page).locator('summary', { hasText: 'Propriétés et notes' }).click();
@@ -321,7 +321,7 @@ test('a secret word written in a note leads to both', async ({ page }) => {
   await expect(sword).toContainText('à la taverne du port');
 });
 
-test('puts the page in the dark, and brings the light back', async ({ page }) => {
+test('puts the page in the dark, and brings the light back', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await runCommand(page, 'nox');
   const night = page.locator('.night-veil');
@@ -360,7 +360,7 @@ test('gives the cat a name and a coat, from the camp and from the notebook', asy
   expect((await finds(page)).cat).toEqual({ name: 'Moustache', coat: 'ginger', collar: 'blue' });
 });
 
-test('keeps a postcard of what a rest rarely shows', async ({ page }) => {
+test('keeps a postcard of what a rest rarely shows', ANY_SCREEN, async ({ page }) => {
   await withFinds(page, { found: ['night'], hasCat: true, deeds: { nights: 19 } });
   await openApp(page);
   await runCommand(page, 'repos court');
@@ -375,12 +375,12 @@ test('keeps a postcard of what a rest rarely shows', async ({ page }) => {
   await expect(notebook(page)).toContainText('Une nuit, peut-être');
 });
 
-test('puts a d20 in jail after two natural 1s, until the next roll', async ({ page }) => {
+test('puts a d20 in jail after two natural 1s, until the next roll', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const jail = page.getByRole('img', { name: 'Au cachot jusqu’au prochain lancer' }).filter({ visible: true });
   for (const [value, jailed] of [[1, 0], [1, 1], [12, 0]]) {
     await nextRolls(page, [[value, 20]]);
-    await page.getByRole('button', { name: 'Lancer Initiative, +2' }).click();
+    await rollNormally(page.getByRole('button', { name: 'Lancer Initiative, +2' }));
     await expect(page.locator('.dice-flash-total')).toHaveText(String(value + 2));
     await page.keyboard.press('Enter');
     await expect(page.locator('.dice-flash')).toHaveCount(0);
@@ -388,7 +388,7 @@ test('puts a d20 in jail after two natural 1s, until the next roll', async ({ pa
   }
 });
 
-test('a moth leaves with the last coin, and a marshmallow comes to who pokes the fire', async ({ page }) => {
+test('a moth leaves with the last coin, and a marshmallow comes to who pokes the fire', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await runCommand(page, '+5 po');
   await openChapter(page, 'Sac');
@@ -402,7 +402,7 @@ test('a moth leaves with the last coin, and a marshmallow comes to who pokes the
   await expect.poll(async () => Object.keys((await finds(page)).memories)).toEqual(['moth', 'marshmallow']);
 });
 
-test('rolls the credits of the character behind the heart of the footer', async ({ page }) => {
+test('rolls the credits of the character behind the heart of the footer', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'Le mot de la fin' }).click();
   const credits = page.getByRole('dialog', { name: 'Générique' });
@@ -415,7 +415,7 @@ test('rolls the credits of the character behind the heart of the footer', async 
   await expect(credits).toHaveCount(0);
 });
 
-test('thanks who has found everything, and gathers everybody around the fire', async ({ page }) => {
+test('thanks who has found everything, and gathers everybody around the fire', ANY_SCREEN, async ({ page }) => {
   const words = ['meow', 'abracadabra', 'tavern', 'mimic', 'cheat', 'dracarys', 'nox', 'mellon', 'yeepee', 'answer', 'dog', 'insult'];
   const events = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'whelp', 'nothing', 'grave', 'race'];
   const sights = ['shootingStars', 'fullMoon', 'northernLights', 'bloodMoon', 'dragon', 'crow', 'butterfly', 'cube', 'snow', 'bivouac', 'village', 'dungeon', 'peak', 'baths'];
@@ -455,7 +455,7 @@ test('the third failure leads to a quiet hill, from which one may come back', as
   await hitPoints.getByRole('button', { name: 'Dégâts' }).click();
   const roll = async (value) => {
     await nextRolls(page, [[value, 20]]);
-    await page.getByRole('button', { name: 'Lancer une sauvegarde contre la mort' }).click();
+    await rollNormally(page.getByRole('button', { name: 'Lancer une sauvegarde contre la mort' }));
     await expect(page.locator('.dice-flash-total')).toHaveText(String(value));
   };
   // At 0 hit points, there is still everything to play for.
@@ -490,7 +490,7 @@ test('the third failure leads to a quiet hill, from which one may come back', as
   await expect(notebook(page).getByRole('listitem').filter({ hasText: 'La colline' })).toContainText('avec Kaela');
 });
 
-test('plays the hill for a third failure ticked by hand, and leaves on Escape', async ({ page }) => {
+test('plays the hill for a third failure ticked by hand, and leaves on Escape', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const hitPoints = page.getByRole('group', { name: 'Points de vie' });
   await hitPoints.getByRole('textbox', { name: 'Points de vie à retirer ou à rendre' }).fill('99');

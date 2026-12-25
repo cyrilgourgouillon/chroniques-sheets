@@ -1,11 +1,11 @@
 /* The settings, asked like the panels ask theirs. The window keeps its size from one page to the other. */
-.app-modal--settings { width: min(820px, calc(100vw - 28px)); height: min(660px, calc(100dvh - 32px)); }
+.app-modal--settings { width: min(820px, calc(100vw - 28px)); height: min(700px, calc(100dvh - 32px)); }
 .app-modal--settings .app-modal-content { height: 100%; }
 .app-modal--settings .app-modal-body { display: flex; flex: 1; flex-direction: column; padding: 0; overflow: hidden; }
 .app-modal--settings .app-modal-foot { margin: 0; }
 .app-modal--settings .app-modal-foot .hint { margin-right: auto; }
 .app-modal--settings .app-modal-foot .primary { min-width: 130px; }
-.app-modal--settings :is(.slider, .switch, .gem-picker) + :is(.switch, .slider, .triumph-buttons) { padding-top: 12px; border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+.app-modal--settings :is(.slider, .switch, .gem-picker) + :is(.switch, .slider, .slider-pair, .triumph-buttons) { padding-top: 12px; border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
 .settings { display: grid; min-height: 0; flex: 1; grid-template-columns: 184px minmax(0, 1fr); }
 .settings-page { display: grid; align-content: start; gap: 12px; padding: 18px var(--side) 22px; overflow-y: auto; background: var(--section-bg); overscroll-behavior: contain; }
 /* Nothing was found yet. */
@@ -55,6 +55,9 @@
 .gem-picker[data-sun] label { cursor: default; opacity: .4; }
 .gem-picker[data-sun] input { cursor: default; }
 
+/* Side by side, or one under the other on a phone. */
+.slider-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px 26px; }
+.app-modal--settings .slider-pair .slider { padding-top: 0; border-top: 0; }
 /* The handle is the gem of the d20. */
 .slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; font-size: 15.5px; font-weight: 600; }
 .slider output { font-weight: 700; }

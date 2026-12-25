@@ -1,13 +1,14 @@
 import { useEffect, useEffectEvent } from 'react';
+import { getPreferences } from '../preferences';
 
 export const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (
   target.isContentEditable || target.closest('input:not([type="radio"], [type="checkbox"]), textarea, select, [contenteditable="true"]') !== null
 );
 
-/** Listens to plain keys pressed on the page: never while typing, in a dialog, or with Ctrl, ⌘ or Alt. */
+/** Listens to plain keys pressed on the page: never while typing, in a dialog, with Ctrl, ⌘ or Alt, or once a setting turned them off. */
 export function usePageKeys(onKey: (event: KeyboardEvent) => void) {
   const handle = useEffectEvent((event: KeyboardEvent) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || !getPreferences().keyShortcuts) return;
     if (isTyping(event.target) || document.querySelector('dialog[open], [role="dialog"], [role="menu"]')) return;
     onKey(event);
   });

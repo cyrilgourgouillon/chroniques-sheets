@@ -3,13 +3,14 @@ import { thrownDice, type Roll } from '../model/dice';
 import { diceSetNamed } from '../model/diceSets';
 import type { CardSide, ThrowOptions } from '../scene/diceThrow';
 
-/** Throws the dice of a roll in `scene`. Without WebGL the roll lands at once, on its textual result. */
+/** Throws the dice of a roll in `scene`. Without animation, or without WebGL, the roll lands at once on its textual result. */
 export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Roll, {
-  active, effects, reducedMotion, manual, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd,
-}: Omit<ThrowOptions, 'critical' | 'onTurnOver'> & { active: boolean; effects: boolean; onLand: (cardSide: CardSide) => void; onGrab: () => void }) {
+  active, isAnimated, effects, reducedMotion, manual, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd,
+}: Omit<ThrowOptions, 'critical' | 'onTurnOver'> & { active: boolean; isAnimated: boolean; effects: boolean; onLand: (cardSide: CardSide) => void; onGrab: () => void }) {
   useEffect(() => {
+    if (active && !isAnimated) onLand('bottom');
     const host = scene.current;
-    if (!active || !host) return undefined;
+    if (!active || !isAnimated || !host) return undefined;
     let cancelled = false;
     let animation: ReturnType<typeof import('../scene/diceThrow').createDiceThrow> | undefined;
     const land = (cardSide: CardSide) => { if (!cancelled) onLand(cardSide); };
@@ -34,5 +35,5 @@ export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Ro
       cancelled = true;
       animation?.destroy();
     };
-  }, [scene, roll, active, effects, reducedMotion, manual, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd]);
+  }, [scene, roll, active, isAnimated, effects, reducedMotion, manual, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd]);
 }

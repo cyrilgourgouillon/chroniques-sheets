@@ -2,7 +2,7 @@ import {
   useEffect, useId, useMemo, useRef, useState, type KeyboardEvent,
 } from 'react';
 import {
-  hasNotebook, recordDeeds, useCollection, type WordKeepsake,
+  recordDeeds, useCollection, useHasNotebook, type WordKeepsake,
 } from '@/features/collection';
 import { useDice } from '@/features/dice';
 import {
@@ -64,9 +64,8 @@ export default function CommandPalette({
   const runEffect = usePaletteEffects({ notify, onReveal, onShellCommand });
   const lastChange = actionHistory[0]?.label ?? null;
   const lastRoll = useDice().log[0]?.request ?? null;
-  const collection = useCollection();
-  const { found: foundDice } = collection;
-  const isNotebookFound = hasNotebook(collection);
+  const { found: foundDice } = useCollection();
+  const isNotebookFound = useHasNotebook();
   const preferences = usePreferences();
   // The component stays mounted: nothing is searched while it is closed.
   const { groups, message } = useMemo(() => {
@@ -149,7 +148,7 @@ export default function CommandPalette({
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     // Nothing on the screen says that the word means something.
-    const secret = event.key === 'Enter' && !event.repeat && !position.row && !position.cell ? readSecretWord(query) : null;
+    const secret = event.key === 'Enter' && !event.repeat && !position.row && !position.cell && !preferences.plainSheet ? readSecretWord(query) : null;
     // What the sheet has under that name stays in the list: the word plays above it, and Enter once more carries it out.
     if (secret && !(chosen && spoken)) {
       event.preventDefault();
@@ -207,7 +206,7 @@ export default function CommandPalette({
         enterKeyHint="go"
         spellCheck={false}
       />
-      <kbd aria-hidden="true">{isOpen ? t('esc') : '/'}</kbd>
+      {(isOpen || preferences.keyShortcuts) && <kbd aria-hidden="true">{isOpen ? t('esc') : '/'}</kbd>}
       {isOpen && (
         <div className="palette">
           <div className="palette-body">

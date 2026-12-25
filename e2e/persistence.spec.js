@@ -1,9 +1,9 @@
 import {
-  characterName, clickToolbarAction, expect, expectSaved, openApp, readActiveCharacter, rename, test,
+  ANY_SCREEN, characterName, clickToolbarAction, expect, expectSaved, openApp, readActiveCharacter, rename, test,
 } from './fixtures.js';
 import { installLinkedFileFake } from './helpers/files.js';
 
-test('preserves corrupt storage and asks before replacing it', async ({ page }) => {
+test('preserves corrupt storage and asks before replacing it', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => {
     localStorage.removeItem('perso_characters');
@@ -34,7 +34,7 @@ test('preserves corrupt storage and asks before replacing it', async ({ page }) 
   await expect.poll(() => page.evaluate(() => localStorage.getItem('perso_sheet_corrompu'))).toBe('{invalid json');
 });
 
-test('shows a persistent retry action and recovers when storage becomes writable', async ({ page }) => {
+test('shows a persistent retry action and recovers when storage becomes writable', ANY_SCREEN, async ({ page }) => {
   await page.addInitScript(() => {
     const original = Storage.prototype.setItem;
     let fail = false;
@@ -58,7 +58,7 @@ test('shows a persistent retry action and recovers when storage becomes writable
   await expect.poll(() => readActiveCharacter(page).then((data) => data.nom_personnage)).toBe('Kaela hors quota');
 });
 
-test('updates the open sheet when another tab saves a change', async ({ page, context }) => {
+test('updates the open sheet when another tab saves a change', ANY_SCREEN, async ({ page, context }) => {
   await openApp(page);
   const otherTab = await context.newPage();
   await otherTab.goto('./');
@@ -74,7 +74,7 @@ const divergeOnNextInput = (page) => page.evaluate(() => {
   window.addEventListener('input', () => window.__simulateExternalEdit(), { once: true, capture: true });
 });
 
-test('links a file, then keeps the browser version on conflict', async ({ page }) => {
+test('links a file, then keeps the browser version on conflict', ANY_SCREEN, async ({ page }) => {
   await page.addInitScript(installLinkedFileFake, {
     fileName: 'kaela.json',
     sheet: { nom_personnage: 'Fichier lié' },
@@ -109,7 +109,7 @@ test('links a file, then keeps the browser version on conflict', async ({ page }
   expect(stored).toContain('Navigateur local');
 });
 
-test('loads the external version when a linked file conflict is resolved from the file', async ({ page }) => {
+test('loads the external version when a linked file conflict is resolved from the file', ANY_SCREEN, async ({ page }) => {
   await page.addInitScript(installLinkedFileFake, {
     fileName: 'kaela.json',
     sheet: { nom_personnage: 'Externe' },
@@ -143,7 +143,7 @@ test('loads the external version when a linked file conflict is resolved from th
   await expect(characterName(page)).toHaveText('Fichier externe');
 });
 
-test('reminds of a copy once the last adventures of a character are a month old', async ({ page }) => {
+test('reminds of a copy once the last adventures of a character are a month old', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const reminder = page.locator('.copy-reminder');
   await expect(reminder).toHaveCount(0);
@@ -171,7 +171,7 @@ test('reminds of a copy once the last adventures of a character are a month old'
   await expect(reminder).toHaveCount(0);
 });
 
-test('unfolds the weapons, the features and the spells of a file from before 6.0', async ({ page }) => {
+test('unfolds the weapons, the features and the spells of a file from before 6.0', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const row = { combat: 'false', replie: 'true' };
   const older = {
@@ -197,7 +197,7 @@ test('unfolds the weapons, the features and the spells of a file from before 6.0
   await expect(page.locator('#section-armes details.away summary')).toHaveText('Rangé : Arbalète légère');
 });
 
-test('unfolds what the browser has kept since before 6.0, once', async ({ page }) => {
+test('unfolds what the browser has kept since before 6.0, once', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   const keep = (updatedAt) => page.evaluate((when) => {
     const collection = JSON.parse(localStorage.getItem('perso_characters'));

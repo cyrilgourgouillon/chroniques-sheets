@@ -31,6 +31,8 @@ const FOLLOW_UP_HOLD_MS = 6000;
 const SECOND_THOUGHTS_HOLD_MS = 4600;
 
 interface ThrowSettings {
+  /** Without it, the card of the result is all that shows. */
+  isAnimated: boolean;
   dismissOnClick: boolean;
   /** A natural 20 and a natural 1 play their scene. */
   effects: boolean;
@@ -52,8 +54,9 @@ export default function DiceFlash() {
   const set = thrown ?? diceSetOf(data);
   const preferences = usePreferences();
   const still = preferences.reduceMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const isAnimated = preferences.animatedDice;
   // The next ones are only made ready once those on the table are gone.
-  useDiceWarmUp(`${fieldText(data.theme)} ${askedColorOf(data) ?? ''}`, isShown ? set : diceSetOf(data), preferences.criticalEffects && !still);
+  useDiceWarmUp(`${fieldText(data.theme)} ${askedColorOf(data) ?? ''}`, isShown ? set : diceSetOf(data), { hasScenes: preferences.criticalEffects && !still, isAnimated });
   if (!lastRoll) return null;
 
   return (
@@ -62,9 +65,10 @@ export default function DiceFlash() {
       roll={lastRoll}
       reduceMotion={still}
       settings={{
-        dismissOnClick: preferences.dismissDiceOnClick,
-        effects: preferences.criticalEffects,
-        manual: preferences.manualDiceThrow,
+        isAnimated,
+        dismissOnClick: preferences.dismissDiceOnClick || !isAnimated,
+        effects: preferences.criticalEffects && isAnimated,
+        manual: preferences.manualDiceThrow && isAnimated,
         power: preferences.diceThrowPower / 100,
         spin: preferences.diceSpinPower / 100,
         size: preferences.diceSize / 100,
@@ -82,13 +86,15 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const [grabbed, setGrabbed] = useState(false);
   // Settings changed during a throw apply to the next one.
   const [{
-    effects, manual, power, spin, size, set,
+    isAnimated, effects, manual, power, spin, size, set,
   }] = useState(settings);
   const { dismissOnClick } = settings;
   const { light, dressCard } = useSetColors(set);
   // Two dice that did not fall together do not stop the sky.
   const [hasConjunction] = useState(() => effects && !reduceMotion && !roll.completes && showsConjunction(roll, set));
-  const resultOnly = roll.inTray && reduceMotion && !manual;
+  // The tray shows it already.
+  const resultOnly = roll.inTray && (reduceMotion || !isAnimated) && !manual;
+  const hasTable = isAnimated && !resultOnly;
   const settled = resultOnly || landed;
   let holdTime = roll.isFinal || !forgottenModes(roll).length ? RESULT_HOLD_MS : SECOND_THOUGHTS_HOLD_MS;
   if (roll.critical && effects && !reduceMotion) holdTime = CRITICAL_HOLD_MS;
@@ -120,7 +126,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   useVisibleViewport(manual ? dialog : overlay, visible);
   useShowThrow(visible && !resultOnly);
   useThrowAnimation(scene, roll, {
-    active: visible && !resultOnly, effects, reducedMotion: reduceMotion, manual, power, spin, size, set, hasConjunction, onLand: land, onGrab: grab, onRitualEnd: endRitual,
+    active: visible && !resultOnly, isAnimated, effects, reducedMotion: reduceMotion, manual, power, spin, size, set, hasConjunction, onLand: land, onGrab: grab, onRitualEnd: endRitual,
   });
 
   useLayoutEffect(() => {
@@ -177,7 +183,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
 
   const content = (
     <>
-      {!resultOnly && (
+      {hasTable && (
         <div className="dice-backdrop" data-set={set} data-settled={settled} data-critique={effects && !hasConjunction ? critical : undefined} data-conjunction={(settled && hasConjunction) || undefined} aria-hidden="true" />
       )}
       <div
@@ -186,7 +192,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
         data-critique={critical}
         data-still={reduceMotion || !effects || undefined}
       >
-        {!resultOnly && (
+        {hasTable && (
           <div
             className="dice-flight"
             ref={scene}

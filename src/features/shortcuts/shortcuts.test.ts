@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { commandOfKey, SHORTCUT_GROUPS } from './shortcuts';
+import { commandOfKey, GROUPS_WITHOUT_SINGLE_KEYS, SHORTCUT_GROUPS } from './shortcuts';
 
 test('finds the command of a single key, whatever its case', () => {
   assert.equal(commandOfKey('d'), 'dice');
@@ -10,6 +10,13 @@ test('finds the command of a single key, whatever its case', () => {
   assert.equal(commandOfKey('k'), undefined);
   // This one belongs to the page itself.
   assert.equal(commandOfKey('v'), undefined);
+});
+
+test('without the single keys, only shows what still works', () => {
+  assert.deepEqual(GROUPS_WITHOUT_SINGLE_KEYS.map(({ id, shortcuts }) => [id, shortcuts.map(({ actionKey, or }) => (or ? 'two ways' : actionKey))]), [
+    ['tools', ['openPaletteShortcut', 'undoShortcut', 'closeTool']],
+    ['palette', ['browseShortcut', 'otherActionsShortcut', 'runShortcut', 'runAndStayShortcut']],
+  ]);
 });
 
 test('never gives one key to two commands', () => {
