@@ -8,7 +8,11 @@ const SHEET = { nom_personnage: 'Kaela', classe: 'Guerrière', niveau: '5', them
 let server;
 test.beforeEach(async ({ page }) => {
   server = await serveBuild();
-  await page.addInitScript((sheet) => { if (!localStorage.getItem('perso_sheet')) localStorage.setItem('perso_sheet', JSON.stringify(sheet)); }, SHEET);
+  await page.addInitScript((sheet) => {
+    if (!localStorage.getItem('perso_sheet')) localStorage.setItem('perso_sheet', JSON.stringify(sheet));
+    // Only the network counts here. Without a graphics card, the dice that get ready hold back the page that comes next.
+    if (!localStorage.getItem('perso_preferences')) localStorage.setItem('perso_preferences', JSON.stringify({ animatedDice: false }));
+  }, SHEET);
 });
 test.afterEach(() => server.close());
 
