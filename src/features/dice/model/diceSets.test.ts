@@ -27,12 +27,13 @@ test('in every set but that of the sun, the d20 carries a colour of the theme', 
   }
 });
 
-test('the other dice only follow in a set of a single colour, and then all of them do', () => {
+test('the other dice only follow in a set that is dyed as a whole, and then all of them do', () => {
   const whole = DICE_SETS.map(({ id }) => id).filter(hasOneColor);
   assert.deepEqual(whole, ['ember', 'obsidian', 'fate', 'code', 'paper', 'phylactery', 'kintsugi', 'jelly', 'forgotten']);
   for (const { id } of DICE_SETS) {
     if (whole.includes(id)) {
-      assert.deepEqual(gemOfDie(id, 8), gemOfDie(id, 12), id);
+      // The pages of the monk are of several pigments, until somebody asks for a single one.
+      if (id !== 'forgotten') assert.deepEqual(gemOfDie(id, 8), gemOfDie(id, 12), id);
       assert.deepEqual(gemOfDie(id, 8, 218), gemOfDie(id, 12, 218), id);
       assert.notDeepEqual(gemOfDie(id, 8, 0), gemOfDie(id, 8, 218), id);
     } else if (id !== 'gems') assert.deepEqual(gemOfDie(id, 8, 0), gemOfDie(id, 8, 218), id);
@@ -70,8 +71,8 @@ test('without the theme, the d20 is one of its set, and no other die has its col
   for (const { id } of DICE_SETS) {
     const [own, eight] = [gemOfDie(id, 20), gemOfDie(id, 8)];
     if (keepsItsD20(id)) assert.equal(own.inside, 'star');
-    // Each die has a colour in these three. In the others, they are all alike.
-    else if (['gems', 'pixels', 'billiards'].includes(id)) assert.equal(new Set([4, 6, 8, 10, 12, 20].map((sides) => gemOfDie(id, sides).ramp[1])).size, 6, id);
+    // Each die has a colour in these four. In the others, they are all alike.
+    else if (['gems', 'pixels', 'billiards', 'forgotten'].includes(id)) assert.equal(new Set([4, 6, 8, 10, 12, 20].map((sides) => gemOfDie(id, sides).ramp[1])).size, 6, id);
     else assert.deepEqual(own, eight, id);
   }
 });

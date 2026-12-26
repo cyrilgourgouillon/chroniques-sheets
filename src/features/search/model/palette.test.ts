@@ -249,6 +249,8 @@ describe('commands', () => {
   test('fit the moment', () => {
     assert.equal(search('annuler').some(({ key }) => key === 'command-undo'), false);
     assert.equal(search('annuler', { lastChange: 'PV modifiés' })[0].detail, 'PV modifiés');
+    assert.equal(search('rétablir').some(({ key }) => key === 'command-redo'), false);
+    assert.equal(search('rétablir', { lastUndone: 'Dégâts −4' })[0].detail, 'Dégâts −4');
     assert.equal(search('Orin', { characters: [{ id: 'a', label: 'Orin', detail: 'Niveau 7' }] })[0].key, 'character-a');
   });
 });
@@ -413,7 +415,7 @@ describe('what is written down', () => {
 test('a dice set is only named once it was found, even to who types its name', () => {
   const sets = (query: string, foundDice: PaletteContext['foundDice'] = []) => search(query, { foundDice }).filter(({ kind }) => kind === t('diceSet')).map(({ key }) => key);
   try {
-    for (const [language, name] of [['fr', 'Os ancien'], ['en', 'Ancient bone']] as const) {
+    for (const [language, name] of [['fr', 'Œil d’Horus'], ['fr', 'oeil d\'horus'], ['en', 'Eye of Horus'], ['fr', 'Os ancien'], ['en', 'Ancient bone']] as const) {
       setLanguage(language);
       assert.deepEqual(sets(name), []);
       assert.deepEqual(sets(name, ['ember']), []);
@@ -534,7 +536,7 @@ describe('what players ask for, in their own words', () => {
 
 test('no command ever hints at a secret word', () => {
   // Not the English cry: it is also what every button says.
-  const words = ['miaou', 'meow', 'pss pss', 'abracadabra', 'taverne', 'tavern', 'mimique', 'mimic', 'tricher', 'cheat', 'dracarys', 'nox', 'lumos', 'mellon', 'yeepee', 'pixel', 'insulte', 'insult', 'fuyez !!!', 'fouiller sous la poussière', 'dig under the dust', 'haut haut bas bas gauche droite gauche droite b a', 'up up down down left right left right b a'];
+  const words = ['miaou', 'meow', 'pss pss', 'abracadabra', 'taverne', 'tavern', 'mimique', 'mimic', 'tricher', 'cheat', 'dracarys', 'nox', 'lumos', 'mellon', 'yeepee', 'pixel', 'insulte', 'insult', 'fuyez !!!', 'lire dans la marge', 'read the margin', 'tous les dés', 'tous mes dés', 'lance tous les dés', 'tous, sans exception', 'every one of them', 'each one of them', 'all of them', 'all my dice', 'every single die', 'roll them all', 'tour de dés', 'empiler', 'empiler les dés', 'dice tower', 'stack', 'stack the dice', 'fouiller sous la poussière', 'dig under the dust', 'haut haut bas bas gauche droite gauche droite b a', 'up up down down left right left right b a'];
   try {
     for (const language of ['fr', 'en'] as const) {
       setLanguage(language);

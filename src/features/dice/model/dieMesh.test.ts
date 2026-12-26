@@ -33,6 +33,14 @@ test('numbered solids keep their face layout for every roll and pair opposite fa
   }
 });
 
+test('the d20 is the largest of the box, and the d12 comes right after it', () => {
+  /** What is seen of a solid that is turned any way, on average: a quarter of its surface. */
+  const seen = (sides: number) => getDieMesh(sides, 1).faces.reduce((sum, { vertices, radius }) => sum + vertices.reduce((edges, vertex, index) => edges + length(subtract(vertices[(index + 1) % vertices.length], vertex)), 0) * (radius / 2), 0) / 4;
+  const [largest, second] = [4, 6, 8, 10, 12, 20].sort((a, b) => seen(b) - seen(a));
+  assert.deepEqual([largest, second], [20, 12]);
+  assert.ok(seen(12) / seen(20) > 0.85, 'it is no small die either');
+});
+
 test('the three faces meeting at a top-read d4 tip all show the same result there', () => {
   const { faces, labels } = getDieMesh(4, 1);
   for (const [index, bottom] of faces.entries()) {

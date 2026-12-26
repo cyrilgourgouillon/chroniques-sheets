@@ -32,6 +32,12 @@ describe('search', () => {
     assert.equal(fuzzyScore('sort', ''), Infinity);
   });
 
+  test('never takes a small word for a slip of the finger', () => {
+    assert.equal(fuzzyScore('all of them', 'Keep the screen allowed'), Infinity);
+    assert.equal(fuzzyScore('them', 'The longsword'), Infinity);
+    assert.equal(fuzzyScore('lest', 'Les armes'), Infinity);
+  });
+
   test('quotes the sentence that holds the query', () => {
     assert.equal(sentenceContaining('Première phrase. Une porte secrète est dissimulée ici. Fin.', 'porte secrete'), 'Une porte secrète est dissimulée ici.');
     const long = `${'mot '.repeat(60)}trésor ${'mot '.repeat(60)}`;

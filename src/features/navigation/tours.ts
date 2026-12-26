@@ -52,6 +52,9 @@ const MENU = '#toolbar-actions, #toolbar-menu-toggle';
 const asksWhenTapped = ({ askRollMode }: Preferences) => askRollMode;
 const rollsWhenTapped = ({ askRollMode }: Preferences) => !askRollMode;
 const hasKeys = ({ keyShortcuts }: Preferences) => keyShortcuts;
+/** Without them, those to click are in the result. */
+const hasDice = ({ animatedDice }: Preferences) => animatedDice;
+const hasNoDice = ({ animatedDice }: Preferences) => !animatedDice;
 const FORGOTTEN = { fr: 'Oublié ? Sous le résultat, « J’avais l’avantage » ajoute le second d20.', en: 'Forgot? Under the result, “I had advantage” adds the second d20.' };
 
 export const TOURS: Readonly<Record<TourId, Tour>> = {
@@ -138,6 +141,13 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         text: { fr: 'Lancez un dé seul, ou ouvrez les jets libres, les favoris et l’historique.', en: 'Roll a single die, or open custom rolls, favorites, and history.' },
         points: [
           { on: 'mouse', fr: 'Avantage et désavantage, à gauche, servent au prochain d20.', en: 'Advantage and disadvantage, on the left, serve the next d20.' },
+          {
+            on: 'mouse', when: hasDice, fr: 'Un dé à relancer ? Cliquez dessus dès qu’il s’arrête.', en: 'A die to reroll? Click it as soon as it stops.',
+          },
+          {
+            on: 'touch', when: hasDice, fr: 'Un dé à relancer ? Touchez-le dès qu’il s’arrête.', en: 'A die to reroll? Tap it as soon as it stops.',
+          },
+          { when: hasNoDice, fr: 'Un dé à relancer ? Cliquez dessus dans le résultat.', en: 'A die to reroll? Click it in the result.' },
         ],
       },
       {
@@ -154,7 +164,7 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         title: { fr: 'Personnages, fichiers, réglages', en: 'Characters, files, settings' },
         text: { fr: 'La fiche vit sur cet appareil : exportez-la de temps en temps.', en: 'The sheet lives on this device: export it now and then.' },
         points: [
-          { fr: 'L’historique revient sur n’importe quelle modification.', en: 'The history takes back any change.' },
+          { fr: 'L’historique annule n’importe quelle modification, et la rétablit.', en: 'The history undoes any change, and redoes it.' },
           { fr: 'Dans l’aide, d’autres guides montrent le combat, la magie, les repos.', en: 'In the help, other guides show fights, magic, and rests.' },
         ],
       },
@@ -215,6 +225,18 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         ],
       },
       {
+        target: DICE,
+        title: { fr: '« Relance ton 1 »', en: '“Reroll your 1”' },
+        text: { fr: 'Cliquez sur le dé arrêté, ou sur le même dans le résultat : il repart seul, les autres gardent leur valeur.', en: 'Click the die once it stops, or the same one in the result: it rolls again on its own, the others keep their value.' },
+        points: [
+          {
+            on: 'mouse', when: hasDice, fr: 'Un halo blanc montre le dé visé, et le résultat attend tant que la souris est dessus.', en: 'A white halo shows the die you aim at, and the result waits while the mouse is on it.',
+          },
+          { fr: 'Ce qu’il montrait avant reste affiché, estompé. Le jet ne compte qu’une fois.', en: 'What it showed before stays there, faded. The roll only counts once.' },
+          { fr: 'Pas pour une sauvegarde contre la mort : la fiche a déjà changé.', en: 'Not for a death save: the sheet has already changed.' },
+        ],
+      },
+      {
         target: '.search',
         title: { fr: '« Difficulté 15 »', en: '“Difficulty 15”' },
         text: { fr: 'Tapez « athlétisme dd 15 » : le résultat dit si c’est réussi.', en: 'Type “athletics dc 15”: the result tells whether it succeeds.' },
@@ -268,6 +290,7 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         points: [
           { fr: 'Sur un 20, les dés du critique vous sont proposés.', en: 'On a 20, the critical dice are offered to you.' },
           { fr: '« épée x3 » lance trois attaques, « épée ca 15 » dit si elle touche.', en: '“sword x3” rolls three attacks, “sword ac 15” tells whether it hits.' },
+          { fr: 'Un 1 ou un 2 aux dégâts, et le droit de le relancer ? Cliquez sur le dé.', en: 'A 1 or a 2 for damage, and the right to reroll it? Click the die.' },
         ],
       },
       {
@@ -398,6 +421,9 @@ export const TOURS: Readonly<Record<TourId, Tour>> = {
         target: '#btn-undo',
         title: { fr: 'Un repos de trop ?', en: 'One rest too many?' },
         text: { fr: 'Annuler défait la dernière modification, un repos entier compris.', en: 'Undo takes back the last change, a whole rest included.' },
+        points: [
+          { fr: 'Un doute ? « Rétablir » apparaît juste à côté, jusqu’au prochain changement.', en: 'In doubt? “Redo” shows up right beside it, until the next change.' },
+        ],
       },
     ],
   },

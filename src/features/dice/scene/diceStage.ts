@@ -1,5 +1,5 @@
 import {
-  DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer, type Texture,
+  DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer, type Texture, type Vector3,
 } from 'three';
 import { pause } from '@/shared/utils/idle';
 import { CLOCK } from './depths';
@@ -41,6 +41,8 @@ export function createDiceStage(host: HTMLElement) {
   const canvas = renderer.domElement;
   const scene = new Scene();
   const camera = new PerspectiveCamera();
+  /** The size of the host in pixels, as it was last measured. */
+  const view = { width: 0, height: 0 };
   sharedReflections ??= createStudioLight(renderer);
   scene.environment = sharedReflections;
   scene.environmentIntensity = 0.75;
@@ -77,6 +79,13 @@ export function createDiceStage(host: HTMLElement) {
       camera.aspect = width / height;
       camera.far = camera.position.z + 1;
       camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      Object.assign(view, { width: clientWidth, height: clientHeight });
+    },
+    /** Where a point of the table shows in the host, in pixels from its top left. */
+    locate(point: Vector3) {
+      const { x, y } = point.clone().project(camera);
+      return { left: ((x + 1) / 2) * view.width, top: ((1 - y) / 2) * view.height };
     },
     render() {
       CLOCK.value = (performance.now() / 1000) % 3600;

@@ -9,6 +9,7 @@ import {
   addGlints, addRays, paintEmblem, paintSpot,
 } from './props';
 import {
+  fitted, STAGE,
   around, pop, type Theatre, type Triumph,
 } from './theatre';
 
@@ -94,7 +95,7 @@ interface Drape {
   color: [hue: number, saturation: number, lightness: number];
 }
 
-/** The veils of the northern lights, all across the view. `speed` is how fast they move. */
+/** The veils of the northern lights, that hang around the die. `speed` is how fast they move. */
 export function addVeils(theatre: Theatre, drape: (seconds: number, veil: (typeof VEILS)[number]) => Drape, speed = 1) {
   VEILS.forEach((veil, index) => {
     const {
@@ -103,8 +104,10 @@ export function addVeils(theatre: Theatre, drape: (seconds: number, veil: (typeo
     const strip = createStrip();
     const points = strip.getAttribute('position');
     theatre.shape(strip, {
-      map: veilOnce(), additive: true, isWide: true, order: 1, z: 0.01 + index * 0.004,
-    }, (seconds, { width, height }) => {
+      map: veilOnce(), additive: true, order: 1, z: 0.01 + index * 0.004,
+    }, (seconds, span) => {
+      const width = fitted(STAGE + 1, span);
+      const height = width * 0.82;
       const {
         rise, fallen = 0, opacity, color,
       } = drape(seconds, veil);
@@ -112,9 +115,11 @@ export function addVeils(theatre: Theatre, drape: (seconds: number, veil: (typeo
       for (let step = 0; step <= STEPS; step += 1) {
         const share = step / STEPS - 0.5;
         const swing = Math.sin(share * TAU * wave + time * pace * 2.2 + index) * 0.09 + Math.sin(share * TAU * wave * 2.3 - time * pace * 1.6) * 0.035;
+        // They come to nothing on both sides.
+        const full = Math.sqrt(Math.max(0, 1 - (share * 2) ** 2));
         const foot = (high + swing - fallen) * height;
-        points.setXY(step * 2, share * width * 1.12, foot);
-        points.setXY(step * 2 + 1, share * width * 1.12 + swing * 6, foot + tall * height * rise * (0.75 + swing * 2.2));
+        points.setXY(step * 2, share * width, foot);
+        points.setXY(step * 2 + 1, share * width + swing * 5 * full, foot + tall * height * rise * full * (0.75 + swing * 2.2));
       }
       points.needsUpdate = true;
       return { opacity, color };

@@ -28,6 +28,12 @@ export interface RaceRecord {
   who: string;
 }
 
+/** The highest tower: how many dice stood, and who piled them up. */
+export interface TowerRecord {
+  dice: number;
+  who: string;
+}
+
 /** How the rarest dice came, once: by chance, or because somebody knew what to do. */
 export interface Eclipse extends Memory {
   by: 'luck' | 'ritual';
@@ -47,6 +53,7 @@ export interface Collection {
   /** The pages of the notebook. */
   memories: Memories;
   race: RaceRecord | null;
+  tower: TowerRecord | null;
   eclipse: Eclipse | null;
   lastSight: LastSight | null;
   deeds: Readonly<Partial<Record<Deed, number>>>;
@@ -61,7 +68,7 @@ export interface Collection {
 }
 
 const EMPTY: Collection = {
-  found: [], hasCat: false, cat: { ...STRAY, name: '' }, memories: {}, race: null, eclipse: null, lastSight: null, deeds: {}, themes: [], fights: {}, clues: false, read: 0,
+  found: [], hasCat: false, cat: { ...STRAY, name: '' }, memories: {}, race: null, tower: null, eclipse: null, lastSight: null, deeds: {}, themes: [], fights: {}, clues: false, read: 0,
 };
 const LONGEST_NAME = 24;
 
@@ -74,10 +81,11 @@ function normalizeCat(stored: unknown): Cat {
   };
 }
 
-function normalizeRace(stored: unknown): RaceRecord | null {
+/** A record of one of the small games, under the name of what is counted there. */
+function normalizeRecord<Score extends string>(stored: unknown, score: Score): (Record<Score, number> & { who: string }) | null {
   if (!stored || typeof stored !== 'object') return null;
-  const { metres, who } = stored as Record<string, unknown>;
-  return Number.isSafeInteger(metres) && Number(metres) > 0 ? { metres: Number(metres), who: typeof who === 'string' ? who : '' } : null;
+  const { [score]: best, who } = stored as Record<string, unknown>;
+  return Number.isSafeInteger(best) && Number(best) > 0 ? { [score]: Number(best), who: typeof who === 'string' ? who : '' } as Record<Score, number> & { who: string } : null;
 }
 
 function normalizeEclipse(stored: unknown): Eclipse | null {
@@ -127,7 +135,8 @@ export function normalizeCollection(stored: unknown): Collection {
   return {
     ...pages,
     cat: normalizeCat(source.cat),
-    race: normalizeRace(source.race),
+    race: normalizeRecord(source.race, 'metres'),
+    tower: normalizeRecord(source.tower, 'dice'),
     eclipse,
     lastSight: normalizeLastSight(source.lastSight),
     deeds: Object.fromEntries(COUNTED.map((deed): [Deed, unknown] => [deed, counts[deed]]).filter(([, count]) => Number.isSafeInteger(count) && Number(count) > 0)),
@@ -251,6 +260,12 @@ export const remember = unlessPlain((keepsake: Keepsake, who: string, moment?: s
 export const recordRace = unlessPlain((metres: number, who: string) => {
   const collection = getCollection();
   if (metres > (collection.race?.metres ?? 0)) write({ ...collection, race: { metres, who: who.trim() } });
+});
+
+/** Nor is any tower but the highest. */
+export const recordTower = unlessPlain((dice: number, who: string) => {
+  const collection = getCollection();
+  if (dice > (collection.tower?.dice ?? 0)) write({ ...collection, tower: { dice, who: who.trim() } });
 });
 
 export const changeCat = (changes: Partial<Cat>) => write({ ...getCollection(), cat: normalizeCat({ ...getCollection().cat, ...changes }) });

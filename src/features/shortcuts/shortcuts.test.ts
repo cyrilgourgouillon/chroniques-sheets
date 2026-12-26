@@ -14,7 +14,7 @@ test('finds the command of a single key, whatever its case', () => {
 
 test('without the single keys, only shows what still works', () => {
   assert.deepEqual(GROUPS_WITHOUT_SINGLE_KEYS.map(({ id, shortcuts }) => [id, shortcuts.map(({ actionKey, or }) => (or ? 'two ways' : actionKey))]), [
-    ['tools', ['openPaletteShortcut', 'undoShortcut', 'closeTool']],
+    ['tools', ['openPaletteShortcut', 'undoShortcut', 'redoShortcut', 'closeTool']],
     ['palette', ['browseShortcut', 'otherActionsShortcut', 'runShortcut', 'runAndStayShortcut']],
   ]);
 });

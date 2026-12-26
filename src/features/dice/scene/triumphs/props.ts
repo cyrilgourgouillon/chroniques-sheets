@@ -59,7 +59,7 @@ export function addRays({ sheet }: Theatre, lights: readonly string[], strength 
     map: paintRays(beams, lights), additive: true, order: 1, z: 0.01,
   }, (seconds) => ({
     turn: seconds * (index ? -0.42 : 0.3),
-    width: easeOut((seconds - from) / 0.5) * (index ? 11 : 16),
+    width: easeOut((seconds - from) / 0.5) * (index ? 9.5 : 13.6),
     opacity: envelope(seconds, [from, from + 0.18, 1.8 + from * 0.5, 3 + from * 0.2]) * (index ? 0.75 : 0.6) * strength,
   })));
 }

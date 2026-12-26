@@ -44,7 +44,9 @@ export function fuzzyScore(query: string, candidate: unknown) {
       if (word.startsWith(token)) return 0;
       if (word.includes(token)) return Math.min(closest, 1);
       // A slip on a short word would match half of the sheet, and hardly anybody slips on the first letter: `soins` are no coins.
-      return Math.abs(word.length - token.length) <= 2 && token.length > 3 && word[0] === token[0] ? Math.min(closest, editDistance(token, word)) : closest;
+      // Nor is a small word ever what was meant: `them` is not `the`.
+      const couldBeMeant = !SMALL_WORDS.has(word) && Math.abs(word.length - token.length) <= 2 && token.length > 3 && word[0] === token[0];
+      return couldBeMeant ? Math.min(closest, editDistance(token, word)) : closest;
     }, Infinity);
     if (best > (token.length <= 5 ? 1 : 2)) return Infinity;
     total += best;

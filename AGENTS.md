@@ -10,7 +10,7 @@ Before creating a commit, use the Node version in `.nvmrc` and run `npm run lint
 
 # Finding your way
 
-A D&D 5e character sheet that lives in the browser: React, TypeScript, no server. The interface is in French, with an English option. Code and comments are in English, the documentation is in French.
+A character sheet for tabletop roleplaying games, played with a d20, that lives in the browser: React, TypeScript, no server. The interface is in French, with an English option. Code and comments are in English, the documentation is in French.
 
 - `docs/carte-du-code.md`: where everything is, and which files to touch to add something. Read it before searching the whole repository.
 - `docs/decisions.md`: where the application comes from, and the choices not to undo by accident.

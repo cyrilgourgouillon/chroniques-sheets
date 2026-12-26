@@ -39,9 +39,9 @@ test('shows on the sheet what is being changed, and leaves the focus in the fiel
   const drawer = await openJsonEditor(page, 'Arbre');
   await drawer.getByRole('searchbox', { name: 'Clé ou valeur' }).fill('medaillon');
   await drawer.getByRole('button', { name: /^Modifier titre/ }).click();
-  const quest = page.locator('li[data-found], .card[data-found]');
-  await expect(quest).toContainText('Retrouver le médaillon');
-  await expect(quest).toBeInViewport();
+  await expect(page.locator('li[data-found], .card[data-found]')).toContainText('Retrouver le médaillon');
+  // Its light goes out by itself: the place is looked for without it.
+  await expect(page.locator('main').getByText('Retrouver le médaillon').first()).toBeInViewport();
   await expect(drawer.getByRole('textbox', { name: 'Modifier titre' })).toBeFocused();
 
   // Changed in a window only: the button of that window lights up, not the whole band. And what the page does not show puts the light out.

@@ -125,7 +125,7 @@ export const ember: Triumph = (theatre) => {
   // A single flash, softened: repeated ones are unsafe for photosensitive players.
   theatre.sheet({
     map: paintSpot('255 200 120', 0.25), additive: true, order: 5, z: 0.5,
-  }, (seconds) => (seconds > BURSTS && seconds < BURSTS + 0.4 ? { width: 20, opacity: 0.7 * (1 - (seconds - BURSTS) / 0.4) ** 2 } : null));
+  }, (seconds) => (seconds > BURSTS && seconds < BURSTS + 0.4 ? { width: 14, opacity: 0.7 * (1 - (seconds - BURSTS) / 0.4) ** 2 } : null));
 
   const [hot, cold] = [new Color(1.5, 1.35, 1.1), new Color(0.75, 0.16, 0.05)];
   addLava(theatre, (seconds, heat) => {

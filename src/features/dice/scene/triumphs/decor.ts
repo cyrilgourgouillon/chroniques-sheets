@@ -3,7 +3,7 @@ import {
   between, easeOut, envelope, TAU,
 } from '../criticalEffect';
 import { paintDisc, paintTexture } from '../textures';
-import { fitted, type Theatre } from './theatre';
+import { fitted, STAGE, type Theatre } from './theatre';
 
 /** The air itself is pushed away: thin, bright, and gone at once. */
 export function addShockwave({ sheet }: Theatre, {
@@ -14,7 +14,8 @@ export function addShockwave({ sheet }: Theatre, {
     map: front, additive: true, order: 6, z: 0.6,
   }, (seconds) => {
     const progress = (seconds - at) / lasts;
-    return progress > 0 && progress < 1 ? { width: 1.6 + easeOut(progress) * reach, opacity: strength * (1 - progress) ** 1.2 } : null;
+    // It is gone before it takes the whole screen.
+    return progress > 0 && progress < 1 ? { width: 1.6 + easeOut(progress) * Math.min(reach, STAGE), opacity: strength * (1 - progress) ** 1.2 } : null;
   });
 }
 

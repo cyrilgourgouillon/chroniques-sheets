@@ -83,6 +83,8 @@ export interface Race {
   pace: number;
   phase: 'running' | 'rolling' | 'fallen';
   time: number;
+  /** What is left of the last picture, too short for a step: a fast screen does not make time go faster. */
+  owed: number;
   /** In pixels. */
   distance: number;
   height: number;
@@ -128,6 +130,7 @@ export function createRace(width: number, seed: number, from = 0): Race {
     pace: Math.min(1, (width - runnerAt) / 142),
     phase: 'running',
     time: 0,
+    owed: 0,
     distance: from * METRE,
     height: 0,
     climb: 0,
@@ -284,9 +287,11 @@ function tick(race: Race) {
 
 /** Lets some time go by. A long absence, such as another tab, counts as an instant. */
 export function advance(race: Race, seconds: number) {
-  for (let left = Math.min(seconds, 0.1) * race.pace; left >= STEP / 2; left -= STEP) {
-    if (race.phase === 'running') populate(race);
-    tick(race);
+  const state = race;
+  state.owed += Math.min(seconds, 0.1) * race.pace;
+  for (; state.owed > STEP - 1e-6; state.owed -= STEP) {
+    if (state.phase === 'running') populate(state);
+    tick(state);
   }
 }
 

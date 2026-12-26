@@ -28,7 +28,7 @@ export const TRIUMPHS: Record<DiceSetId, Triumph> = {
 };
 
 /** Those that shine in a colour of their d20, which is that of the theme. */
-export const OWN_LIGHT: Partial<Record<DiceSetId, (gem: Pick<Gem, 'ramp' | 'metal'>) => string>> = { jelly: ({ ramp }) => ramp[3], forgotten: ({ metal }) => metal[1] };
+export const OWN_LIGHT: Partial<Record<DiceSetId, (gem: Pick<Gem, 'ramp' | 'metal'>) => string>> = { jelly: ({ ramp }) => ramp[3] };
 
-/** No common glow for them: it would betray what the first ones are made of, and the last one has a sun. */
-export const WITHOUT_GLOW: readonly DiceSetId[] = ['pixels', 'paper', 'eclipse'];
+/** No common glow for them: it would betray what the first ones are made of, wash out the colours of a page or of a cloth, and the last one has a sun. */
+export const WITHOUT_GLOW: readonly DiceSetId[] = ['pixels', 'paper', 'billiards', 'forgotten', 'eclipse'];

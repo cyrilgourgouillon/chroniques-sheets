@@ -16,7 +16,7 @@ const { useTileLayout } = await import('./useTileLayout');
 
 function wrapperFor(data: SheetData) {
   const value: SheetContextValue = {
-    data, update: () => {}, apply: () => {}, actionHistory: [], rollback: () => {},
+    data, update: () => {}, apply: () => {}, actionHistory: [], undoneActions: [], rollback: () => {}, redo: () => {},
   };
   return ({ children }: { children: ReactNode }) => createElement(SheetContext.Provider, { value }, children);
 }

@@ -1,7 +1,7 @@
 export const MAX_SPELL_LEVEL = 9;
 
 /**
- * D&D 5e full-caster spell slot progression.
+ * Spell slots of a full caster, level after level.
  * Indexed by character level (index 0 is unused), each entry lists the slots
  * available per spell level, from 1st upward.
  */

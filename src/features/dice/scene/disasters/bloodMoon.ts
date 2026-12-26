@@ -8,6 +8,7 @@ import { moonMapOnce } from '../moonMap';
 import { skinOf } from '../triumphs/pieces';
 import { paintSpot } from '../triumphs/props';
 import { createPainting, FRAMED } from '../triumphs/shaders';
+import { NEBULA } from '../triumphs/crown';
 import {
   addAsh, addBats, addStars, ease,
 } from '../triumphs/sky';
@@ -35,6 +36,7 @@ uniform float uBeat;
 uniform float uCover;
 uniform float uKept;
 
+${NEBULA}
 void main() {
   float reach = length(vAt);
   vec2 at = vAt / uMoon;
@@ -89,6 +91,10 @@ void main() {
   float near = exp(-max(0., away - .7) * 1.5);
   light = mix(light, mix(vec3(.05, .055, .08), vec3(.09, .012, .014), uRed) * (.5 + near) * uLit, cover * .86);
   light += mix(vec3(.5, .56, .7), vec3(1., .2, .09), uRed) * rim * near * .34 * uLit;
+
+  // Behind all of it, the same sky as that of the other eclipse. It reddens as well.
+  vec3 gas = disc < 1. ? nebulaAt(vAt, uClock) * (1. - disc) * uShade * .8 : vec3(0.);
+  light += mix(gas, vec3(dot(gas, vec3(.8, .5, .5)), gas.g * .3, gas.b * .28), uRed) * (1. - .6 * cover);
 
   float dark = uShade * mix(mix(.86, .92, smoothstep(2., 9., reach)), .97, disc * uLit * kept);
   float lit = min(1., max(light.r, max(light.g, light.b)));

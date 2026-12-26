@@ -4,7 +4,7 @@ import {
 import { cloudMapOnce } from '../cloudMap';
 import { between } from '../criticalEffect';
 import {
-  addBackdrop, addGlare, CROWN, DAYLIGHT, FARTHEST, NIGHTFALL, SKY_WIDE,
+  addBackdrop, addGlare, CROWN, DAYLIGHT, FARTHEST, NIGHTFALL, SHOCK, SKY_WIDE, type Shock,
 } from './crown';
 import { createPainting, FRAMED } from './shaders';
 import type { Span, Theatre } from './theatre';
@@ -36,6 +36,7 @@ export interface Heaven {
   crown: number;
   /** The shadow of the moon on the page: where it begins and where it ends, along the course. */
   shadow: readonly [begins: number, ends: number];
+  shock: Shock;
   /** The spots of light on the page, under the leaves. */
   spots: number;
 }
@@ -63,6 +64,7 @@ ${COMMON}
 ${CROWN}
 ${DAYLIGHT}
 ${NIGHTFALL}
+${SHOCK}
 uniform float uDay;
 
 vec3 heatOf(float heat) {
@@ -102,6 +104,7 @@ void main() {
       light = mix(light, vec3(1., .1 + .42 * grain * grain, .26 + .3 * grain), min(1., flames * 1.25) * uCrown);
     }
   }
+  if (uShock.y > 0.) light += shockAt(turned, reach - uSun * ${MOON.toFixed(3)});
   light *= 1. - moon;
 
   // By day, its edge melts into the air, where nothing hides it.
@@ -180,10 +183,12 @@ export function addHeaven(theatre: Theatre, { course, at, sparks }: {
   const shared = {
     uClouds: held(cloudMapOnce()), uSun: held(1), uCourse: held(new Vector2(1, 0)), uMoon: held(2), uCrown: held(0), uClock: held(0),
   };
-  const sky = { uDay: held(0), uShade: held(0), uShadow: held(new Vector2(99, 99)) };
+  const sky = {
+    uDay: held(0), uShade: held(0), uShadow: held(new Vector2(99, 99)), uShock: held(new Vector2()),
+  };
   addBackdrop(theatre, SKY, { ...shared, ...sky }, [shared.uClouds.value], (seconds, span) => {
     const {
-      sun, moon, crown, day, shade, shadow,
+      sun, moon, crown, day, shade, shadow, shock,
     } = at(seconds, span);
     const angle = course(span);
     shared.uSun.value = sun;
@@ -194,6 +199,7 @@ export function addHeaven(theatre: Theatre, { course, at, sparks }: {
     sky.uDay.value = day;
     sky.uShade.value = shade;
     sky.uShadow.value.set(...shadow);
+    sky.uShock.value.set(...shock);
     return shade > 0;
   });
 

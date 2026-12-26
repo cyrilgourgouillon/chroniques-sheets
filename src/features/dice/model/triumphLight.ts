@@ -6,7 +6,7 @@ export const TRIUMPH_LIGHT: Record<DiceSetId, string> = {
   ember: '255 112 36',
   dragon: '255 196 60',
   obsidian: '146 88 255',
-  bone: '226 204 158',
+  bone: '255 206 110',
   frost: '120 204 255',
   night: '104 124 255',
   steel: '196 212 236',
@@ -20,6 +20,6 @@ export const TRIUMPH_LIGHT: Record<DiceSetId, string> = {
   opal: '232 176 255',
   kintsugi: '255 204 96',
   jelly: '236 240 222',
-  forgotten: '255 214 150',
+  forgotten: '255 206 110',
   eclipse: '255 214 160',
 };

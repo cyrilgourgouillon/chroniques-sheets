@@ -38,6 +38,12 @@ const DEPTHS: Record<Matter['grain'], (point: Vector, lit: number) => number> = 
     const [x, y, z] = point;
     return 0.66 + lit * 0.24 + Math.sin(x * 13 + y * 5 + marble(...scale(point, 0.9)) * 3.2) * 0.07 + marble(x * 2.2, y * 2.2, z * 2.2) * 0.08;
   },
+  // Pearl, in thin sheets that lie over each other.
+  carved: (point, lit) => {
+    const [x, y, z] = point;
+    const sheets = marble(...scale(point, 1.2));
+    return 0.6 + lit * 0.24 + sheets * 0.1 + Math.sin(sheets * 5 + x * 3 - y * 2 + z) * 0.05;
+  },
   // Dark, with a few folds that catch the light.
   glass: (point, lit) => {
     const fold = Math.max(0, Math.sin(marble(...scale(point, 1.15)) * 3.2 + lit * 2.4)) ** 4;
@@ -84,10 +90,8 @@ const DEPTHS: Record<Matter['grain'], (point: Vector, lit: number) => number> = 
   sky: (point, lit) => 0.5 + lit * 0.34 + marble(...scale(point, 0.9)) * 0.1,
   // The light goes through, and gathers on the side where it leaves.
   jelly: (point, lit) => 0.5 - lit * 0.26 + marble(...scale(point, 0.7)) * 0.2 + Math.max(0, -lit) * 0.34,
-  // Black, and dull. The dust lies on it.
-  dust: (point, lit) => 0.3 + lit * 0.16 + marble(...scale(point, 1.4)) * 0.12,
-  // The same black, once somebody has taken care of it.
-  lacquer: (point, lit) => 0.16 + lit * 0.14 + Math.max(0, Math.sin(marble(...scale(point, 0.8)) * 3 + lit * 2.6)) ** 7 * 0.5,
+  // Egg and pigment, laid with a small brush. The gold and the bare skin are drawn over it.
+  illuminated: (point, lit) => 0.42 + lit * 0.2 + marble(...scale(point, 2.4)) * 0.06,
   // A dark screen: the signs are drawn over it.
   code: (point, lit) => 0.05 + lit * 0.03 + marble(...scale(point, 0.9)) * 0.03,
 };
@@ -133,19 +137,27 @@ function withFire(milk: Vector, point: Vector, fireOf: (hue: number) => Vector) 
   return mix(here.color, next.color, 0.5 * (1 - ease(Math.min(1, (next.distance - here.distance) / MELTING))));
 }
 
+/** White from afar. From up close, it is never quite the same white. */
+const withLustre = (pearl: Vector, point: Vector, lustreAt: (depth: number) => Vector) => {
+  const sheets = marble(...scale(point, 0.85));
+  return mix(pearl, lustreAt(0.5 + sheets * 0.36 + marble(...scale(point, 2.1)) * 0.16), 0.52);
+};
+
 /** Their other colours are under the faces, and not in them. */
 const DEEP: readonly Matter['inside'][] = ['space', 'fires', 'lava'];
 /** What they have besides their matter is drawn face by face, or lies inside. */
-const HAND_PAINTED: readonly Matter['grain'][] = ['panes', 'pixels', 'mended', 'jelly'];
+const HAND_PAINTED: readonly Matter['grain'][] = ['panes', 'pixels', 'mended', 'jelly', 'illuminated', 'carved'];
 
 /** Colour of the die at a point of it, as sRGB channels from 0 to 255. */
 export function createGemShader({
-  ramp, stain, phase, dye = 1,
-}: Pick<Gem, 'ramp' | 'stain' | 'phase' | 'dye'>, { grain, inside }: Pick<Matter, 'grain' | 'inside'> = RESIN) {
+  ramp, stain, lustre, phase, dye = 1,
+}: Pick<Gem, 'ramp' | 'stain' | 'lustre' | 'phase' | 'dye'>, { grain, inside }: Pick<Matter, 'grain' | 'inside'> = RESIN) {
   const colorAt = createRamp(ramp);
   const stainAt = stain && createRamp(stain);
+  const lustreAt = lustre && createRamp(lustre);
   const depthAt = phase === undefined ? DEPTHS[grain] : (point: Vector) => moonlight(point, phase);
   return (point: Vector, depth = depthAt(point, dot(point, GRAIN))): Vector => {
+    if (lustreAt) return withLustre(colorAt(depth), point, lustreAt);
     if (!stainAt || HAND_PAINTED.includes(grain) || (inside && DEEP.includes(inside))) return colorAt(depth);
     if (grain === 'opal') return withFire(colorAt(depth), point, stainAt);
     // The stain keeps the pattern of the matter: dyed bone still has its growth lines.

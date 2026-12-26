@@ -6,10 +6,8 @@ const D20 = 20;
 export type ForgottenMode = Exclude<RollMode, 'normal'>;
 
 /** Where the d20 of a check lies, or −1 when a second one has no place beside it. */
-function placeOfD20({
-  request: { expression, mode = 'normal' }, strikes, completes,
-}: Roll) {
-  if (mode !== 'normal' || strikes || completes || !allowsAdvantage(expression)) return -1;
+function placeOfD20({ request: { expression, mode = 'normal' }, strikes }: Roll) {
+  if (mode !== 'normal' || strikes || !allowsAdvantage(expression)) return -1;
   return expression.groups.slice(0, expression.groups.findIndex(isSingleD20)).reduce((sum, { count }) => sum + count, 0);
 }
 

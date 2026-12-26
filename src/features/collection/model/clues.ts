@@ -44,6 +44,8 @@ export const SECRET_CLUES: Record<WordKeepsake | EventKeepsake, Clue> = {
   race: { fr: 'Sur le pont, le magicien n’a eu le temps que d’un mot. L’écho a claqué trois fois.', en: 'On the bridge, the wizard had time for just one word. Its echo rang out three times.' },
   credits: { fr: 'On a oublié un battement tout en bas de la page.', en: 'A single beat was left at the very bottom of the page.' },
   code: { fr: 'Des mains d’enfants s’en souviennent encore. La tête, elle, a oublié depuis longtemps.', en: 'The hands of children still remember it. The head forgot long ago.' },
+  tower: { fr: 'Un dé tombe toujours. Plusieurs peuvent tenir, si l’on trouve comment les mettre l’un sur l’autre.', en: 'A die always falls. Several can stand, for who finds how to put one on top of the other.' },
+  everyDie: { fr: 'Combien de dés ? Il existe une réponse que personne n’ose donner à table.', en: 'How many dice? There is an answer that nobody dares to give at the table.' },
   // It gives nothing away, and says where somebody might. These two places are secrets themselves: they are not named.
   ritual: { fr: 'Le dernier secret ne s’écrit pas. Une porte le murmure aux amis patients, et le fond des verres à qui revient l’entendre.', en: 'The last secret is not written down. A door whispers it to patient friends, and the bottom of a glass to those who come back to listen.' },
 };

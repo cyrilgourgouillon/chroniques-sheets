@@ -46,6 +46,7 @@ function HitDice({ onHealed }: { onHealed: () => void }) {
         disabled={!remaining || rolling}
         onClick={() => rollExpression(expression, {
           fromSheet: true,
+          isFinal: true,
           name: t('hitDie'),
           onReveal: ({ total }) => {
             setHealed(Math.max(1, total));

@@ -314,7 +314,7 @@ export const jelly: Triumph = (theatre) => {
   }, (seconds, span) => {
     const lit = eaten(seconds) * (1 - ease((seconds - LANDS - 0.15) / 0.7));
     return lit > 0 ? {
-      turn: layer * 2 + seconds * turning * 3, width: (4.4 + 3.4 * sizeAt(seconds, span) + 3 * leapAt(seconds)) * (1 + 0.03 * Math.sin(seconds * 13 + layer * 2)), opacity: Math.min(1, lit) * (0.75 - layer * 0.15) * (1 - 0.35 * leapAt(seconds)),
+      turn: layer * 2 + seconds * turning * 3, width: (4.2 + 2.5 * sizeAt(seconds, span) + 3 * leapAt(seconds)) * (1 + 0.03 * Math.sin(seconds * 13 + layer * 2)), opacity: Math.min(1, lit) * (0.75 - layer * 0.15) * (1 - 0.35 * leapAt(seconds)),
     } : null;
   }));
   theatre.sheet({ map: paintSpot('22 14 16', 0.55), order: 2, z: 0.022 }, (seconds, span) => {

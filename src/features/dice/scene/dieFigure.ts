@@ -2,9 +2,9 @@ import {
   Group, Matrix4, Mesh, Quaternion, Vector3, type Sprite,
 } from 'three';
 import {
-  add, cross, dot, getDieMesh, mountDieFace, scale, subtract, tetrahedronVertexLabels, type DieFace, type Vector,
+  add, cross, dot, getDieMesh, length, mountDieFace, scale, subtract, tetrahedronVertexLabels, type DieFace, type Vector,
 } from '../model/dieMesh';
-import type { DiePose } from '../model/throwPhysics';
+import type { LyingPose } from '../model/throwPhysics';
 import { asCorona } from './corona';
 import type { DieFinish, DieMaterials } from './dieMaterials';
 import type { FaceMark } from './numerals';
@@ -68,6 +68,7 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
   const facing = sides === 4 ? scale(normal, -1) : normal;
   const flat = rotationTo(cross(up, facing), up, facing).invert();
   const restingHeight = dot(center, normal);
+  const reach = Math.max(...faces.flatMap(({ vertices }) => vertices.map(length)));
 
   const numbered = markFaces(result, faces, labels, drawnFace);
   const blank = faces.map((): FaceMark[] => []);
@@ -93,9 +94,8 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
   }
   const wobble = caught && createWobble();
   const [upright, squeezed] = [new Matrix4(), new Matrix4()];
-  /** Another size along each axis of the table, however the die is turned. Only what is soft gives way. */
+  /** Another size along each axis of the table, however the die is turned. */
   const squeeze = ({ x, y, z }: { x: number; y: number; z: number }) => {
-    if (!caught) return;
     mesh.matrixAutoUpdate = x === 1 && y === 1 && z === 1;
     if (mesh.matrixAutoUpdate) return;
     mesh.updateMatrix();
@@ -136,7 +136,7 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
     /** Its pose on the table, on the drawn face. */
     flat,
     /** Its size as it tumbles: between the ball it fits in and the one that fits in it. */
-    girth: (1 + restingHeight) / 2,
+    girth: (reach + restingHeight) / 2,
     setFinish(name: DieFinish, showNumbers = true) {
       mesh.material = [getFaces(name, showNumbers), materials.edgesOf(kind, name)];
       mesh.geometry = materials.getSolid(kind, name, faces);
@@ -173,6 +173,11 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
     /** The numbers of another die, where it has them. */
     takeAfter(other: { numbering: Quaternion }) { mesh.quaternion.copy(other.numbering); },
     numbering: mesh.quaternion,
+    /** Thrown again, its numbers turn in the air from the way they were to the way they have to be. Nothing jumps. Gives back the way there, from 0 to 1. */
+    renumber(from: Quaternion) {
+      const to = mesh.quaternion.clone();
+      return (progress: number) => { mesh.quaternion.slerpQuaternions(from, to, progress); };
+    },
     /** The result is already drawn: until the throw, another face lies where it would be read. */
     conceal() {
       const others = faces.length - 1;
@@ -189,7 +194,7 @@ export function createDieFigure(result: DieResult, materials: DieMaterials, shad
       object.quaternion.copy(rotation);
       castShadow();
     },
-    follow(from: DiePose, to: DiePose, progress: number) {
+    follow(from: LyingPose, to: LyingPose, progress: number) {
       const interpolate = (axis: 0 | 1 | 2) => from.position[axis] + (to.position[axis] - from.position[axis]) * progress;
       object.position.set(interpolate(0), interpolate(1), interpolate(2));
       object.quaternion.set(from.rotation.x, from.rotation.y, from.rotation.z, from.rotation.w)

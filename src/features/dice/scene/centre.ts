@@ -44,11 +44,10 @@ export function asUpright({ object, askew }: Pick<DieFigure, 'object' | 'askew'>
   object.quaternion.copy(fallen);
 }
 
-/** The others make room, if they lie where it goes. */
+/** By how much another one moves to make room, if it lies where it goes. */
 export function makeRoom(centre: Place, { object }: Pick<DieFigure, 'object'>, apart = APART) {
   const [left, up] = [object.position.x - centre.x, object.position.y - centre.y];
   const away = Math.hypot(left, up);
   const push = away < apart ? apart - away : 0;
-  const [x, y] = away > 0.01 ? [(left / away) * push, (up / away) * push] : [push, 0];
-  return (seconds: number) => ({ x: x * eased(seconds / ARRIVES), y: y * eased(seconds / ARRIVES) });
+  return away > 0.01 ? { x: (left / away) * push, y: (up / away) * push } : { x: push, y: 0 };
 }

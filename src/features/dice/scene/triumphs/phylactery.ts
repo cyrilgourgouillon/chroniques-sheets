@@ -8,9 +8,13 @@ import { jaggedLine, paintBeam, type Point } from '../ribbons';
 import { once, paintTexture } from '../textures';
 import { tinted } from '../tinted';
 import {
-  addMist, addShockwave, paintRuneBand, paintRunes, paintSeal, paintStar,
+  addShockwave, paintRuneBand, paintRunes, paintSeal, paintStar,
 } from './decor';
-import { addRays, paintSpot } from './props';
+import { addGrains } from './grains';
+import {
+  addBreaths, beatsAt, escapees, ESCAPING, sparksOfSouls, swirling,
+} from './haunt';
+import { paintSpot } from './props';
 import { createPainting } from './shaders';
 import { ease } from './sky';
 import {
@@ -48,10 +52,10 @@ const paintSoul = () => paintTexture(128, (context, radius) => {
   }
 });
 
-export const SOULS = 9;
+export const SOULS = 12;
 const TRAIL = 14;
 /** They leave one after the other, all at the same pace: the circle stays round. */
-const [APART, PACE] = [0.13, 2.5];
+const [APART, PACE] = [0.1, 2.5];
 
 export const runesOnce = once(() => paintRunes('255 84 112'));
 export const starOnce = once(() => paintStar('255 84 112'));
@@ -131,7 +135,7 @@ const sealOnce = once(() => paintSeal('255 120 142'));
 /** A spell, from its first line to its last word: the glyph draws itself, its branches light up, and the die takes all of it. */
 export const phylactery: Triumph = (theatre) => {
   const { x, y } = theatre;
-  theatre.lasts(3.9);
+  theatre.lasts(4);
   theatre.strike({ at: CAST, shake: 0.14 }, { at: ENDS + 0.32, shake: 0.05 });
   const held = (seconds: number) => envelope(seconds, [CAST, CAST + 0.4, ENDS, ENDS + 0.4]);
   theatre.lead((seconds) => {
@@ -140,9 +144,13 @@ export const phylactery: Triumph = (theatre) => {
       lift: 1.15 * up + 0.12 * Math.sin(seconds * 3.1) * up, turn: Math.sin(seconds * 63) * called + TAU * easeOut((seconds - CAST) / 1.1), size: 1 + 0.12 * up,
     };
   });
-  addMist(theatre, 14, {
-    light: '196 26 58', reach: [2, 5.4], from: 0, to: 3.6, strength: 0.3,
-  });
+  // It breathes in until the spell is cast, then out. And its heart beats, faster and faster.
+  const heart = beatsAt([0.12, 0.62, 0.98, CAST, 1.85, 2.4, 2.9]);
+  addBreaths(theatre, (seconds) => ({
+    ...heart(seconds), beat: heart(seconds).beat * (1 - ease((seconds - ENDS) / 0.5)), power: 1.15 * envelope(seconds, [0, 0.5, ENDS, OVER]), flow: seconds < CAST ? seconds * 0.3 : CAST * 0.3 - (seconds - CAST) * 0.42,
+  }));
+  addGrains(theatre, sparksOfSouls(620, [0.05, CAST - 0.55]), { flight: swirling(''), until: CAST + 0.4, order: 3 });
+  addGrains(theatre, escapees(900, CAST), { flight: ESCAPING, until: ENDS + 0.5, order: 3 });
 
   // The two circles, the one in the other, that do not turn the same way.
   const undone = (seconds: number) => 1 - ease((seconds - ENDS - 0.1) / (OVER - ENDS - 0.1));
@@ -192,9 +200,8 @@ export const phylactery: Triumph = (theatre) => {
     map: paintSpot('255 214 222', 0.14), additive: true, order: 4, z: 1.2,
   }, (seconds) => ({ width: 3 + 7 * easeOut((seconds - CAST + 0.05) / 0.4), opacity: 0.95 * envelope(seconds, [STARRED, CAST, CAST + 0.06, CAST + 0.6]) }));
   addShockwave(theatre, {
-    at: CAST, light: '255 108 134', reach: 26, lasts: 0.85,
+    at: CAST, light: '255 108 134', reach: 14, lasts: 0.85,
   });
-  addRays(theatre, ['255 84 112', '255 214 222'], 0.62, CAST);
 
   // The words themselves, that go round it: they pass behind the die, then in front of it.
   const letters = bandOnce();
@@ -229,7 +236,7 @@ export const phylactery: Triumph = (theatre) => {
     return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach * 0.86 + age ** 2 * 0.9 };
   };
   addSouls(theatre, {
-    placeOf, shine: (index, seconds) => envelope(seconds - souls[index].start, [0, 0.3, 0.95, 1.5]) * souls[index].size, trail: (seconds) => 0.27 * (1 - ease((seconds - ENDS) / 0.6)),
+    placeOf, shine: (index, seconds) => envelope(seconds - souls[index].start, [0, 0.3, 0.95, 1.5]) * (1 - ease((seconds - OVER + 0.15) / 0.4)) * souls[index].size, trail: (seconds) => 0.27 * (1 - ease((seconds - ENDS) / 0.6)),
   });
   // What the lines throw as they are drawn, then what goes up with the spell.
   const embers = 90;

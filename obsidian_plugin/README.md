@@ -31,9 +31,9 @@ La couleur est celle du d20, comme sur la fiche : l’accent d’Obsidian, ramen
 gemmes, ou celle du jeu de dés, comme ses autres dés. Avec les Gemmes, les Pixels et le Billard, un autre dé change
 aussi, pour ne pas en avoir deux pareils. Éclipse fait exception : son d20 est toujours le soleil.
 
-Neuf jeux n’ont qu’une couleur : Braise, Obsidienne, Destin, Pluie de code, Papier, Phylactère, Kintsugi, Gelée et
-L’Oublié. Ceux-là prennent en entier la couleur choisie, avec leur 20 et leur 1 naturels. « Celle du jeu de dés » leur
-rend leur couleur d’origine.
+Neuf jeux se teignent en entier : Braise, Obsidienne, Destin, Pluie de code, Papier, Phylactère, Kintsugi, Gelée et
+L’Enluminé. Ceux-là prennent la couleur choisie sur tous leurs dés, avec leur 20 et leur 1 naturels. « Celle du jeu de
+dés » leur rend leurs couleurs d’origine.
 
 Tous les jeux de la fiche sont là dès le départ, même ceux qui s’y gagnent. « Au hasard » en sort un différent à chaque
 lancer, effets compris.

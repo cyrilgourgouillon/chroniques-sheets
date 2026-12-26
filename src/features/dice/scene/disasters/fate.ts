@@ -3,8 +3,10 @@ import {
   between, clamp01, easeOut, envelope, TAU,
 } from '../criticalEffect';
 import {
-  dialOnce, handOnce, silksOf, STEPS, Strand, STRAND, THREADS,
+  dialOnce, handOnce, sandOf, silksOf, STEPS, Strand, STRAND, THREADS,
 } from '../triumphs/fate';
+import { addGrains } from '../triumphs/grains';
+import { addHours, sandFlight } from '../triumphs/hours';
 import { paintSpot } from '../triumphs/props';
 import { ease } from '../triumphs/sky';
 import {
@@ -16,14 +18,26 @@ const [NEARS, SLIPS] = [1.5, 2];
 const HOUR = TAU / 20;
 const WIDE = 10.5;
 
+/** The dial does not hold it any more: it runs out from below. */
+const SPILT = /* glsl */`
+  float gone = uTime - ${SLIPS.toFixed(2)} - .5 * own.w;
+  if (gone > 0.) {
+    at.x += (own.w - .5) * .8 * gone;
+    at.y -= .6 * gone + (4. + 3. * own.w) * gone * gone;
+    trail = mix(trail, vec2(0., -.34), min(1., gone * 5.));
+    light.rgb = mix(light.rgb, vec3(.9, .3, .2), min(1., gone * 2.));
+    size *= max(0., 1. - gone / 1.05);
+  }`;
+
 export const wrongHour: Triumph = (theatre) => {
-  theatre.lasts(3.3);
+  // Something still moves in it: it goes on until somebody sends it away, or it would freeze.
+  theatre.lasts(Infinity);
   const silks = silksOf(theatre);
   theatre.lead((seconds) => {
     const start = seconds > SLIPS ? Math.exp(-7 * (seconds - SLIPS)) : 0;
     return { lift: 0.5 * Math.sin(clamp01(seconds / 0.4) * Math.PI) + 0.35 * start * Math.sin(Math.min(Math.PI, (seconds - SLIPS) * 14)), turn: Math.sin(seconds * 46) * 0.05 * start, x: Math.sin(seconds * 61) * 0.05 * start };
   });
-  theatre.strike({ at: SLIPS + 0.05, shake: 0.09 });
+  theatre.strike({ at: SLIPS + 0.05, shake: 0.2 });
 
   /** What is left of its light once the hour is wrong. */
   const wrong = (seconds: number) => ease((seconds - SLIPS) / 0.25);
@@ -46,6 +60,13 @@ export const wrongHour: Triumph = (theatre) => {
       width: fitted(WIDE, span) * 0.75 * size, turn: index ? 0.34 * TAU * (1 - clamp01(seconds / NEARS)) ** 1.6 : handAt(seconds), opacity: light(seconds) * shown(seconds) * (index ? 0.7 : 1),
     })));
   }
+  addHours(theatre, (seconds) => {
+    const age = seconds - SLIPS;
+    return {
+      hand: -(handAt(seconds) / TAU), hour: 1 / 20, runs: clamp01(seconds / 0.3) * (1 - ease((seconds - NEARS + 0.2) / 0.4)), shown: shown(seconds) * (1 - 0.75 * wrong(seconds)), struck: age > 0 ? 0.3 + 0.9 * Math.exp(-4 * age) : 0, wrong: wrong(seconds), crack: easeOut(age / 0.55),
+    };
+  });
+  addGrains(theatre, sandOf(800), { flight: sandFlight(SPILT), until: SLIPS + 1.6, order: 2 });
   // It is that one.
   const first = (span: Span) => ({ x: Math.cos(TAU / 4 - HOUR) * fitted(WIDE, span) * 0.4275, y: Math.sin(TAU / 4 - HOUR) * fitted(WIDE, span) * 0.4275 });
   theatre.sheet({

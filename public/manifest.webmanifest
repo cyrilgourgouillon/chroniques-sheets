@@ -1,7 +1,7 @@
 {
   "name": "Chroniques Sheets — Fiche de personnage",
   "short_name": "Chroniques",
-  "description": "Fiche de personnage D&D 5e, utilisable hors ligne.",
+  "description": "Fiche de personnage de jeu de rôle, utilisable hors ligne.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

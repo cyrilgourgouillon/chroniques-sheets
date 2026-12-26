@@ -61,10 +61,10 @@ test('answers a secret word only once it is said, and writes it in a notebook', 
     await expect(tiles.nth(index)).toContainText('avec Kaela');
   }
   await expect(secretLists.first().locator('p small')).toHaveText(Array(9).fill(/\S/));
-  await expect(secretLists.last().locator('p small')).toHaveText(Array(14).fill(/\S/));
+  await expect(secretLists.last().locator('p small')).toHaveText(Array(16).fill(/\S/));
   await expect(secretLists.first().getByText(/Il reconnaîtrait sa propre voix/)).toBeVisible();
   await expect(secretLists.last().getByText(/Il s’approche quand la table a oublié de bouger/)).toBeVisible();
-  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('3 / 26');
+  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('3 / 28');
   await expect(notebook(page)).toContainText('La recherche comprend encore 9 mots');
   await expect(notebook(page)).toContainText('Il se nourrit de vos échecs.');
   const tavern = tiles.first().getByRole('button');
@@ -142,8 +142,8 @@ test('the old code asks first, then reveals everything', ANY_SCREEN, async ({ pa
   };
   const seal = page.getByRole('dialog', { name: 'Briser le sceau ?' });
   await typeCode();
-  // Seventeen sets, fifteen sights with the cat, twenty-three secrets. The code itself does not count: it has just been found.
-  await expect(seal).toContainText('Il en reste 55');
+  // Seventeen sets, fifteen sights with the cat, twenty-five secrets. The code itself does not count: it has just been found.
+  await expect(seal).toContainText('Il en reste 57');
   await expect(seal).toContainText('Tous, sauf un');
   // The letters of the code opened nothing else.
   await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -160,11 +160,11 @@ test('the old code asks first, then reveals everything', ANY_SCREEN, async ({ pa
   await expect(seal).toHaveCount(0);
   await expect(page.locator('#secret-notice')).toContainText('Le sceau est brisé');
   const { found, hasCat, memories } = await finds(page);
-  expect([found.length, hasCat, Object.keys(memories).length]).toEqual([18, true, 40]);
+  expect([found.length, hasCat, Object.keys(memories).length]).toEqual([18, true, 42]);
   expect(found).not.toContain('eclipse');
   expect([memories.nox.who, memories.dog.who]).toEqual(['Isolde', 'Kaela']);
   await clickToolbarAction(page, 'Le carnet');
-  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('25 / 26');
+  await expect(notebook(page).getByRole('heading', { name: 'Secrets' })).toContainText('27 / 28');
   await expect(notebook(page).getByRole('heading', { name: 'Les dés' })).toContainText('19 / 20');
   await page.keyboard.press('Escape');
 
@@ -181,7 +181,7 @@ test('a cheated die lands on its 20, then turns over onto its 1 under the storm'
   await expect(table.locator('.dice-flash-total')).toHaveText('20');
   await expect(table.locator('canvas[data-critical-effect]')).toHaveCount(0);
   await expect(table.locator('.dice-flash-total')).toHaveText('1');
-  await expect(table.locator('canvas[data-critical-effect="rain"]')).toBeVisible();
+  await expect(table.locator('canvas[data-critical-effect="gems-failure"]')).toBeVisible();
   await expect(table).toContainText('Échec critique');
   await expect(table).toHaveCount(0);
   await expect(palette(page).locator('.secret-stage').getByRole('status')).toHaveText('Le dé a tout vu.');
@@ -319,6 +319,18 @@ test('a secret word written in a note leads to both', ANY_SCREEN, async ({ page 
   await search.press('Enter');
   await expect(palette(page).locator('.secret-stage')).toBeVisible();
   await expect(sword).toContainText('à la taverne du port');
+
+  // Whoever insists has the word alone, as often as they like, whatever is under the mouse.
+  await search.fill('taverne !');
+  await expect(sword).toHaveCount(0);
+  await expect(palette(page)).toHaveText(/^Rien ne correspond/);
+  for (let time = 0; time < 2; time += 1) {
+    await search.press('Enter');
+    await expect(palette(page).locator('.secret-stage')).toBeVisible();
+  }
+  // It changes nothing to what is not a secret.
+  await search.fill('épée !');
+  await expect(sword).toBeVisible();
 });
 
 test('puts the page in the dark, and brings the light back', ANY_SCREEN, async ({ page }) => {
@@ -417,7 +429,7 @@ test('rolls the credits of the character behind the heart of the footer', ANY_SC
 
 test('thanks who has found everything, and gathers everybody around the fire', ANY_SCREEN, async ({ page }) => {
   const words = ['meow', 'abracadabra', 'tavern', 'mimic', 'cheat', 'dracarys', 'nox', 'mellon', 'yeepee', 'answer', 'dog', 'insult'];
-  const events = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'whelp', 'nothing', 'grave', 'race'];
+  const events = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'whelp', 'nothing', 'grave', 'race', 'everyDie', 'tower'];
   const sights = ['shootingStars', 'fullMoon', 'northernLights', 'bloodMoon', 'dragon', 'crow', 'butterfly', 'cube', 'snow', 'bivouac', 'village', 'dungeon', 'peak', 'baths'];
   const memories = Object.fromEntries(['cat', ...words, ...events, ...sights].map((keepsake, index) => [keepsake, { on: `2026-12-20T10:00:${10 + index}.000Z`, who: 'Kaela' }]));
   const found = ['ember', 'dragon', 'obsidian', 'bone', 'frost', 'night', 'steel', 'fate', 'code', 'billiards', 'glass', 'pixels', 'paper', 'phylactery', 'opal', 'kintsugi', 'jelly', 'forgotten'];

@@ -62,5 +62,6 @@ export const app = {
   jsonFaultExtra: { fr: 'il y a du texte en trop.', en: 'there is extra text.' },
   sheetUpdatedFromOtherTab: { fr: '↻ Fiche mise à jour depuis un autre onglet', en: '↻ Sheet updated from another tab' },
   undo: { fr: 'Annuler la dernière modification', en: 'Undo the last change' },
+  redo: { fr: 'Rétablir', en: 'Redo' },
   help: { fr: 'Aide et raccourcis', en: 'Help and shortcuts' },
 } as const;

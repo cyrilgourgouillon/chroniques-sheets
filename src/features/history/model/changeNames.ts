@@ -1,5 +1,5 @@
 import {
-  activeConditions, characterStates, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, stateLabel,
+  characterStates, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, stateLabel,
 } from '@/features/character/model';
 import { spellSlotRows } from '@/features/magic/model';
 import { t, type TranslationKey } from '@/shared/i18n';
@@ -7,7 +7,7 @@ import { ABILITIES, SKILLS } from '@/shared/sheet/abilities';
 import { nameOf, readCompanions } from '@/shared/sheet/companions';
 import { COIN_TYPES } from '@/shared/sheet/currency';
 import { fieldText } from '@/shared/sheet/fieldText';
-import type { SheetHistoryEntry } from '@/shared/sheet/model';
+import { sheetAfterChange, type SheetHistoryEntry } from '@/shared/sheet/model';
 import { classFeatureUsage } from '@/shared/sheet/model/classFeatureUsage';
 import { QUEST_STATUSES } from '@/shared/sheet/questStatuses';
 import { rowTitleField, type RowListKey } from '@/shared/sheet/rowLists';
@@ -24,7 +24,11 @@ export interface NamedChange {
   after?: string;
   /** A long text, better read as a comparison. */
   isText?: boolean;
+  /** What came into a list, what left it, and what is no longer the same in it. */
+  items?: readonly ListedChange[];
 }
+
+export type ListedChange = { sign: '+' | '−'; text: string } | { sign: null; text: string; was: string };
 
 const FIELD_NAMES: Record<string, TranslationKey> = {
   nom_personnage: 'characterName',
@@ -36,10 +40,6 @@ const FIELD_NAMES: Record<string, TranslationKey> = {
   niveau: 'level',
   px: 'xp',
   inspiration: 'inspiration',
-  etats: 'states',
-  epuisement: 'exhaustion',
-  concentration: 'concentration',
-  effets: 'effects',
   tour: 'round',
   tour_action: 'action',
   tour_bonus: 'bonusAction',
@@ -86,7 +86,7 @@ const FIELD_NAMES: Record<string, TranslationKey> = {
 const WITHOUT_VALUE = new Set(['theme', 'jeu_de_des', 'couleur_d20', 'tile_layout', 'jets_favoris', 'tri_competences']);
 
 /** An empty amount is worth nothing, not unknown. */
-const AMOUNTS = new Set<string>(['epuisement', 'points_vie_actuel', 'points_vie_temp', 'px', 'quantite', ...COIN_TYPES]);
+const AMOUNTS = new Set<string>(['points_vie_actuel', 'points_vie_temp', 'px', 'quantite', ...COIN_TYPES]);
 
 const COLUMN_NAMES: Record<string, TranslationKey> = {
   nom: 'name',
@@ -123,6 +123,23 @@ const LIST_OF_PREFIX: Record<string, RowListKey> = {
 const SHADOW_FIELD = /^(concentration_dd|arme\d+_degats|sort\d+_cantrip|capacite_utilisee\d+|capacite\d+_(innee|repos_court|repos_long|recup_.+)|\w+_replie|\w+_lignes)$/;
 const SPELL_SLOT = /^emplacement_sort_(\d+)_\d+$/;
 const COMPANION_FIELD = /^compagnon\d+_/;
+/** The states of a character are written in several places, and read in one. */
+const STATE_FIELDS = new Set(['etats', 'epuisement', 'concentration', 'effets', 'durees']);
+/** Longer than this, or on several lines, only what has changed in it is worth reading. */
+const LONG_TEXT = 60;
+const isLong = (text: string) => text.length > LONG_TEXT || text.includes('\n');
+
+/** A list, before and after: `ids` tells the same thing apart from another one with the same name. */
+function compareLists(before: readonly { id: string; text: string }[], after: readonly { id: string; text: string }[]): ListedChange[] {
+  return [
+    ...after.flatMap(({ id, text }): ListedChange[] => {
+      const known = before.find((item) => item.id === id);
+      if (!known) return [{ sign: '+', text }];
+      return known.text === text ? [] : [{ sign: null, text, was: known.text }];
+    }),
+    ...before.filter(({ id }) => !after.some((item) => item.id === id)).map(({ text }): ListedChange => ({ sign: '−', text })),
+  ];
+}
 
 function readable(value: unknown, { isFlag, isAmount }: { isFlag: boolean; isAmount: boolean }): string {
   if (isFlag) return t(value === true || value === 'true' ? 'yes' : 'no');
@@ -156,21 +173,24 @@ function nameChange(change: Change, before: SheetData, after: SheetData): NamedC
   }
   if (field.startsWith('avatar_')) return { id: 'avatar', subject: t('portrait') };
   if (COMPANION_FIELD.test(field)) {
-    const [then, now] = [before, after].map((sheet) => readCompanions(sheet).map(nameOf).join(', '));
+    const [then, now] = [before, after].map((sheet) => readCompanions(sheet).map(nameOf).map((name) => ({ id: name, text: name })));
+    const items = compareLists(then, now);
     // The same ones, but one of them has a new portrait.
-    return { id: 'compagnons', subject: t('companions'), ...(then === now ? { detail: t('portrait') } : { before: then, after: now }) };
+    return { id: 'compagnons', subject: t('companions'), ...(items.length ? { items } : { detail: t('portrait') }) };
   }
-  if (field === 'durees') return counted(field, t('durations'), (sheet) => characterStates(sheet).filter(({ rounds }) => rounds !== null).map(stateLabel).join(', '));
-  if (field === 'etats') return counted(field, t('states'), (sheet) => activeConditions(sheet).map(({ labelKey }) => t(labelKey)).join(', '));
+  if (STATE_FIELDS.has(field)) {
+    const [then, now] = [before, after].map((sheet) => characterStates(sheet).map((state) => ({ id: state.id, text: stateLabel(state) })));
+    const items = compareLists(then, now);
+    return items.length ? { id: 'states', subject: t('states'), items } : null;
+  }
 
   const [, prefix, number, column] = ROW_FIELD.exec(field) ?? [];
   const kind = {
     isFlag: isFlagValue(change.before) || isFlagValue(change.after),
     isAmount: AMOUNTS.has(column ?? field),
   };
-  const values = WITHOUT_VALUE.has(field) ? {} : {
-    before: readable(change.before, kind), after: readable(change.after, kind), isText: textArea,
-  };
+  const [then, now] = [readable(change.before, kind), readable(change.after, kind)];
+  const values = WITHOUT_VALUE.has(field) ? {} : { before: then, after: now, isText: textArea || isLong(then) || isLong(now) };
   if (prefix) {
     const row = Number(number) - 1;
     const title = rowTitleField(LIST_OF_PREFIX[prefix], row);
@@ -207,9 +227,9 @@ function nameChange(change: Change, before: SheetData, after: SheetData): NamedC
 }
 
 /** What an action did, in the words of the sheet. Boxes that count together make a single change. */
-export function namedChanges({ before, changes }: SheetHistoryEntry<SheetData>): NamedChange[] {
-  const after = { ...before };
-  changes.forEach((change) => { after[change.field] = change.after; });
+export function namedChanges(entry: SheetHistoryEntry<SheetData>): NamedChange[] {
+  const { before, changes } = entry;
+  const after = sheetAfterChange(entry);
   const named = new Map<string, NamedChange>();
   changes.forEach((change) => {
     const name = nameChange(change, before, after);
@@ -217,13 +237,4 @@ export function namedChanges({ before, changes }: SheetHistoryEntry<SheetData>):
   });
   // An amount that goes from nothing to 0 has not changed for the player.
   return [...named.values()].filter((change) => change.before === undefined || change.before !== change.after);
-}
-
-/** “Hit points”, “Rapier and Dagger”, “Hit points and 4 others”. */
-export function historyTitle(entry: SheetHistoryEntry<SheetData>): string {
-  if (entry.label) return entry.label;
-  const [first, ...others] = [...new Set(namedChanges(entry).map(({ subject }) => subject))];
-  if (!first) return t('sheetChanged');
-  if (!others.length) return first;
-  return others.length === 1 ? t('changedTogether', { first, second: others[0] }) : t('changedWithOthers', { first, count: others.length });
 }

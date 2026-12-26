@@ -5,7 +5,7 @@ import {
 } from '@/features/character/model';
 import { weaponRolls } from '@/features/combat/model';
 import {
-  checkRequest, expressionRequest, performRoll, withSecondD20, type Roll, type RollRequest,
+  checkRequest, expressionRequest, performRoll, withReroll, withSecondD20, type Roll, type RollRequest,
 } from '@/features/dice/model';
 import { updatePreferences } from '@/shared/preferences';
 import {
@@ -13,7 +13,7 @@ import {
 } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import {
-  callEclipse, findEverySet, findEverything, forgetCollection, getCollection, hasFoundAll, hasNews, hasNotebook, leftToFind, normalizeCollection, recordDeeds, recordRace, remember, usedCode, withDeeds, withEverything, type Collection,
+  callEclipse, findEverySet, findEverything, forgetCollection, getCollection, hasFoundAll, hasNews, hasNotebook, leftToFind, normalizeCollection, recordDeeds, recordRace, recordTower, remember, usedCode, withDeeds, withEverything, type Collection,
 } from './collectionStore';
 import {
   countHighestBlows, deedsOfChange, deedsOfRoll, FINDS, followFight, FOUND_SETS, GIVEN_SETS, isLongFight, LINKED_FILE, nearnessOfCat, RAREST_SET, SETS_BEFORE_OPAL, sinceLastLook, type Deeds, type Fight,
@@ -24,7 +24,7 @@ const SHEET: SheetData = {
   points_vie_actuel: '10', points_vie_max: '20', dexterite: '16', arme1_nom: 'Rapière', arme1_degats_de: '1d8', arme1_caracteristique: 'dexterite',
 };
 const NOTHING: Collection = {
-  found: [], hasCat: false, cat: { name: '', coat: 'grey', collar: 'none' }, memories: {}, race: null, eclipse: null, lastSight: null, deeds: {}, themes: [], fights: {}, clues: false, read: 0,
+  found: [], hasCat: false, cat: { name: '', coat: 'grey', collar: 'none' }, memories: {}, race: null, tower: null, eclipse: null, lastSight: null, deeds: {}, themes: [], fights: {}, clues: false, read: 0,
 };
 const ON_SCREEN = { theme: 'fighter', isByHand: false };
 
@@ -89,6 +89,29 @@ test('a second d20 thrown afterwards changes everything too, but nothing falls t
   assert.deepEqual([naturalOnes, naturalTwenties, twists, conjunctions], [0, 1, 1, 0]);
   // The 1 that fell first was counted when it did.
   assert.deepEqual([late(1, 1).naturalOnes, late(12, 5).naturalTwenties], [0, 0]);
+});
+
+test('a die thrown again adds what it does, and nothing of what the others had done', () => {
+  const again = (roll: Roll, place: number, value: number, sides: number) => {
+    const { random } = Math;
+    Math.random = () => (value - 0.5) / sides;
+    try {
+      return deedsOfRoll(withReroll(roll, place), ON_SCREEN);
+    } finally {
+      Math.random = random;
+    }
+  };
+  const { attackAndDamage } = weaponRolls(SHEET, 0);
+  const request = attackAndDamage('avantage');
+  assert.ok(request);
+  // The advantage wiped out a 1, and the blow was at its highest: both are known already.
+  const roll = rolled(request, [1, 20], [14, 20], [8, 8]);
+  assert.deepEqual([deedsOfRoll(roll, ON_SCREEN).twists, deedsOfRoll(roll, ON_SCREEN).highestBlows], [1, 1]);
+  const { twists, highestBlows, naturalTwenties } = again(roll, 1, 20, 20);
+  assert.deepEqual([twists, highestBlows, naturalTwenties], [0, 0, 1]);
+  assert.equal(again(rolled(request, [9, 20], [14, 20], [3, 8]), 2, 8, 8).highestBlows, 1);
+  // Two dice that did not fall together stop no sky.
+  assert.equal(again(rolled(checkRequest('Test', 0, 'avantage'), [1, 20], [5, 20]), 1, 20, 20).conjunctions, 0);
 });
 
 test('a blow is at its highest when all its damage dice are, however it is thrown', () => {
@@ -416,12 +439,26 @@ test('the notebook appears with the first find, and a find leaves the cat and it
   assert.deepEqual([collection.cat, collection.memories], [before.cat, before.memories]);
 });
 
+test('only the best of each small game is kept, with the name of who did it', () => {
+  forgetCollection();
+  recordTower(7, ' Isolde ');
+  recordTower(5, 'Kaela');
+  recordRace(120, 'Kaela');
+  recordRace(120, 'Isolde');
+  assert.deepEqual([getCollection().tower, getCollection().race], [{ dice: 7, who: 'Isolde' }, { metres: 120, who: 'Kaela' }]);
+  // Nothing but whole numbers is read back.
+  for (const tower of [null, 'high', { dice: 0, who: 'x' }, { dice: 2.5 }, { dice: '9' }, {}]) assert.equal(normalizeCollection({ tower }).tower, null);
+  assert.deepEqual(normalizeCollection({ tower: { dice: 4, who: 12 } }).tower, { dice: 4, who: '' });
+  forgetCollection();
+});
+
 test('the plain sheet writes nothing, whoever asks, and starts again where it stopped', () => {
   const before = getCollection();
   const doEverything = () => {
     recordDeeds({ naturalTwenties: 99, nights: 99 }, 'Isolde');
     remember('moth', 'Isolde');
     recordRace(120, 'Isolde');
+    recordTower(9, 'Isolde');
     callEclipse('Isolde');
     findEverySet();
     findEverything('Isolde');

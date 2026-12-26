@@ -26,7 +26,7 @@ interface DiceTrayProps {
 /** Everything about the dice that does not fit in the bar: typed rolls, favorites and the history. */
 export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayProps) {
   const {
-    log, rolling, roll, rollExpression, clear,
+    log, rolling, roll, rollExpression, rerollDie, clear,
   } = useDice();
   const { data } = useSheet();
   const { plainSheet } = usePreferences();
@@ -118,7 +118,7 @@ export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayPr
         <h3>{t('diceLatestRoll')}</h3>
         {lastRoll ? (
           <div key={lastRoll.id}>
-            <RollResult roll={lastRoll} />
+            <RollResult roll={lastRoll} pick={lastRoll.isFinal ? undefined : { onReroll: (place) => rerollDie(lastRoll, place) }} />
             <div className="tray-actions">
               <button type="button" className="quiet" onClick={() => roll(lastRoll.request, { inTray: true })}>{t('diceReroll')}</button>
               {lastRoll.followUp && (

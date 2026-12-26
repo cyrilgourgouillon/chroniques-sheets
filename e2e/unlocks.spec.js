@@ -69,7 +69,7 @@ test('bone: the third return from 0 hit points', ANY_SCREEN, async ({ page }) =>
   await start(page, { deeds: { returns: 2 } });
   await changeHitPoints(page, 99, 'Dégâts');
   await changeHitPoints(page, 5, 'Soins');
-  await expectFound(page, 'Os ancien', 'bone');
+  await expectFound(page, 'Œil d’Horus', 'bone');
 });
 
 test('frost: the fifth spell held through the blows', ANY_SCREEN, async ({ page }) => {
@@ -273,18 +273,18 @@ test('forgotten: the last line of the help has to be typed', ANY_SCREEN, async (
   await clickToolbarAction(page, 'Aide et raccourcis');
   // Right after the others, but this one does not answer to a click.
   const last = help.locator('.shortcuts-examples li').last();
-  await expect(last).toHaveText(/^fouiller sous la poussièrePersonne n’est jamais allé aussi loin/);
+  await expect(last).toHaveText(/^lire dans la margePersonne n’est jamais allé aussi loin/);
   await expect(last.getByRole('button')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  const search = await searchQuery(page, 'fouiller au fond du tiroir');
+  const search = await searchQuery(page, 'lire dans la marge');
   // Nothing says that it means something, until it is sent.
   await expect(page.locator('.palette [role=grid]')).toHaveCount(0);
   expect((await stored(page)).deeds?.lastLines ?? 0).toBe(0);
   await search.press('Enter');
-  await expectFound(page, 'L’Oublié', 'forgotten');
+  await expectFound(page, 'L’Enluminé', 'forgotten');
   await page.keyboard.press('Escape');
   await clickToolbarAction(page, 'Aide et raccourcis');
-  await expect(last).toHaveText('L’OubliéIl attendait ici. Il n’attend plus');
+  await expect(last).toHaveText('L’EnluminéIl attendait ici. Il n’attend plus');
 });
 
 test('opal: comes with the tenth of the others', ANY_SCREEN, async ({ page }) => {
@@ -386,6 +386,69 @@ test('a die without a face, a rich purse and the last word are written down too'
   await expect(page.getByRole('img', { name: /petit dragon/ })).toHaveCount(0);
 });
 
+test('all of the dice are thrown at once, and none of it counts', ANY_SCREEN, async ({ page }) => {
+  await start(page, { found: ['ember'] });
+  const before = await page.evaluate(() => localStorage.getItem('chroniques-statistiques'));
+  await runCommand(page, 'tous les dés');
+  // Six dice of each of the two sets.
+  await expect(page.locator('.dice-flight canvas')).toHaveAttribute('data-dice-count', '12', { timeout: 20_000 });
+  await expect(page.locator('.dice-flash-result')).toContainText('Tous, sans exception', { timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.dice-overlay')).toHaveCount(0);
+  await expect.poll(() => memories(page)).toEqual(['everyDie']);
+  expect(await page.evaluate(() => localStorage.getItem('chroniques-statistiques'))).toBe(before);
+  // Whoever leaves before they come is not followed by them.
+  await runCommand(page, 'every one of them');
+  await expect(page.locator('.dice-overlay')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.dice-overlay')).toHaveCount(0);
+});
+
+test('dice are piled up by hand on the bar, and the notebook keeps the highest tower', async ({ page }) => {
+  await start(page, {});
+  await runCommand(page, 'empiler les dés');
+  const game = page.getByRole('dialog', { name: 'La tour de dés' });
+  const status = game.getByRole('status');
+  await expect(status).toHaveText(/^Glissez le dé jusqu’à la barre/);
+  await expect(game.locator('.tower-table canvas')).toBeVisible();
+  const { width, height } = page.viewportSize();
+  /** The radius of a die, as the game works it out. */
+  const radius = Math.min(54, Math.max(29, Math.min(width, height) * 0.066));
+  /** From anywhere: the die goes as far as the hand does. */
+  const carry = async (across, down) => {
+    const [x, y] = [width / 2, height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + across * radius, y + down * radius, { steps: 12 });
+    await page.waitForTimeout(250);
+    await page.mouse.up();
+  };
+  // A click turns it, and leaves it in the hand.
+  await page.mouse.click(width / 2, height / 2);
+  await game.getByRole('button', { name: 'Tourner le dé' }).click();
+  await carry(0, 4);
+  await expect(status).toHaveText(/^Dés empilés : 1/);
+  await carry(0, 2.4);
+  await expect(status).toHaveText(/^Dés empilés : 2/);
+  await expect(game).toContainText('Nouveau record');
+  // Another one on the bar, and it is over.
+  await carry(3.5, 5);
+  await game.getByRole('button', { name: 'Rejouer' }).click();
+  await expect(status).toHaveText(/^Glissez le dé/);
+  // The keyboard does it all as well.
+  await page.keyboard.press('r');
+  await page.keyboard.press('Space');
+  await expect(status).toHaveText(/^Dés empilés : 1/);
+  await expect(game).toContainText('Record : 2 dés, par Kaela');
+  await page.keyboard.press('Escape');
+  await expect(game).toHaveCount(0);
+  await expect(page.locator('body > canvas, .tower-table')).toHaveCount(0);
+  await expect.poll(() => memories(page)).toEqual(['tower']);
+  await page.reload();
+  await clickToolbarAction(page, 'Le carnet');
+  await expect(notebook(page).locator('.postcards--secrets').last().getByRole('button')).toContainText('Record : 2 dés, par Kaela');
+});
+
 // The sky of a rest follows from the character and from the nights already spent outside.
 for (const [sight, rest, nights] of [
   ['shootingStars', 'Repos long', 1],
@@ -457,6 +520,30 @@ test('the tavern and the door may tell of the ritual, to who has not done it yet
   await runCommand(page, 'taverne');
   await expect(said).toBeVisible();
   await expect(said).not.toContainText('voyageur inspiré');
+});
+
+test('the clues are offered until the very last page, which the rarest dice open', ANY_SCREEN, async ({ page }) => {
+  const count = notebook(page).locator('h3 small');
+  const clues = notebook(page).getByRole('switch', { name: /^Afficher les indices/ });
+  await start(page, { found: ['ember'] });
+  // Everything at once, as the old code does, and the dice that it does not give.
+  await clickToolbarAction(page, 'Le carnet');
+  const totals = (await count.allTextContents()).map((text) => Number(text.split(' / ')[1]));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(key);
+  await page.getByRole('dialog', { name: 'Briser le sceau ?' }).getByRole('button', { name: 'Tout débloquer' }).click();
+  await page.evaluate((key) => {
+    const finds = JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify({ ...finds, found: [...finds.found, 'eclipse'], clues: false }));
+  }, STORE);
+  await page.reload();
+  await clickToolbarAction(page, 'Le carnet');
+  // The dice are all there. What they lead to is not.
+  await expect(count.nth(1)).toHaveText(`${totals[1]} / ${totals[1]}`);
+  await expect(count.nth(2)).toHaveText(`${totals[2] - 1} / ${totals[2]}`);
+  await clues.check({ force: true });
+  await expect(notebook(page).getByText('Une porte le murmure aux amis patients')).toBeVisible();
 });
 
 test('the clues only show to who asks for them, and stay as they were left', ANY_SCREEN, async ({ page }) => {

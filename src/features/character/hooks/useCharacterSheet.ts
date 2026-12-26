@@ -11,12 +11,14 @@ import {
   getSheetActionMergeKey,
   getSheetChanges,
   recordSheetAction,
+  redoSheetHistory,
   rollbackSheetHistory,
   sameJson,
   stageCharacterDraft,
   type CharacterDraft,
   type CharacterEntry,
   type SheetHistoryEntry,
+  type SheetTimeline,
 } from '@/shared/sheet/model';
 import type { NotifyStatus } from '@/shared/types/status';
 
@@ -25,7 +27,14 @@ import type { SheetData } from '@/shared/sheet/types';
 /** Typing bursts are written once: serialising the whole sheet per keystroke is wasted work. */
 const SAVE_DELAY_MS = 250;
 const SAVE_RETRY_MS = 5000;
-const HISTORY_DEBOUNCE_MS = 1000;
+/** Changes of the same thing that follow each other this closely are a single action. */
+const SAME_ACTION_MS = 1000;
+/** A name that is typed, a number that is raised step by step. */
+const SAME_FIELD_MS = 2000;
+/** Who writes a text stops to think: each pause is not an action, or a few notes would push everything else out of the history. */
+const SAME_TEXT_MS = 30_000;
+/** Undoing takes away what was written in this time, no more. */
+const LONGEST_TEXT_MS = 120_000;
 export type { SheetData } from '@/shared/sheet/types';
 
 interface UseCharacterSheetOptions {
@@ -46,10 +55,11 @@ export function useCharacterSheet({
   const latest = useRef(data);
   const base = useRef(entry);
   const baseGeneration = useRef(generation);
-  const historyRef = useRef<SheetHistoryEntry<SheetData>[]>([]);
-  const [history, setHistory] = useState(historyRef.current);
+  const timelineRef = useRef<SheetTimeline<SheetData>>({ done: [], undone: [] });
+  const [timeline, setTimeline] = useState(timelineRef.current);
   const nextActionId = useRef(0);
-  const typingTimers = useRef(new Map<string, number>());
+  /** What is being changed little by little, and since when. */
+  const bursts = useRef(new Map<string, { timer: number; since: number }>());
   type SaveState = 'saved' | 'failed' | 'conflict';
   const [saveResult, setSaveResult] = useState<{ state: SaveState }>({ state: 'saved' });
   const { state: saveState } = saveResult;
@@ -60,8 +70,8 @@ export function useCharacterSheet({
   const pending = useRef<Promise<boolean> | null>(null);
 
   const clearTyping = useCallback(() => {
-    typingTimers.current.forEach((timer) => window.clearTimeout(timer));
-    typingTimers.current.clear();
+    bursts.current.forEach(({ timer }) => window.clearTimeout(timer));
+    bursts.current.clear();
   }, []);
 
   const flush = useCallback(async (): Promise<boolean> => {
@@ -93,8 +103,8 @@ export function useCharacterSheet({
     baseGeneration.current = nextGeneration;
     latest.current = next?.data ?? {};
     clearTyping();
-    historyRef.current = [];
-    setHistory([]);
+    timelineRef.current = { done: [], undone: [] };
+    setTimeline(timelineRef.current);
     setData(latest.current);
     setSaveResult({ state: 'saved' });
     setRevision((current) => current + 1);
@@ -116,7 +126,9 @@ export function useCharacterSheet({
   const commit = useCallback((
     next: SheetData,
     mergeKey: string | null,
-    { label, textAreaField }: { label?: string; textAreaField?: string } = {},
+    {
+      label, textAreaField, isTyped, pauseMs = SAME_ACTION_MS,
+    }: { label?: string; textAreaField?: string; isTyped?: boolean; pauseMs?: number } = {},
   ) => {
     if (!base.current || !editing()) return false;
     const previous = latest.current;
@@ -133,17 +145,19 @@ export function useCharacterSheet({
       before: previous,
       changes: getSheetChanges(previous, next, new Set(textAreaField ? [textAreaField] : [])),
     };
-    const merge = Boolean(mergeKey && typingTimers.current.has(mergeKey));
+    const burst = mergeKey && timelineRef.current.done[0]?.mergeKey === mergeKey ? bursts.current.get(mergeKey) : undefined;
+    const merge = burst !== undefined && timestamp - burst.since < LONGEST_TEXT_MS;
     latest.current = next;
-    historyRef.current = recordSheetAction(historyRef.current, action, merge);
-    setHistory(historyRef.current);
+    // What was undone led somewhere else.
+    timelineRef.current = { done: recordSheetAction(timelineRef.current.done, action, merge, isTyped), undone: [] };
+    setTimeline(timelineRef.current);
     setData(next);
     if (mergeKey) {
-      const currentTimer = typingTimers.current.get(mergeKey);
-      if (currentTimer) window.clearTimeout(currentTimer);
-      typingTimers.current.set(mergeKey, window.setTimeout(() => {
-        typingTimers.current.delete(mergeKey);
-      }, HISTORY_DEBOUNCE_MS));
+      window.clearTimeout(bursts.current.get(mergeKey)?.timer);
+      bursts.current.set(mergeKey, {
+        timer: window.setTimeout(() => bursts.current.delete(mergeKey), pauseMs),
+        since: merge ? burst.since : timestamp,
+      });
     }
     return true;
   }, [editing]);
@@ -153,7 +167,7 @@ export function useCharacterSheet({
       commit(
         { ...latest.current, [name]: value },
         name,
-        { textAreaField: options?.textArea ? name : undefined },
+        { textAreaField: options?.textArea ? name : undefined, isTyped: true, pauseMs: options?.textArea ? SAME_TEXT_MS : SAME_FIELD_MS },
       );
     },
     [commit],
@@ -175,16 +189,20 @@ export function useCharacterSheet({
     return true;
   }, [commit, editing]);
 
-  const rollback = useCallback((id: string) => {
+  /** Undoes and redoes the same way: the sheet goes along its line of time, and nothing on it is lost. */
+  const travel = useCallback((move: typeof rollbackSheetHistory<SheetData>, id: string) => {
     if (!editing()) return;
     clearTyping();
-    const result = rollbackSheetHistory(historyRef.current, id);
-    if (!result.data) return;
-    latest.current = result.data;
-    historyRef.current = result.history;
-    setHistory(result.history);
-    setData(result.data);
+    const result = move(timelineRef.current, id);
+    if (!result) return;
+    const { data: there, done, undone } = result;
+    latest.current = there;
+    timelineRef.current = { done, undone };
+    setTimeline(timelineRef.current);
+    setData(there);
   }, [clearTyping, editing]);
+  const rollback = useCallback((id: string) => travel(rollbackSheetHistory, id), [travel]);
+  const redo = useCallback((id: string) => travel(redoSheetHistory, id), [travel]);
 
   useEffect(() => clearTyping, [clearTyping]);
 
@@ -235,8 +253,10 @@ export function useCharacterSheet({
     apply,
     theme,
     replace,
-    actionHistory: history,
+    actionHistory: timeline.done,
+    undoneActions: timeline.undone,
     rollback,
+    redo,
     saveState,
     revision,
     flush,

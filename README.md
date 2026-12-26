@@ -32,7 +32,7 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 **La fiche**
 
 - Une seule page remplace la fiche et le résumé de combat : un bandeau avec les PV, les défenses et les repos, puis un bloc par arme, capacité, sort et quête. Une forme de dé se lance, un rond se dépense, un nom s’ouvre.
-- Chaque chose se modifie dans son volet, avec le résultat en direct et « Annuler » pour revenir en arrière. L’historique garde les 30 dernières modifications.
+- Chaque chose se modifie dans son volet, avec le résultat en direct et « Annuler » pour revenir en arrière. L’historique garde les 100 dernières modifications, dit chacune en clair (« Dégâts −7 », « Bourse +10 po »), et ce qu’on annule peut se rétablir.
 - Les états, la concentration, les munitions, les repos et la montée de niveau proposent le bon jet et montrent ce qui change avant de valider.
 - Les emplacements de sorts suivent le rythme de la classe, ou le nombre qu’on veut pour un multiclassage.
 - La bourse fait la monnaie, convertit les pièces et compte le tout en or.
@@ -56,6 +56,7 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 - Une barre en bas de la page garde les dés seuls, les jets favoris et le dernier résultat sous la main.
 - À la main, la force et la rotation viennent du geste, même avec plusieurs dés. Et sans « Animer les dés », le résultat s’affiche aussitôt.
 - Au doigt, toucher un bonus propose l’avantage, le jet normal ou le désavantage. Et si on y pense trop tard, « J’avais l’avantage », sous le résultat, lance le second d20 sans toucher au premier. Un réglage fait partir le dé aussitôt, pour qui préfère choisir le mode avant ou après.
+- Un dé qui s’est arrêté se relance d’un clic ou d’un toucher : le 1 d’une attaque, le 1 ou le 2 d’une arme lourde. Un halo blanc montre celui qu’on vise, les autres ne bougent pas, et le jet ne compte qu’une fois. Les petits dés du résultat font la même chose, même sans « Animer les dés ».
 - Des jeux de dés se gagnent en jouant. Chacun fête le 20 naturel et rate le 1 naturel à sa façon, et le plus rare ne se donne pas. Le résultat s’affiche dans la matière et l’écriture des dés lancés. « Voir le 20 naturel » et « Voir le 1 naturel » les montrent sans rien compter, et un réglage coupe ces effets.
 - Le d20 porte la couleur du thème, celle de son jeu ou l’une de six gemmes : c’est au choix. Un jeu qui n’a qu’une couleur la prend en entier, jusqu’à son 20 et son 1 naturels. « Au hasard » sort d’autres dés à chaque lancer.
 

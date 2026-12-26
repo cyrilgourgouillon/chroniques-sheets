@@ -18,7 +18,8 @@ const OVER = 1.9;
 const diskOnce = once(() => paintDisk((heat) => `255 ${Math.round(70 + 170 * heat)} ${Math.round(20 + 190 * heat ** 2.2)}`));
 
 export const blackHole: Triumph = (theatre) => {
-  theatre.lasts(3.2);
+  // Something still moves in it: it goes on until somebody sends it away, or it would freeze.
+  theatre.lasts(Infinity);
   /** From nothing to its whole size, then to nothing, all at once. */
   const grown = (seconds: number) => Math.min(pop((seconds - OPENS) / 0.55), 1 + 0.1 * ease((seconds - 1.2) / 1) - 1.1 * ease((seconds - FULL) / 0.3) ** 2);
   theatre.lead((seconds) => {

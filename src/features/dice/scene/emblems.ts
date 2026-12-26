@@ -14,13 +14,12 @@ const sixfold = (...points: readonly (readonly [x: number, y: number])[]) => Arr
   return points.map(([x, y], index) => `${index ? 'L' : 'M'}${(24 + x * cos - y * sin).toFixed(1)} ${(24 + x * sin + y * cos).toFixed(1)}`).join('');
 }).join('');
 
-/** The web of a spider that was left in peace: its spokes, and what hangs from one to the next. */
-const SPOKES = 8;
-const spoke = (index: number, reach: number) => [24 + Math.cos(((index + 0.5) / SPOKES) * Math.PI * 2) * reach, 24 + Math.sin(((index + 0.5) / SPOKES) * Math.PI * 2) * reach].map((place) => place.toFixed(1)).join(' ');
-const WEB = [
-  ...Array.from({ length: SPOKES }, (_, index) => `M24 24L${spoke(index, 24)}`),
-  ...[8, 14.5, 21].map((reach) => `M${spoke(0, reach)}${Array.from({ length: SPOKES }, (_, index) => `Q${spoke(index + 0.5, reach * 0.74)} ${spoke(index + 1, reach)}`).join('')}`),
-].join('');
+/** A snail, as those that knights fight in the margins of old books: its shell in one stroke, then its foot, its neck and its horns. */
+const SHELL_STEPS = 34;
+const SNAIL = `${Array.from({ length: SHELL_STEPS + 1 }, (_, step) => {
+  const [turn, reach] = [(step / SHELL_STEPS) * Math.PI * 4.5, 1.6 + (step / SHELL_STEPS) * 13.6];
+  return `${step ? 'L' : 'M'}${(20.5 + Math.cos(turn) * reach).toFixed(1)} ${(23.5 + Math.sin(turn) * reach).toFixed(1)}`;
+}).join('')}M2.5 43.5C10 42.5 14 38.7 20.5 38.7M2.5 43.5H33C40.5 43.5 42 36 40.5 24M40.5 24L35 15M40.5 24L45.5 14.5`;
 
 const STAR_OF_SEVEN = `${Array.from({ length: 7 }, (_, point) => `${point ? 'L' : 'M'}${(24 + Math.sin((point * 3 * Math.PI * 2) / 7) * 21).toFixed(1)} ${(24 - Math.cos((point * 3 * Math.PI * 2) / 7) * 21).toFixed(1)}`).join('')}Z`;
 
@@ -38,7 +37,8 @@ export const EMBLEMS: Record<DiceSetId, Emblem> = {
   dragon: { path: `M5 35V13L15 23L24 7L33 23L43 13V35ZM5 38.5H43V43.5H5Z${disc(24, 5, 3)}${disc(5, 11, 2.6)}${disc(43, 11, 2.6)}` },
   // The head of an arrow.
   obsidian: { path: 'M24 1L35 18L39 31L30 33L28 38L32 44L24 47L16 44L20 38L18 33L9 31L13 18ZM24.5 8L19 19L23 31L28 18Z' },
-  bone: { path: `M24 3C12 3 4 11 4 22C4 29 7.5 33 13 35.5V44H35V35.5C40.5 33 44 29 44 22C44 11 36 3 24 3Z${disc(15.5, 22.5, 5.6)}${disc(32.5, 22.5, 5.6)}M24 28L20.5 34H27.5ZM18.6 38.5H20.6V44H18.6ZM23 38.5H25V44H23ZM27.4 38.5H29.4V44H27.4Z` },
+  // The eye that never sleeps.
+  bone: { path: `M3 23C12 11.5 34 11.5 44 22.5C34 32.5 13 33 3 23ZM2.5 14.5C12 3 34 2.5 45.5 13M17.5 31C17.5 37 16.5 41 13 45.5M25 31.5C28 43 38 46.5 42.5 40C45 35.5 39.5 32 37 36${disc(24, 22.2, 3.4)}`, pen: 3.4 },
   frost: { path: `${sixfold([0, 0], [0, -22])}${sixfold([-6.5, -20], [0, -13.5], [6.5, -20])}`, pen: 4 },
   // The moon and its star.
   night: { path: 'M27 3C15 4 6 13 6 25C6 37 15 46 27 46C34 46 40 43 43 37C40 38.5 37 39 34 39C24 39 16 32 16 21C16 13 20 6 27 3ZM34 9L36.5 16.5L44 19L36.5 21.5L34 29L31.5 21.5L24 19L31.5 16.5Z' },
@@ -62,8 +62,8 @@ export const EMBLEMS: Record<DiceSetId, Emblem> = {
   kintsugi: { path: 'M3 12H45C45 27 38 36 31 38.5V44H17V38.5C10 36 3 27 3 12ZM26.5 12L20 20.5L27.5 26L21.5 38.5H25L32.5 25L25 19.5L30.5 12Z' },
   // A cube, and what it has just swallowed.
   jelly: { path: `M24 1.5L44 11.5L24 21.5L4 11.5ZM2.5 15L22.3 24.9V46.5L2.5 36.5ZM45.5 15L25.7 24.9V46.5L45.5 36.5Z${disc(10.5, 26.5, 2.7)}${disc(16, 36, 1.9)}M31 38.5L30 36L32.4 34.8L37.6 28.6L37 26L39.6 25.4L41 27.6L43 28.4L42 30.8L39.6 30.8L34.4 37L35 39.4L32.6 40.4Z` },
-  // Nobody has touched it for a long time.
-  forgotten: { path: WEB, pen: 2.5 },
+  // The one that lives in the margin.
+  forgotten: { path: SNAIL, pen: 3.5 },
   // The star of the app, as on the Gems: a ring looked too much like a zero for a side that says twenty.
   eclipse: { path: STAR },
 };

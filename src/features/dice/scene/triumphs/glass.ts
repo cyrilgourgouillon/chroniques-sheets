@@ -3,8 +3,12 @@ import {
   between, clamp01, easeOut, envelope, TAU,
 } from '../criticalEffect';
 import { once, paintTexture } from '../textures';
-import { addGlints, addRays, paintSpot } from './props';
-import type { Theatre, Triumph } from './theatre';
+import { addShockwave } from './decor';
+import { addGrains, type Speck } from './grains';
+import { addPlane } from './plane';
+import { addGlints } from './props';
+import { ease } from './sky';
+import { stageIn, type Theatre, type Triumph } from './theatre';
 
 /** When the rings of the window stop turning, all at once. */
 const FITS = 0.95;
@@ -106,28 +110,6 @@ const paintWindow = () => paintTexture(1024, (context, radius) => {
 });
 
 export const windowOnce = once(paintWindow);
-/** The same colours without the lead: what is left of a window once its light has travelled. */
-const glowOnce = once(() => paintTexture(256, (context, radius) => {
-  context.imageSmoothingQuality = 'high';
-  context.beginPath();
-  context.arc(0, 0, radius * 0.9, 0, TAU);
-  context.clip();
-  // The same picture many times, each a little aside: no browser is asked for a blur that it may not have.
-  const copies = 40;
-  for (let copy = 0; copy < copies; copy += 1) {
-    const [angle, away] = [copy * 2.39996, radius * 0.13 * Math.sqrt((copy + 0.5) / copies)];
-    context.globalAlpha = 1 / (copy + 1);
-    context.drawImage(windowOnce().image as HTMLCanvasElement, -radius + Math.cos(angle) * away, -radius + Math.sin(angle) * away, radius * 2, radius * 2);
-  }
-  context.globalAlpha = 1;
-  const edge = context.createRadialGradient(0, 0, radius * 0.45, 0, 0, radius * 0.9);
-  edge.addColorStop(0, '#000');
-  edge.addColorStop(1, 'transparent');
-  context.globalCompositeOperation = 'destination-in';
-  context.fillStyle = edge;
-  context.fillRect(-radius, -radius, radius * 2, radius * 2);
-}));
-
 /** The rings of the window, from the heart to the edge. Each keeps the place that it has in the painting. */
 export function addRings(theatre: Theatre, turnRing: (pane: Mesh<RingGeometry, MeshBasicMaterial>, index: number, seconds: number) => void) {
   const map = windowOnce();
@@ -149,34 +131,84 @@ export function fitting(index: number, seconds: number, fits = FITS) {
   return { start, progress, turn: (index % 2 ? 1 : -1) * (2.4 - index * 0.5) * (1 - progress) };
 }
 
-/** A rose window whose rings turn until they fit. Then the sun comes through. */
+/** The light that comes through it: each point of the air has the colour of the panes that the sun goes through on its way there. */
+const SHAFTS = /* glsl */`
+uniform sampler2D uWindow;
+const int STEPS = 26;
+void main() {
+  vec2 at = vAt / uSmall;
+  float away = length(at), turn = -uTurn;
+  mat2 back = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
+  vec2 sun = uSun * vec2(1.7, .9);
+  vec3 sum = vec3(0.);
+  // Never the same steps for two points side by side: no line shows where they are.
+  float weight = 1., whole = 0., grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  for (int step_ = 0; step_ < STEPS; step_++) {
+    // From here to the sun, which is behind the window.
+    vec2 place = mix(at, sun, (float(step_) + grain * .6) / float(STEPS) * .62);
+    float inside = step(length(place), ${(RADIUS * 0.96).toFixed(2)});
+    sum += texture2D(uWindow, back * place / ${(RADIUS * 2).toFixed(1)} + .5, 2.6).rgb * inside * weight;
+    whole += weight * inside;
+    weight *= .97;
+  }
+  vec3 light = sum / max(whole, .8);
+  light = pow(light, vec3(1.5)) * 1.9;
+  // It is the dust of the nave that shows it.
+  float dust = .55 + .9 * texture2D(uClouds, at * .1 - vec2(uTime * .05, uTime * .02)).r * (.5 + texture2D(uClouds, at * .21 + uTime * .03).g);
+  float outside = smoothstep(${(RADIUS * 0.94).toFixed(2)}, ${(RADIUS * 1.04).toFixed(2)}, away);
+  light *= dust * mix(.45, 1.5, outside) * smoothstep(6.4, 4.2, away);
+  // The sun itself, that goes past behind the glass.
+  vec2 off = at - sun;
+  light += texture2D(uWindow, back * at / ${(RADIUS * 2).toFixed(1)} + .5).rgb * (1. - outside) * exp(-dot(off, off) * .16) * .95;
+  light *= uLit;
+  gl_FragColor = vec4(light, .25 * outside * max(light.r, max(light.g, light.b)));
+}`;
+/** `lit` is how strong the sun is, `sun` where it is from one side of the window to the other, and `turn` that of the outer ring. */
+export const addShafts = (theatre: Theatre, act: (seconds: number) => { lit: number; sun: number; turn: number }) => {
+  const rose = windowOnce();
+  addPlane(theatre, SHAFTS, {
+    uLit: 0, uSun: 0, uTurn: 0, uSmall: 1,
+  }, {
+    size: 12.8, order: 3, z: 0.05, uniforms: { uWindow: { value: rose } }, held: [rose],
+  }, (seconds, span) => {
+    const { lit, sun, turn } = act(seconds);
+    return lit > 0 ? {
+      uLit: lit, uSun: sun, uTurn: turn, uSmall: stageIn(span),
+    } : null;
+  });
+};
+/** Dust in the beams: each speck takes the colour of the one that it goes through. */
+const DUST = /* glsl */`
+void fly(float age, vec4 own, inout vec3 at, inout float size, inout vec2 trail, inout vec4 light) {
+  float turn = own.x + age * .22, away = own.y + age * own.w * .5;
+  at.xy = vec2(cos(turn), sin(turn)) * away + vec2(0., .16 * age);
+  at.z = 1.;
+  float wave = pow(.5 + .5 * sin(own.z + age * (2. + 3. * own.w)), 3.);
+  size *= smoothstep(0., .3, age) * smoothstep(6.6, 5.4, away) * (1. - smoothstep(2.55, 3.1, uTime));
+  light = vec4(vec3(.3 + 1.5 * wave), 0.);
+}`;
+const motes = (count: number, from: number) => Array.from({ length: count }, (_, index): Speck => ({
+  from: [0, 0, 1], start: from + between(0, 0.35), own: [between(0, TAU), 1.3 + 4.6 * Math.random() ** 0.7, between(0, TAU), Math.random()], tone: [0xff8aa4, 0xffd98a, 0x86f0c0, 0x8ab8ff, 0xd0a0ff][index % 5], size: 0.06 + 0.16 * Math.random() ** 2.4,
+}));
+
+/** A rose window whose rings turn until they fit. Then the sun goes past behind it, and its colours fill the air. */
 export const glass: Triumph = (theatre) => {
-  theatre.strike({ at: FITS, shake: 0 });
-  addRays(theatre, ['255 90 120', '255 190 70', '80 220 150', '90 160 255', '180 120 255'], 1.15, FITS - 0.12);
+  const turnAt = (seconds: number) => Math.max(0, seconds - FITS) * 0.05;
+  theatre.strike({ at: FITS, shake: 0.12 });
   addRings(theatre, ({ material, rotation, scale }, index, seconds) => {
     const { start, progress, turn } = fitting(index, seconds);
     // Dark until it fits, then lit from behind, more at first.
-    material.color.setScalar(seconds < FITS ? 0.5 + 0.25 * progress : 1.12 + 0.6 * Math.exp(-3 * (seconds - FITS)));
-    Object.assign(material, { opacity: 0.97 * envelope(seconds, [start, start + 0.25, 2.6, 3.25]) });
-    rotation.set(0, 0, turn + Math.max(0, seconds - FITS) * 0.05);
-    scale.setScalar(0.82 + 0.18 * progress + 0.06 * clamp01((seconds - 2.6) / 0.65));
+    material.color.setScalar(seconds < FITS ? 0.5 + 0.25 * progress : 0.94 + 0.8 * Math.exp(-3 * (seconds - FITS)));
+    Object.assign(material, { opacity: 0.97 * envelope(seconds, [start, start + 0.25, 2.7, 3.25]) });
+    rotation.set(0, 0, turn + turnAt(seconds));
+    scale.setScalar(0.82 + 0.18 * progress + 0.06 * clamp01((seconds - 2.7) / 0.55));
   });
-  // The sun is behind it: the glass glows, and its colours lie on the table, larger and turning.
-  const glow = glowOnce();
-  theatre.sheet({
-    map: glow, additive: true, order: 3, z: 0.05,
-  }, (seconds) => ({ width: RADIUS * 2.12, turn: Math.max(0, seconds - FITS) * 0.05, opacity: (0.2 + 0.45 * Math.exp(-3 * Math.max(0, seconds - FITS))) * envelope(seconds, [FITS - 0.05, FITS + 0.08, 2.5, 3.2]) }));
-  theatre.sheet({
-    map: glow, additive: true, order: 0, z: 0.004,
-  }, (seconds) => ({ width: RADIUS * (3.6 + 2 * easeOut((seconds - FITS) / 1.2)), turn: -seconds * 0.12, opacity: 0.8 * envelope(seconds, [FITS - 0.05, FITS + 0.3, 2.4, 3.2]) }));
-  // Dust in the beams.
-  theatre.swarm(44, {
-    colors: [0xff9ab0, 0xffe0a0, 0xa0f0d0, 0xa8c8ff, 0xd8b8ff], map: paintSpot('255 255 255', 0.3), additive: true, order: 5, z: 1.7,
-  }, () => {
-    const [angle, away, speed, size, pace] = [between(0, TAU), between(1.4, 7), between(0.15, 0.6), between(0.08, 0.24), between(2, 5)];
-    return (seconds) => ({
-      x: Math.cos(angle) * (away + speed * seconds), y: Math.sin(angle) * (away + speed * seconds) + seconds * 0.25, width: size * (0.7 + 0.3 * Math.sin(seconds * pace + angle)),
-    });
-  }, (seconds) => envelope(seconds, [FITS, FITS + 0.4, 2.5, 3.3]));
-  addGlints(theatre, 14, { color: '#ffffff', reach: [1.6, 4.6], from: FITS });
+  addShafts(theatre, (seconds) => ({
+    lit: (1 + 1.5 * Math.exp(-4 * Math.max(0, seconds - FITS))) * envelope(seconds, [FITS - 0.05, FITS + 0.08, 2.6, 3.2]), sun: -1.3 + 2.6 * ease((seconds - FITS) / 1.9), turn: turnAt(seconds),
+  }));
+  addShockwave(theatre, {
+    at: FITS, light: '255 236 214', reach: 14, strength: 0.7,
+  });
+  addGrains(theatre, motes(700, FITS), { flight: DUST, until: 3.2 });
+  addGlints(theatre, 16, { color: '#ffffff', reach: [1.6, 4.6], from: FITS });
 };

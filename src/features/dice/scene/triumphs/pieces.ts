@@ -118,7 +118,7 @@ export function breakDie(body: Object3D, cuts: (middle: Vector3) => 1 | 3 = () =
 }
 
 /** A crack wanders, and both of its sides wander with it: where a point goes only depends on where it was. The rim stays as it is. */
-const CRACK_STEPS = 6;
+export const CRACK_STEPS = 6;
 export const wanders = (line: readonly Point[], radius: number, strength = 0.17): Point[] => line.slice(1).flatMap(([toX, toY], index) => {
   const [fromX, fromY] = line[index];
   return Array.from({ length: CRACK_STEPS }, (_, step): Point => {

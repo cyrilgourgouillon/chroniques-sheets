@@ -45,7 +45,7 @@ function sitDown(initial: Table) {
     { value: { lastRoll: table.lastRoll ?? null, rolling: false } as never },
     createElement(SheetContext.Provider, {
       value: {
-        ...table, update: () => {}, apply: () => {}, rollback: () => {},
+        ...table, undoneActions: [], update: () => {}, apply: () => {}, rollback: () => {}, redo: () => {},
       },
     }, children),
   );

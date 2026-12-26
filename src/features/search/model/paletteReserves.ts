@@ -108,7 +108,13 @@ export function hitDieEntry(data: SheetData): PaletteEntry[] {
     words: `${inBothLanguages('hitDie')} ${inBothLanguages('hitDice')}`,
     rank: 5,
     actions: [{
-      id: 'roll', label: t('roll'), value: expression, disabled: !remaining, effect: { type: 'roll', request, afterRoll: afterHitDie },
+      id: 'roll',
+      label: t('roll'),
+      value: expression,
+      disabled: !remaining,
+      effect: {
+        type: 'roll', request, afterRoll: afterHitDie, isFinal: true,
+      },
     }],
   }];
 }

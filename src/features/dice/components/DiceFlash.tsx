@@ -14,10 +14,10 @@ import { useThrowAnimation } from '../hooks/useThrowAnimation';
 import { useShowThrow, useThrowShown } from '../hooks/useThrowShown';
 import { useVisibleViewport } from '../hooks/useVisibleViewport';
 import { CONJUNCTION_MS, showsConjunction } from '../model/conjunction';
+import { freshCritical } from '../model/dice';
 import { askedColorOf, type DiceSetId } from '../model/diceSets';
 import { diceSetOf, hasRandomDice, randomDiceFor } from '../model/randomDice';
 import { announceRoll } from '../model/rollText';
-import { forgottenModes } from '../model/secondD20';
 import type { CardSide } from '../scene/diceThrow';
 import SecondD20 from './SecondD20';
 import ThrowResultCard from './ThrowResultCard';
@@ -27,7 +27,7 @@ const RESULT_HOLD_MS = 3200;
 const CRITICAL_HOLD_MS = 4560;
 /** Leaves time to read the attack and roll its damage. */
 const FOLLOW_UP_HOLD_MS = 6000;
-/** Leaves time to remember an advantage. */
+/** Leaves time to remember an advantage, or to pick a die that may be thrown again. */
 const SECOND_THOUGHTS_HOLD_MS = 4600;
 
 interface ThrowSettings {
@@ -44,13 +44,15 @@ interface ThrowSettings {
   set: DiceSetId;
 }
 
-const isFollowUp = ({ target }: Event) => target instanceof Element && target.closest('.dice-follow-up, .second-d20') !== null;
+const isFollowUp = ({ target }: Event) => target instanceof Element && target.closest('.dice-follow-up, .second-d20, .dice-again, button.fallen-die') !== null;
 
 export default function DiceFlash() {
   const { lastRoll } = useDice();
   const { data } = useSheet();
   const isShown = useThrowShown();
-  const thrown = lastRoll && hasRandomDice(data) ? randomDiceFor(lastRoll.id) : undefined;
+  // A die that is thrown again stays among the others, and so do they.
+  const table = lastRoll?.table ?? lastRoll?.id;
+  const thrown = table !== undefined && hasRandomDice(data) ? randomDiceFor(table) : undefined;
   const set = thrown ?? diceSetOf(data);
   const preferences = usePreferences();
   const still = preferences.reduceMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -61,7 +63,7 @@ export default function DiceFlash() {
 
   return (
     <DiceThrow
-      key={lastRoll.id}
+      key={table}
       roll={lastRoll}
       reduceMotion={still}
       settings={{
@@ -79,8 +81,12 @@ export default function DiceFlash() {
 }
 
 function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceMotion: boolean; settings: ThrowSettings }) {
-  const { reveal, cancel, roll: rollAgain } = useDice();
-  const [landed, setLanded] = useState(false);
+  const {
+    reveal, cancel, roll: rollAgain, rerollDie,
+  } = useDice();
+  const [landedRoll, setLandedRoll] = useState<number | null>(null);
+  /** The roll whose dice the mouse is on. */
+  const [aimedRoll, setAimedRoll] = useState<number | null>(null);
   const [cardSide, setCardSide] = useState<CardSide>('bottom');
   const [visible, setVisible] = useState(true);
   const [grabbed, setGrabbed] = useState(false);
@@ -88,6 +94,8 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const [{
     isAnimated, effects, manual, power, spin, size, set,
   }] = useState(settings);
+  /** One die of a roll that has already been read. It leaves by itself, even when the others were thrown by hand. */
+  const isAgain = roll.table !== undefined;
   const { dismissOnClick } = settings;
   const { light, dressCard } = useSetColors(set);
   // Two dice that did not fall together do not stop the sky.
@@ -95,9 +103,12 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   // The tray shows it already.
   const resultOnly = roll.inTray && (reduceMotion || !isAnimated) && !manual;
   const hasTable = isAnimated && !resultOnly;
-  const settled = resultOnly || landed;
-  let holdTime = roll.isFinal || !forgottenModes(roll).length ? RESULT_HOLD_MS : SECOND_THOUGHTS_HOLD_MS;
-  if (roll.critical && effects && !reduceMotion) holdTime = CRITICAL_HOLD_MS;
+  const settled = resultOnly || landedRoll === roll.id;
+  // Once the sheet has changed, or while the sky is busy with them, the dice are left alone.
+  const canReroll = !roll.isFinal && !hasConjunction;
+  const isHeld = settled && aimedRoll === roll.id;
+  let holdTime = canReroll ? SECOND_THOUGHTS_HOLD_MS : RESULT_HOLD_MS;
+  if (freshCritical(roll) && effects && !reduceMotion) holdTime = CRITICAL_HOLD_MS;
   if (roll.followUp) holdTime = FOLLOW_UP_HOLD_MS;
   if (hasConjunction) holdTime = CONJUNCTION_MS;
   const scene = useRef<HTMLDivElement>(null);
@@ -106,10 +117,12 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const critical = settled ? roll.critical ?? undefined : undefined;
 
   const land = useCallback((side: CardSide) => {
-    reveal(roll.id, manual);
+    reveal(roll.id, manual && !isAgain);
     setCardSide(side);
-    setLanded(true);
-  }, [reveal, roll.id, manual]);
+    setLandedRoll(roll.id);
+  }, [reveal, roll.id, manual, isAgain]);
+  const reroll = useCallback((place: number) => rerollDie(roll, place, true), [rerollDie, roll]);
+  const aim = useCallback((isAimed: boolean) => setAimedRoll(isAimed ? roll.id : null), [roll.id]);
   const grab = useCallback(() => setGrabbed(true), []);
   const dismiss = useCallback(() => {
     reveal(roll.id);
@@ -119,15 +132,35 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const endRitual = useCallback(() => cancel(roll.id), [cancel, roll.id]);
   /** Escape gives up a throw by hand, then closes its result. */
   const leaveManualThrow = useCallback(() => {
-    if (settled) setVisible(false);
+    if (settled || isAgain) dismiss();
     else cancel(roll.id);
-  }, [settled, cancel, roll.id]);
+  }, [settled, isAgain, dismiss, cancel, roll.id]);
 
   useVisibleViewport(manual ? dialog : overlay, visible);
   useShowThrow(visible && !resultOnly);
-  useThrowAnimation(scene, roll, {
-    active: visible && !resultOnly, isAnimated, effects, reducedMotion: reduceMotion, manual, power, spin, size, set, hasConjunction, onLand: land, onGrab: grab, onRitualEnd: endRitual,
+  const { uncover, point } = useThrowAnimation(scene, roll, {
+    active: visible && !resultOnly,
+    isAnimated,
+    effects,
+    reducedMotion: reduceMotion,
+    manual: manual && !isAgain,
+    power,
+    spin,
+    size,
+    set,
+    hasConjunction,
+    onLand: land,
+    onGrab: grab,
+    onRitualEnd: endRitual,
+    onReroll: canReroll ? reroll : undefined,
+    onAim: aim,
   });
+
+  // Each die has to show for it to be picked.
+  useLayoutEffect(() => {
+    const card = settled && canReroll && hasTable ? scene.current?.parentElement?.querySelector('.result-card') : null;
+    if (card) uncover(card);
+  }, [settled, canReroll, hasTable, uncover]);
 
   useLayoutEffect(() => {
     const manualDialog = dialog.current;
@@ -157,8 +190,12 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
 
   useEffect(() => {
     if (!visible) return undefined;
-    const onClick = (event: MouseEvent) => {
-      if (!isFollowUp(event)) dismiss();
+    // The dark lies over the page: nothing under it is clicked for as long as the dice are there. A result alone lets the click through.
+    const surface = hasTable ? dialog.current ?? overlay.current ?? window : window;
+    const onClick = (event: Event) => {
+      // The dice have left with the first half of a double click. The other half is not for them.
+      const isSecondHalf = !settled && event instanceof MouseEvent && event.detail > 1;
+      if (!isSecondHalf && !isFollowUp(event)) dismiss();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       // Enter still types a new line in a note and activates the damage button.
@@ -167,28 +204,28 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
       event.stopPropagation();
       dismiss();
     };
-    const timer = settled ? window.setTimeout(dismiss, holdTime) : undefined;
-    // A click also reaches the page. Enter only dismisses this throw.
-    const dismissible = !resultOnly && (!manual || settled);
-    if (dismissible && dismissOnClick) window.addEventListener('click', onClick, true);
+    const timer = settled && !isHeld ? window.setTimeout(dismiss, holdTime) : undefined;
+    const dismissible = !resultOnly && (!manual || settled || isAgain);
+    if (dismissible && dismissOnClick) surface.addEventListener('click', onClick, true);
     if (dismissible) window.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener('click', onClick, true);
+      surface.removeEventListener('click', onClick, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [dismiss, dismissOnClick, holdTime, manual, resultOnly, settled, visible]);
+  }, [dismiss, dismissOnClick, hasTable, holdTime, isAgain, isHeld, manual, resultOnly, settled, visible]);
 
   if (!visible) return null;
 
   const content = (
     <>
       {hasTable && (
-        <div className="dice-backdrop" data-set={set} data-settled={settled} data-critique={effects && !hasConjunction ? critical : undefined} data-conjunction={(settled && hasConjunction) || undefined} aria-hidden="true" />
+        <div className="dice-backdrop" data-solid data-set={set} data-settled={settled} data-held={isHeld || undefined} data-again={isAgain || undefined} data-critique={effects && !hasConjunction && freshCritical(roll) ? critical : undefined} data-conjunction={(settled && hasConjunction) || undefined} aria-hidden="true" />
       )}
       <div
         className="dice-flash"
         data-settled={settled}
+        data-held={isHeld || undefined}
         data-critique={critical}
         data-still={reduceMotion || !effects || undefined}
       >
@@ -205,6 +242,14 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
             roll={roll}
             side={cardSide}
             set={set}
+            pick={canReroll ? {
+              onReroll: reroll,
+              onPoint: (place) => {
+                aim(place !== undefined);
+                point(place);
+              },
+              isDouble: hasTable,
+            } : undefined}
             onDress={dressCard}
             onFollowUp={() => { if (roll.followUp) rollAgain(roll.followUp, { inTray: roll.inTray }); }}
           >

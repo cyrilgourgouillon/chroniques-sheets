@@ -57,6 +57,8 @@
 }
 @container bar (max-width: 944px) {
   .bar[data-brief] .bar-who { min-width: 0; }
+  /* The hit points come first. It is still at the top of the page, and in the history. */
+  .bar[data-brief] #btn-redo { display: none; }
   .bar-states { flex: none; }
   .bar-states:not([data-urgent]) span { display: none; }
   .bar-states b { display: inline; }

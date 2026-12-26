@@ -41,6 +41,12 @@ const STACKED_PENALTY = 100;
 const AVERAGE_THROW_SPEED = 26;
 const STRAY_TURN = 3;
 const LAUNCH_CELL = 2.25;
+/** A die thrown again leaps from where it lies, high enough to turn over a few times. In radii per second. */
+const LEAP = { rise: [14.5, 17], speed: [6, 12], turn: [13, 19] } as const;
+/** Its power follows the settings, without ever leaving it on the table or sending it across. */
+const LEAP_POWER = { least: 0.5, most: 1.7 };
+/** Those that join it fall from above the dice that stay. */
+const JOINING_HEIGHT = [5, 7] as const;
 /** High enough for a die released at once, in any position, not to start inside the table. */
 const MIN_LAUNCH_HEIGHT = 1.1;
 const UP = new Vec3(0, 0, 1);
@@ -49,8 +55,13 @@ const TABLE_SURFACE = new Material('table');
 const WALL_SURFACE = new Material('wall');
 const hulls = new Map<number, ConstructorParameters<typeof ConvexPolyhedron>[0]>();
 
-export interface DiePose {
+/** Where a die is, whoever turned it. */
+export interface LyingPose {
   position: Vector;
+  rotation: { x: number; y: number; z: number; w: number };
+}
+
+export interface DiePose extends LyingPose {
   rotation: Quaternion;
 }
 
@@ -62,7 +73,7 @@ export interface TablePoint {
 /** Where a die leaves the hand. Without a pose or a turn of its own, it starts from any. */
 export interface LaunchPoint extends TablePoint {
   height?: number;
-  rotation?: { x: number; y: number; z: number; w: number };
+  rotation?: LyingPose['rotation'];
   /** How the hand was turning it, in radians per second. */
   turn?: TablePoint & { z: number };
 }
@@ -74,6 +85,13 @@ export interface ThrowMotion {
   /** How strong the throw is and how much the dice tumble, 1 being normal. A gesture decides both by itself. */
   power?: number;
   spin?: number;
+  /** Dice are already on the table. */
+  again?: {
+    /** Where each die that is thrown leaps from. Without a place, it comes from above. */
+    from: readonly (LyingPose | undefined)[];
+    /** Those that stay. Nothing moves them. */
+    around: readonly { sides: number; pose: LyingPose }[];
+  };
 }
 
 export interface SimulatedThrow {
@@ -198,14 +216,14 @@ function flatten(die: ThrownDie, face: number) {
 }
 
 /** Away from the dice within reach, and from the edges of the table. No length when the die stands clear. */
-function wayOut({ body }: ThrownDie, dice: ThrownDie[], width: number, height: number) {
+function wayOut({ body }: ThrownDie, solids: Body[], width: number, height: number) {
   const { x, y } = body.position;
   const way = new Vec3();
-  for (const other of dice) {
-    const distance = other.body.position.distanceTo(body.position);
-    if (other.body !== body && distance < 2.1) {
-      way.x += (x - other.body.position.x) / distance ** 2;
-      way.y += (y - other.body.position.y) / distance ** 2;
+  for (const other of solids) {
+    const distance = other.position.distanceTo(body.position);
+    if (other !== body && distance < 2.1) {
+      way.x += (x - other.position.x) / distance ** 2;
+      way.y += (y - other.position.y) / distance ** 2;
     }
   }
   if (Math.abs(x) > width / 2 - EDGE_REACH) way.x -= Math.sign(x);
@@ -245,6 +263,18 @@ function layDown(die: ThrownDie, { face, steps }: Laying, way: Vec3) {
   body.velocity.set(slip * way.x, slip * way.y, Math.min(0, body.velocity.z));
 }
 
+/** Dice that nothing moves any more. Those that are thrown among them bounce off. */
+function layAround(world: World, around: NonNullable<ThrowMotion['again']>['around']) {
+  return around.map(({ sides, pose: { position, rotation } }) => {
+    const body = new Body({
+      shape: getShape(sides), type: Body.STATIC, position: new Vec3(...position), material: DIE_SURFACE,
+    });
+    body.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+    world.addBody(body);
+    return body;
+  });
+}
+
 const defaultRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000;
 
 function attemptThrow(
@@ -252,13 +282,27 @@ function attemptThrow(
   width: number,
   height: number,
   {
-    gesture, power = 1, spin = 1, random = defaultRandom,
+    gesture, power = 1, spin = 1, random = defaultRandom, again,
   }: ThrowMotion,
 ): Attempt {
   const world = createTable(width, height);
   const between = (min: number, max: number) => min + (max - min) * random();
   const launchPoints = pickLaunchPoints(sides.length, width, height, random);
   const grouped = Boolean(gesture) && sides.length > 1;
+
+  /** From where it lies: up, and rather towards the middle of the table. */
+  const leap = (body: Body, { position, rotation }: LyingPose) => {
+    const [x, y, z] = position;
+    const heading = Math.hypot(x, y) < 2 ? between(-Math.PI, Math.PI) : Math.atan2(-y, -x) + between(-1.2, 1.2);
+    const vigor = Math.min(LEAP_POWER.most, Math.max(LEAP_POWER.least, power));
+    const speed = between(...LEAP.speed) * vigor;
+    const turn = between(...LEAP.turn) * spin;
+    body.position.set(x, y, z);
+    body.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+    body.velocity.set(speed * Math.cos(heading), speed * Math.sin(heading), between(...LEAP.rise));
+    // It rolls the way it goes.
+    body.angularVelocity.set(-turn * Math.sin(heading), turn * Math.cos(heading), between(-6, 6) * spin);
+  };
 
   const dice = sides.map((size, index): ThrownDie => {
     const {
@@ -290,6 +334,9 @@ function attemptThrow(
     });
     if (rotation) body.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
     else body.quaternion.setFromEuler(between(0, 2 * Math.PI), between(0, 2 * Math.PI), between(0, 2 * Math.PI));
+    const lying = again?.from[index];
+    if (lying) leap(body, lying);
+    else if (again) body.position.z = between(...JOINING_HEIGHT);
     world.addBody(body);
     return {
       body,
@@ -298,6 +345,7 @@ function attemptThrow(
       readFromBottom: size === 4,
     };
   });
+  const solids = [...dice.map(({ body }) => body), ...layAround(world, again?.around ?? [])];
 
   const laying = new Map<ThrownDie, Laying>();
   const propped = new Set<ThrownDie>();
@@ -341,7 +389,7 @@ function attemptThrow(
         body.angularDamping = FELT_DAMPING;
       }
     }
-    for (const [die, lying] of laying) layDown(die, lying, wayOut(die, dice, width, height));
+    for (const [die, lying] of laying) layDown(die, lying, wayOut(die, solids, width, height));
     if (laying.size) for (const [die, face] of atRest) turnToFace(die, face);
     world.step(THROW_STEP_MS / 1000);
     readContacts();

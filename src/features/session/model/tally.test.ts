@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  checkRequest, expressionRequest, performRoll, withSecondD20, type ForgottenMode, type RollRequest,
+  checkRequest, expressionRequest, performRoll, withReroll, withSecondD20, type ForgottenMode, type RollRequest,
 } from '@/features/dice/model';
 import { parseSheet } from '@/shared/sheet/model';
 import {
@@ -81,6 +81,22 @@ test('an advantage remembered too late counts as one, in a single roll', () => {
       highest: 0, longestStreak: 0, longestDrought: 0, mostDice: 0,
     };
     assert.deepEqual({ ...remembered, ...apart }, { ...asked, ...apart }, `${mode} ${first} ${second}`);
+  }
+});
+
+test('a die thrown again is one more die, in the same roll', () => {
+  const { random } = Math;
+  const [first, second] = [after(emptyTally(NOON), check('avantage'), [1, 1]), after(emptyTally(NOON), check('avantage'), [20, 1])];
+  const faces = [1, 1, 20];
+  Math.random = () => (faces.shift()! - 0.5) / 20;
+  try {
+    const roll = performRoll(check('avantage'));
+    const tally = withRoll(withRoll(emptyTally(NOON), roll, NOON), withReroll(roll, 0), NOON);
+    // What the pair has become, as if it had fallen so at once.
+    for (const mark of ['rolls', 'advantages', 'pointsGained', 'onesErased', 'rescues', 'doubleOnes', 'twins', 'triumphs', 'failures', 'd20Total'] as const) assert.equal(tally[mark], second[mark], mark);
+    assert.deepEqual([first.doubleOnes, tally.diceCount, tally.faces[0], tally.faces[19]], [1, 3, 2, 1]);
+  } finally {
+    Math.random = random;
   }
 });
 

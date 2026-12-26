@@ -1,51 +1,84 @@
 import {
-  Mesh, Quaternion, SphereGeometry, Vector3,
-} from 'three';
-import {
   between, clamp01, easeOut, envelope, TAU,
 } from '../criticalEffect';
 import { jaggedLine, type Point } from '../ribbons';
 import {
-  aimOf, APART, BALL, COUNT, DIE, rackAt, skinsOnce,
+  addBalls, addTable, aimOf, apartIn, BALL, BLACK, DIE, playShot,
 } from '../triumphs/billiards';
-import { paintSpot } from '../triumphs/props';
+import { addPlane } from '../triumphs/plane';
 import { ease } from '../triumphs/sky';
-import { matterOf } from '../triumphs/solids';
-import type { Span, Triumph } from '../triumphs/theatre';
+import { stageIn, type Span, type Triumph } from '../triumphs/theatre';
 import { addPuff } from './mishaps';
 
-/** It steps back, runs, and slips just before the rack. A long silence. Then one ball leaves, out of kindness. */
-const [RUNS, SLIPS, STOPS, LEAVES] = [0.32, 0.5, 0.95, 1.38];
-/** The second ball of the second row: the die has just brushed past it. */
-const KIND = 2;
-const [FURTHER, ASIDE] = [0.5, 1.5];
+/** It steps back, runs, and slips: the rack hardly opens. A long silence. Then the black one leaves, all by itself, and goes in: that is how a game is lost. */
+const [RUNS, SLIPS, STOPS, LEAVES] = [0.32, 0.5, 0.95, 1.3];
+/** When it goes in. */
+const POTS = 2.12;
+/** How hard the first ball is hit. A 20 does it eight times as well. */
+const TIMID = 14;
+/** Where it ends up after its slip: out of the way, so that everybody sees the black one leave. */
+const [HOME, ASIDE] = [-0.1, 1.3];
+
+/** What the rules say of it, in chalk on the cloth: two strokes, one after the other. */
+const CROSS = /* glsl */`
+float strokeAt(vec2 at, vec2 from, vec2 to, float drawn) { vec2 way = (to - from) * max(drawn, .001); float along = clamp(dot(at - from, way) / dot(way, way), 0., 1.); return length(at - from - way * along); }
+void main() {
+  vec2 at = vAt / uSmall;
+  float first = strokeAt(at, vec2(-2.6, 2.5), vec2(2.5, -2.7), clamp(uDrawn * 2., 0., 1.)), second = uDrawn > .5 ? strokeAt(at, vec2(2.7, 2.6), vec2(-2.6, -2.5), clamp(uDrawn * 2. - 1., 0., 1.)) : 9.;
+  float off = min(first, second) + (texture2D(uClouds, at * .8).b - .5) * .1;
+  // Chalk only holds on the top of the threads.
+  float held = smoothstep(.2, .11, off) * smoothstep(.22, .52, texture2D(uClouds, at * 2.6).b + .1) * .86;
+  gl_FragColor = vec4(vec3(.93, .95, .9) * held, held) * uLamp;
+}`;
+
+/** Forwards and aside of the shot, from the die. */
+const along = ([aimX, aimY]: [number, number], forth: number, aside: number): Point => [aimX * forth - aimY * aside, aimY * forth + aimX * aside];
+
+/** The shot of a 1: the rack hardly opens, and only the black one goes in. */
+export function playBadly(span: Span, x: number, y: number) {
+  const aim = aimOf(span, x, y);
+  return playShot(span, x, y, aim, {
+    at: SLIPS,
+    force: TIMID,
+    die: along(aim, HOME, ASIDE),
+    drag: 2.6,
+    alone: {
+      index: BLACK,
+      from: LEAVES,
+      to: POTS,
+      // The one in the middle, on the side of the die: nothing is in front of it, and the result is written on the other side.
+      pocket: (pockets) => {
+        const [asideX, asideY] = along(aim, 0, 1);
+        return pockets.filter(([toX, toY]) => (toX - x) * asideX + (toY - y) * asideY > 1).reduce((best, place) => (Math.hypot(place[0] - x, place[1] - y) < Math.hypot(best[0] - x, best[1] - y) ? place : best));
+      },
+    },
+  });
+}
 
 export const miscue: Triumph = (theatre) => {
   const { x, y } = theatre;
   theatre.lasts(3.1);
-  /** Forwards and aside of the shot, from the die. */
-  const along = (span: Span, forth: number, aside: number): Point => {
-    const [aimX, aimY] = aimOf(span, x, y);
-    return [aimX * forth - aimY * aside, aimY * forth + aimX * aside];
-  };
-  const reach = APART - BALL - DIE;
-  const courseAt = (seconds: number): Point => {
+  const courseAt = (seconds: number, span: Span): Point => {
     const back = -0.95 * easeOut(seconds / RUNS);
     const run = clamp01((seconds - RUNS) / (SLIPS - RUNS)) ** 2;
+    const reach = apartIn(span) - BALL - DIE;
     const slid = easeOut((seconds - SLIPS) / (STOPS - SLIPS));
-    return [back + (0.95 + reach * 0.35) * run + FURTHER * slid, ASIDE * slid];
+    return [back + (0.95 + reach) * run + (HOME - reach) * slid, ASIDE * slid];
   };
   theatre.lead((seconds, span) => {
-    const [forth, aside] = courseAt(seconds);
-    const [left, up] = along(span, forth, aside);
+    const [forth, aside] = courseAt(seconds, span);
+    const [left, up] = along(aimOf(span, x, y), forth, aside);
     const slipping = clamp01((seconds - SLIPS) / (STOPS - SLIPS));
     const sigh = 0.3 * envelope(seconds, [LEAVES + 0.55, LEAVES + 0.75, LEAVES + 0.75, LEAVES + 0.95]);
     return {
       lift: 0.55 * Math.sin(slipping * Math.PI) + sigh, turn: 2 * TAU * easeOut(slipping), x: left, y: up,
     };
   });
-  theatre.strike({ at: SLIPS + 0.05, shake: 0.05 });
-  theatre.sheet({ map: paintSpot('6 58 36', 0.5), order: 0, z: 0.002 }, (seconds) => ({ width: 24, opacity: 0.7 * clamp01(seconds / 0.35) }));
+  theatre.strike({ at: SLIPS, shake: 0.06 }, { at: POTS, shake: 0.14 });
+  // The evening is over: the lamp goes down, slowly.
+  const lampAt = (seconds: number) => 1 - 0.5 * ease((seconds - POTS - 0.1) / 0.9);
+  addTable(theatre, (seconds) => ({ lamp: lampAt(seconds), shown: ease(seconds / 0.28) }));
+  addPlane(theatre, CROSS, { uDrawn: 0, uSmall: 1, uLamp: 1 }, { size: 8, order: 1, z: 0.02 }, (seconds, span) => (seconds > POTS + 0.12 ? { uDrawn: clamp01((seconds - POTS - 0.12) / 0.42), uSmall: stageIn(span), uLamp: lampAt(seconds) } : null));
 
   // The mark that it leaves on the cloth: somebody will have to pay for it.
   const scrape = (from: number, wide: number, opacity: number) => {
@@ -53,8 +86,8 @@ export const miscue: Triumph = (theatre) => {
     theatre.thread(line, {
       width: wide, color: 0xbfe0d0, order: 1, z: 0.012,
     }, (seconds, span) => {
-      const [startX, startY] = along(span, courseAt(SLIPS)[0] + from, from * 0.6);
-      const [endX, endY] = along(span, courseAt(STOPS)[0] - 0.2 + from, ASIDE - 0.2 + from * 0.6);
+      const [startX, startY] = along(aimOf(span, x, y), courseAt(SLIPS, span)[0] + from, from * 0.6);
+      const [endX, endY] = along(aimOf(span, x, y), courseAt(STOPS, span)[0] - 0.2 + from, ASIDE - 0.2 + from * 0.6);
       return {
         drawn: easeOut((seconds - SLIPS) / (STOPS - SLIPS)), x: startX, y: startY, turn: Math.atan2(endY - startY, endX - startX), size: Math.hypot(endX - startX, endY - startY), opacity,
       };
@@ -62,47 +95,9 @@ export const miscue: Triumph = (theatre) => {
   };
   scrape(0, 0.045, 0.5);
   scrape(0.22, 0.02, 0.4);
-  addPuff(theatre, 7, {
-    at: SLIPS, colors: [0x8fc4ff, 0x5a9be8, 0xb8dcff], reach: [0.8, 2.2], size: [0.7, 1.5], strength: 0.55, lasts: 0.9,
+  addPuff(theatre, 14, {
+    at: SLIPS, colors: [0x8fc4ff, 0x5a9be8, 0xb8dcff], reach: [0.2, 1.7], size: [1, 2], strength: 0.4, lasts: 0.9,
   });
 
-  let rack: ReturnType<typeof rackAt> | undefined;
-  /** How far the only one goes. */
-  const gone = (seconds: number) => 3.3 * easeOut((seconds - LEAVES) / 1.35) - 0.1 * ease((seconds - LEAVES - 1.2) / 0.35);
-  const placeOf = (index: number, seconds: number, span: Span): Point => {
-    rack ??= rackAt(x, y, aimOf(span, x, y));
-    const [left, up] = rack[index];
-    if (index !== KIND || seconds < LEAVES) return [left, up];
-    const [asideX, asideY] = along(span, -0.12, 1);
-    const long = Math.hypot(asideX, asideY);
-    return [left + (asideX / long) * gone(seconds), up + (asideY / long) * gone(seconds)];
-  };
-  const shape = new SphereGeometry(BALL, 28, 18);
-  const [axis, turn] = [new Vector3(), new Quaternion()];
-  const shown = (seconds: number) => clamp01((seconds - 0.02) / 0.2);
-  skinsOnce().forEach((map, index) => {
-    const lacquer = matterOf(theatre, { map, roughness: 0.09, envMapIntensity: 2.3 });
-    const ball = new Mesh(shape, lacquer);
-    // Each of them shows its number, more or less.
-    const lying = new Quaternion().setFromAxisAngle(axis.set(0, 0, 1), between(-0.7, 0.7)).multiply(new Quaternion().setFromAxisAngle(axis.set(between(-0.5, 0.5), 1, 0).normalize(), Math.PI / 2 + between(-0.4, 0.4)));
-    theatre.put(ball, { isWide: true, order: 2, z: 0 }, [shape, lacquer, map], (seconds, span) => {
-      const [left, up] = placeOf(index, seconds, span);
-      ball.visible = shown(seconds) > 0.01;
-      // The breath of the die, going past.
-      const shiver = seconds > SLIPS ? Math.sin(seconds * 40 + index) * 0.012 * Math.exp(-6 * (seconds - SLIPS)) : 0;
-      ball.position.set(left + shiver, up, BALL);
-      ball.scale.setScalar(shown(seconds) || 0.0001);
-      ball.quaternion.copy(lying);
-      if (index === KIND && seconds > LEAVES) {
-        const [fromX, fromY] = placeOf(index, 0, span);
-        ball.quaternion.premultiply(turn.setFromAxisAngle(axis.set(-(up - fromY), left - fromX, 0).normalize(), gone(seconds) / BALL));
-      }
-    });
-  });
-  theatre.swarm(COUNT, {
-    map: paintSpot('2 16 10', 0.45), isWide: true, order: 1, z: 0.01,
-  }, (index) => (seconds, span) => {
-    const [left, up] = placeOf(index, seconds, span);
-    return { x: left + 0.16, y: up - 0.2, width: shown(seconds) * BALL * 2.9 };
-  }, () => 0.72);
+  addBalls(theatre, (span) => playBadly(span, x, y));
 };

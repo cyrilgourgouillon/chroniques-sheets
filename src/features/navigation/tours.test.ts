@@ -84,6 +84,11 @@ test('the guides speak both languages, briefly, and only of what a character has
   const [byKeyboard, byTap] = told({ askRollMode: true, keyShortcuts: true });
   assert.match(byKeyboard, /Au clavier : V/);
   assert.match(byTap, /Au toucher, il demande/);
+  // Without dice on the table, those to click are in the result.
+  const about = (animatedDice: boolean) => JSON.stringify(TOUR_IDS.map((id) => stepsFor(id, 'mouse', { ...DEFAULT_PREFERENCES, animatedDice })));
+  assert.match(about(true), /Un dé à relancer \? Cliquez dessus dès qu’il s’arrête/);
+  assert.match(about(false), /Un dé à relancer \? Cliquez dessus dans le résultat/);
+  assert.doesNotMatch(about(false), /halo|dès qu’il s’arrête/);
   const [fighter, wizard] = [{ classe: 'Guerrier', niveau: '20' }, {
     classe: 'Magicien', niveau: '3', sorts_lignes: '1', sort1_nom: 'Projectile magique',
   }];

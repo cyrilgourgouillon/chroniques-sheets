@@ -26,6 +26,11 @@ export interface Pose {
 /** As large as it should be, unless the view is narrower than that. */
 export const fitted = (size: number, { width, height }: Span) => Math.min(size, width * 0.97, height * 0.97);
 
+/** No scene is larger than this, in die radii: it plays around the die, and never takes the whole screen. Only an eclipse does. */
+export const STAGE = 12.8;
+/** By how much a scene made for that size is reduced, when the view is smaller. */
+export const stageIn = (span: Span) => fitted(STAGE, span) / STAGE;
+
 /** What a piece does at a time after the landing. Null as long as it is not on stage. */
 export type Part = (seconds: number, span: Span) => Pose | null;
 

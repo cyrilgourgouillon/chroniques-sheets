@@ -6,13 +6,15 @@ import {
 } from '../criticalEffect';
 import type { Point } from '../ribbons';
 import {
-  addRings, fitting, RADIUS, windowOnce,
+  addRings, addShafts, fitting, RADIUS, windowOnce,
 } from '../triumphs/glass';
+import { addGrains, type Speck } from '../triumphs/grains';
 import { arrange, breakPlate, circle } from '../triumphs/pieces';
+import { paintSpot } from '../triumphs/props';
 import { addSolids, matterOf } from '../triumphs/solids';
 import { ease } from '../triumphs/sky';
 import type { Triumph } from '../triumphs/theatre';
-import { paintShade } from './mishaps';
+import { paintShade, tossed } from './mishaps';
 
 /** The rings were about to fit. Somebody, outside, was playing with a stone. */
 const [THROWN, HITS, TOCK] = [0.5, 0.92, 1.16];
@@ -26,14 +28,36 @@ const seedsAround = () => Array.from({ length: 46 }, (_, index): Point => {
   return [BLOW[0] + Math.cos(angle) * away, BLOW[1] + Math.sin(angle) * away];
 }).filter(([x, y]) => Math.hypot(x, y) < RADIUS * 0.98);
 
+/** It falls much slower than the pieces, and glitters as it turns. */
+const POWDER = /* glsl */`
+void fly(float age, vec4 own, inout vec3 at, inout float size, inout vec2 trail, inout vec4 light) {
+  float gone = (1. - exp(-2.4 * age)) / 2.4;
+  at.xy += vec2(cos(own.x), sin(own.x)) * own.y * gone + vec2(sin(own.z + age * 1.6) * .2, -.55 * age - .5 * age * age);
+  float turning = pow(.5 + .5 * sin(own.z * 5. + age * 13.), 5.);
+  size *= max(0., 1. - age / own.w) * (.6 + .8 * turning);
+  light = vec4(vec3(.3 + 2. * turning), .1);
+}`;
+
 export const strayStone: Triumph = (theatre) => {
-  theatre.lasts(3);
+  // Something still moves in it: it goes on until somebody sends it away, or it would freeze.
+  theatre.lasts(Infinity);
   theatre.lead((seconds) => {
     // The stone lands on it: that is what this day is like.
     const age = Math.max(0, seconds - TOCK);
     return { lift: 0.9 * Math.sin(clamp01(seconds / 0.6) * Math.PI) + 0.45 * Math.sin(Math.min(Math.PI, age * 13)), turn: TAU * easeOut(seconds / 0.9) + 0.3 * Math.sin(age * 20) * Math.exp(-6 * age), x: 0.1 * ease(age / 0.2) };
   });
   theatre.strike({ at: HITS, shake: 0.2 }, { at: TOCK, shake: 0.06 });
+
+  // The sun was already there. It goes out with the window, except where the pieces lie.
+  addShafts(theatre, (seconds) => ({ lit: 0.55 * clamp01((seconds - 0.35) / 0.4) * (seconds < HITS ? 1 : 2.2 * Math.exp(-3.2 * (seconds - HITS))), sun: -1 + seconds * 0.6, turn: 0 }));
+  // Powder of glass, that hangs in what is left of the light.
+  addGrains(theatre, Array.from({ length: 1100 }, (_, index): Speck => {
+    const [angle, away] = [between(0, TAU), RADIUS * Math.sqrt(Math.random())];
+    const [left, up] = [Math.cos(angle) * away, Math.sin(angle) * away];
+    return {
+      from: [left, up, 0.6], start: HITS + Math.hypot(left - BLOW[0], up - BLOW[1]) * 0.075 + between(0, 0.12), own: [Math.atan2(up - BLOW[1], left - BLOW[0]), between(0.4, 3.4), between(0, TAU), between(0.9, 2)], tone: [0xff6a88, 0x6aa0ff, 0x5ae8b0, 0xffd46a, 0xc88aff, 0xffffff][index % 6], size: 0.06 + 0.15 * Math.random() ** 2.2,
+    };
+  }), { flight: POWDER, until: 4, order: 5 });
 
   addRings(theatre, (pane, index, seconds) => {
     // They have to fit when it breaks: the pieces are those of the whole window.
@@ -78,20 +102,49 @@ export const strayStone: Triumph = (theatre) => {
       return 1;
     });
   });
-  addSolids(theatre, 90, {
-    geometry: new TetrahedronGeometry(1), matter: new MeshBasicMaterial({ toneMapped: false }), colors: [0xff4a68, 0x4a86ff, 0x38dca0, 0xffc84a, 0xb468ff, 0xffffff], order: 6,
+  // What stays: chips of every colour around the die, and the light that each of them still holds.
+  const chips = Array.from({ length: 84 }, (_, index) => {
+    const angle = index * 2.39996;
+    const away = 1.7 + 3.9 * Math.sqrt((index + 0.5) / 84);
+    return {
+      x: Math.cos(angle) * away, y: Math.sin(angle) * away * 0.8 - 0.35, up: between(1.5, 6), size: between(0.09, 0.27), spin: between(5, 15), lies: between(0, TAU), late: between(0, 0.22), pace: between(2, 6),
+    };
+  });
+  const tones = [0xff4a68, 0x4a86ff, 0x38dca0, 0xffc84a, 0xb468ff];
+  const chipAt = ({
+    x, y, up, late,
+  }: (typeof chips)[number], seconds: number) => {
+    const age = seconds - HITS - late;
+    if (age <= 0) return null;
+    const { high, flown, landed } = tossed({
+      up, from: 0.5, rest: 0.06, weight: 11, bounce: 0.3,
+    }, age);
+    return {
+      x: BLOW[0] * (1 - flown) + x * flown, y: BLOW[1] * (1 - flown) + y * flown, high, age: age - landed,
+    };
+  };
+  addSolids(theatre, chips.length, {
+    geometry: new TetrahedronGeometry(1), matter: new MeshBasicMaterial({ toneMapped: false }), colors: tones, order: 4,
   }, (index) => {
-    const [angle, speed, up, size, spin] = [between(0, TAU), 0.5 + 9 * Math.random() ** 1.6, between(1, 9), between(0.035, 0.13), between(5, 15)];
-    return (piece, seconds, { height }) => {
-      const age = seconds - HITS;
-      const [x, y] = [BLOW[0] + Math.cos(angle) * speed * age, BLOW[1] + Math.sin(angle) * speed * age - WEIGHT * 0.8 * age ** 2];
-      if (age <= 0 || theatre.y + y < -height / 2 - 6) return false;
-      piece.position.set(x, y, 0.4 + up * age);
-      piece.rotation.set(spin * age, index, spin * 0.7 * age);
-      piece.scale.set(size, size * 1.7, size * 0.4);
+    const own = chips[index];
+    return (piece, seconds) => {
+      const place = chipAt(own, seconds);
+      if (!place) return false;
+      piece.position.set(place.x, place.y + place.high * 0.5, place.high);
+      piece.rotation.set(own.spin * place.age, own.spin * 0.6 * place.age, own.lies);
+      piece.scale.set(own.size, own.size * 1.6, own.size * 0.3);
       return true;
     };
   });
+  theatre.swarm(chips.length, {
+    map: paintSpot('255 255 255', 0.12), colors: tones, additive: true, order: 2, z: 0.02,
+  }, (index) => {
+    const own = chips[index];
+    return (seconds) => {
+      const place = chipAt(own, seconds);
+      return place && place.high < 0.3 ? { x: place.x, y: place.y, width: own.size * 6 * (0.85 + 0.25 * Math.sin(seconds * own.pace + index)) } : null;
+    };
+  }, () => 0.7);
 
   // The stone: from behind whoever is looking, through the window, onto the die, and there it is.
   const pebble = new IcosahedronGeometry(1, 1);
