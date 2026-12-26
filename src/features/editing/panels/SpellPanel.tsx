@@ -1,4 +1,4 @@
-import { isCantrip } from '@/features/magic/model';
+import { isCantrip, SPELL_COMPONENTS } from '@/features/magic/model';
 import { t } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet, useSheetField } from '@/shared/sheet/SheetContext';
@@ -26,7 +26,9 @@ export default function SpellPanel({ row, isNew }: { row: number; isNew: boolean
   ];
   const ranges: Option[] = [t('rangeSelf'), t('rangeTouch'), ...t('usualRanges').split(', ')].map((value) => ({ value, label: value }));
   const traits = [
-    { field: at('concentration'), label: t('concentration') }, { field: at('rituel'), label: t('ritual') }, { field: at('materiel'), label: t('material') },
+    { field: at('concentration'), label: t('concentration') },
+    { field: at('rituel'), label: t('ritual') },
+    ...Object.entries(SPELL_COMPONENTS).map(([column, label]) => ({ field: at(column), label: t(label) })),
   ];
   const level = isCantrip(data, row) ? '0' : fieldText(data[at('niveau')]).trim();
   let levelSummary = t('toChoose');

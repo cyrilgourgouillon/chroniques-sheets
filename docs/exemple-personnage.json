@@ -197,6 +197,7 @@
         "cantrip": "true",
         "temps": "1 action",
         "portee": "18 m",
+        "verbale": "true",
         "jets": [{ "name": "Psychique", "expression": "2d4" }],
         "notes": "JS Sagesse. En cas d’échec, dégâts et désavantage à la prochaine attaque de la cible."
       },
@@ -206,6 +207,7 @@
         "cantrip": "true",
         "temps": "1 action",
         "portee": "9 m",
+        "somatique": "true",
         "materiel": "true",
         "notes": "Un son ou une image immobile pendant 1 minute."
       },
@@ -215,6 +217,8 @@
         "cantrip": "true",
         "temps": "1 action",
         "portee": "9 m",
+        "verbale": "true",
+        "somatique": "true",
         "notes": "Manipule un objet de moins de 5 kg."
       },
       {
@@ -223,6 +227,7 @@
         "cantrip": "true",
         "temps": "1 action",
         "portee": "9 m",
+        "verbale": "true",
         "notes": "Héritage infernal. Voix tonnante, flammes qui vacillent, portes qui claquent.",
         "combat": "false"
       },
@@ -231,6 +236,7 @@
         "niveau": "1",
         "temps": "Action bonus",
         "portee": "18 m",
+        "verbale": "true",
         "jets": [{ "name": "Soins", "expression": "1d4+{{cha}}" }],
         "notes": "Une créature visible récupère des PV. **+1d4** par niveau d’emplacement au-dessus du premier."
       },
@@ -239,6 +245,7 @@
         "niveau": "1",
         "temps": "1 action",
         "portee": "18 m",
+        "verbale": "true",
         "jets": [{ "name": "Psychique", "expression": "3d6" }],
         "notes": "JS Sagesse, moitié si réussi. En cas d’échec, la cible fuit aussitôt avec sa réaction."
       },
@@ -247,6 +254,7 @@
         "niveau": "1",
         "temps": "1 action",
         "portee": "18 m",
+        "verbale": "true",
         "concentration": "true",
         "notes": "JS Dextérité dans un cube de 6 m. Les attaques contre les cibles éclairées ont l’avantage."
       },
@@ -255,6 +263,8 @@
         "niveau": "1",
         "temps": "1 action",
         "portee": "Personnelle",
+        "verbale": "true",
+        "somatique": "true",
         "concentration": "true",
         "rituel": "true",
         "notes": "Perçoit la magie à 9 m et son école.",
@@ -265,6 +275,8 @@
         "niveau": "2",
         "temps": "1 action",
         "portee": "Contact",
+        "verbale": "true",
+        "somatique": "true",
         "concentration": "true",
         "materiel": "true",
         "notes": "Prend fin si la cible attaque ou lance un sort."
@@ -274,6 +286,7 @@
         "niveau": "2",
         "temps": "1 action",
         "portee": "9 m",
+        "verbale": "true",
         "concentration": "true",
         "materiel": "true",
         "notes": "JS Sagesse. Une ligne de conduite raisonnable, jusqu’à 8 heures."
@@ -283,6 +296,8 @@
         "niveau": "2",
         "temps": "1 action",
         "portee": "18 m",
+        "verbale": "true",
+        "somatique": "true",
         "materiel": "true",
         "jets": [{ "name": "Tonnerre", "expression": "3d8" }],
         "notes": "JS Constitution dans une sphère de 3 m de rayon, moitié si réussi."
@@ -292,6 +307,7 @@
         "niveau": "3",
         "temps": "1 action",
         "portee": "36 m",
+        "somatique": "true",
         "concentration": "true",
         "materiel": "true",
         "notes": "### Effet\n\nCube de 9 m, JS Sagesse.\n\n- Charmé, incapable d’agir, vitesse 0\n- Prend fin si la cible subit des dégâts ou si un allié la secoue"
@@ -301,6 +317,8 @@
         "niveau": "3",
         "temps": "1 action",
         "portee": "36 m",
+        "verbale": "true",
+        "somatique": "true",
         "jets": [{ "name": "Test de Charisme", "expression": "1d20+{{cha}}" }],
         "notes": "Met fin aux sorts de niveau 3 et moins. Au-delà, test contre DD 10 + niveau du sort."
       },
@@ -309,6 +327,8 @@
         "niveau": "3",
         "temps": "1 action",
         "portee": "45 m",
+        "verbale": "true",
+        "somatique": "true",
         "materiel": "true",
         "jets": [
           { "name": "Feu", "expression": "8d6" },
@@ -321,6 +341,7 @@
         "niveau": "3",
         "temps": "1 réaction",
         "portee": "18 m",
+        "somatique": "true",
         "jets": [{ "name": "Test de Charisme", "expression": "1d20+{{cha}}" }],
         "notes": "Secrets magiques. Interrompt un sort de niveau 3 et moins. Au-delà, test contre DD 10 + niveau du sort."
       },
@@ -329,6 +350,8 @@
         "niveau": "4",
         "temps": "1 action",
         "portee": "Contact",
+        "verbale": "true",
+        "somatique": "true",
         "concentration": "true",
         "notes": "1 minute, sans prendre fin quand la cible attaque ou lance un sort."
       }

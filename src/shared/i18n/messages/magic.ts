@@ -18,6 +18,9 @@ export const magic = {
   spellName: { fr: 'Nom du sort', en: 'Spell name' },
   spellSaveDc: { fr: 'DD de sauvegarde', en: 'Spell save DC' },
   spellAttack: { fr: 'Attaque de sort', en: 'Spell attack' },
+  verbal: { fr: 'Verbale', en: 'Verbal' },
+  somatic: { fr: 'Somatique', en: 'Somatic' },
+  components: { fr: 'Composantes', en: 'Components' },
   material: { fr: 'Matériel', en: 'Material' },
   slotsProgressionName: { fr: 'Rythme des emplacements', en: 'Slot progression' },
   slotsAdviceHalf: {

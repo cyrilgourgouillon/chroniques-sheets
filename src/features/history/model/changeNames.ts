@@ -1,7 +1,7 @@
 import {
   characterStates, DEATH_SAVE_FAILURE, DEATH_SAVE_SUCCESS, deathSaveMarks, stateLabel,
 } from '@/features/character/model';
-import { spellSlotRows } from '@/features/magic/model';
+import { SPELL_COMPONENTS, spellSlotRows } from '@/features/magic/model';
 import { t, type TranslationKey } from '@/shared/i18n';
 import { ABILITIES, SKILLS } from '@/shared/sheet/abilities';
 import { nameOf, readCompanions } from '@/shared/sheet/companions';
@@ -110,7 +110,7 @@ const COLUMN_NAMES: Record<string, TranslationKey> = {
   portee: 'range',
   concentration: 'concentration',
   rituel: 'ritual',
-  materiel: 'component',
+  ...SPELL_COMPONENTS,
   quantite: 'quantity',
   statut: 'status',
   pnj: 'questGiver',
