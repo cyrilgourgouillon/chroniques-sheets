@@ -76,9 +76,15 @@ test('adds a row in its panel, and takes an item in without asking more', async 
   await runCommand(page, '+ sort Mur de feu');
   await expect(panel(page).getByRole('textbox', { name: 'Nom du sort' })).toHaveValue('Mur de feu');
   await panel(page).getByRole('radio', { name: '4', exact: true }).check({ force: true });
+  await panel(page).locator('.fold').filter({ hasText: 'Particularités' }).locator('summary').click();
+  for (const name of ['Verbale', 'Somatique', 'Matériel']) {
+    await panel(page).getByRole('checkbox', { name, exact: true }).check();
+  }
   await finishPanel(page, 'Ajouter');
   await openChapter(page, 'Magie');
-  await expect(page.getByRole('region', { name: 'Niveau 4' })).toContainText('Mur de feu');
+  const card = page.getByRole('region', { name: 'Niveau 4' }).locator('.card').filter({ hasText: 'Mur de feu' });
+  await card.locator('.card-name').click();
+  await expect(card.locator('.facts')).toContainText('Verbale, Somatique, Matériel');
 
   await runCommand(page, '+ objet torche 3');
   await expect(status(page)).toHaveText('torche ajouté');

@@ -3,7 +3,7 @@ import {
 } from '@/features/character/model';
 import { CheckDie, RollAct } from '@/features/dice';
 import {
-  advisedProgression, castingPart, castingTimeTag, castsSpells, castSpell, groupSpellsByLevel, knownSpells, restoreSpellSlot, slotForSpell, slotProgression, spellSlotRows, spendSpellSlot,
+  advisedProgression, castingPart, castingTimeTag, castsSpells, castSpell, groupSpellsByLevel, knownSpells, restoreSpellSlot, slotForSpell, slotProgression, SPELL_COMPONENTS, spellSlotRows, spendSpellSlot,
   withSlotProgression, type SlotProgression, type Spell,
 } from '@/features/magic/model';
 import { t } from '@/shared/i18n';
@@ -20,6 +20,9 @@ import Icon from '@/shared/ui/common/Icon';
 function SpellCard({ spell }: { spell: Spell }) {
   const { data, apply } = useSheet();
   const slot = spell.level ? slotForSpell(data, spell.level) : undefined;
+  const components = Object.entries(SPELL_COMPONENTS)
+    .filter(([column]) => data[SPELLS.field(spell.row, column)] === 'true')
+    .map(([, label]) => t(label));
   const awayField = SPELLS.field(spell.row, 'combat');
   const name = spell.title || t('untitled');
   // A cantrip has no slot to spend: rolling its dice is casting it.
@@ -38,7 +41,7 @@ function SpellCard({ spell }: { spell: Spell }) {
       facts={[
         [t('castingTime'), spell.time || t('unspecified')],
         [t('range'), spell.range || t('unspecified')],
-        ...(data[SPELLS.field(spell.row, 'materiel')] === 'true' ? [[t('component'), t('material')] as const] : []),
+        ...(components.length ? [[t(components.length === 1 ? 'component' : 'components'), components.join(', ')] as const] : []),
       ]}
     >
       {(spell.rolls.length > 0 || Boolean(spell.level) || spell.concentration) && (

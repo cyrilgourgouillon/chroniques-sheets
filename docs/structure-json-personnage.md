@@ -108,7 +108,7 @@ Le bloc `metadata` est facultatif à l’import individuel. L’application le r
 | `classe` | Copie de `character.identity.class`, ou `""`. |
 | `niveau` | Copie de `life.level`, ou `""`. |
 | `theme` | Copie de `settings.theme`, ou `"fighter"`. |
-| `version` | Version de l’application, ici `"6.4.0"`. Un fichier d’avant la 6.0.0 s’ouvre avec toutes ses armes, ses capacités et ses sorts en vue et dépliés : leur `combat` à `"false"` et leur `replie` à `"true"` sont retirés, parce que le premier ne rangeait encore rien. Sans version, la fiche est lue telle quelle. |
+| `version` | Version de l’application, ici `"6.4.4"`. Un fichier d’avant la 6.0.0 s’ouvre avec toutes ses armes, ses capacités et ses sorts en vue et dépliés : leur `combat` à `"false"` et leur `replie` à `"true"` sont retirés, parce que le premier ne rangeait encore rien. Sans version, la fiche est lue telle quelle. |
 | `formatVersion` | Version du format individuel, `"2.0"`. |
 | `generatedAt` | Date et heure UTC au format ISO 8601. Ajoutées au téléchargement. |
 
@@ -637,6 +637,8 @@ Ce bloc sert à une seule source d’incantation. Pour une autre source, inscriv
 | `cantrip` | Case « tour de magie ». Si absente, la fiche considère le niveau `"0"` comme un tour de magie. |
 | `concentration` | Case indiquant que le sort exige de la concentration. |
 | `rituel` | Case indiquant un sort rituel. |
+| `verbale` | Composante verbale (V, depuis la 6.4.4). Cochez cette case si le sort exige de prononcer une formule. |
+| `somatique` | Composante somatique (S, depuis la 6.4.4). Cochez cette case si le sort exige un geste. |
 | `materiel` | Case indiquant une composante matérielle. Détaillez-la dans les notes si utile. |
 | `notes` | Effet, durée, composantes et autres détails saisis. |
 | `jets` | Tableau de chaînes telles que `["2d6+3", "1d20+5"]`. Le jet additionne les dés et les constantes de l’expression. Inscrivez le bonus d’attaque ou les dés supplémentaires dans l’expression si le sort en utilise. |

@@ -83,6 +83,8 @@ export const SPELLS = multiFieldList('sorts', 8, 'sort', [
   'cantrip',
   'concentration',
   'rituel',
+  'verbale',
+  'somatique',
   'materiel',
   'notes',
   'jets',

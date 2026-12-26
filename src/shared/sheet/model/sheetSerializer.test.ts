@@ -61,6 +61,19 @@ const { arme1_replie: _weapon, capacite1_replie: _feature, ...unfoldedSheet } = 
 const asObject = (data: SheetData) => JSON.parse(serializeSheet(data));
 
 describe('sheetSerializer', () => {
+  test('keeps spell components independent, including material-only legacy rows', () => {
+    const known = [
+      { nom: 'A', verbale: 'true', somatique: 'false' },
+      { nom: 'B', somatique: 'true', materiel: 'true' },
+      { nom: 'C', materiel: 'true' },
+    ];
+    const data = parseSheet(JSON.stringify({ character: {}, spells: { known } }), { validateFields: true });
+    assert.equal(data.sort1_verbale, 'true');
+    assert.equal(data.sort2_somatique, 'true');
+    assert.equal(data.sort3_verbale, undefined);
+    assert.deepEqual(JSON.parse(serializeSheet(data)).spells.known, known);
+  });
+
   test('leaves the preferences of the browser out of files, old ones included', () => {
     const former = {
       reduce_motion: 'true', dismiss_dice_on_click: 'false', manual_dice_throw: 'true', dice_throw_power: '140', dice_size: '150',

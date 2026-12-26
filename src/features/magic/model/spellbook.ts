@@ -6,6 +6,8 @@ import type { SheetData } from '@/shared/sheet/types';
 import type { spellSlotRows } from './spellSlots';
 import { isCantrip } from './spells';
 
+export const SPELL_COMPONENTS = { verbale: 'verbal', somatique: 'somatic', materiel: 'material' } as const;
+
 const text = (value: unknown) => fieldText(value).trim();
 
 /** 0 for a cantrip, null when the sheet does not say. */
