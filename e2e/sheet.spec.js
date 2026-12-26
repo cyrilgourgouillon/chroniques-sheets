@@ -1,5 +1,5 @@
 import {
-  ANY_SCREEN, characterName, clickToolbarAction, editCard, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, restingBox, test,
+  ANY_SCREEN, characterName, clickToolbarAction, editCard, expect, expectSaved, finishPanel, openApp, openChapter, panel, readActiveCharacter, rename, restingBox, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
 import { nextRolls, rollNormally } from './helpers/dice.js';
@@ -95,10 +95,42 @@ test('builds a weapon from scratch, gives it up, then removes one for good', asy
   await expect(page.locator('#section-armes .card-name')).toHaveText([/Arc long/]);
 });
 
+test('keeps weapon mastery and multiple properties alongside free text', async ({ page }) => {
+  await editCard(page, 'Épée longue');
+  const drawer = panel(page);
+  const fold = (title) => drawer.getByText(title, { exact: true });
+  await fold('Botte').click();
+  await drawer.getByRole('radio', { name: 'Ouverture' }).check({ force: true });
+  await fold('Propriétés').click();
+  const properties = drawer.getByRole('group', { name: 'Propriétés' });
+  for (const name of ['Finesse', 'Légère', 'Autre']) {
+    await properties.getByRole('checkbox', { name }).check({ force: true });
+  }
+  const other = drawer.getByRole('textbox', { name: 'Autre propriété' });
+  await other.fill('Argentée');
+  await finishPanel(page);
+  await expectSaved(page, { arme1_botte: 'Ouverture', arme1_proprietes: 'Finesse, Légère, Argentée' });
+
+  const tags = page.locator('#section-armes .card-name .tags em');
+  await expect(tags).toHaveText([/tranchant/i, 'Ouverture', 'Finesse', 'Légère', 'Argentée']);
+  await page.getByRole('button', { name: 'Modifier : Épée longue' }).click();
+  await fold('Propriétés').click();
+  await expect(other).toHaveValue('Argentée');
+  await properties.getByRole('checkbox', { name: 'Finesse' }).uncheck({ force: true });
+  await fold('Botte').click();
+  await drawer.getByRole('radio', { name: 'Autre' }).check({ force: true });
+  await drawer.getByRole('textbox', { name: 'Botte' }).fill('Feinte');
+  await finishPanel(page);
+  await expectSaved(page, { arme1_botte: 'Feinte', arme1_proprietes: 'Légère, Argentée' });
+  await page.locator('#section-armes .card-name').click();
+  await expect(tags).toHaveText([/tranchant/i, 'Feinte', 'Légère', 'Argentée']);
+  await expect(tags.last()).toBeInViewport();
+});
+
 test('reads a card, puts it away and takes it back', async ({ page }) => {
   const weapons = page.locator('#section-armes');
   await weapons.locator('.card-name').click();
-  await expect(weapons.locator('.prose strong')).toHaveText('(1d10)');
+  await expect(weapons.locator('.card-links + .prose strong')).toHaveText('(1d10)');
   await weapons.getByRole('button', { name: 'Ranger' }).click();
   await expect(weapons.locator('summary')).toHaveText('Rangé : Épée longue');
   await expectSaved(page, { arme1_combat: 'false' });
@@ -281,6 +313,21 @@ test('merges rapid typing into one step of the history, and goes back to it', AN
   await history.getByRole('button', { name: /^Annuler « / }).click();
   await page.keyboard.press('Escape');
   await expect(characterName(page)).toHaveText('Kaela');
+});
+
+test('reveals clamped history text above the dialog', ANY_SCREEN, async ({ page }) => {
+  const name = `Maraline de Hautecombe, ${'qui a traversé les sept mers et toutes les îles du nord, '.repeat(6)}gardienne du dernier phare`;
+  await rename(page, name);
+  await clickToolbarAction(page, 'Historique');
+  const history = page.getByRole('dialog', { name: 'Historique des actions' });
+  const folded = history.locator('.history-text');
+  await folded.hover();
+  const tooltip = history.locator('.overflow-tooltip');
+  await expect(tooltip).toContainText(name);
+  await expect(tooltip).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await expect(history).toBeVisible();
 });
 
 test('says each action in plain words, undoes several of them at once, and loses nothing', async ({ page }) => {

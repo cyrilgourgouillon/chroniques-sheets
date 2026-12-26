@@ -42,13 +42,19 @@ function WeaponCard({ row, title }: NamedRow) {
   } = weaponRolls(data, row);
   const details = weaponDetails(data, row);
   const ability = ABILITIES.find(({ key }) => key === details.ability);
+  const mastery = fieldText(data[WEAPONS.field(row, 'botte')]).trim();
+  const properties = fieldText(data[WEAPONS.field(row, 'proprietes')]).split(',').map((item) => item.trim());
+  const tags = new Set([
+    details.damageType, mastery, ...properties,
+    ammunition ? t('ammunitionLeft', { name: ammunition.name, count: ammunition.left }) : undefined,
+  ]);
   const awayField = WEAPONS.field(row, 'combat');
   return (
     <Card
       list="armes"
       row={row}
       title={title}
-      tags={[details.damageType, ammunition ? t('ammunitionLeft', { name: ammunition.name, count: ammunition.left }) : undefined]}
+      tags={[...tags]}
       body={fieldText(data[WEAPONS.field(row, 'notes')])}
       away={{ field: awayField, value: data[awayField] === 'false' }}
       facts={[

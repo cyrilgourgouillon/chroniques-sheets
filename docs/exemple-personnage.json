@@ -83,7 +83,9 @@
       "maitrise": "true",
       "degats_de": "1d8",
       "type_degats": "perforant",
-      "notes": "Finesse. La garde est gravée d’une portée de **sept notes**."
+      "botte": "Ouverture",
+      "proprietes": "Finesse",
+      "notes": "La garde est gravée d’une portée de **sept notes**."
     },
     {
       "nom": "Dague d’argent +1",
@@ -94,7 +96,9 @@
       "degats_de": "1d4",
       "type_degats": "perforant",
       "jets": [{ "name": "Poison (JS Con. DD 13)", "expression": "2d6" }],
-      "notes": "Finesse, légère, lancer (6 m / 18 m).\n\n- Magique et argentée\n- Trois doses de poison dans le pommeau"
+      "botte": "Coup double",
+      "proprietes": "Finesse, Lancer, Légère",
+      "notes": "Portée de 6 m / 18 m.\n\n- Magique et argentée\n- Trois doses de poison dans le pommeau"
     },
     {
       "nom": "Arbalète de poing",
@@ -103,7 +107,9 @@
       "degats_de": "1d6",
       "type_degats": "perforant",
       "munition": "Carreaux d’arbalète",
-      "notes": "Légère, munitions (9 m / 36 m), rechargement."
+      "botte": "Ouverture",
+      "proprietes": "Chargement, Légère, Munitions",
+      "notes": "Portée de 9 m / 36 m."
     },
     {
       "nom": "Coup de luth",

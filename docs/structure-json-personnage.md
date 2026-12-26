@@ -580,12 +580,16 @@ L’application rappelle l’effet de chaque état, mais ne modifie aucun jet à
 | `bonus_degats` | Bonus **additionnel** de dégâts saisi, par exemple `"1"` pour une arme +1. Vide ou illisible, il vaut 0. |
 | `degats_de` | Expression des dés de dégâts, par exemple `"1d8"` ou `"1d8+1d6"`. |
 | `type_degats` | Type de dégâts saisi, par exemple `"tranchant"`. |
+| `botte` | Texte facultatif. Une seule botte, par exemple `"Ouverture"`, ou un libellé personnalisé. |
+| `proprietes` | Texte facultatif. Séparez les propriétés par une virgule, par exemple `"Finesse, Lancer, Légère"`. Le choix « Autre » permet d’ajouter du texte libre aux propriétés cochées. |
 | `degats` | Ancienne représentation combinée, par exemple `"1d8 tranchant"`. Sert à compléter `degats_de` ou `type_degats` s’ils sont absents. Utilisez les deux champs séparés pour une nouvelle arme. |
 | `jets` | Tableau facultatif d’expressions de dés personnalisées, par exemple `["1d6", "2d8+3"]`. Chacune a son bouton sur la carte de l’arme; elles ne remplacent ni le jet d’attaque ni celui des dégâts. |
-| `notes` | Propriétés, portée ou règles particulières renseignées en texte libre. |
+| `notes` | Précisions en texte libre, par exemple la portée ou les effets magiques. Les notes des anciennes fiches sont conservées. |
 | `munition` | Nom d’un objet de l’inventaire que l’arme consomme, par exemple `"Flèches"`. Chaque attaque lancée en retire un (depuis la 6.0.0). |
 | `combat` | `"false"` range l’arme à la fin de son bloc, repliée. Par défaut, une arme nommée reste en vue. |
 | `replie` | Case d’affichage des versions précédentes. Conservée, sans effet depuis la 6.0.0. |
+
+La fiche enregistre les libellés de `botte` et `proprietes` dans la langue de saisie. Ces champs décrivent l’arme sans modifier les jets. Seule la case `maitrise` active le bonus de maîtrise de l’arme. Pour décompter les munitions, renseignez `munition`.
 
 Les tableaux `jets` des armes, capacités de classe et sorts acceptent des chaînes (ancien format) ou des objets contenant deux chaînes, `expression` et `name`. Exemple : `["1d6", {"expression": "2d6+3", "name": "Feu"}]`. Un nom vide est accepté ; les anciennes expressions restent compatibles.
 

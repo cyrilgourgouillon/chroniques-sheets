@@ -310,8 +310,8 @@ test('a secret word plays above what the sheet has under the same name, and hide
 test('a secret word written in a note leads to both', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   await editCard(page, 'Épée longue');
-  await panel(page).locator('summary', { hasText: 'Propriétés et notes' }).click();
-  await panel(page).getByRole('textbox', { name: 'Propriétés et notes' }).fill('Gagnée aux dés à la taverne du port.');
+  await panel(page).locator('summary', { hasText: 'Notes' }).click();
+  await panel(page).getByRole('textbox', { name: 'Notes' }).fill('Gagnée aux dés à la taverne du port.');
   await finishPanel(page);
   const sword = palette(page).getByRole('row').filter({ hasText: 'Épée longue' });
   const search = await searchQuery(page, 'taverne');

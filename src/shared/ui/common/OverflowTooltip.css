@@ -1,0 +1,23 @@
+.overflow-tooltip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: max-content;
+  margin: 0;
+  padding: 6px 10px;
+  overflow: auto;
+  border: 1px solid var(--band-line);
+  border-radius: 8px;
+  background: var(--band);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+  color: var(--on-band);
+  font: 500 14px/1.4 var(--ui-font);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+[data-overflow-press] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

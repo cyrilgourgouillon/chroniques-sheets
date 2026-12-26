@@ -173,6 +173,8 @@ describe('sheetSerializer', () => {
       arme1_bonus_degats: '3',
       arme1_degats_de: '2d8',
       arme1_type_degats: 'perforant',
+      arme1_botte: 'Poussée',
+      arme1_proprietes: 'Allonge, Lourde, Forgée à la main',
       arme1_maitrise: 'true',
       arme1_caracteristique: 'force',
     };
@@ -185,6 +187,8 @@ describe('sheetSerializer', () => {
       degats: '1d10 perforant',
       degats_de: '2d8',
       type_degats: 'perforant',
+      botte: 'Poussée',
+      proprietes: 'Allonge, Lourde, Forgée à la main',
       maitrise: 'true',
       caracteristique: 'force',
       replie: 'true',
@@ -192,6 +196,8 @@ describe('sheetSerializer', () => {
     assert.equal(parsed.arme1_degats_de, '2d8');
     assert.equal(parsed.arme1_bonus_degats, '3');
     assert.equal(parsed.arme1_type_degats, 'perforant');
+    assert.equal(parsed.arme1_botte, data.arme1_botte);
+    assert.equal(parsed.arme1_proprietes, data.arme1_proprietes);
     assert.equal(parsed.arme1_maitrise, 'true');
     assert.equal(parsed.arme1_caracteristique, 'force');
   });
