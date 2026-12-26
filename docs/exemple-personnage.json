@@ -29,6 +29,7 @@
         "trousersColor": "charcoal",
         "hatStyle": "circlet",
         "hatColor": "gold",
+        "glasses": "clear",
         "weapon": "sword_one",
         "scene": "tavern"
       }
@@ -371,7 +372,8 @@
       "avatar_shirt_style": "mail",
       "avatar_weapon": "axe",
       "avatar_hat_color": "steel",
-      "avatar_hat_style": "helmet"
+      "avatar_hat_style": "helmet",
+      "avatar_glasses": "sun"
     },
     {
       "nom": "Dame Hesper",

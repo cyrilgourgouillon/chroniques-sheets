@@ -9,7 +9,9 @@ import type { SheetData } from './types';
 const BROK = {
   nom_personnage: 'Brok', classe: 'Guerrier', niveau: '5', espece: 'Nain', avatar_race: 'dwarf', avatar_beard_style: 'braided',
 };
-const HESPER = { nom_personnage: 'Hesper', classe: 'Magicienne', avatar_hat_style: 'wizard' };
+const HESPER = {
+  nom_personnage: 'Hesper', classe: 'Magicienne', avatar_hat_style: 'wizard', avatar_glasses: 'sun',
+};
 const names = (data: SheetData) => readCompanions(data).map(nameOf);
 
 test('friends sit down in order, and one who comes back only changes clothes', () => {

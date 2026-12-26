@@ -186,6 +186,10 @@
   min-width: 0;
 }
 
+.avatar-select-field + .avatar-select-field {
+  margin-top: 12px;
+}
+
 .avatar-select-field > span,
 .avatar-gender-group legend,
 .avatar-color-group legend,

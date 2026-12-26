@@ -302,22 +302,26 @@ test('pixels: every choice of the workshop is a touch, and quick ones all count'
   const color = (group, index) => workshop.locator('.avatar-color-group').nth(group).getByRole('button').nth(index).click();
   const look = (group, index) => workshop.locator('.avatar-portraits').nth(group).getByRole('radio').nth(index).check({ force: true });
   const style = (index, value) => workshop.getByRole('combobox').nth(index).selectOption(value);
+  const glasses = workshop.getByRole('combobox', { name: 'Lunettes' });
   const touches = [
     () => style(0, 'elf'), () => workshop.getByRole('button', { name: 'Féminin' }).click(), () => color(0, 3), () => color(1, 2), () => look(0, 2), () => look(1, 3),
     () => open('Tenue').then(() => style(0, 'robe')), () => color(0, 3), () => style(1, 'kilt'), () => color(1, 4),
-    () => open('Accessoires').then(() => style(0, 'wizard')), () => color(0, 2), () => style(1, 'staff'),
+    () => open('Accessoires').then(() => style(0, 'wizard')), () => color(0, 2),
+    () => glasses.selectOption({ label: 'Lunettes de vue' }), () => glasses.selectOption({ label: 'Lunettes de soleil' }),
+    () => workshop.getByRole('combobox', { name: 'Arme', exact: true }).selectOption('staff'),
     () => open('Décor').then(() => look(0, 2)),
   ];
   for (const [index, touch] of touches.entries()) {
     await touch();
     await expect.poll(async () => (await stored(page)).deeds?.touches, `touch ${index + 1}`).toBe(index + 1);
   }
-  // The same choice once more is not a touch. Six colours in a row are six of them.
+  await expectSaved(page, { avatar_glasses: 'sun' });
+  // The same choice once more is not a touch. Four colours in a row are four of them.
   await open('Tenue');
   await color(0, 3);
-  expect((await stored(page)).deeds.touches).toBe(14);
+  expect((await stored(page)).deeds.touches).toBe(16);
   await expect(page.getByRole('region', { name: 'Pixels' })).toHaveCount(0);
-  for (const index of [4, 5, 6, 7, 8, 9]) await color(0, index);
+  for (const index of [4, 5, 6, 7]) await color(0, index);
   await expectFound(page, 'Pixels', 'pixels');
 });
 

@@ -143,7 +143,7 @@ L’atelier comporte quatre onglets :
 | --- | --- |
 | **Portrait** | Modèle d’espèce, genre, couleur de peau (17 teintes), couleur des cheveux (16 teintes), coiffure (8 coupes) et barbe (8 choix), chacun avec un choix automatique. |
 | **Tenue** | 9 styles de hauts, 9 styles de bas et une palette de 18 couleurs pour chaque pièce. |
-| **Accessoires** | 7 types de couvre-chefs ou aucun, 18 couleurs de couvre-chef et 7 représentations d’armes ou aucune. |
+| **Accessoires** | 7 types de couvre-chefs et 18 couleurs, lunettes de vue ou de soleil et 7 représentations d’armes. Chaque accessoire est facultatif. |
 | **Décor** | 6 lieux, ou celui de la classe. |
 
 #### Structure JSON et valeurs par défaut
@@ -164,6 +164,7 @@ Tous les réglages visuels se trouvent dans `character.appearance.avatar`. Les v
 | `trousersColor` | Couleur du bas | `plum` |
 | `hatStyle` | Style du couvre-chef | `none` |
 | `hatColor` | Couleur du couvre-chef | `gold` |
+| `glasses` | Lunettes | `none` |
 | `weapon` | Arme représentée sur le sprite | `none` |
 | `scene` | Lieu où se tient le personnage (depuis la 6.0.0) | `auto` |
 
@@ -303,6 +304,14 @@ Ce fragment est à placer **dans** `character.appearance.avatar`.
 | Diadème | `circlet` |
 
 `hatColor` utilise la même palette de 18 couleurs que les vêtements. Ce réglage est affiché dans l’atelier lorsqu’un couvre-chef est sélectionné. Avec `hatStyle: "none"`, aucune couleur de chapeau n’est visible.
+
+**Lunettes — `glasses`**
+
+| Libellé | Code JSON |
+| --- | --- |
+| Sans lunettes | `none` |
+| Lunettes de vue | `clear` |
+| Lunettes de soleil | `sun` |
 
 **Armes et accessoires de combat — `weapon`**
 
@@ -463,7 +472,7 @@ Pour construire un avatar cohérent à partir d’une description ou d’un ques
 1. Choisissez le modèle à partir de l’espèce. Conservez `auto` si la correspondance automatique convient, ou choisissez explicitement le sprite pour une espèce personnalisée.
 2. Sélectionnez le genre, la couleur de peau, la coiffure, la barbe et la couleur des cheveux conformément aux informations fournies. N’inventez pas de choix imposé par la classe ; si une préférence n’est pas renseignée, utilisez une valeur par défaut ou proposez un choix esthétique.
 3. Composez une tenue adaptée au style du personnage, avec un haut, un bas et leurs couleurs respectives. Les vêtements peuvent refléter son historique, son environnement et sa personnalité, sans modifier ses statistiques.
-4. Choisissez le couvre-chef et l’arme décorative si ces accessoires correspondent au concept. Utilisez `none` si aucun accessoire n’est souhaité. Pour le décor, gardez `auto` sauf si le personnage a un lieu à lui.
+4. Choisissez les lunettes, le couvre-chef et l’arme décorative si ces accessoires correspondent au personnage. Utilisez `none` pour chaque accessoire à omettre. Pour le décor, gardez `auto` sauf si le personnage a un lieu à lui.
 5. Vérifiez chaque code dans les tableaux de cette section. Ne remplacez pas les codes par des libellés traduits, des couleurs hexadécimales ou des valeurs inventées. Si un détail n’est pas configurable (par exemple une cicatrice ou une couleur d’yeux), écrivez-le dans `character.appearance.description`.
 6. Conservez les valeurs existantes lors d’une modification partielle d’un avatar. Pour une fiche neuve, les clés non nécessaires peuvent être omises.
 7. Vérifiez séparément la cohérence de l’équipement réel et des statistiques de combat avec les règles de la table.
@@ -722,6 +731,7 @@ Un compagnon ne porte que ce qui se voit à table : ni points de vie, ni équipe
 | `avatar_shirt_style`, `avatar_shirt_color` | `avatar.shirtStyle`, `avatar.shirtColor` | Haut et sa couleur. |
 | `avatar_trousers_style`, `avatar_trousers_color` | `avatar.trousersStyle`, `avatar.trousersColor` | Bas et sa couleur. |
 | `avatar_hat_style`, `avatar_hat_color` | `avatar.hatStyle`, `avatar.hatColor` | Couvre-chef et sa couleur. |
+| `avatar_glasses` | `avatar.glasses` | Lunettes. |
 | `avatar_weapon` | `avatar.weapon` | Arme décorative. |
 | `avatar_scene` | `avatar.scene` | Décor du portrait. |
 
@@ -743,6 +753,7 @@ Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configure
       "avatar_shirt_color": "crimson",
       "avatar_trousers_style": "kilt",
       "avatar_trousers_color": "brown",
+      "avatar_glasses": "sun",
       "avatar_weapon": "axe",
       "avatar_scene": "steppe"
     },
