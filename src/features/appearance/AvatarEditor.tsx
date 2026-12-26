@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import {
+  useMemo, useRef, useState, type ReactNode,
+} from 'react';
 import { t, type TranslationKey } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
@@ -195,7 +197,7 @@ function PortraitChoices({
   );
 }
 
-export default function AvatarEditor() {
+export default function AvatarEditor({ share }: { share: ReactNode }) {
   const { data, update } = useSheet();
   const [section, setSection] = useState<(typeof SECTIONS)[number]['id']>('portrait');
   const workshop = useRef<HTMLElement>(null);
@@ -222,6 +224,7 @@ export default function AvatarEditor() {
           <div>
             <h3>{t('avatarWorkshop')}</h3>
             <p>{t(race)}</p>
+            {share}
           </div>
         </div>
 

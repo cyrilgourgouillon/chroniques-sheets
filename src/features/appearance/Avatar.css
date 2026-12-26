@@ -125,6 +125,13 @@
   font: 600 13px/1.4 var(--ui-font);
 }
 
+.avatar-workshop-heading > div { min-width: 0; }
+.avatar-share { margin-top: 8px; }
+.avatar-share button { border: 1px solid var(--border); background: var(--paper); }
+.avatar-share button:hover:not(:disabled) { border-color: var(--red); }
+.avatar-share label { display: grid; gap: 4px; margin-top: 5px; }
+.avatar-share textarea { width: 100%; min-width: 0; }
+
 .avatar-section-controls {
   display: grid;
   grid-template-columns: repeat(4, auto);

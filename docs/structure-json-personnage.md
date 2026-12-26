@@ -764,7 +764,7 @@ Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configure
 
 #### Partager un portrait
 
-« Partager mon portrait » copie une petite fiche, sur une seule ligne, avec les clés habituelles du format groupé et non celles de `companions[]`. C’est ce qu’on colle dans « Inviter un compagnon », un ami à la fois. Une fiche entière marche aussi : seules les clés de cet exemple en sont gardées.
+« Copier mon portrait » dans l’atelier d’avatar et « Partager mon portrait » dans la fenêtre Compagnons fournissent une petite fiche JSON sur une seule ligne, avec les clés habituelles du format groupé. Le destinataire colle ce texte dans « Inviter un compagnon », un ami à la fois. L’invitation accepte aussi une fiche entière et en extrait les données du portrait.
 
 ```json
 {

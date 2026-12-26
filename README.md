@@ -71,7 +71,7 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 
 **Les compagnons**
 
-- « Partager mon portrait » copie un texte court à envoyer à ses amis : le nom, la classe, le niveau et le portrait, rien d’autre de la fiche.
+- Dans l’atelier d’avatar (`A`), « Copier mon portrait » copie le JSON du portrait à envoyer à ses amis. « Partager mon portrait », dans la fenêtre Compagnons, utilise le même format.
 - Il suffit de coller celui d’un ami, ou sa fiche entière, pour le faire asseoir à sa table (`C`). Huit places, et ses propres personnages y ont droit aussi. Recoller un portrait le met à jour : rien ne se synchronise tout seul.
 - À chaque repos, l’un d’eux dort de l’autre côté du feu ou partage le repas.
 - « Photo de groupe » met toute la tablée, ses noms et la date sur une image à partager.

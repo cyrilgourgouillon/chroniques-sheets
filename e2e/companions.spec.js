@@ -43,6 +43,52 @@ test('shares who the character is, and nothing else of the sheet', ANY_SCREEN, a
   await expect(table(page).getByRole('status')).toHaveText('Ce texte n’est ni un portrait ni une fiche.');
 });
 
+test('copies the portrait from the workshop for a friend to paste into Companions', async ({ browser, page }) => {
+  await openApp(page);
+  await runCommand(page, 'note Le roi ment');
+  await page.locator('.who-portrait').click();
+  const workshop = page.getByRole('region', { name: 'Atelier d’avatar' });
+  await workshop.getByRole('button', { name: 'Accessoires' }).click();
+  await workshop.getByRole('combobox', { name: 'Lunettes' }).selectOption('sun');
+  await workshop.getByRole('button', { name: 'Copier mon portrait' }).click();
+  await expect(workshop.getByRole('status')).toContainText('Portrait copié.');
+  const code = await page.evaluate(() => window.copied);
+  expect(JSON.parse(code)).toEqual({
+    character: { identity: { characterName: 'Kaela', class: 'Guerrière' }, appearance: { avatar: { glasses: 'sun' } } },
+    life: { level: '5' },
+  });
+
+  const recipient = await browser.newPage({ viewport: page.viewportSize() });
+  try {
+    await recipient.addInitScript(() => localStorage.setItem('perso_sheet', JSON.stringify({ nom_personnage: 'Brok' })));
+    await recipient.goto(new URL('.', page.url()).href);
+    await expect(characterName(recipient)).toHaveText('Brok');
+    await recipient.locator('#sheet-band').getByRole('button', { name: 'Compagnons', exact: true }).click();
+    await invite(recipient, code, 'Faire asseoir Kaela');
+    await expect(table(recipient).getByRole('listitem')).toHaveText([/^Kaela/]);
+    await expectSaved(recipient, { compagnon1_nom: 'Kaela', compagnon1_avatar_glasses: 'sun' });
+  } finally {
+    await recipient.close();
+  }
+});
+
+test('the workshop shows selectable JSON if clipboard access is refused', ANY_SCREEN, async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Forbidden', 'NotAllowedError'); };
+  });
+  await page.locator('.who-portrait').click();
+  const workshop = page.getByRole('region', { name: 'Atelier d’avatar' });
+  await workshop.getByRole('button', { name: 'Copier mon portrait' }).click();
+  const fallback = workshop.getByRole('textbox', { name: 'Copiez ce texte, puis envoyez-le à vos amis.' });
+  await fallback.focus();
+  const { value, selected } = await fallback.evaluate((field) => ({
+    value: field.value, selected: field.value.slice(field.selectionStart, field.selectionEnd),
+  }));
+  expect(selected).toBe(value);
+  expect(JSON.parse(value).character.identity.characterName).toBe('Kaela');
+});
+
 test('a friend sits down, comes along to rest, changes clothes and leaves', async ({ page }) => {
   await openApp(page);
   // Before anybody has come, a button under the name says where to call them.
