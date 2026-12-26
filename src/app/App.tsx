@@ -10,6 +10,7 @@ import type { SheetData } from '@/shared/sheet/types';
 import Icon from '@/shared/ui/common/Icon';
 import type { NotifyStatus } from '@/shared/types/status';
 import Modal from '@/shared/ui/common/Modal';
+import useOverflowTooltip from '@/shared/ui/common/useOverflowTooltip';
 import { t, useLanguage } from '@/shared/i18n';
 import { useScreenAwake } from '@/shared/hooks/useScreenAwake';
 import { usePreferences } from '@/shared/preferences';
@@ -25,6 +26,7 @@ import NotebookNotice from './NotebookNotice';
 
 export default function App() {
   const language = useLanguage();
+  useOverflowTooltip();
   const {
     reduceMotion, darkTiles, keepAwake, plainSheet,
   } = usePreferences();

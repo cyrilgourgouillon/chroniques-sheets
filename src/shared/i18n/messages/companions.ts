@@ -22,6 +22,7 @@ export const companions = {
   backToTable: { fr: 'Retour à la table', en: 'Back to the table' },
   toastFrom: { fr: 'Trinquer avec {name}', en: 'Raise a mug with {name}' },
   sharePortrait: { fr: 'Partager mon portrait', en: 'Share my portrait' },
+  copyPortrait: { fr: 'Copier mon portrait', en: 'Copy my portrait' },
   sharePortraitHint: { fr: 'Votre nom, votre classe, votre niveau et votre portrait : rien d’autre de la fiche.', en: 'Your name, class, level, and portrait: nothing else from the sheet.' },
   sharePortraitNameless: { fr: 'Donnez un nom à votre personnage pour partager son portrait.', en: 'Name your character to share their portrait.' },
   portraitCopied: { fr: 'Portrait copié. Collez-le dans un message à vos amis.', en: 'Portrait copied. Paste it in a message to your friends.' },

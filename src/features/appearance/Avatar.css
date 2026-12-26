@@ -64,7 +64,7 @@
 .party-scene canvas { display: block; width: 100%; height: 100%; }
 /* Each head answers. Its name shows above. */
 .party-seat { position: absolute; border-radius: 10px; }
-.party-seat span { position: absolute; z-index: 1; bottom: calc(100% + 2px); left: 50%; width: max-content; max-width: 190px; overflow: hidden; padding: 3px 10px; border-radius: 8px; background: #241320; color: #ffe9c0; font-size: 14px; font-weight: 600; line-height: 1.35; opacity: 0; pointer-events: none; text-overflow: ellipsis; white-space: nowrap; }
+.party-seat span { position: absolute; z-index: 1; bottom: calc(100% + 2px); left: 50%; width: max-content; max-width: 190px; padding: 3px 10px; border-radius: 8px; background: #241320; color: #ffe9c0; font-size: 14px; font-weight: 600; line-height: 1.35; opacity: 0; overflow-wrap: anywhere; pointer-events: none; }
 .party-seat:hover { z-index: 1; }
 .party-seat:hover span, .party-seat:focus-visible span { opacity: 1; }
 .party-seat--free { display: grid; color: #ffe9c0; place-items: center; }
@@ -124,6 +124,13 @@
   color: var(--ink-light);
   font: 600 13px/1.4 var(--ui-font);
 }
+
+.avatar-workshop-heading > div { min-width: 0; }
+.avatar-share { margin-top: 8px; }
+.avatar-share button { border: 1px solid var(--border); background: var(--paper); }
+.avatar-share button:hover:not(:disabled) { border-color: var(--red); }
+.avatar-share label { display: grid; gap: 4px; margin-top: 5px; }
+.avatar-share textarea { width: 100%; min-width: 0; }
 
 .avatar-section-controls {
   display: grid;

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { abilityModifier, proficiencyBonus } from '@/features/character/model';
 import {
   ammunitionField, ammunitionOf, legacyWeaponDamage, possibleAmmunition, weaponAttackBonus, weaponDamageFields, weaponDamageRoll, weaponDetails,
@@ -21,6 +22,64 @@ const WEAPON_DICE: Option[] = ([['1d4', 4], ['1d6', 6], ['1d8', 8], ['1d10', 10]
     value, label: value, sides, mark: <DieShape sides={sides} />,
   }));
 
+const MASTERIES = ['weaponNick', 'weaponGraze', 'weaponCleave', 'weaponVex', 'weaponPush', 'weaponSlow', 'weaponTopple', 'weaponSap'] as const;
+const PROPERTIES = [
+  'weaponReach', 'weaponLoading', 'weaponTwoHanded', 'weaponFinesse', 'weaponThrown',
+  'weaponLight', 'weaponHeavy', 'ammunition', 'weaponVersatile', 'weaponRange',
+] as const;
+
+function WeaponProperties({ field }: { field: string }) {
+  const [value, write] = useSheetField(field);
+  const options = PROPERTIES.map((key) => t(key));
+  const parts = value.split(/, */);
+  // Keep the free text intact while typing, even if it contains commas or matches a preset.
+  const [draft, setDraft] = useState<string | null>(null);
+  const custom = draft ?? parts.filter((part) => !options.includes(part)).join(', ');
+  const presets = draft && value.endsWith(draft) ? value.slice(0, -draft.length).split(/, */) : parts;
+  const selected = presets.filter((part) => options.includes(part));
+  const save = (choices: string[], other: string) => write([...choices, other].filter(Boolean).join(', '));
+  const typing = draft !== null || Boolean(custom);
+  return (
+    <Fold title={t('weaponProperties')} summary={value || t('noneYetFeminine')}>
+      <div className="choice" role="group" aria-label={t('weaponProperties')}>
+        {options.map((option) => (
+          <label key={option}>
+            <input
+              type="checkbox"
+              checked={selected.includes(option)}
+              onChange={({ target }) => save(target.checked ? [...selected, option] : selected.filter((item) => item !== option), custom)}
+            />
+            <span>{option}</span>
+          </label>
+        ))}
+        <label>
+          <input
+            type="checkbox"
+            checked={typing}
+            onChange={({ target }) => {
+              setDraft(target.checked ? '' : null);
+              if (!target.checked) save(selected, '');
+            }}
+          />
+          <span>{t('otherChoice')}</span>
+        </label>
+      </div>
+      {typing && (
+        <input
+          className="typed"
+          aria-label={t('weaponPropertyHint')}
+          placeholder={t('weaponPropertyHint')}
+          value={custom}
+          onChange={({ target }) => {
+            setDraft(target.value);
+            save(selected, target.value);
+          }}
+        />
+      )}
+    </Fold>
+  );
+}
+
 export default function WeaponPanel({ row, isNew }: { row: number; isNew: boolean }) {
   const { data, apply, update } = useSheet();
   const at = (column: string) => WEAPONS.field(row, column);
@@ -29,6 +88,8 @@ export default function WeaponPanel({ row, isNew }: { row: number; isNew: boolea
   const writeDamage = (dice: string, type: string) => apply((sheet) => ({
     ...sheet, [at('degats_de')]: dice, [at('type_degats')]: type, [at('degats')]: legacyWeaponDamage(dice, type),
   }), at('degats'));
+  const [weaponMastery, setWeaponMastery] = useSheetField(at('botte'));
+  const masteries = MASTERIES.map((key) => ({ value: t(key), label: t(key) }));
   const [ability, setAbility] = useSheetField(at('caracteristique'));
   const [attackBonus, setAttackBonus] = useSheetField(at('bonus'));
   const [damageBonus, setDamageBonus] = useSheetField(at('bonus_degats'));
@@ -66,6 +127,16 @@ export default function WeaponPanel({ row, isNew }: { row: number; isNew: boolea
           <PickOrType label={t('damageDice')} value={damageDice} options={WEAPON_DICE} placeholder="1d8+1d6" onPick={(dice) => writeDamage(dice, damageType)} />
           <PickOrType label={t('damageType')} value={damageType} options={damageTypes} placeholder={t('damageTypeHint')} onPick={(type) => writeDamage(damageDice, type)} />
         </Fold>
+        <Fold title={t('weaponMastery')} summary={weaponMastery || t('noneYetFeminine')}>
+          <PickOrType
+            label={t('weaponMastery')}
+            value={weaponMastery}
+            options={[{ value: '', label: t('none') }, ...masteries]}
+            placeholder={t('weaponMasteryHint')}
+            onPick={setWeaponMastery}
+          />
+        </Fold>
+        <WeaponProperties field={at('proprietes')} />
         <Fold title={t('ability')} summary={chosen ? t(chosen.labelKey) : t('noAbility')}>
           <Choice label={t('ability')} value={ability} options={[...abilityOptions(data), { value: '', label: t('noAbility') }]} onPick={setAbility} />
         </Fold>
@@ -84,7 +155,7 @@ export default function WeaponPanel({ row, isNew }: { row: number; isNew: boolea
           <p className="aside">{t(ammunitionChoices.length ? 'ammunitionHint' : 'ammunitionBagEmpty')}</p>
         </Fold>
         <Fold title={t('otherRolls')} summary={rollsSummary(data, at('jets'))}><RollsEditor field={at('jets')} suggestion={t('weaponRollHint')} /></Fold>
-        <Fold title={t('propertiesAndNotes')} summary={firstWords(data[at('notes')])}><Write label={t('propertiesAndNotes')} field={at('notes')} placeholder={t('weaponNotesHint')} /></Fold>
+        <Fold title={t('notes')} summary={firstWords(data[at('notes')])}><Write label={t('notes')} field={at('notes')} placeholder={t('weaponNotesHint')} /></Fold>
         <KeepAtHand field={at('combat')} />
       </Folds>
     </>

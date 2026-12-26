@@ -97,6 +97,8 @@ const COLUMN_NAMES: Record<string, TranslationKey> = {
   combat: 'keepAtHand',
   degats_de: 'damageDice',
   type_degats: 'damageType',
+  botte: 'weaponMastery',
+  proprietes: 'weaponProperties',
   bonus: 'attackBonus',
   bonus_degats: 'damageBonus',
   maitrise: 'proficientWeapon',

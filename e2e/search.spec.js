@@ -39,6 +39,39 @@ test('changes hit points, coins and stock with signed numbers, then undoes', asy
   await expect.poll(async () => (await readActiveCharacter(page)).inventaire1_quantite).toBe('2');
 });
 
+test('reveals an ellipsized search result on hover or touch hold', async ({ page, isMobile }) => {
+  const name = 'Astrolabe des sept mers, gravé des cartes de toutes les îles et des constellations du grand nord';
+  await runCommand(page, `+ objet ${name}`);
+  await expectSaved(page, { inventaire2_nom: name, inventaire2_quantite: '1' });
+  await searchQuery(page, '+1 astrolabe');
+  const label = page.locator('.palette-text strong').filter({ hasText: name });
+  await expect(label).toBeVisible();
+  expect(await label.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  const tooltip = page.locator('.overflow-tooltip');
+
+  if (isMobile) {
+    const { x, y, width, height } = await label.boundingBox();
+    const position = { x: x + width / 2, y: y + height / 2 };
+    const client = await page.context().newCDPSession(page);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [position] });
+    await expect(tooltip).toHaveText(`+1 × ${name}`);
+    await expect(tooltip).toBeInViewport({ ratio: 1 });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(tooltip).toBeHidden();
+    await expect(label).toBeVisible();
+    await label.tap();
+    await expectSaved(page, { inventaire2_quantite: '2' });
+  } else {
+    await label.hover();
+    await expect(tooltip).toHaveText(`+1 × ${name}`);
+    await expect(tooltip).toBeInViewport({ ratio: 1 });
+    await tooltip.hover();
+    await expect(tooltip).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(tooltip).toBeHidden();
+  }
+});
+
 test('adds a row in its panel, and takes an item in without asking more', async ({ page }) => {
   await runCommand(page, '+ sort Mur de feu');
   await expect(panel(page).getByRole('textbox', { name: 'Nom du sort' })).toHaveValue('Mur de feu');

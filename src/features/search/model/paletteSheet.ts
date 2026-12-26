@@ -146,7 +146,7 @@ function weaponEntries(data: SheetData, mode: RollMode, visible: ReadonlySet<str
       title,
       detail: [text(data[WEAPONS.field(index, 'type_degats')]), ammunition && t('ammunitionLeft', { name: ammunition.name, count: ammunition.left })].filter(Boolean).join(' · '),
       words: `${inBothLanguages('attack')} ${inBothLanguages('damage')} ${inBothLanguages('paletteWeapon')}`,
-      text: text(data[WEAPONS.field(index, 'notes')]),
+      text: ['botte', 'proprietes', 'notes'].map((field) => text(data[WEAPONS.field(index, field)])).filter(Boolean).join(' '),
       rank: 0,
       actions: [
         {

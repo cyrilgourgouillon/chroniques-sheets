@@ -72,13 +72,13 @@ export function Card({
       </button>
       {open && (
         <div className="card-body">
-          {body && <Prose value={body} />}
-          <Facts facts={facts} />
           <div className="card-links">
             <button type="button" aria-label={t('editNamed', { name })} onClick={() => edit({ kind: 'row', list, row })}>{t('modify')}</button>
             {away && <button type="button" onClick={() => update(away.field, String(away.value))}>{t(away.value ? 'keepAtHand' : 'putAway')}</button>}
             {searchable && title && <a href={encyclopediaLink(title)} target="_blank" rel="noreferrer">{t('seeOnAidedd')}</a>}
           </div>
+          {body && <Prose value={body} />}
+          <Facts facts={facts} />
         </div>
       )}
       {children}

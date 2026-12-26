@@ -3,6 +3,7 @@ import {
   abilityModifier, derivedInitiative, derivedPassivePerception, derivedProficiencyBonus, isFlagged, nextLevel, savingThrowBonus, skillBonus, skillMultiplier,
 } from '@/features/character/model';
 import { ARMOR_FIELDS, PROFICIENCY_FIELDS, STORY_FIELDS } from '@/features/character/model/storyFields';
+import { CopyPortrait } from '@/features/companions';
 import { DieShape } from '@/features/dice';
 import { t } from '@/shared/i18n';
 import { ABILITIES, SKILLS, sortSkills } from '@/shared/sheet/abilities';
@@ -52,7 +53,7 @@ export function IdentityPanel({ goTo }: { goTo: GoTo }) {
 export function PortraitPanel() {
   return (
     <>
-      <AvatarEditor />
+      <AvatarEditor share={<CopyPortrait />} />
       <Section><Write label={t('appearance')} field="apparence" placeholder={t('appearanceHint')} /></Section>
     </>
   );
