@@ -6,7 +6,7 @@ import {
   inLab, mix, rgb, tinted,
 } from './color';
 import {
-  BANDAGE, BLINDFOLD, featureLayers, headLayers, LOST_EYE, WOUNDS, type Eyes, type FaceShape,
+  BANDAGE, BLINDFOLD, featureLayers, GLASSES, headLayers, LOST_EYE, WOUNDS, type Eyes, type FaceShape, type Glasses,
 } from './face';
 import {
   drawFrame, drawGem, type Casting, type Metal,
@@ -38,6 +38,7 @@ export interface Look {
   beardStyle: string;
   feminine: boolean;
   hat: Garment;
+  glasses: Glasses;
   shirt: Garment;
   trousers: Garment;
   weapon: string;
@@ -116,7 +117,7 @@ function layersOf(person: Look, eyes: Eyes, armed: boolean): Layer[] {
     ...hair.front,
     ...featureLayers({ ...look, eyes }, beard.face),
     ...(look.fame === 'lostEye' ? LOST_EYE : []),
-    ...(look.conditions.includes('blinded') ? BLINDFOLD : []),
+    ...(look.conditions.includes('blinded') ? BLINDFOLD : GLASSES[look.glasses]),
     ...(hurt ? BANDAGE : []),
     ...hair.crest,
     ...hatLayers(hat.style, hat.color),

@@ -36,8 +36,11 @@ test('guides through a fight or a level, opens what it tells about, and changes 
   await card.getByRole('button', { name: 'Suivant' }).click();
   // Nobody fights yet: the bar of the turn is drawn on the card, and the light is on the dice.
   await expect(card.locator('.turn')).toContainText('Réaction');
-  const light = await page.locator('.quick-tour-spotlight').boundingBox();
-  expect(Math.abs(light.y - before.y)).toBeLessThan(12);
+  // The spotlight moves on the next animation frame, after the card text changes.
+  await expect.poll(async () => {
+    const light = await page.locator('.quick-tour-spotlight').boundingBox();
+    return light ? Math.abs(light.y - before.y) : Infinity;
+  }).toBeLessThan(12);
   // Only a real fight makes room for its bar.
   expect((await dice.boundingBox()).y).toBeCloseTo(before.y, 0);
   await page.keyboard.press('Escape');

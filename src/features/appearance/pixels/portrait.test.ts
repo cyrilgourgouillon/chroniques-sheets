@@ -103,6 +103,21 @@ test('a tight hat flattens what stands above the head, and scales grow no hair',
   assert.equal(difference(picture({ shape: 'dragonborn', hairStyle: 'curly' }), picture({ shape: 'dragonborn', hairStyle: 'shaved' })), 0);
 });
 
+test('clear glasses show the eyes and sunglasses cover them, even with a hat', () => {
+  const hat = { style: 'wizard', color: '#b84f48' };
+  for (const shape of ['human', 'dragonborn'] as const) {
+    const bust = (glasses: Look['glasses'], eyes: typeof AT_REST.eyes = 'open') => picture({ shape, hat, glasses }, { bust: true, pose: { eyes, lift: 0 } });
+    const plain = bust('none');
+    const clear = bust('clear');
+    const sun = bust('sun');
+    assert.ok(difference(plain, clear) > 10, shape);
+    assert.ok(difference(clear, sun) > 10, shape);
+    assert.ok(difference(clear, bust('clear', 'shut')) > 0, shape);
+    assert.equal(difference(sun, bust('sun', 'shut')), 0, shape);
+  }
+  assert.equal(readLook({ avatar_glasses: 'unknown' }).glasses, 'none');
+});
+
 test('a code from a damaged file draws nothing more', () => {
   const garment = { style: 'constructor', color: '#ffffff' };
   assert.equal(difference(picture({

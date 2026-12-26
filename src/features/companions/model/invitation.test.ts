@@ -14,6 +14,7 @@ test('a portrait goes from one player to another, short and without anything pri
   assert.equal(code.includes('\n'), false);
   assert.ok(code.length < 700, `${code.length} characters`);
   assert.deepEqual(Object.keys(JSON.parse(code)).sort(), ['character', 'life']);
+  assert.equal(JSON.parse(code).character.appearance.avatar.glasses, 'clear');
   assert.deepEqual(readInvitation(code, kresk).guest, introduced(isolde));
 });
 

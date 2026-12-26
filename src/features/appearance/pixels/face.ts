@@ -4,6 +4,7 @@ import { INK, LIGHT, type Layer } from './layers';
 export type FaceShape = 'human' | 'elf' | 'dwarf' | 'gnome' | 'halfling' | 'orc' | 'tiefling' | 'dragonborn';
 /** Wincing, the character shuts them tight: > <. */
 export type Eyes = 'open' | 'shut' | 'happy' | 'wincing';
+export type Glasses = 'none' | 'clear' | 'sun';
 
 const EYES: Record<Eyes, (glint: string, dark: boolean) => Layer[]> = {
   open: (glint, dark) => [
@@ -129,6 +130,21 @@ export const LOST_EYE: Layer[] = [
   [INK, 'M26 15h5v5h-5ZM25 13h1v2h-1ZM31 20h1v2h-1Z'],
   ['#ff4d5e', 'M28 17h1v1h-1Z'],
 ];
+
+export const GLASSES: Record<Glasses, Layer[]> = {
+  none: [],
+  clear: [
+    // Stepped rims with an opening over each eye.
+    ['#4b2b30', 'M17 14h5v1h1v1h2v-1h1v-1h5v1h1v1h2v1h-2v2h-1v1h-5v-1h-1v-2h-2v2h-1v1h-5v-1h-1v-2h-2v-1h2v-1h1ZM17 16v3h5v-3h-1v-1h-3v1ZM26 16v3h5v-3h-1v-1h-3v1Z'],
+    ['#e9b875', 'M18 14h3v1h-3ZM27 14h3v1h-3ZM23 16h2v1h-2ZM18 19h3v1h-3ZM27 19h3v1h-3Z'],
+    ['#c9eaff', 'M17 16h1v2h-1ZM26 16h1v2h-1Z', 0.36],
+  ],
+  sun: [
+    [INK, 'M14 15h20v2h-2v2h-1v1h-5v-1h-1v-2h-2v2h-1v1h-5v-1h-1v-2h-2Z'],
+    ['#31435c', 'M17 16h5v3h-4v-1h-1ZM26 16h5v2h-1v1h-4Z'],
+    ['#8daebd', 'M17 16h3v1h-2v1h-1ZM26 16h3v1h-2v1h-1Z'],
+  ],
+};
 
 /** Over the eyes, knotted behind the head. */
 export const BLINDFOLD: Layer[] = [

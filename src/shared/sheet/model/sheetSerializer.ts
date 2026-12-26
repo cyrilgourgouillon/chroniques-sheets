@@ -110,6 +110,7 @@ addFieldMap(['character', 'appearance', 'avatar'], {
   avatar_weapon: 'weapon',
   avatar_hat_color: 'hatColor',
   avatar_hat_style: 'hatStyle',
+  avatar_glasses: 'glasses',
   avatar_scene: 'scene',
 });
 

@@ -111,6 +111,7 @@ export const COMPANIONS = multiFieldList('compagnons', 1, 'compagnon', [
   'avatar_weapon',
   'avatar_hat_color',
   'avatar_hat_style',
+  'avatar_glasses',
   'avatar_scene',
 ]);
 

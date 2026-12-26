@@ -4,7 +4,7 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import { CLOTHING_COLOR_OPTIONS, clothingColorKey } from './avatarColors';
 import {
-  AVATAR_HAIR_COLORS, AVATAR_RACES, AVATAR_SKIN_COLORS, avatarHairColorFor, avatarRaceName, avatarRaceSelection, avatarSceneFor, avatarSkinColorFor, modelColors,
+  AVATAR_GLASSES, AVATAR_HAIR_COLORS, AVATAR_RACES, AVATAR_SKIN_COLORS, avatarHairColorFor, avatarRaceName, avatarRaceSelection, avatarSceneFor, avatarSkinColorFor, modelColors,
 } from './avatarLook';
 import PixelAvatar from './PixelAvatar';
 import { BEARD_NAMES, type BeardName } from './pixels/beard';
@@ -289,6 +289,7 @@ export default function AvatarEditor() {
             {hatStyle !== 'none' && <ColorChoices label={t('hatColor')} field="avatar_hat_color" selected={clothingColorKey(data.avatar_hat_color, 'gold')} onChange={update} />}
           </div>
           <div className="avatar-outfit-card">
+            <StyleChoices label={t('avatarGlasses')} field="avatar_glasses" options={AVATAR_GLASSES} selected={fieldText(data.avatar_glasses)} onChange={update} />
             <StyleChoices label={t('weapon')} field="avatar_weapon" options={WEAPONS} selected={fieldText(data.avatar_weapon) || 'none'} onChange={update} />
           </div>
         </div>

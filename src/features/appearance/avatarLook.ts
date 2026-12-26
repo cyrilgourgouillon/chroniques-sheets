@@ -40,6 +40,12 @@ const RACES = [
 
 export const AVATAR_RACES = RACES.map(({ value, label, labelKey }) => ({ value, label, labelKey }));
 
+export const AVATAR_GLASSES = [
+  { value: 'none', labelKey: 'noGlasses' },
+  { value: 'clear', labelKey: 'eyeglasses' },
+  { value: 'sun', labelKey: 'sunglasses' },
+] as const;
+
 export const AVATAR_HAIR_COLORS = [
   { value: 'default', labelKey: 'modelHairColor', color: undefined },
   { value: 'black', labelKey: 'black', color: '#28232b' },
@@ -190,6 +196,7 @@ export function readLook(data: SheetData): Look {
     beardStyle: fieldText(data.avatar_beard_style),
     feminine: data.avatar_gender === 'female',
     hat: { style: fieldText(data.avatar_hat_style), color: CLOTHING_COLORS[clothingColorKey(data.avatar_hat_color, 'gold')].color },
+    glasses: AVATAR_GLASSES.find(({ value }) => value === data.avatar_glasses)?.value ?? 'none',
     shirt: { style: fieldText(data.avatar_shirt_style) || 'tunic', color: CLOTHING_COLORS[clothingColorKey(data.avatar_shirt_color, 'teal')].color },
     trousers: { style: fieldText(data.avatar_trousers_style) || 'straight', color: CLOTHING_COLORS[clothingColorKey(data.avatar_trousers_color, 'plum')].trousers },
     weapon: fieldText(data.avatar_weapon),
