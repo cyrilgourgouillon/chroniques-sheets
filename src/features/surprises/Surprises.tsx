@@ -13,10 +13,11 @@ import { t } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import type { NotifyStatus } from '@/shared/types/status';
+import EveryDie from './EveryDie';
 import Fireworks from './Fireworks';
 import Grave from './Grave';
 import {
-  launchFireworks, setNight, setRacing, useMagic,
+  launchFireworks, setNight, setRacing, setStacking, setThrowingAll, useMagic,
 } from './magic';
 import Night from './Night';
 import NoDie from './NoDie';
@@ -26,11 +27,13 @@ import './Secrets.css';
 
 /** Only fetched by who has to run. */
 const Race = lazy(() => import('./race/Race'));
+/** And this one by who has some patience. */
+const Tower = lazy(() => import('./tower/Tower'));
 
 const TOLD_AFTER_MS = 4200;
 const NOTEBOOK_NOTICE_MS = 10_000;
 /** Nobody speaks over them. */
-const QUIET: readonly string[] = ['box', 'credits', 'grave', 'nothing', 'race', 'ritual'];
+const QUIET: readonly string[] = ['box', 'credits', 'everyDie', 'grave', 'nothing', 'race', 'ritual', 'tower'];
 
 /** Watches for what nobody was told about, and writes it in the notebook. */
 export default function Surprises({ notify }: { notify: NotifyStatus }) {
@@ -40,7 +43,9 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
   const {
     memories, hasCat, found,
   } = collection;
-  const { isRacing, isDark } = useMagic();
+  const {
+    isRacing, isStacking, isThrowingAll, isDark,
+  } = useMagic();
   /** Both of what no code gives. */
   const hasLast = found.includes(RAREST_SET) && memories.ritual !== undefined;
   const isInspired = hasInspiration(data);
@@ -123,8 +128,10 @@ export default function Surprises({ notify }: { notify: NotifyStatus }) {
       <Night />
       <Fireworks />
       <Grave notify={notify} />
+      {isThrowingAll && <EveryDie who={who} onEnd={() => setThrowingAll(false)} />}
       {noDie !== null && <NoDie formula={noDie} who={who} onEnd={() => setNoDie(null)} />}
       <Seal isOpen={isSealShown} left={left} isOneKept={!hasLast} onBreak={breakSeal} onClose={() => setIsSealShown(false)} />
+      {isStacking && <Suspense><Tower onClose={() => setStacking(false)} /></Suspense>}
       {isRacing && <Suspense><Race onClose={() => setRacing(false)} /></Suspense>}
     </>
   );

@@ -131,7 +131,7 @@ export default function CharacterWorkspace({
     onMissing: useCallback(() => choose(currentCollection.current, true), [choose]),
   });
   const {
-    data, getDraft, update, apply, theme, replace, actionHistory, rollback, saveState, revision, flush, discardDraft,
+    data, getDraft, update, apply, theme, replace, actionHistory, undoneActions, rollback, redo, saveState, revision, flush, discardDraft,
   } = sheet;
 
   useEffect(rememberOpeningColors, [theme]);
@@ -219,6 +219,11 @@ export default function CharacterWorkspace({
     if (latest) rollback(latest.id);
     notify(latest ? t('paletteUndone', { label: historyTitle(latest) }) : t('paletteNothingToUndo'), 'info');
   };
+  const redoLast = () => {
+    const next = undoneActions.at(-1);
+    if (next) redo(next.id);
+    notify(next ? t('paletteRedone', { label: historyTitle(next) }) : t('paletteNothingToRedo'), 'info');
+  };
   const openRoster = () => {
     setActiveTool(null);
     onOpenRoster();
@@ -232,6 +237,7 @@ export default function CharacterWorkspace({
     switch (command) {
       case 'open-tool': tools.openTool(value); break;
       case 'undo': undo(); break;
+      case 'redo': redoLast(); break;
       case 'export': files.exportFile(); break;
       case 'export-all': files.exportAll(); break;
       case 'import': files.openPicker('character'); break;
@@ -252,6 +258,7 @@ export default function CharacterWorkspace({
     switch (command) {
       case 'palette': tools.toggleTool('search'); break;
       case 'undo': undo(); break;
+      case 'redo': redoLast(); break;
       case 'portrait': editing.edit({ kind: 'portrait' }); break;
       case 'states': editing.edit({ kind: 'states' }); break;
       case 'inspiration': {
@@ -296,7 +303,7 @@ export default function CharacterWorkspace({
   const closeSearch = useCallback(() => closeTool('search'), [closeTool]);
 
   return (
-    <SheetProvider data={data} update={update} apply={apply} actionHistory={actionHistory} rollback={rollback}>
+    <SheetProvider data={data} update={update} apply={apply} actionHistory={actionHistory} undoneActions={undoneActions} rollback={rollback} redo={redo}>
       <DiceProvider>
         <EditingContext.Provider value={editing}>
           <main aria-busy={busy || undefined} inert={busy} data-json-drawer-open={jsonDrawerOpen || undefined}>
@@ -336,6 +343,7 @@ export default function CharacterWorkspace({
               }}
               canUndo={actionHistory.length > 0}
               onUndo={undo}
+              onRedo={undoneActions.length > 0 ? redoLast : undefined}
               onOpenHistory={() => setActiveTool('history')}
               onOpenSession={() => setActiveTool('session')}
               onOpenNotebook={isNotebookFound ? () => setActiveTool('notebook') : undefined}

@@ -19,7 +19,7 @@ import Icon from '@/shared/ui/common/Icon';
 import Modal from '@/shared/ui/common/Modal';
 import { Switch } from '@/shared/ui/fields/Fields';
 import {
-  countFinds, EVENT_KEEPSAKES, FINDS, forgetCollection, leftToFind, markRead, RAREST_SET, showClues, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type Collection, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
+  countFinds, EVENT_KEEPSAKES, FINDS, forgetCollection, markRead, RAREST_SET, showClues, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type Collection, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
 } from './model';
 import { PARTY_CLUES, SECRET_CLUES } from './model/clues';
 import { DICE_PAGES, IVY_PAGE, MEMORY_PAGES } from './model/notebookPages';
@@ -43,6 +43,8 @@ const EVENT_TEXTS = {
   race: ['eventRace', 'eventRaceStory'],
   credits: ['eventCredits', 'eventCreditsStory'],
   code: ['eventCode', 'eventCodeStory'],
+  everyDie: ['eventEveryDie', 'eventEveryDieStory'],
+  tower: ['eventTower', 'eventTowerStory'],
   ritual: ['eventRitual', 'eventRitualStory'],
 } as const;
 const WORD_NAMES = {
@@ -224,16 +226,25 @@ function SecretTiles<Kind extends WordKeepsake | EventKeepsake>({
   );
 }
 
+/** What the small games have left behind, for those that keep a record. */
+function useRecordOf() {
+  const { race, tower } = useCollection();
+  return (keepsake: string) => {
+    if (keepsake === 'race' && race) return t('raceRecord', { count: race.metres, who: race.who || t('unnamed') });
+    return keepsake === 'tower' && tower ? t('towerRecord', { count: tower.dice, who: tower.who || t('unnamed') }) : '';
+  };
+}
+
 function Secrets({ onOpen }: { onOpen: OpenDiscovery }) {
-  const { memories, race } = useCollection();
+  const { memories } = useCollection();
+  const recordOf = useRecordOf();
   const [wordsLeft, eventsLeft] = [WORD_KEEPSAKES, EVENT_KEEPSAKES].map((keepsakes) => keepsakes.filter((keepsake) => !memories[keepsake]).length);
-  const storyOf = (event: EventKeepsake) => (event === 'race' && race ? t('raceRecord', { count: race.metres, who: race.who || t('unnamed') }) : '');
   return (
     <>
-      <p className="hint">{wordsLeft ? t(wordsLeft === 1 ? 'oneWordLeft' : 'wordsLeft', { count: wordsLeft }) : t('noWordLeft')}</p>
+      <p className="hint">{`${wordsLeft ? t(wordsLeft === 1 ? 'oneWordLeft' : 'wordsLeft', { count: wordsLeft }) : t('noWordLeft')} ${t('wordsInsist')}`}</p>
       <SecretTiles onOpen={onOpen} keepsakes={WORD_KEEPSAKES} nameOf={(word) => t(WORD_NAMES[word])} />
       <p className="hint">{eventsLeft ? t(eventsLeft === 1 ? 'oneEventLeft' : 'eventsLeft', { count: eventsLeft }) : t('noEventLeft')}</p>
-      <SecretTiles onOpen={onOpen} keepsakes={EVENT_KEEPSAKES} nameOf={(event) => t(EVENT_TEXTS[event][0])} storyOf={storyOf} />
+      <SecretTiles onOpen={onOpen} keepsakes={EVENT_KEEPSAKES} nameOf={(event) => t(EVENT_TEXTS[event][0])} storyOf={recordOf} />
     </>
   );
 }
@@ -245,7 +256,8 @@ function DiscoveryPage({ discovery, onOpen, onBack }: { discovery: Discovery; on
   const { data, update } = useSheet();
   const cat = useCat();
   const collection = useCollection();
-  const { memories, race, eclipse } = collection;
+  const { memories, eclipse } = collection;
+  const recordOf = useRecordOf();
   const party = useMemo(() => [data, ...readCompanions(data)], [data]);
   const { edit } = useEditing();
   const language = useLanguage();
@@ -300,6 +312,7 @@ function DiscoveryPage({ discovery, onOpen, onBack }: { discovery: Discovery; on
       if (showIvy) page = IVY_PAGE;
     }
   }
+  const record = discovery.kind === 'memory' ? recordOf(discovery.id) : '';
   const isInHand = discovery.kind === 'dice' && !hasRandomDice(data) && diceSetOf(data) === discovery.id;
   const theme = discovery.kind === 'dice' ? themeFoundWith(discovery.id) : undefined;
   const turn = (step: number) => onOpen(pages[(position + step + pages.length) % pages.length]);
@@ -338,7 +351,7 @@ function DiscoveryPage({ discovery, onOpen, onBack }: { discovery: Discovery; on
             <h4>{t('discoveryEffect')}</h4>
             <p>{page.effect[language]}</p>
             {discovery.kind === 'dice' && <p>{t('discoveryDiceCosmetic')}</p>}
-            {discovery.kind === 'memory' && discovery.id === 'race' && race && <p className="discovery-record">{t('raceRecord', { count: race.metres, who: race.who || t('unnamed') })}</p>}
+            {record && <p className="discovery-record">{record}</p>}
           </div>
         </div>
         {discovery.kind === 'dice' && (
@@ -382,8 +395,9 @@ export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose
     onClose();
   });
   const collection = useCollection();
-  const { found, clues } = collection;
   const finds = countFinds(collection);
+  /** Even the rarest finds have a clue, for as long as one of them is missing. */
+  const isMissingSome = Object.values(finds).some(({ found, total }) => found < total);
   useEffect(() => { if (isOpen) markRead(); }, [isOpen]);
   const close = () => {
     disarm();
@@ -395,7 +409,7 @@ export default function Notebook({ isOpen, onClose }: { isOpen: boolean; onClose
     <Modal isOpen={isOpen} onClose={close} title={t('notebook')} className="app-modal--notebook">
       {isOpen && (discovery ? <DiscoveryPage discovery={discovery} onOpen={open} onBack={() => setDiscovery(null)} /> : (
         <>
-          {(leftToFind(collection) > 0 || !found.includes(RAREST_SET)) && <div className="notebook-clues"><Switch label={t('showClues')} hint={t('showCluesHint')} checked={clues} onChange={showClues} /></div>}
+          {isMissingSome && <div className="notebook-clues"><Switch label={t('showClues')} hint={t('showCluesHint')} checked={collection.clues} onChange={showClues} /></div>}
           <section>
             <h3>
               {t('notebookSights')}

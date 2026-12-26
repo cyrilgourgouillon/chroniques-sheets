@@ -10,6 +10,7 @@ import { useShowThrow } from '../hooks/useThrowShown';
 import { useVisibleViewport } from '../hooks/useVisibleViewport';
 import { rollDie } from '../model/dice';
 import type { DiceSetId } from '../model/diceSets';
+import { everyDieOf } from '../model/everyDie';
 import type { CardSide, ThrownDie } from '../scene/diceThrow';
 import SetNumber from './SetNumber';
 import { CardTitle } from './ThrowResultCard';
@@ -23,6 +24,8 @@ interface ShownThrowProps {
   title: string;
   /** What it lands on. Null for the whole set, which lands as it likes. */
   natural?: 1 | 20 | null;
+  /** All of these sets throw together, instead of a single one. The total is told, and counts for nothing. */
+  company?: readonly DiceSetId[];
   /** Said once the die has turned over onto its 1, for a 20 that was not deserved. */
   caught?: string;
   onEnd: () => void;
@@ -44,7 +47,7 @@ const oneOfEach = (): ThrownDie[] => [
 
 /** A d20 that lands on its 20, or on its 1, or a whole set, for show: it is written nowhere, neither in the log nor in what the game remembers. */
 export default function ShownThrow({
-  set, title, natural = 20, caught, onEnd,
+  set, title, natural = 20, company, caught, onEnd,
 }: ShownThrowProps) {
   const overlay = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLDivElement>(null);
@@ -53,10 +56,16 @@ export default function ShownThrow({
   const [stage, setStage] = useState<'thrown' | 'landed' | 'caught'>('thrown');
   const [side, setSide] = useState<CardSide>('bottom');
   const [isStill] = useState(prefersStillness);
+  /** Drawn once and for all: these dice do not change while they are on their way. */
+  const [dice] = useState((): ThrownDie[] => {
+    if (company) return everyDieOf(company).map((die) => ({ ...die, value: rollDie(die.sides), dropped: false }));
+    return natural === null ? oneOfEach() : [{ sides: 20, value: natural, dropped: false }];
+  });
   const isCheat = caught !== undefined;
   const isSettled = stage === (isCheat ? 'caught' : 'landed');
-  const shown = stage === 'caught' ? 1 : natural;
-  const critical = criticalOf(shown);
+  const landed = stage === 'caught' ? 1 : natural;
+  const critical = criticalOf(landed);
+  const shown = company ? dice.reduce((sum, { value }) => sum + value, 0) : landed;
   const holdTime = isStill ? STILL_HOLD_MS : HOLD_MS;
   const { light, dressCard } = useSetColors(set);
 
@@ -69,9 +78,17 @@ export default function ShownThrow({
     let isGone = false;
     let stop = () => {};
     const { diceThrowPower, diceSpinPower, diceSize } = getPreferences();
-    import('../scene/diceThrow').then(({ createDiceThrow }) => {
+    const play = async () => {
+      const [{ createDiceThrow }, { gatherCompany }] = await Promise.all([import('../scene/diceThrow'), import('../scene/company')]);
       if (isGone || !table.current) return undefined;
-      const thrown = createDiceThrow(table.current, natural === null ? oneOfEach() : [{ sides: 20, value: natural, dropped: false }], {
+      const guests = dice.flatMap(({ sides, from }) => (from ? [{ sides, from }] : []));
+      const gathered = guests.length ? await gatherCompany(document.body, guests, () => !isGone) : undefined;
+      if (isGone || !table.current) {
+        gathered?.leave();
+        return undefined;
+      }
+      const thrown = createDiceThrow(table.current, dice, {
+        company: gathered?.company,
         critical: natural && (isCheat || natural === 1 ? 'echec' : 'reussite'),
         reducedMotion: isStill,
         manual: false,
@@ -81,20 +98,25 @@ export default function ShownThrow({
         set,
         onTurnOver: isCheat ? () => setStage('caught') : undefined,
       });
-      stop = thrown.destroy;
+      stop = () => {
+        thrown.destroy();
+        gathered?.leave();
+      };
       return thrown.play((cardSide) => {
         setSide(cardSide);
         setStage('landed');
       }, () => {});
-    }).catch((error: unknown) => {
+    };
+    play().catch((error: unknown) => {
       console.error('The dice could not be drawn.', error);
-      if (!isGone) setStage(isCheat ? 'caught' : 'landed');
+      if (isGone) return;
+      setStage(isCheat ? 'caught' : 'landed');
     });
     return () => {
       isGone = true;
       stop();
     };
-  }, [set, natural, isCheat, isStill]);
+  }, [set, natural, dice, isCheat, isStill]);
 
   useEffect(() => {
     if (!isSettled) return undefined;

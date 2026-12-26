@@ -8,7 +8,7 @@ import { deepen } from './depths';
 import { createDieGeometry } from './dieGeometry';
 import { CELL_SIZE, faceAtlas } from './faceAtlas';
 import {
-  mendFaces, paintDust, paintInlay, paintLines, paintPanes, paintPixels, paintSeams, paintSky, squareSize,
+  mendFaces, paintCarving, paintIllumination, paintLines, paintPanes, paintPixels, paintSeams, paintSky, squareSize,
 } from './facePainters';
 import { paintMark, type FaceMark } from './numerals';
 import { surfaceColor, type Paintings } from './paint';
@@ -24,10 +24,10 @@ import { createGemShader, pickGem } from './gems';
 const SAMPLE_SIZE = 40;
 /** Cracks and growth lines are thinner. */
 const FINE_SAMPLE_SIZE = 76;
-const FINE_GRAINS: readonly Matter['grain'][] = ['cracks', 'rings', 'brushed', 'polished', 'halves', 'lacquer'];
+const FINE_GRAINS: readonly Matter['grain'][] = ['cracks', 'rings', 'brushed', 'polished', 'halves'];
 /** What is drawn face by face, over the matter. */
 const FACE_PAINTERS: Partial<Record<Matter['grain'], (paintings: Paintings, faces: DieFace[], gem: Gem, shade: ReturnType<typeof createGemShader>, matter: Matter) => void>> = {
-  code: ({ color }, faces, _, shade) => paintCodeRain(color, faces, shade), panes: paintPanes, pixels: paintPixels, paper: paintLines, sky: paintSky, dust: paintDust, lacquer: paintInlay,
+  code: ({ color }, faces, _, shade) => paintCodeRain(color, faces, shade), panes: paintPanes, pixels: paintPixels, paper: paintLines, sky: paintSky, illuminated: paintIllumination, carved: paintCarving,
 };
 /** What is done last, once the numerals are there. */
 const FINISHERS: Partial<Record<Matter['grain'], (paintings: Paintings, faces: DieFace[], gem: Gem, marks: FaceMark[][]) => void>> = {

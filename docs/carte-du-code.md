@@ -31,10 +31,10 @@ Le dé est dessiné par `scripts/drawOpening.mjs` : `npm run opening` l’écrit
 | `src/features/collection/` | Le carnet et ce qu’il garde : dés gagnés, rencontres, secrets, chat. |
 | `src/features/combat/` | Les attaques et la barre de suivi du tour. |
 | `src/features/companions/` | Les compagnons de table : partage du portrait, invitation, fenêtre, photo de groupe. |
-| `src/features/dice/` | Les lancers, les jeux de dés, la physique et les scènes 3D. |
+| `src/features/dice/` | Les lancers, les jeux de dés, la physique et les scènes 3D. Un dé relancé : `src/features/dice/model/reroll.ts` pour les règles, `src/features/dice/scene/rerollControls.ts` pour le halo et le clic. |
 | `src/features/editing/` | Le volet latéral et tous ses panneaux. |
 | `src/features/file-actions/` | Import, export, fichier lié, rappel de sauvegarde. |
-| `src/features/history/` | L’historique des modifications et leurs noms lisibles. |
+| `src/features/history/` | L’historique des modifications : `src/features/history/model/actionLine.ts` dit ce qu’était chaque action, `src/features/history/model/changeNames.ts` ce qu’elle a changé. |
 | `src/features/inventory/` | Le sac et la bourse. |
 | `src/features/json/` | Le JSON de la fiche : l’arbre, le texte, la recherche et les erreurs situées. |
 | `src/features/layout/` | La place des blocs sur la page. |
@@ -62,7 +62,7 @@ Le code commun est dans `src/shared/` : `src/shared/sheet/` (modèle de la fiche
 | Un réglage du navigateur | `src/shared/preferences/preferences.ts`, `src/features/settings/SettingsModal.tsx`, puis `TOGGLES` dans `src/features/search/model/paletteCommands.ts`. |
 | Un raccourci clavier | `src/features/shortcuts/shortcuts.ts`, puis `runShortcut` dans `src/app/CharacterWorkspace.tsx`. |
 | Un thème | `src/shared/theme/themes.ts`, `src/styles/foundations/themes.css`, et `src/styles/themes/` pour ce que les couleurs ne disent pas. |
-| Un jeu de dés | `src/features/dice/model/diceSets.ts` (avec `ownHue` s’il n’a qu’une couleur, à choisir pour tous ses dés), `src/features/dice/scene/triumphs/` et `src/features/dice/scene/disasters/`, `src/features/collection/model/deeds.ts`, puis `npm run photos`. |
+| Un jeu de dés | `src/features/dice/model/diceSets.ts` (avec `ownHue` si tous ses dés peuvent prendre la même couleur), `src/features/dice/scene/triumphs/` et `src/features/dice/scene/disasters/` (`plane.ts` pour une image calculée point par point, `grains.ts` pour des milliers de grains), `src/features/collection/model/deeds.ts`, puis `npm run photos`. |
 | Une trouvaille du carnet | `src/features/collection/model/keepsakes.ts`, `src/features/collection/model/notebookPages.ts`, `src/features/collection/model/clues.ts`. |
 | Une surprise | Comme une trouvaille, et elle se tait quand `plainSheet` est actif : `e2e/plain.spec.js` en provoque la plupart, à compléter avec la nouvelle. |
 | Un lieu pour la tablée | `src/features/appearance/pixels/party/`, `src/features/appearance/pixels/sights.ts` et `src/features/companions/model/whereabouts.ts`, puis comme pour une trouvaille. |

@@ -8,7 +8,7 @@ import {
   checkRequest, expressionRequest, performRoll, type Roll, type RollRequest,
 } from '@/features/dice/model';
 import {
-  changeHitPoints, getSheetActionMergeKey, getSheetChanges, recordSheetAction, rollbackSheetHistory, type SheetHistoryEntry,
+  changeHitPoints, getSheetActionMergeKey, getSheetChanges, recordSheetAction, MAX_HISTORY_ENTRIES, rollbackSheetHistory, type SheetHistoryEntry,
 } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
 import { followHistory, type CountedChange } from './followHistory';
@@ -117,15 +117,16 @@ test('what is undone is taken back, and what only leaves the history stays', () 
   const second = act(first.history, first.after, hit);
   look(second.history);
   assert.equal(stats.damageTaken, 8);
-  look(rollbackSheetHistory(second.history, second.history[0].id).history);
+  look(rollbackSheetHistory({ done: second.history, undone: [] }, second.history[0].id)!.done);
   assert.equal(stats.damageTaken, 4);
-  // Forty changes later, the first ones are gone from the history.
+  // Many changes later, the first ones are gone from the history.
+  const many = MAX_HISTORY_ENTRIES + 10;
   let current = first;
-  for (let turn = 0; turn < 40; turn += 1) {
+  for (let turn = 0; turn < many; turn += 1) {
     current = act(current.history, { ...current.after, points_vie_actuel: '30' }, hit);
     look(current.history);
   }
-  assert.equal(stats.damageTaken, 4 + 40 * 4);
+  assert.equal(stats.damageTaken, 4 + many * 4);
   look([]);
   assert.equal(stats.damageTaken, 4 + 10 * 4);
 });

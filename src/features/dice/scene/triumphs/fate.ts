@@ -7,7 +7,10 @@ import {
 import type { Point } from '../ribbons';
 import { once, paintTexture } from '../textures';
 import { addShockwave } from './decor';
+import { addGrains, type Speck } from './grains';
+import { addHours, sandFlight } from './hours';
 import { addGlints, paintSpot } from './props';
+import { ease } from './sky';
 import { matterOf } from './solids';
 import {
   fitted, pop, type Span, type Theatre, type Triumph,
@@ -119,6 +122,20 @@ export const silksOf = (theatre: Theatre) => [[0xffcb5c, 0x5c3a00], [0xf4f2ff, 0
   color, emissive, emissiveIntensity: 0.4, metalness: 1, roughness: 0.2, envMapIntensity: 2.3,
 }));
 
+/** The sand of the hours: thousands of grains, that all turn the same way. */
+export const sandOf = (count: number) => Array.from({ length: count }, (_, index): Speck => ({
+  from: [0, 0, 0.5], start: between(0, 0.7), own: [1.2 + 3.5 * Math.random() ** 0.8, between(0, TAU), between(0, TAU), Math.random()], tone: [0xffd98a, 0xffb84a, 0xfff2cc, 0xe08a2c][index % 4], size: 0.05 + 0.1 * Math.random() ** 2,
+}));
+/** Once the hour has struck, it leaves in every direction. */
+const RELEASED = /* glsl */`
+  float gone = uTime - ${STRIKES.toFixed(2)};
+  if (gone > 0.) {
+    vec2 way = vec2(cos(turn), sin(turn)) * (2. + 9. * own.w);
+    at.xy += way * (1. - exp(-2.2 * gone)) / 2.2;
+    trail = way * exp(-2.2 * gone) * .07 + trail * exp(-3. * gone);
+    size *= max(0., 1. - gone / (.8 + .7 * own.w)) * (1. + .6 * exp(-4. * gone));
+  }`;
+
 /** Gold and silver, the threads cross each other around the die, until the pattern closes. It was written. */
 export const fate: Triumph = (theatre) => {
   const [gold, silver] = silksOf(theatre);
@@ -127,6 +144,14 @@ export const fate: Triumph = (theatre) => {
   theatre.sheet({
     map: dialOnce(), additive: true, order: 0, z: 0.006,
   }, (seconds, span) => ({ width: fitted(10.5, span) * (0.86 + 0.14 * easeOut(seconds / 0.7)), opacity: 0.95 * dialAt(seconds) }));
+  addHours(theatre, (seconds) => {
+    const left = 1 - clamp01(seconds / STRIKES);
+    const age = seconds - STRIKES;
+    return {
+      hand: -(left ** 1.35 * 1.05), hour: 0, runs: clamp01(seconds / 0.3) * (1 - ease(age / 0.3)), shown: dialAt(seconds), struck: age > 0 ? (0.35 + 0.95 * Math.exp(-3 * age)) * (1 - ease((seconds - 3) / 0.7)) : 0, wrong: 0, crack: 0,
+    };
+  });
+  addGrains(theatre, sandOf(900), { flight: sandFlight(RELEASED), until: STRIKES + 1.6, order: 2 });
   // The hours run, then stop dead: it could only be this one.
   [[1, 1.05], [0.68, 0.34]].forEach(([size, turns], index) => theatre.sheet({
     map: handOnce(), additive: true, order: 1, z: 0.008 + index * 0.001,
@@ -136,20 +161,9 @@ export const fate: Triumph = (theatre) => {
     return { width: fitted(10.5, span) * 0.75 * size, turn: left ** 1.35 * turns * TAU + shiver, opacity: dialAt(seconds) };
   }));
   addShockwave(theatre, {
-    at: STRIKES, light: '255 206 120', reach: 24, lasts: 0.8,
+    at: STRIKES, light: '255 206 120', reach: 14, lasts: 0.8,
   });
-  // The sand of the hours, which goes up for once.
-  theatre.swarm(90, {
-    colors: [0xffe2a0, 0xffc04a, 0xfff6dc], map: paintSpot('255 255 255', 0.35), additive: true, order: 5, z: 1.2,
-  }, (index) => {
-    const [start, first, size, pace] = [(index / 90) * 2.5, index * 2.39996, between(0.07, 0.2), between(1.5, 2.7)];
-    return (seconds) => {
-      const age = seconds - start;
-      const left = envelope(age, [0, 0.15, 0.7, 1.3]);
-      const [angle, away] = [first + pace * age, 0.9 + 3.9 * age];
-      return left ? { x: Math.cos(angle) * away, y: Math.sin(angle) * away, width: size * left } : null;
-    };
-  });
+  theatre.strike({ at: STRIKES, shake: 0.14 });
   const turnAt = (index: number, seconds: number) => (index < 2 ? 0.22 : -0.16) * seconds;
   /** It stays inside of the hours. Once whole, it beats once like a heart, then lets go. */
   const sizeAt = (seconds: number, span: Span) => (fitted(10.5, span) / 10.5) * 0.92 * (1 + envelope(seconds, [STRIKES - 0.02, STRIKES + 0.12, STRIKES + 0.16, STRIKES + 0.6]) * 0.08);

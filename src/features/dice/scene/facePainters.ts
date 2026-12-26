@@ -4,8 +4,11 @@ import {
 } from '../model/dieMesh';
 import { marble, type Gem, type Matter } from '../model/gems';
 import { CELL_SIZE, faceAtlas } from './faceAtlas';
+import { SIGNS } from './hieroglyphs';
 import type { FaceMark } from './numerals';
-import { blend, paintBoth, type Paintings } from './paint';
+import {
+  blend, channelsOf, paintBoth, type Paintings,
+} from './paint';
 import { breakUp, cracksOf } from './triumphs/shards';
 
 type Point = readonly [x: number, y: number];
@@ -293,98 +296,298 @@ function shapeOf({ vertices, center }: DieFace, toPixel: (point: Vector) => Poin
   return { middle, corners, reach };
 }
 
-const DUST = '188 174 150';
+const LEAF = '#e6b34a';
+/** The gold leaf is laid on a ground of plaster: it stands out, and it shines. */
+const GILT = { roughness: 0.24, metalness: 0.9 };
+const [INK, VELLUM] = ['#6b3d10', '#f1e2bf'];
+/** How far from the middle of a side its frame is, outside and inside. */
+const [OUTER, INNER] = [0.85, 0.77];
+const TENDRIL_STEPS = 26;
 
-/** A web in a corner of a face: its spokes, and what hangs from one to the next. */
-function drawWeb(pen: CanvasRenderingContext2D, corner: Point, [one, other]: readonly [Point, Point], long: number) {
-  const spokes = Array.from({ length: 5 }, (_, index) => {
-    const [x, y] = between(one, other, index / 4);
-    const away = Math.hypot(x - corner[0], y - corner[1]);
-    return between(corner, [x, y], (long * (index % 2 ? 0.94 : 1.08)) / away);
-  });
-  pen.beginPath();
-  spokes.forEach((end) => {
-    pen.moveTo(...corner);
-    pen.lineTo(...end);
-  });
-  for (const share of [0.3, 0.5, 0.7, 0.9]) {
-    spokes.slice(1).forEach((end, index) => {
-      const [from, to] = [between(corner, spokes[index], share), between(corner, end, share)];
-      pen.moveTo(...from);
-      pen.quadraticCurveTo(...between(corner, between(from, to, 0.5), 0.84), ...to);
-    });
+const trace = (pen: CanvasRenderingContext2D, points: readonly Point[]) => points.forEach((point, at) => (at ? pen.lineTo(...point) : pen.moveTo(...point)));
+const outlined = (pen: CanvasRenderingContext2D, corners: readonly Point[]) => {
+  trace(pen, corners);
+  pen.closePath();
+};
+
+/** A stem of ivy that leaves a corner along one of its sides, then curls up. */
+function tendrilOf(from: Point, along: Point, middle: Point, long: number): Point[] {
+  const angle = Math.atan2(along[1] - from[1], along[0] - from[0]);
+  const inward = Math.atan2(middle[1] - from[1], middle[0] - from[0]);
+  const bend = Math.sign(Math.sin(inward - angle)) || 1;
+  const stem = [from];
+  for (let step = 1; step <= TENDRIL_STEPS; step += 1) {
+    const share = step / TENDRIL_STEPS;
+    const turn = angle + bend * (0.16 + share ** 3.2 * 7.4);
+    const [x, y] = stem[step - 1];
+    const stride = (long / TENDRIL_STEPS) * (1.4 - share * 0.95);
+    stem.push([x + Math.cos(turn) * stride, y + Math.sin(turn) * stride]);
   }
-  pen.stroke();
+  return stem;
 }
 
-/** Years without anybody: dust on every side, and the trace of the finger that wanted to read its number. */
-export function paintDust(paintings: Paintings, faces: DieFace[], { ramp }: Gem) {
-  const { color: context, surface } = paintings;
+/** A page of an old book on each face: bare skin around, a frame of gold leaf, a coat of pigment, and ivy that grows from its corners. Without any pigment, only its drawing. */
+export function paintIllumination(paintings: Paintings, faces: DieFace[], { ramp, stain, metal }: Gem) {
+  const { color, surface, relief } = paintings;
   const { cell, pixel } = faceAtlas(faces);
+  const pens = [color, surface, ...(relief ? [relief] : [])];
+  const isTiny = faces.length < 5;
   faces.forEach((face, index) => {
     const [left, top] = cell(index);
     const { middle, corners, reach } = shapeOf(face, (point) => pixel(index, point));
-    const [x, y] = middle;
-    [context, surface].forEach((pen) => {
+    const [outer, inner] = [OUTER, INNER].map((share) => corners.map((corner) => between(middle, corner, share)));
+    const stems = isTiny ? [] : inner.flatMap((corner, at) => {
+      const from = between(middle, corner, 0.9);
+      // Two of them would cross in the corners of a triangle: they all go round the same way.
+      return [inner[(at + 1) % inner.length], ...(inner.length > 3 ? [inner[(at + inner.length - 1) % inner.length]] : [])].map((next) => tendrilOf(from, between(next, from, 0.04), middle, reach * 0.98));
+    });
+    pens.forEach((pen) => {
       pen.save();
       pen.beginPath();
       pen.rect(left, top, CELL_SIZE, CELL_SIZE);
       pen.clip();
+      Object.assign(pen, { lineCap: 'round', lineJoin: 'round' });
     });
-    // It gathers where nothing touches it.
-    const film = context.createRadialGradient(x, y, reach * 0.4, x, y, CELL_SIZE * 0.5);
-    ([[0, 0.16], [0.5, 0.3], [1, 0.62]] as const).forEach(([at, share]) => film.addColorStop(at, `rgb(${DUST} / ${share})`));
-    context.fillStyle = film;
-    context.fillRect(left, top, CELL_SIZE, CELL_SIZE);
-    const scattered = (count: number, salt: number, size: (one: number) => number, strength: number) => {
-      for (let grain = 0; grain < count; grain += 1) {
-        context.fillStyle = `rgb(${DUST} / ${strength * (0.4 + chance(index, grain, salt + 3) * 0.6)})`;
-        context.beginPath();
-        context.arc(left + chance(index, grain, salt) * CELL_SIZE, top + chance(index, grain, salt + 1) * CELL_SIZE, size(chance(index, grain, salt + 2)), 0, 7);
-        context.fill();
-      }
+    const draw = (pen: CanvasRenderingContext2D, tone: string, wide: number, shape: (pen: CanvasRenderingContext2D) => void) => {
+      Object.assign(pen, { strokeStyle: tone, lineWidth: wide });
+      pen.beginPath();
+      shape(pen);
+      pen.stroke();
     };
-    scattered(22, 1, (one) => 7 + one * 19, 0.12);
-    // A d4 has a number in each corner: nobody has wiped them all.
-    if (corners.length !== 3 || faces.length !== 4) {
-      const [angle, long] = [-0.5 + (chance(index, 7, 2) - 0.5) * 1.1, reach * 1.05];
-      const [aside, up] = [Math.cos(angle) * long, Math.sin(angle) * long];
-      const wipe = (pen: CanvasRenderingContext2D, tone: string, wide: number, share: number) => {
-        Object.assign(pen, {
-          strokeStyle: tone, lineWidth: wide, globalAlpha: share, lineCap: 'round',
-        });
+    const drawFrame = (pen: CanvasRenderingContext2D) => [outer, inner].forEach((line) => outlined(pen, line));
+    const drawStems = (pen: CanvasRenderingContext2D) => stems.forEach((stem) => trace(pen, stem));
+    if (stain) {
+      // Every other side has the second pigment.
+      if (index % 2) {
+        const coat = color.createLinearGradient(middle[0] - reach * 0.7, middle[1] - reach, middle[0] + reach * 0.7, middle[1] + reach);
+        [stain[3] ?? stain[0], stain[2] ?? stain[0], stain[1] ?? stain[0]].forEach((tone, at) => coat.addColorStop(at / 2, tone));
+        color.fillStyle = coat;
+        color.fillRect(left, top, CELL_SIZE, CELL_SIZE);
+      }
+      // The brush went round: thinner in the middle, where the light comes through.
+      const light = color.createRadialGradient(middle[0] - reach * 0.25, middle[1] - reach * 0.35, 0, ...middle, reach * 1.3);
+      light.addColorStop(0, 'rgb(255 246 230 / .2)');
+      light.addColorStop(0.55, 'rgb(255 246 230 / 0)');
+      light.addColorStop(1, 'rgb(10 4 16 / .34)');
+      color.fillStyle = light;
+      color.fillRect(left, top, CELL_SIZE, CELL_SIZE);
+      // The skin that is left bare around the frame, with the marks that it has kept.
+      const [aside, down] = [left + CELL_SIZE, top + CELL_SIZE];
+      color.save();
+      color.beginPath();
+      outlined(color, [[left, top], [aside, top], [aside, down], [left, down]]);
+      outlined(color, outer);
+      color.clip('evenodd');
+      color.fillStyle = VELLUM;
+      color.fillRect(left, top, CELL_SIZE, CELL_SIZE);
+      color.fillStyle = 'rgb(140 98 44 / .1)';
+      for (let mark = 0; mark < 46; mark += 1) {
+        color.beginPath();
+        color.arc(left + chance(index, mark, 1) * CELL_SIZE, top + chance(index, mark, 2) * CELL_SIZE, 2 + chance(index, mark, 3) * 11, 0, 7);
+        color.fill();
+      }
+      color.restore();
+      draw(color, 'rgb(28 12 10 / .62)', 4.4, drawStems);
+      // The frame, the stems and their berries, all in gold leaf.
+      paintBoth(paintings, { color: LEAF, ...GILT }, (pen) => {
+        outlined(pen, outer);
+        outlined(pen, inner);
+        pen.fill('evenodd');
         pen.beginPath();
-        pen.moveTo(x - aside, y - up);
-        pen.quadraticCurveTo(x + up * 0.16, y - aside * 0.16, x + aside, y + up);
+        Object.assign(pen, { lineWidth: 2.1 });
+        drawStems(pen);
         pen.stroke();
-        Object.assign(pen, { globalAlpha: 1 });
-      };
-      // The dust that was pushed aside, then what was under it.
-      wipe(context, `rgb(${DUST})`, reach * 1.46, 0.34);
-      [[1.36, 0.5], [1.24, 0.75], [1.1, 0.95]].forEach(([wide, share]) => wipe(context, ramp[1], reach * wide, share));
-      wipe(surface, 'rgb(0 38 20)', reach * 1.2, 1);
+        pen.beginPath();
+        stems.forEach((stem) => {
+          const [tip, bud] = [stem[TENDRIL_STEPS], stem[Math.round(TENDRIL_STEPS * 0.42)]];
+          ([[tip, 3.1], [bud, 2.3]] as const).forEach(([[x, y], size]) => {
+            pen.moveTo(x + size, y);
+            pen.arc(x, y, size, 0, 7);
+          });
+        });
+        // A d4 has its numbers in the corners, and room for a flower between them.
+        if (isTiny) {
+          for (let petal = 0; petal < 6; petal += 1) {
+            const [x, y] = [middle[0] + Math.cos(petal * 1.0472) * reach * 0.17, middle[1] + Math.sin(petal * 1.0472) * reach * 0.17];
+            pen.moveTo(x + reach * 0.085, y);
+            pen.arc(x, y, reach * 0.085, 0, 7);
+          }
+        }
+        pen.fill();
+      });
+      if (relief) {
+        relief.fillStyle = '#d6d6d6';
+        relief.beginPath();
+        drawFrame(relief);
+        relief.fill('evenodd');
+        draw(relief, '#cccccc', 2.4, drawStems);
+      }
+      draw(color, INK, 1.1, drawFrame);
+      // Small leaves in the margin, red and green in turn.
+      corners.forEach((corner, at) => {
+        const next = corners[(at + 1) % corners.length];
+        const slope = Math.atan2(next[1] - corner[1], next[0] - corner[0]);
+        for (let leaf = 0; leaf < 5; leaf += 1) {
+          const [x, y] = between(between(corner, next, 0.18 + leaf * 0.16), middle, 0.085);
+          color.fillStyle = leaf % 2 ? '#a3342a' : '#2f6644';
+          color.beginPath();
+          color.ellipse(x, y, 4.4, 1.9, slope + (leaf % 2 ? 0.7 : -0.7), 0, 7);
+          color.fill();
+        }
+      });
+    } else {
+      const ink = `rgb(${channelsOf(metal[0])} / .72)`;
+      draw(color, ink, 1.3, drawFrame);
+      draw(color, ink, 1.6, drawStems);
     }
-    scattered(46, 11, (one) => 0.5 + one * 1.2, 0.85);
-    if (index % 4 === 1 || faces.length < 5) {
-      const at = index % corners.length;
-      Object.assign(context, { strokeStyle: 'rgb(232 226 214 / 0.62)', lineWidth: 1.25 });
-      drawWeb(context, corners[at], [corners[(at + 1) % corners.length], corners[(at + corners.length - 1) % corners.length]], reach * 1.15);
-    }
-    [context, surface].forEach((pen) => pen.restore());
+    pens.forEach((pen) => pen.restore());
   });
 }
 
-/** A thread of the metal of the numerals, all around each face. */
-export function paintInlay(paintings: Paintings, faces: DieFace[], { metal }: Gem) {
-  const { pixel } = faceAtlas(faces);
+/** From the edge of a face to its top: a frieze, a wide tread, then a narrow one. The numeral lies on what is left. */
+interface Carving { frieze: readonly [number, number]; treads: readonly (readonly [number, number])[] }
+const CARVED: Carving = { frieze: [0.94, 0.79], treads: [[0.79, 0.62], [0.585, 0.535]] };
+/** A triangle has less room: its stones are larger, and its steps are closer. */
+const CARVED_IN_THREE: Carving = { frieze: [0.95, 0.7], treads: [[0.7, 0.62], [0.585, 0.54]] };
+/** How wide a riser is. */
+const RISER = 0.035;
+/** A d4 has its numerals in its corners: its pyramid is a small one, between them. */
+const CARVED_IN_FOUR: Carving = { frieze: [0.94, 0.81], treads: [[0.46, 0.35], [0.315, 0.21]] };
+/** Older than the leaf of the books, and thicker: it has more colour of its own. */
+const OLD_GOLD = { roughness: 0.3, metalness: 0.5 };
+const [JOINT, SHADED, SUNLIT] = ['rgb(98 84 104 / .4)', 'rgb(88 76 112 / .5)', 'rgb(255 255 255 / .75)'];
+
+/** A step pyramid on each face, seen from above, as they were cut in pearl: a frieze of stones set in gold, blocks or signs along its first step, and gold where three sides meet. */
+export function paintCarving(paintings: Paintings, faces: DieFace[], { stain = [] }: Gem) {
+  const { color, surface, relief } = paintings;
+  const { cell, pixel } = faceAtlas(faces);
+  const pens = [color, surface, ...(relief ? [relief] : [])];
+  const isTiny = faces.length < 5;
   faces.forEach((face, index) => {
     const { middle, corners, reach } = shapeOf(face, (point) => pixel(index, point));
-    ([[0.86, 0.036], [0.79, 0.014]] as const).forEach(([share, wide]) => paintBoth(paintings, { color: metal[1] ?? metal[0], roughness: 0.22, metalness: 0.3 }, (context) => {
-      Object.assign(context, { lineWidth: reach * wide * 1.6, lineJoin: 'round' });
-      corners.forEach((corner, at) => (at ? context.lineTo(...between(middle, corner, share)) : context.moveTo(...between(middle, corner, share))));
-      context.closePath();
-      context.stroke();
-    }));
+    const count = corners.length;
+    const fewer = count === 3 ? CARVED_IN_THREE : CARVED;
+    const { frieze, treads } = isTiny ? CARVED_IN_FOUR : fewer;
+    const at = (share: number) => corners.map((corner) => between(middle, corner, share));
+    const gold = color.createLinearGradient(middle[0] - reach, middle[1] - reach, middle[0] + reach, middle[1] + reach);
+    [[0, '#ffe9a6'], [0.4, '#e0a93a'], [0.62, '#b97a1e'], [1, '#f2c764']].forEach(([stop, tone]) => gold.addColorStop(stop as number, tone as string));
+    const gilt = { color: gold, ...OLD_GOLD };
+    pens.forEach((pen) => {
+      pen.save();
+      pen.beginPath();
+      pen.rect(...cell(index), CELL_SIZE, CELL_SIZE);
+      pen.clip();
+      Object.assign(pen, { lineCap: 'butt', lineJoin: 'miter' });
+    });
+    const quad = (pen: CanvasRenderingContext2D, ...points: Point[]) => outlined(pen, points);
+    /** What stands higher, from 0 to 1, inside a share of the face. */
+    const raise = (share: number, level: number) => {
+      if (!relief) return;
+      const grey = Math.round(96 + level * 130);
+      relief.fillStyle = `rgb(${grey} ${grey} ${grey})`;
+      relief.beginPath();
+      outlined(relief, at(share));
+      relief.fill();
+    };
+    raise(frieze[1], 0);
+
+    // The steps. Each side of a riser is in the light, or is not.
+    treads.forEach(([outer, inner], step) => {
+      const [low, high] = [at(outer), at(inner)];
+      raise(outer, 0.2 + step * 0.35);
+      low.forEach((corner, side) => {
+        const next = (side + 1) % count;
+        const long = Math.hypot(low[next][0] - corner[0], low[next][1] - corner[1]);
+        const wide = reach * (outer - inner);
+        const slope = Math.atan2(low[next][1] - corner[1], low[next][0] - corner[0]);
+        // The blocks of the course, or a line of signs where they can be read.
+        if (step === 0 && wide > 9.5 && !isTiny) {
+          const signs = Math.max(2, Math.floor((long * 0.72) / (wide * 1.05)));
+          for (let sign = 0; sign < signs; sign += 1) {
+            const share = 0.14 + (0.72 * (sign + 0.5)) / signs;
+            const [x, y] = between(between(corner, low[next], share), between(high[side], high[next], share), 0.5);
+            const shape = new Path2D(SIGNS[(index * 3 + side * 4 + sign * 7) % SIGNS.length]);
+            const size = (wide * 0.8) / 24;
+            [[color, 'rgb(142 98 34 / .85)'], ...(relief ? [[relief, '#303030']] : [])].forEach(([target, tone]) => {
+              const pen = target as CanvasRenderingContext2D;
+              pen.save();
+              pen.translate(x, y);
+              pen.rotate(slope);
+              pen.scale(size, size);
+              pen.translate(-10, -12);
+              Object.assign(pen, { strokeStyle: tone, lineWidth: 2.4, lineCap: 'round' });
+              pen.stroke(shape);
+              pen.restore();
+            });
+          }
+        } else {
+          const blocks = Math.max(2, Math.round(long / 19));
+          [[color, JOINT], ...(relief ? [[relief, '#383838']] : [])].forEach(([target, tone]) => {
+            const pen = target as CanvasRenderingContext2D;
+            Object.assign(pen, { strokeStyle: tone, lineWidth: 1.1 });
+            pen.beginPath();
+            for (let block = 1; block < blocks; block += 1) {
+              const share = (block + (step % 2 ? 0.5 : 0)) / blocks;
+              if (share < 1) trace(pen, [between(corner, low[next], share), between(high[side], high[next], share)]);
+            }
+            pen.stroke();
+          });
+        }
+        // In pixels, down is positive: the light comes from the top left.
+        const lit = Math.sin(slope) * 0.55 + Math.cos(slope) * 0.83;
+        const top = at(inner - RISER);
+        color.fillStyle = lit > 0 ? SUNLIT.replace('.75', (0.25 + lit * 0.6).toFixed(2)) : SHADED.replace('.5', (0.2 - lit * 0.42).toFixed(2));
+        color.beginPath();
+        quad(color, high[side], high[next], top[next], top[side]);
+        color.fill();
+      });
+      color.strokeStyle = JOINT;
+      color.lineWidth = 1;
+      color.beginPath();
+      outlined(color, high);
+      color.stroke();
+    });
+    raise(treads[1][1] - RISER, 0.95);
+
+    // The frieze: gold, with a stone of each colour in turn.
+    const [out, into] = frieze.map(at);
+    paintBoth(paintings, gilt, (pen) => {
+      outlined(pen, out);
+      outlined(pen, into);
+      pen.fill('evenodd');
+    });
+    const [stoneOut, stoneIn] = [at(frieze[0] - 0.028), at(frieze[1] + 0.028)];
+    corners.forEach((_, side) => {
+      const next = (side + 1) % count;
+      const long = Math.hypot(out[next][0] - out[side][0], out[next][1] - out[side][1]);
+      // Never two of the same colour side by side in a corner.
+      const stones = Math.max(3, Math.round(long / 13 / 3) * 3 - 1);
+      for (let stone = 0; stone < stones; stone += 1) {
+        const [from, to] = [stone, stone + 1].map((edge) => 0.1 + (0.8 * edge) / stones);
+        const gap = 0.8 / long;
+        paintBoth(paintings, { color: stain[stone % stain.length], roughness: 0.2, metalness: 0 }, (pen) => {
+          quad(pen, between(stoneOut[side], stoneOut[next], from + gap), between(stoneOut[side], stoneOut[next], to - gap), between(stoneIn[side], stoneIn[next], to - gap), between(stoneIn[side], stoneIn[next], from + gap));
+          pen.fill();
+        });
+      }
+      // A thread of light on the stones.
+      Object.assign(color, { strokeStyle: 'rgb(255 255 255 / .3)', lineWidth: 1 });
+      color.beginPath();
+      trace(color, [between(stoneOut[side], stoneOut[next], 0.1), between(stoneOut[side], stoneOut[next], 0.9)]);
+      color.stroke();
+    });
+    // Gold on top of it all, for the small one.
+    if (isTiny) {
+      paintBoth(paintings, gilt, (pen) => {
+        outlined(pen, at(treads[1][1] - RISER));
+        pen.fill();
+      });
+    }
+    Object.assign(color, { strokeStyle: 'rgb(74 42 10 / .7)', lineWidth: 1 });
+    color.beginPath();
+    [out, into].forEach((line) => outlined(color, line));
+    color.stroke();
+    pens.forEach((pen) => pen.restore());
   });
 }
 

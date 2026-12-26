@@ -23,7 +23,7 @@
 .dice-flash[data-critique='echec'] .dice-flash-result:not([data-set='gems']) .dice-flash-total { color: var(--card-wound); }
 .dice-flash-result:not([data-set='gems'], [data-set='billiards'], [data-set='pixels'], [data-set='eclipse']) .fallen-die { --die: var(--card-die); }
 /* On a dark ground, a dark die has a line around it. */
-.dice-flash-result:is([data-set='ember'], [data-set='obsidian'], [data-set='night'], [data-set='code'], [data-set='billiards'], [data-set='phylactery'], [data-set='forgotten'], [data-set='eclipse']) .fallen-die .shape { stroke: rgb(255 255 255 / .5); stroke-width: 1.7; }
+.dice-flash-result:is([data-set='ember'], [data-set='obsidian'], [data-set='night'], [data-set='code'], [data-set='billiards'], [data-set='phylactery'], [data-set='eclipse']) .fallen-die .shape { stroke: rgb(255 255 255 / .5); stroke-width: 1.7; }
 .set-emblem { position: absolute; top: 50%; left: 14px; width: 21px; height: 21px; overflow: visible; opacity: .92; translate: 0 -50%; }
 
 /* The card and the title take the light of the 20 of the set, instead of the gold of the sheet. */
@@ -71,13 +71,18 @@
   --card-title: #f3ecff; --card-note: #d3c8ea; --card-total: #dccbff; --card-die: #5a4790; --card-wound: #ff9ba6; --card-triumph: #e3c9ff;
 }
 
-/* A plate cut in a bone, with the rings that it grew. */
+/* A sheet of papyrus, its fibres laid across each other, under the frieze of the dice. */
 .dice-flash-result[data-set='bone'] {
-  --ink: #38220f; --ink-light: #6b4d31; --border: #cbb384; --yellow: #f0d6a0;
-  --card-line: #a58858; --card-edge: 2px solid var(--card-line); --card-round: 15px 21px 13px 24px;
-  --card-paper: repeating-radial-gradient(ellipse 150% 120% at 22% -40%, rgb(150 110 58 / .13) 0 1.5px, transparent 3px 14px), linear-gradient(165deg, #fbf4e0, #e6d3a9);
-  --card-band: linear-gradient(90deg, #3a2513, #61421f);
-  --card-title: #fbeed0; --card-note: #573b20; --card-total: #43280f; --card-die: #8a6238;
+  --frieze: repeating-linear-gradient(90deg, #e0a93a 0 2px, #1c98a0 2px 14px, #e0a93a 14px 16px, #2148ac 16px 28px, #e0a93a 28px 30px, #b8401f 30px 42px);
+  --ink: #2f1d0c; --ink-light: #67482a; --border: #b98f45; --yellow: #f3d58c;
+  --card-line: #8a5a1a; --card-edge: 2px solid #c08a2c; --card-round: 6px;
+  --card-paper:
+    var(--frieze) 0 100% / 100% 7px no-repeat, linear-gradient(#8a5a1a, #8a5a1a) 0 calc(100% - 7px) / 100% 1px no-repeat,
+    repeating-linear-gradient(91deg, rgb(120 78 28 / .07) 0 2px, transparent 4px 9px, rgb(255 246 214 / .16) 13px, transparent 17px 23px),
+    repeating-linear-gradient(1deg, rgb(120 78 28 / .08) 0 1px, transparent 3px 11px, rgb(255 246 214 / .14) 15px, transparent 19px 29px),
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(120 72 22 / .22)), linear-gradient(165deg, #f2e1b4, #dcc189);
+  --card-band: var(--frieze) 0 100% / 100% 6px no-repeat, linear-gradient(#e0a93a, #e0a93a) 0 calc(100% - 6px) / 100% 1px no-repeat, linear-gradient(90deg, #0d1f52, #21479f 55%, #0d1f52);
+  --card-title: #ffe3a0; --card-note: #4d3114; --card-total: #172f74; --card-die: #2148ac; --card-wound: #9c2414;
 }
 
 /* What has frozen on a window, thicker in the corners. */
@@ -242,18 +247,24 @@
 .dice-flash-result[data-set='jelly'] .result-card { transform-origin: 50% 100%; animation: card-wobbles 780ms ease-out; }
 @keyframes card-wobbles { 0% { scale: 1.12 .8; } 26% { scale: .93 1.1; } 48% { scale: 1.05 .95; } 68% { scale: .98 1.02; } 84% { scale: 1.008 .995; } }
 
-/* It was at the bottom of a drawer, with whoever lived there. */
+/* A page of an old book. Its margins are the best of it. */
 .dice-flash-result[data-set='forgotten'] {
-  --ink: #ded5c5; --ink-light: #a69d8e; --border: #3a3732; --yellow: #c9bfad;
-  --card-line: #5a554c; --card-round: 4px;
-  --card-paper:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23d8cdb8' stroke-opacity='.34' stroke-width='.9'%3E%3Cpath d='M80 0L4 6M80 0L16 34M80 0L44 62M80 0L76 78'/%3E%3Cpath d='M56 2Q56 12 60 12Q63 20 69 20Q71 26 79 26M34 4Q35 18 43 20Q47 34 58 38Q64 50 78 52M14 5Q16 24 26 28Q32 48 48 56Q56 72 77 74'/%3E%3C/g%3E%3C/svg%3E") 100% 0 / 88px 88px no-repeat,
-    radial-gradient(90% 60% at 40% 118%, rgb(196 182 156 / .24), transparent), #19181b;
-  --card-band: #0f0e11;
-  --card-title: #d3c9b8; --card-note: #c5bcac; --card-total: color-mix(in oklab, var(--stone) 42%, #fff); --card-die: #57524a; --card-wound: #f0988c; --card-triumph: #ffe0a0;
+  --ink: #33170f; --ink-light: #6a4a2c; --border: #cda75c; --yellow: #ffe2a0;
+  --card-line: #b0802a; --card-edge: 2px solid var(--card-line); --card-round: 5px;
+  --ivy:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72'%3E%3Cg transform='matrix(1 0 0 -1 0 72)' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%233a1c14' stroke-width='3.6'%3E%3Cpath d='M3 74C3 46 14 30 32 30C48 30 53 47 41 53C32 57 25 48 31 43M20 34C16 22 20 12 31 9M46 35C56 26 68 28 74 36'/%3E%3C/g%3E%3Cg stroke='%233f8f86' stroke-width='2.2'%3E%3Cpath d='M3 74C3 46 14 30 32 30C48 30 53 47 41 53C32 57 25 48 31 43M20 34C16 22 20 12 31 9M46 35C56 26 68 28 74 36'/%3E%3C/g%3E%3Cg fill='%23dca23a' stroke='%236b3d10' stroke-width='.9'%3E%3Cpath d='M31 9C34 3 40 3 46 6C42 8 42 12 38 13C35 14 32 12 31 9ZM74 36C79 34 84 38 86 44C81 43 78 46 75 44C72 42 72 38 74 36ZM9 46C2 45 1 39 2 33C6 36 10 35 11 39C12 42 11 45 9 46ZM56 29C55 23 59 19 65 18C64 22 66 25 63 28C61 30 58 30 56 29ZM18 22C12 23 8 19 7 13C11 14 15 12 17 15C19 18 19 20 18 22Z'/%3E%3Cg stroke-width='.8'%3E%3Ccircle cx='51' cy='46' r='2.1'/%3E%3Ccircle cx='24' cy='27' r='2.1'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23b8402f' stroke='%233a1c14' stroke-width='.9'%3E%3Ccircle cx='34' cy='38.5' r='3.1'/%3E%3Ccircle cx='38.8' cy='42' r='3.1'/%3E%3Ccircle cx='37' cy='47.6' r='3.1'/%3E%3Ccircle cx='31' cy='47.6' r='3.1'/%3E%3Ccircle cx='29.2' cy='42' r='3.1'/%3E%3C/g%3E%3Ccircle cx='34' cy='43.4' r='2.6' fill='%23f0c661' stroke='%236b3d10' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") 6px 42px / 76px 57px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72'%3E%3Cg transform='matrix(-1 0 0 -1 96 72)' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%233a1c14' stroke-width='3.6'%3E%3Cpath d='M3 74C3 46 14 30 32 30C48 30 53 47 41 53C32 57 25 48 31 43M20 34C16 22 20 12 31 9M46 35C56 26 68 28 74 36'/%3E%3C/g%3E%3Cg stroke='%233f8f86' stroke-width='2.2'%3E%3Cpath d='M3 74C3 46 14 30 32 30C48 30 53 47 41 53C32 57 25 48 31 43M20 34C16 22 20 12 31 9M46 35C56 26 68 28 74 36'/%3E%3C/g%3E%3Cg fill='%23dca23a' stroke='%236b3d10' stroke-width='.9'%3E%3Cpath d='M31 9C34 3 40 3 46 6C42 8 42 12 38 13C35 14 32 12 31 9ZM74 36C79 34 84 38 86 44C81 43 78 46 75 44C72 42 72 38 74 36ZM9 46C2 45 1 39 2 33C6 36 10 35 11 39C12 42 11 45 9 46ZM56 29C55 23 59 19 65 18C64 22 66 25 63 28C61 30 58 30 56 29ZM18 22C12 23 8 19 7 13C11 14 15 12 17 15C19 18 19 20 18 22Z'/%3E%3Cg stroke-width='.8'%3E%3Ccircle cx='51' cy='46' r='2.1'/%3E%3Ccircle cx='24' cy='27' r='2.1'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23b8402f' stroke='%233a1c14' stroke-width='.9'%3E%3Ccircle cx='34' cy='38.5' r='3.1'/%3E%3Ccircle cx='38.8' cy='42' r='3.1'/%3E%3Ccircle cx='37' cy='47.6' r='3.1'/%3E%3Ccircle cx='31' cy='47.6' r='3.1'/%3E%3Ccircle cx='29.2' cy='42' r='3.1'/%3E%3C/g%3E%3Ccircle cx='34' cy='43.4' r='2.6' fill='%23f0c661' stroke='%236b3d10' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") calc(100% - 6px) 42px / 76px 57px no-repeat;
+  --skin: radial-gradient(70% 60% at 12% 8%, rgb(255 252 238 / .8), transparent), radial-gradient(60% 50% at 92% 84%, rgb(176 128 62 / .22), transparent), linear-gradient(168deg, #f8eed3, #ead7ab);
+  --card-paper: var(--ivy), var(--skin);
+  --card-band: radial-gradient(circle, #dca23a 0 1px, transparent 1.6px) 0 0 / 14px 14px, radial-gradient(circle, #dca23a 0 1px, transparent 1.6px) 7px 7px / 14px 14px, linear-gradient(90deg, #471732, #63234a 50%, #471732);
+  --card-title: #ffe9b4; --card-note: #573a20; --card-total: #63234a; --card-die: #63234a; --card-wound: #9c2418;
 }
-/* Somebody has looked after it. */
-.dice-flash[data-critique='reussite'] .dice-flash-result[data-set='forgotten'] { --card-paper: linear-gradient(118deg, transparent 40%, rgb(255 236 200 / .16) 40.3% 52%, transparent 52.3%), #0b0a0d; --card-title: #ffe9be; }
+/* The leaf of gold around the page, and the ink on both of its sides. */
+.dice-flash-result[data-set='forgotten'] .result-card { outline: 1px solid rgb(107 61 16 / .55); outline-offset: -6px; }
+.dice-flash-result[data-set='forgotten'] .result-card > header { text-shadow: 0 0 6px #471732, 0 0 3px #471732; }
+/* A series needs all of the room. */
+.dice-flash-result[data-set='forgotten']:has(.strikes) { --card-paper: var(--skin); }
+/* It is read over the ivy, and over a pale page. */
+.dice-flash .dice-flash-result[data-set='forgotten'] .dice-critical-title { filter: drop-shadow(0 0 2px #1d0d12) drop-shadow(0 0 4px rgb(29 13 18 / .95)) drop-shadow(0 0 12px rgb(29 13 18 / .85)); }
 
 /* The moon is in front of the sun: black, and all of the light comes from behind. No colour is left. */
 .dice-flash-result[data-set='eclipse'] {
@@ -304,8 +315,7 @@
 @media (prefers-reduced-motion: reduce) { .dice-flash-result::before, .dice-flash-result .result-card, .dice-flash-result .result-card > header::after { animation: none !important; } }
 html[data-reduce-motion='true'] .dice-flash-result::before, html[data-reduce-motion='true'] .dice-flash-result .result-card, html[data-reduce-motion='true'] .dice-flash-result .result-card > header::after { animation: none !important; }
 
-/* Those that are of the colour of the d20, when it is not that of the theme. That of the set: ruby, lime, old ivory. */
-body[data-d20]:where(:not([data-d20='theme'], [data-d20='set'])) .dice-flash-result:is([data-set='pixels'], [data-set='jelly'], [data-set='forgotten']) { --stone: color-mix(in oklab, var(--d20) 82%, #000); }
+/* Those that are of the colour of the d20, when it is not that of the theme. That of the set: ruby, lime. */
+body[data-d20]:where(:not([data-d20='theme'], [data-d20='set'])) .dice-flash-result:is([data-set='pixels'], [data-set='jelly']) { --stone: color-mix(in oklab, var(--d20) 82%, #000); }
 body[data-d20='set'] .dice-flash-result[data-set='pixels'] { --stone: #d01f45; }
 body:where(:not([data-dice-color]), [data-dice-color='set']) .dice-flash-result[data-set='jelly'] { --stone: #2f7d17; }
-body:where(:not([data-dice-color]), [data-dice-color='set']) .dice-flash-result[data-set='forgotten'] { --stone: #b5a688; }

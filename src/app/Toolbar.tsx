@@ -22,6 +22,8 @@ interface ToolbarProps {
   fileActions: FileActionsPanelProps;
   canUndo: boolean;
   onUndo: () => void;
+  /** Missing until something was undone. */
+  onRedo?: () => void;
   onOpenHistory: () => void;
   onOpenSession: () => void;
   /** Missing until there is something to read in it. */
@@ -61,7 +63,7 @@ function BriefCharacter() {
 
 /** The top bar: who is played, the search, and everything about the sheet itself. */
 export default function Toolbar({
-  hasCharacter, brief, search, roster, fileActions, canUndo, onUndo, onOpenHistory, onOpenSession, onOpenNotebook, hasNews = false, onOpenSettings, onOpenHelp,
+  hasCharacter, brief, search, roster, fileActions, canUndo, onUndo, onRedo, onOpenHistory, onOpenSession, onOpenNotebook, hasNews = false, onOpenSettings, onOpenHelp,
 }: ToolbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toolbarRef = useRef<HTMLElement>(null);
@@ -102,6 +104,11 @@ export default function Toolbar({
         {hasCharacter && (
           <button type="button" id="btn-undo" className="bar-button" disabled={!canUndo} aria-label={t('undo')} title={t('undo')} onClick={onUndo}>
             <Icon name="undo" />
+          </button>
+        )}
+        {hasCharacter && onRedo && (
+          <button type="button" id="btn-redo" className="bar-button" aria-label={t('redo')} title={t('redo')} onClick={onRedo}>
+            <Icon name="redo" />
           </button>
         )}
         <button

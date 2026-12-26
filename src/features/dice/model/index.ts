@@ -1,5 +1,6 @@
 export * from './dice';
 export * from './secondD20';
+export * from './reroll';
 export * from './conjunction';
 export * from './diceSets';
 export * from './dye';
@@ -13,3 +14,4 @@ export * from './favoriteRolls';
 export * from './sheetReferences';
 export * from './jail';
 export * from './noDie';
+export * from './everyDie';

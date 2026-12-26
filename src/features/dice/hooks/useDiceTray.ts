@@ -4,6 +4,7 @@ import {
 import {
   checkRequest, expressionRequest, performRoll, type ExpressionOptions, type Roll, type RollMode, type RollRequest,
 } from '../model/dice';
+import { withReroll } from '../model/reroll';
 import { withSecondD20, type ForgottenMode } from '../model/secondD20';
 
 const LOG_LENGTH = 10;
@@ -15,6 +16,8 @@ export interface LoggedRoll extends Roll {
   isFinal?: boolean;
   /** The roll that it completes, which leaves the history once this one has landed. */
   replaces?: number;
+  /** The roll whose dice are still on the table: one of them is thrown again, among the others. */
+  table?: number;
 }
 
 interface ThrowOptions {
@@ -86,6 +89,16 @@ export function useDiceTray() {
     cast({ ...withSecondD20(known, mode), inTray: known.inTray, replaces: known.id });
   }, [cast]);
 
+  /**
+   * One of the dice, counted from those of the attack: among the others when they are still on the table, or on its own.
+   * What the roll has cost is already paid as well.
+   */
+  const rerollDie = useCallback((known: LoggedRoll, place: number, isOnTable = false) => {
+    cast({
+      ...withReroll(known, place), inTray: known.inTray, replaces: known.id, table: isOnTable ? known.table ?? known.id : undefined,
+    });
+  }, [cast]);
+
   const rollCheck = useCallback((label: string, bonus: number, mode?: RollMode, options?: ThrowOptions) => {
     roll(checkRequest(label, bonus, mode), options);
   }, [roll]);
@@ -101,7 +114,7 @@ export function useDiceTray() {
     setHistory((current) => (current.pendingId === id ? {
       ...current,
       // Not before: giving up the throw brings the first roll back.
-      log: current.log.filter((entry) => entry.id !== current.log[0].replaces).slice(0, LOG_LENGTH),
+      log: current.log.filter(({ id: known }) => current.log.every(({ replaces }) => replaces !== known)).slice(0, LOG_LENGTH),
       pendingId: null,
       thrownByHand: isByHand ? id : current.thrownByHand,
     } : current));
@@ -133,8 +146,9 @@ export function useDiceTray() {
       rollCheck,
       rollExpression,
       addD20,
+      rerollDie,
       clear,
     }),
-    [log, pendingId, displayId, thrownByHand, reveal, cancel, roll, rollCheck, rollExpression, addD20, clear],
+    [log, pendingId, displayId, thrownByHand, reveal, cancel, roll, rollCheck, rollExpression, addD20, rerollDie, clear],
   );
 }

@@ -58,9 +58,9 @@ export function pairsOf({ request, dice, strikes }: Roll): Pair[] {
   });
 }
 
-/** What a pair of d20 changes. One more point here is one that a single die would have missed, on average. */
-function withPair(tally: Tally, { kept, lost, isAdvantage }: Pair): Tally {
-  const add = (mark: Mark, condition: boolean, amount = 1) => ({ [mark]: tally[mark] + (condition ? amount : 0) });
+/** What a pair of d20 changes, or takes back with a `sign` of −1. One more point here is one that a single die would have missed, on average. */
+function withPair(tally: Tally, { kept, lost, isAdvantage }: Pair, sign: 1 | -1 = 1): Tally {
+  const add = (mark: Mark, condition: boolean, amount = 1) => ({ [mark]: Math.max(0, tally[mark] + (condition ? sign * amount : 0)) });
   const apart = Math.abs(kept - lost) / 2;
   return {
     ...tally,
@@ -119,7 +119,9 @@ export function withRoll(tally: Tally, roll: Roll, now: number): Tally {
     days: tally.days + Number(tally.lastDay !== dayOf(when)),
     lastDay: dayOf(when),
   };
-  const paired = pairsOf(roll).reduce(withPair, counted);
+  // One of the two may have been thrown again: the pair is the same, and counts once.
+  const unpaired = roll.completes ? pairsOf(roll.completes.roll).reduce((sum, pair) => withPair(sum, pair, -1), counted) : counted;
+  const paired = pairsOf(roll).reduce((sum, pair) => withPair(sum, pair), unpaired);
   if (!roll.completes) return keptD20(roll).reduce(withRun, paired);
   // The first d20 has already had its say: the run only changes if a 20 has come, or gone.
   const [had, has] = [roll.completes.roll, roll].map((one) => keptD20(one).includes(D20));

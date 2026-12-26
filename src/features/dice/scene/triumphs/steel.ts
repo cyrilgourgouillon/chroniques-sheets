@@ -1,6 +1,7 @@
 import {
   IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, OctahedronGeometry, PlaneGeometry, Vector3,
 } from 'three';
+import { cloudMapOnce } from '../cloudMap';
 import {
   between, clamp01, easeOut, envelope, TAU,
 } from '../criticalEffect';
@@ -50,12 +51,35 @@ vec3 facingAt(vec2 place) {
   return normalize(cross(metalAt(place + out_) - metalAt(place - out_), metalAt(place + turn) - metalAt(place - turn)));
 }`;
 
+/**
+ * What the damp does to it. It starts in the hub and wherever the metal was already weak, and in the end there are holes.
+ * Rust is not a metal any more: it does not shine, and has no reflection.
+ */
+const RUST = /* glsl */`
+uniform sampler2D uClouds;
+uniform float uRust, uEaten;
+varying vec2 vPlace, vSpot;
+/** From 0, the good metal, to 1. */
+float weakAt() { return smoothstep(.28, .72, .7 * texture2D(uClouds, vSpot * .11 + .3).r + .3 * texture2D(uClouds, vSpot * .31 + .6).r); }`;
+const RUSTY = /* glsl */`
+float weak = weakAt(), scale = texture2D(uClouds, vSpot * .24 + .1).r, grain = texture2D(uClouds, vSpot * .8).b;
+float front = uRust * 1.95 - vPlace.y * .55 - (1. - weak) * 1.15, rust = smoothstep(0., .16, front + (grain - .5) * .1);
+// The points go first, and the hub holds.
+float gone = uEaten * 1.3 - .07 - (1. - weak) * .72 - .58 * (1. - vPlace.y) + (grain - .5) * .1;
+if (gone > 0.) discard;
+// In scales: orange where it is fresh, brown where it is old.
+vec3 oxide = mix(vec3(.085, .022, .01), vec3(.42, .115, .022), smoothstep(.36, .64, scale));
+oxide = mix(vec3(.66, .24, .045), oxide, smoothstep(.1, .5, front)) * (.8 + .4 * grain);
+// Each side of a blade still has its own light, and the holes a dark rim.
+oxide *= (.3 + 1.25 * clamp(dot(normalize(vNormal), vec3(-.51, .68, .53)), 0., 1.)) * (1. - .8 * smoothstep(-.07, 0., gone));
+diffuseColor.rgb = mix(diffuseColor.rgb, oxide, rust);`;
+
 export const chromeOf = ({ reflections }: Pick<Theatre, 'reflections'>) => new MeshStandardMaterial({
   color: 0xe9eef6, metalness: 1, roughness: 0.13, envMap: reflections, envMapIntensity: 1.5,
 });
 
 /** The colour of a heat, from 0 to 1, over the metal. */
-export function heatUp({ emissive }: MeshStandardMaterial, heat: number) {
+function heatUp({ emissive }: MeshStandardMaterial, heat: number) {
   emissive.setRGB(1, 0.09 + 0.24 * heat ** 1.5, 0.01 + 0.05 * heat ** 3).multiplyScalar(1.15 * heat ** 1.3);
 }
 
@@ -66,12 +90,16 @@ interface Poured {
   ripple: number;
   turn: number;
   heat: number;
+  /** How much of it has rusted, and how much of that has gone. Only for a metal that can. */
+  rust?: number;
+  eaten?: number;
 }
 
 /** Pours the metal under the die. */
-export function pourMetal(theatre: Theatre, act: (seconds: number) => Poured) {
+export function pourMetal(theatre: Theatre, act: (seconds: number) => Poured, canRust = false) {
+  const clouds = cloudMapOnce();
   const uniforms = {
-    uTime: { value: 0 }, uPool: { value: 0 }, uStar: { value: 0 }, uRipple: { value: 0 },
+    uTime: { value: 0 }, uPool: { value: 0 }, uStar: { value: 0 }, uRipple: { value: 0 }, uRust: { value: 0 }, uEaten: { value: 0 }, uClouds: { value: clouds },
   };
   const metal = chromeOf(theatre);
   metal.onBeforeCompile = (shader) => {
@@ -83,27 +111,44 @@ export function pourMetal(theatre: Theatre, act: (seconds: number) => Poured) {
         .replace('#include <beginnormal_vertex>', `vec2 place = vec2((.5 - position.x) * ${TAU.toFixed(8)}, position.y + .5);\nvec3 objectNormal = facingAt(place);`)
         .replace('#include <begin_vertex>', 'vec3 transformed = metalAt(place);'),
     });
+    if (!canRust) return;
+    Object.assign(shader, {
+      vertexShader: shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vPlace, vSpot;')
+        .replace('vec3 transformed = metalAt(place);', 'vec3 transformed = metalAt(place);\nvPlace = place;\nvSpot = transformed.xy;'),
+      fragmentShader: shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${RUST}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${RUSTY}`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .94, rust);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - rust;'),
+    });
   };
+  // Two materials that are patched by the same lines would share one program.
+  metal.customProgramCacheKey = () => (canRust ? 'metal that rusts' : 'metal');
   const sheet = new Mesh(new PlaneGeometry(1, 1, AROUND, OUTWARDS), metal);
   sheet.frustumCulled = false;
-  theatre.put(sheet, { order: 1, z: 0.01 }, [sheet.geometry, metal], (seconds) => {
+  theatre.put(sheet, { order: 1, z: 0.01 }, [sheet.geometry, metal, clouds], (seconds) => {
     const {
-      pool, star, ripple, turn, heat,
+      pool, star, ripple, turn, heat, rust = 0, eaten = 0,
     } = act(seconds);
     uniforms.uTime.value = seconds;
     uniforms.uPool.value = pool;
     uniforms.uStar.value = star;
     uniforms.uRipple.value = ripple;
+    uniforms.uRust.value = rust;
+    uniforms.uEaten.value = eaten;
     sheet.visible = pool > 0.01;
     sheet.rotation.z = turn;
     heatUp(metal, heat);
     // The studio goes round it: each side shines in its turn.
-    metal.envMapRotation.set(0.25 * Math.sin(seconds * 1.7), 0.3 * Math.cos(seconds * 1.3), seconds * 1.9);
+    // Rust gives nothing back: once there is only that, nothing moves on it any more.
+    const lit = canRust ? Math.min(seconds, 2.4) : seconds;
+    metal.envMapRotation.set(0.25 * Math.sin(lit * 1.7), 0.3 * Math.cos(lit * 1.3), lit * 1.9);
   });
 }
 
 /** What something has thrown out of the puddle. */
-export function addSplash(theatre: Theatre, at: number, drops = 30) {
+function addSplash(theatre: Theatre, at: number, drops = 30) {
   const drop = chromeOf(theatre);
   const splash = new InstancedMesh(new IcosahedronGeometry(1, 2), drop, drops);
   splash.frustumCulled = false;

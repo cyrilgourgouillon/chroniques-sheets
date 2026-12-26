@@ -6,7 +6,7 @@ import { addMist } from '../triumphs/decor';
 import { addVeils } from '../triumphs/opal';
 import { paintEmblem, paintSpot } from '../triumphs/props';
 import { ease } from '../triumphs/sky';
-import { pop, type Triumph } from '../triumphs/theatre';
+import { fitted, pop, type Triumph } from '../triumphs/theatre';
 
 /** The same sky as for a 20, one winter Monday. The colours go first, then the rest gives up. The page turns grey too: see `Flash.css`. */
 const [FADES, SIGHS] = [0.3, 1.7];
@@ -45,10 +45,11 @@ export const greyDay: Triumph = (theatre) => {
   const slope = -TAU * 0.262;
   const fallOf = (index: number) => ({ side: (index * 0.61803398875) % 1, phase: (index * 0.41421356237) % 1, speed: 7.5 + (index % 5) * 0.8 });
   theatre.swarm(drops, {
-    colors: [0xaeb6c2, 0x8f97a4, 0xc8ced8], isWide: true, order: 4, z: 1.7,
+    colors: [0xaeb6c2, 0x8f97a4, 0xc8ced8], order: 4, z: 1.7,
   }, (index) => {
     const { side, phase, speed } = fallOf(index);
-    return (seconds, { width, height }) => {
+    return (seconds, span) => {
+      const [width, height] = [fitted(9, span), fitted(9, span)];
       const way = (phase * (height + 2) + seconds * speed) % (height + 2);
       return {
         x: (side - 0.5) * (width + 2) - way * 0.075, y: height / 2 + 1 - way, turn: slope, width: 0.42, height: 0.028,
@@ -57,10 +58,11 @@ export const greyDay: Triumph = (theatre) => {
   }, (seconds) => 0.42 * envelope(seconds, [0.6, 1.3, 2.6, 3.25]));
   // Where they land.
   theatre.swarm(16, {
-    map: paintDisc(64, [[0.7, 'rgb(200 208 220 / 0)'], [0.86, 'rgb(200 208 220 / 0.9)'], [1, 'rgb(200 208 220 / 0)']]), isWide: true, additive: true, order: 1, z: 0.02,
+    map: paintDisc(64, [[0.7, 'rgb(200 208 220 / 0)'], [0.86, 'rgb(200 208 220 / 0.9)'], [1, 'rgb(200 208 220 / 0)']]), additive: true, order: 1, z: 0.02,
   }, (index) => {
     const [left, up, start] = [between(-0.46, 0.46), between(-0.46, 0.46), 0.8 + (index / 16) * 1.7];
-    return (seconds, { width, height }) => {
+    return (seconds, span) => {
+      const [width, height] = [fitted(9, span), fitted(8, span)];
       const age = (seconds - start) / 0.6;
       return age > 0 && age < 1 ? { x: left * width, y: up * height, width: 0.15 + 1.1 * easeOut(age) } : null;
     };

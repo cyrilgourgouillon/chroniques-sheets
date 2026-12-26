@@ -4,21 +4,7 @@
 .chroniques-des-table.is-leaving { opacity: 0; transition: opacity 300ms ease-out; }
 
 /* The page darkens under a natural 20 or a natural 1, as it does on the sheet: the effects are made of light. */
-.chroniques-des-table[data-critical]::before { position: absolute; inset: 0; animation: chroniques-des-darkens 260ms ease-out both; content: ''; }
-.chroniques-des-table[data-critical='reussite']::before {
-  background:
-    radial-gradient(ellipse, rgb(var(--triumph) / .3), transparent 62%),
-    radial-gradient(ellipse at 50% 120%, rgb(var(--triumph) / .3), transparent 60%),
-    rgba(10, 12, 16, .72);
-}
-.chroniques-des-table[data-critical='echec']::before {
-  background: linear-gradient(rgba(24, 30, 52, .7), rgba(12, 15, 28, .62));
-  -webkit-backdrop-filter: grayscale(.7) brightness(.6);
-  backdrop-filter: grayscale(.7) brightness(.6);
-}
-/* The storm is for the Gems. The other sets darken the page in a way of their own. */
-.chroniques-des-table[data-critical='echec']:not([data-set='gems'])::before { background: var(--gloom); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.chroniques-des-table[data-critical='echec'][data-set='opal']::before { -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1); }
+.chroniques-des-table[data-critical]::before { position: absolute; inset: 0; background: rgba(10, 12, 16, .72); animation: chroniques-des-darkens 260ms ease-out both; content: ''; }
 @keyframes chroniques-des-darkens { from { opacity: 0; } }
 
 /* Eclipse puts out the light while it rolls, and its scenes darken the page for as long as they last. See `Flash.css`. */
@@ -26,7 +12,7 @@
 .chroniques-des-table[data-set='eclipse']:not([data-landed])::before { opacity: .86; }
 .chroniques-des-table[data-set='eclipse'][data-landed]::before { animation: chroniques-des-returns 700ms ease-out; }
 .chroniques-des-table[data-set='eclipse'][data-critical='reussite']::before { background: #04050d; animation: chroniques-des-sun-rises 3500ms 360ms linear backwards; }
-.chroniques-des-table[data-set='eclipse'][data-critical='echec']::before { background: #0b0206; -webkit-backdrop-filter: none; backdrop-filter: none; animation: chroniques-des-moon-reddens 3400ms 360ms linear backwards; }
+.chroniques-des-table[data-set='eclipse'][data-critical='echec']::before { background: #0b0206; animation: chroniques-des-moon-reddens 3400ms 360ms linear backwards; }
 @keyframes chroniques-des-returns { from { opacity: .86; } }
 @keyframes chroniques-des-sun-rises { 0% { opacity: .86; } 9%, 89% { opacity: .16; } 100% { opacity: .5; } }
 @keyframes chroniques-des-moon-reddens { 0%, 88% { opacity: .86; } 100% { opacity: .5; } }

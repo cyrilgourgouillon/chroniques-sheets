@@ -5,7 +5,7 @@ import { throwNoDie } from '@/features/dice';
 import { t } from '@/shared/i18n';
 import type { NotifyStatus } from '@/shared/types/status';
 import {
-  isNight, launchFireworks, setNight, setRacing, turnIntoFrog,
+  isNight, launchFireworks, setNight, setRacing, setStacking, setThrowingAll, turnIntoFrog,
 } from './magic';
 import type { SpokenWord } from './model';
 import { hasStage } from './SecretStage';
@@ -17,6 +17,14 @@ export function castWord({ keepsake, isLumos }: SpokenWord, spoken: string, who:
     setRacing(true);
     return null;
   }
+  if (keepsake === 'tower') {
+    setStacking(true);
+    return null;
+  }
+  if (keepsake === 'everyDie') {
+    setThrowingAll(true);
+    return null;
+  }
   if (keepsake === 'nothing') {
     throwNoDie(spoken);
     return null;
@@ -26,7 +34,7 @@ export function castWord({ keepsake, isLumos }: SpokenWord, spoken: string, who:
     return null;
   }
   if (keepsake === 'forgotten') {
-    if (getCollection().found.includes('forgotten')) notify(t('onlyDust'), 'info');
+    if (getCollection().found.includes('forgotten')) notify(t('emptyMargin'), 'info');
     recordDeeds({ lastLines: 1 }, who);
     return null;
   }

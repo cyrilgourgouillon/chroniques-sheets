@@ -4,7 +4,7 @@ Ce que le code ne dit pas de lui-même : d’où vient l’application, et les c
 
 ## D’où elle vient
 
-Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche de personnage D&D 5e, en français, qui tient entièrement dans le navigateur, sans compte ni serveur, et voyage en fichier JSON. Elle est publiée sur GitHub Pages le jour même.
+Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche de personnage de jeu de rôle, en français, qui tient entièrement dans le navigateur, sans compte ni serveur, et voyage en fichier JSON. Elle est publiée sur GitHub Pages le jour même.
 
 | Version | Date | Ce qui change |
 | --- | --- | --- |
@@ -18,13 +18,16 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 | 6.2.0 | 24 décembre 2026 | Thèmes, statistiques complètes, guides, plugin Obsidian. |
 | 6.3.0 | 24 décembre 2026 | Compagnons de table. |
 | 6.3.1 | 25 décembre 2026 | Avantage au doigt sur iPhone et iPad, réglages de confort, fiche sobre. |
+| 6.4.0 | 25 décembre 2026 | Un dé arrêté se relance d’un clic. L’historique se lit d’un coup d’œil, et ce qu’on annule se rétablit. |
 
 ## Les données d’abord
 
 - **Tout reste chez la personne qui joue.** Ni compte, ni serveur, ni mesure d’audience. Partager, c’est envoyer un fichier ou un texte.
 - **Une fiche ancienne s’ouvre toujours.** Tous les formats passés restent importables, et ce qu’on ne reconnaît pas est conservé si possible. Un nouveau champ se garde en texte, pour qu’une version plus ancienne le transporte sans le comprendre.
 - **La fiche propose, la personne décide.** Les valeurs calculées s’effacent devant celles qu’on saisit. Un repos ou un niveau montre ce qu’il change avant de valider, et tout peut s’annuler.
+- **Annuler ne perd rien.** Ce qu’on annule reste au-dessus dans l’historique, jusqu’au prochain changement, et peut revenir : aucune confirmation n’est donc demandée. L’historique se montre en entier, sans filtre : une action cachée serait annulée avec les autres sans que personne ne le sache. Une action rétablie ne compte pas deux fois dans le carnet. Un texte écrit avec des pauses est une seule action, coupée toutes les deux minutes : sinon, quelques notes chasseraient les dégâts et les soins. L’historique garde 100 actions, le temps de quelques combats, et ne survit pas à la fermeture : il ne fait pas partie de la fiche.
 - **Un avantage oublié s’ajoute, il ne relance pas.** Le premier d20 garde sa valeur, et le jet n’est compté qu’une fois. Rien n’est proposé quand le résultat a déjà changé la fiche, comme une sauvegarde contre la mort.
+- **Un dé relancé ne remplace que lui-même.** On clique dessus, sur la table ou dans le résultat, et l’application ne demande pas pourquoi : la table le sait. Les autres dés gardent leur valeur, le jet n’est compté qu’une fois, et ce que le dé montrait avant reste affiché, estompé, pour que personne ne s’y perde. Une attaque qui touche enfin apporte ses dégâts, une attaque qui rate les perd. Même limite que pour l’avantage : rien ne se relance quand la fiche a déjà changé.
 - **Le confort appartient au navigateur, pas à la fiche.** Langue, animations et taille des dés ne voyagent pas avec un personnage.
 - **Rien d’inventé.** Un compagnon n’affiche ni points de vie ni état : sans synchronisation, ce serait faux au bout d’un tour.
 
@@ -35,6 +38,7 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 - **Peu de dépendances.** React, three.js et cannon-es pour les dés, et le CSS écrit à la main. Une bibliothèque de plus doit rendre un service qu’on ne peut pas écrire simplement.
 - **Le téléphone compte autant que l’ordinateur.** Une fenêtre doit tenir à l’écran sans défiler quand c’est possible.
 - **Au doigt, un d20 demande avant de se lancer.** Le menu s’ouvre sous le doigt, « Normal » au milieu : deux touches au même endroit font un jet normal. Une souris lance tout de suite, puisqu’elle a le clic droit. C’est l’écran qui dit s’il est tactile, jamais le clic : sur iPhone et iPad, tous les navigateurs font passer le doigt pour une souris. Un réglage supprime la question, sauf pour les dégâts critiques, qui n’ont pas d’autre chemin au doigt. Pas d’appui long pour la remplacer : rien ne l’annonce, et quand le doigt se relève, Safari clique sur le menu qui vient de s’ouvrir dessous.
+- **Tant que les dés sont sur la table, la fiche attend.** Un clic à côté les range, sans rien toucher dessous : un dé manqué de peu ne doit pas retirer des points de vie. La page défile quand même, et le clavier reste libre.
 - **Les dés 3D montrent un résultat, ils ne le décident pas.** Le nombre est tiré d’abord, puis le dé est préparé pour tomber dessus.
 
 ## L’allure
@@ -42,6 +46,10 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 - **Le portrait et les scènes sont en pixel art, dessinés par le code.** Pas d’images à télécharger. Seules les photos des jeux de dés sont des fichiers, refaits avec `npm run photos`.
 - **Des animations courtes, qui ne bloquent rien.** Deux secondes suffisent pour dire qu’un repos est fini. Avec moins d’animations demandées, une image fixe dit la même chose.
 - **Un jeu de dés d’une seule couleur la garde tant qu’on n’en demande pas une autre.** Ensuite, tout suit : les dés, le 20, le 1 et la carte. Les scènes sont écrites une fois, dans la teinte du jeu, et recolorées au moment du dessin. Seule cette teinte bouge : l’or qui répare reste de l’or.
+- **Les scènes du 20 et du 1 restent autour du dé, et ne touchent pas au fond de la page.** Le fond est le même du lancer à la fin. Seule Éclipse prend tout l’écran, et la pluie de code et la nuit débordent exprès. Un test le vérifie.
+- **Une scène ne s’arrête que quand plus rien n’y bouge.** À la fin de sa durée, la dernière image reste à l’écran : ce qui bougeait encore s’y figerait. Celles qui restent vivantes continuent jusqu’à la fermeture du résultat. Un test le vérifie pour chaque 20 et chaque 1.
+- **Le 1 est le 20 qui tourne mal.** Même symbole, même matière, autre fin. Des effets et des symboles, pas de gros objets modélisés. Les particules accompagnent la scène, elles ne la forment pas. Aucune lumière ne clignote.
+- **Un jeu de dés peut changer de visage, jamais d’identifiant.** Les fiches et les carnets qui l’ont déjà le gardent, et les mots qui y menaient avant y mènent encore.
 - **Aucun effet ne coûte plus cher que le 20 naturel du Trésor de dragon.** On mesure sur un téléphone ralenti avant de livrer.
 
 ## Ce qui ne s’annonce pas

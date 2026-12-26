@@ -30,7 +30,7 @@ const nothing = () => {};
 function TurnSample() {
   return (
     <figure className="quick-tour-sample" inert>
-      <SheetProvider data={{ tour: '2', tour_bonus: 'true' }} update={nothing} apply={nothing} actionHistory={[]} rollback={nothing}>
+      <SheetProvider data={{ tour: '2', tour_bonus: 'true' }} update={nothing} apply={nothing} actionHistory={[]} undoneActions={[]} rollback={nothing} redo={nothing}>
         <TurnTracker notify={nothing} />
       </SheetProvider>
       <figcaption className="visually-hidden">{t('tourSample')}</figcaption>

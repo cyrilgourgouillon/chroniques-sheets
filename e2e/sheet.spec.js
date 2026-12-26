@@ -278,10 +278,36 @@ test('merges rapid typing into one step of the history, and goes back to it', AN
   const history = page.getByRole('dialog', { name: 'Historique des actions' });
   await restingBox(history);
   await expect(history.locator('.history-entry')).toHaveCount(1);
-  await history.getByRole('button', { name: /^Restaurer/ }).click();
-  await history.getByRole('button', { name: /^Confirmer/ }).click();
+  await history.getByRole('button', { name: /^Annuler « / }).click();
   await page.keyboard.press('Escape');
   await expect(characterName(page)).toHaveText('Kaela');
+});
+
+test('says each action in plain words, undoes several of them at once, and loses nothing', async ({ page }) => {
+  for (const words of ['-4', '+2', '+10 po']) await runCommand(page, words);
+  await clickToolbarAction(page, 'Historique');
+  const history = page.getByRole('dialog', { name: 'Historique des actions' });
+  await restingBox(history);
+  const actions = history.locator('.history-entry');
+  await expect(actions.locator('.history-what > strong')).toHaveText(['Bourse', 'Soins', 'Dégâts']);
+  await expect(actions.locator('.history-side b')).toHaveText(['+10 po', '+2', '−4']);
+  await history.getByRole('button', { name: 'Annuler « Soins +2 » et l’action d’après' }).click();
+  await expect(history.getByText('La fiche en est ici')).toBeVisible();
+  await expect(history.locator('.history-entry[data-undone]')).toHaveCount(2);
+  await expect.poll(async () => (await readActiveCharacter(page)).points_vie_temp).toBe('1');
+  // One comes back by itself, the other one from the bar.
+  await history.getByRole('button', { name: 'Rétablir « Soins +2 »' }).click();
+  await expect(history.locator('.history-entry[data-undone]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(history).toBeHidden();
+  await page.getByRole('button', { name: 'Rétablir', exact: true }).click();
+  await expect(page.getByText('Rétabli : Bourse +10 po')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rétablir', exact: true })).toHaveCount(0);
+
+  // A new change leads somewhere else: what was undone is gone for good.
+  await page.getByRole('button', { name: 'Annuler la dernière modification' }).click();
+  await runCommand(page, '-1');
+  await expect(page.getByRole('button', { name: 'Rétablir', exact: true })).toHaveCount(0);
 });
 
 test('reads one chapter at a time on a phone, hit points always in sight', async ({ page, isMobile }) => {

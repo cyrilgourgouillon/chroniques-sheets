@@ -6,7 +6,7 @@ import { TAU } from './criticalEffect';
 import { paintBeam } from './ribbons';
 import { outlineOf, type Reach } from './silhouette';
 import {
-  addBackdrop, addGlare, CROWN, DAYLIGHT, FARTHEST, NIGHTFALL, SKY_WIDE,
+  addBackdrop, addGlare, CROWN, DAYLIGHT, FARTHEST, NIGHTFALL, SHOCK, SKY_WIDE, type Shock,
 } from './triumphs/crown';
 import type { Theatre } from './triumphs/theatre';
 
@@ -19,6 +19,7 @@ export interface Meeting {
   /** How dark the page is, before the night. */
   shade: number;
   shadow: readonly [begins: number, ends: number];
+  shock: Shock;
 }
 
 /** This one goes further than that of any natural 20: nothing is rarer. */
@@ -29,6 +30,7 @@ ${SKY_WIDE}
 ${CROWN}
 ${DAYLIGHT}
 ${NIGHTFALL}
+${SHOCK}
 uniform sampler2D uOutline;
 uniform float uSize;
 uniform vec2 uSun;
@@ -39,9 +41,11 @@ void main() {
   vec2 side = vAt / max(reach, .0001);
   float turned = turnOf(side);
   vec3 light = vec3(0.);
+  // Everything leaves from the sides of the die that hides the sun, and forgets them further away.
+  float off = reach - texture2D(uOutline, vec2(turned, .5)).r;
+  if (uShock.y > 0.) light += shockAt(turned, off);
   if (uCrown > 0.) {
-    // It leaves from the sides of the die that hides the sun, and forgets them further away.
-    float far = max(0., reach - texture2D(uOutline, vec2(turned, .5)).r) / (uSize * ${WIDER.toFixed(2)});
+    float far = max(0., off) / (uSize * ${WIDER.toFixed(2)});
     if (far < ${FARTHEST.toFixed(1)}) light += crownAt(side, turned, far, uCrown);
   }
   if (uDay > 0.) {
@@ -74,11 +78,11 @@ export function addMeeting(theatre: Theatre, {
 }) {
   const held = <Kind>(value: Kind) => ({ value });
   const uniforms = {
-    uClouds: held(cloudMapOnce()), uOutline: held(drawn(outline)), uCourse: held(new Vector2(side, 0)), uClock: held(0), uSize: held(size), uSun: held(new Vector2()), uDay: held(0), uCrown: held(0), uShade: held(0), uShadow: held(new Vector2(99, 99)),
+    uClouds: held(cloudMapOnce()), uOutline: held(drawn(outline)), uCourse: held(new Vector2(side, 0)), uClock: held(0), uSize: held(size), uSun: held(new Vector2()), uDay: held(0), uCrown: held(0), uShade: held(0), uShadow: held(new Vector2(99, 99)), uShock: held(new Vector2()),
   };
   addBackdrop(theatre, SKY, uniforms, [uniforms.uClouds.value, uniforms.uOutline.value], (seconds) => {
     const {
-      sun, day, crown, shade, shadow,
+      sun, day, crown, shade, shadow, shock,
     } = at(seconds);
     uniforms.uClock.value = seconds;
     uniforms.uSun.value.set(...sun);
@@ -86,6 +90,7 @@ export function addMeeting(theatre: Theatre, {
     uniforms.uCrown.value = crown;
     uniforms.uShade.value = shade;
     uniforms.uShadow.value.set(...shadow);
+    uniforms.uShock.value.set(...shock);
     return shade > 0;
   });
 

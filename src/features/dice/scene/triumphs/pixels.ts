@@ -7,12 +7,11 @@ import {
 import { PIXEL_EMBLEM } from '../emblems';
 import { once, paintTexture } from '../textures';
 import { createRainbow, drawCoin, paintPictures } from './arcade';
+import { addCleared, FRAMES_A_SECOND, SQUARE } from './pixelSky';
+import { ease } from './sky';
 import type { Span, Theatre, Triumph } from './theatre';
 
 const ARCADE = [0xffffff, 0xffe14d, 0xff5c8a, 0x4dd6ff, 0x7dff6a];
-/** The size of a square of the screen, and the pictures it shows in a second. */
-const SQUARE = 0.24;
-const FRAMES_A_SECOND = 12;
 const onGrid = (place: number) => Math.round(place / SQUARE) * SQUARE;
 const inFrames = (seconds: number) => Math.floor(seconds * FRAMES_A_SECOND) / FRAMES_A_SECOND;
 
@@ -118,15 +117,15 @@ function addCoins({ swarm }: Theatre) {
 
 /** One after the other over the arch, each of its own colour. */
 function addFireworks({ swarm }: Theatre) {
-  const inBurst = 16;
-  const bursts = [[-3.1, 3.3], [3.3, 3.9], [0.2, 4.4], [-4, 1.4], [4.1, 1.9]];
+  const inBurst = 20;
+  const bursts = [[-3.1, 3.3], [3.3, 3.9], [0.2, 4.6], [-4.3, 1.2], [4.4, 1.9], [-2.2, 4.8], [2.4, 2.6]];
   swarm(bursts.length * inBurst, { colors: bursts.flatMap((_, burst) => Array.from({ length: inBurst }, (__, index) => (index % 2 ? 0xffffff : ARCADE[(burst % 4) + 1]))), order: 3 }, (index) => {
     const burst = Math.floor(index / inBurst);
     const [middleX, middleY] = bursts[burst];
     const angle = ((index % inBurst) / inBurst) * TAU;
-    const speed = index % 2 ? 0.8 : 1.5;
+    const speed = index % 2 ? 1.05 : 1.9;
     return (seconds) => {
-      const age = (inFrames(seconds) - 0.95 - burst * 0.3) / 0.75;
+      const age = (inFrames(seconds) - 0.9 - burst * 0.26) / 0.8;
       if (age < 0 || age >= 1) return null;
       const reach = speed * easeOut(age);
       return { x: onGrid(middleX + Math.cos(angle) * reach), y: onGrid(middleY + Math.sin(angle) * reach - 0.5 * age ** 2), width: SQUARE * (age > 0.6 ? 0.5 : 1) };
@@ -138,6 +137,7 @@ function addFireworks({ swarm }: Theatre) {
 export const pixels: Triumph = (theatre) => {
   const { swarm, y: dieY } = theatre;
   theatre.lasts(4);
+  addCleared(theatre, (seconds) => ({ front: ease((seconds - 0.05) / 0.6), shown: Math.ceil((1 - ease((seconds - 3.2) / 0.5)) * 4) / 4 }));
   // Four waves, one colour after the other.
   const [waves, inWave] = [4, 24];
   swarm(waves * inWave, { colors: Array.from({ length: waves * inWave }, (_, index) => ARCADE[Math.floor(index / inWave) + 1]), order: 2 }, (index) => {

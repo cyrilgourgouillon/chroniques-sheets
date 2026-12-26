@@ -27,7 +27,8 @@ export const unbroken: Triumph = (theatre) => {
   const {
     body, x, y, gem: { ramp },
   } = theatre;
-  theatre.lasts(3.2);
+  // Something still moves in it: it goes on until somebody sends it away, or it would freeze.
+  theatre.lasts(Infinity);
   const [die, broken] = [skinOf(body), breakDie(body, ({ z }) => (z > -0.3 ? 1 : 3))];
   const heightAt = (seconds: number) => {
     const fall = FALLS.find(({ at, from }) => seconds >= from && seconds < at);

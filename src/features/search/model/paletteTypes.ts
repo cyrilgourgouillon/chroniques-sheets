@@ -8,7 +8,7 @@ import type { Preferences } from '@/shared/preferences';
 import type { SheetData } from '@/shared/sheet/types';
 
 /** What only the shell of the app can do. The palette names it, the shell obeys. */
-export type ShellCommand = 'open-tool' | 'undo' | 'export' | 'export-all' | 'import' | 'import-all' | 'paste' | 'new-character' | 'roster' | 'json' | 'character' | 'guide';
+export type ShellCommand = 'open-tool' | 'undo' | 'redo' | 'export' | 'export-all' | 'import' | 'import-all' | 'paste' | 'new-character' | 'roster' | 'json' | 'character' | 'guide';
 
 export type PaletteEffect =
   | { type: 'roll'; request: RollRequest; /** Runs with the total once the dice have landed. */ afterRoll?: (data: SheetData, total: number) => SheetData; /** What the history calls this change. */ actionKey?: string; /** The total changes the sheet: it is not to be completed afterwards. */ isFinal?: boolean }

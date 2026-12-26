@@ -66,7 +66,8 @@
 .dice-backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(10, 12, 16, .66);
+  /* The same from the throw to the end of the scene, on a 20 as on a 1: only an eclipse touches the light of the page. */
+  background-color: rgba(10, 12, 16, .7);
   animation: dice-backdrop-enter 260ms ease-out both;
 }
 
@@ -76,28 +77,14 @@
 /* Night in the middle of the day, for as long as their scenes last. They start once the die is in the middle. */
 .dice-backdrop[data-set='eclipse'][data-critique='reussite'] { background: none; }
 .dice-backdrop[data-set='eclipse'][data-critique='reussite']::after { opacity: .7; animation: sun-rises 3500ms 360ms linear backwards; }
+.dice-backdrop[data-set='eclipse'][data-critique='echec'] { background: rgb(14 6 12 / .66); }
 .dice-backdrop[data-set='eclipse'][data-critique='echec']::after { background: #0b0206; animation: moon-reddens 3400ms 360ms linear backwards; }
 .dice-backdrop[data-conjunction]::after { opacity: .2; }
 @keyframes sun-rises { 0% { opacity: .94; } 9%, 89% { opacity: .16; } 100% { opacity: .7; } }
 @keyframes moon-reddens { 0% { opacity: .82; } 12%, 86% { opacity: .6; } 100% { opacity: .2; } }
 
-.dice-backdrop[data-critique='reussite'] {
-  background-image:
-    radial-gradient(ellipse, rgb(var(--triumph) / .3), transparent 62%),
-    radial-gradient(ellipse at 50% 120%, rgb(var(--triumph) / .3), transparent 60%);
-}
-
-/* The sky clouds over. */
-.dice-backdrop[data-critique='echec'] {
-  background: linear-gradient(rgba(24, 30, 52, .62), rgba(12, 15, 28, .52));
-  -webkit-backdrop-filter: grayscale(.7) brightness(.6);
-  backdrop-filter: grayscale(.7) brightness(.6);
-}
-
-/* The storm is for the Gems. The other sets darken the page in a way of their own, see `disasterGloom`. */
-.dice-backdrop[data-critique='echec']:not([data-set='gems']) { background: var(--gloom); -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* No colour is left anywhere. */
-.dice-backdrop[data-critique='echec'][data-set='opal'] { -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1); }
+/* Nothing under the dice is clicked. The page still scrolls. */
+.dice-backdrop[data-solid] { pointer-events: auto; }
 
 @keyframes dice-backdrop-enter {
   from { opacity: 0; }
@@ -110,9 +97,17 @@
   inset: 0;
 }
 
+/* A die that has stopped, and can be thrown again. The scene lights a white halo under it: see `rerollControls.ts`. */
+.dice-again { position: absolute; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; translate: -50% -50%; }
+.dice-again:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+
 :is(.dice-flash, .dice-backdrop)[data-settled='true'] {
   animation: dice-flight-fade var(--dice-result-hold) ease-out forwards;
 }
+
+/* The night does not fall again for a die that is thrown again, and nothing goes away while the mouse is on one of them. */
+.dice-backdrop[data-again]:not([data-settled='true']),
+:is(.dice-flash, .dice-backdrop)[data-settled='true'][data-held] { animation: none; }
 
 @keyframes dice-flight-fade {
   0%, 85% { opacity: 1; }
@@ -138,15 +133,25 @@
 .set-number[data-squares] { margin-block: .1em; fill: currentColor; stroke: none; shape-rendering: crispedges; }
 .result-verdict { margin: 0 14px 12px; padding: 4px 12px; border-radius: 9px; background: #f6dcda; color: #8a1f1b; font-size: 17px; font-weight: 700; text-align: center; }
 .result-verdict[data-success] { background: #dcefdf; color: #1d5a2c; }
-.strikes { display: grid; min-width: 264px; margin: 0; padding: 10px 16px 6px; list-style: none; }
-.strikes li { display: grid; grid-template-columns: auto 44px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 38px; }
+/* A series. The columns are shared: the totals line up at both ends, however many dice are in between. */
+.strikes-heads { display: flex; justify-content: space-between; padding: 9px 18px 0; color: var(--ink-light); font-size: 14px; font-weight: 600; line-height: 1.1; }
+.strikes { display: grid; min-width: 264px; grid-template-columns: auto minmax(min-content, 1fr) auto auto; margin: 0; padding: 4px 8px 6px; list-style: none; }
+.strikes li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 11px; min-height: 42px; padding: 3px 10px; }
 .strikes li + li { border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
-.strikes strong { font-size: 25px; font-weight: 700; line-height: 1; text-align: right; }
-.strikes li > span:last-child { font-size: 16px; font-weight: 600; text-align: right; }
+.strikes li:is([data-critique='reussite'], [data-critique='reussite'] + li) { border-color: transparent; }
+.strikes strong { min-width: 1.1em; font-size: 27px; font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1; text-align: left; }
+.strikes strong:last-child { text-align: right; }
+.strike-dice { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.strike-dice em { font-size: 14.5px; font-style: normal; font-weight: 700; }
+.strikes li > span:nth-child(3) .fallen-dice { justify-content: flex-end; }
+.strike-verdict { grid-column: 3 / -1; font-size: 15.5px; font-weight: 600; text-align: right; }
+.strikes button.fallen-die::after { inset: -6px -2px; }
 .strikes [data-missed] { color: var(--ink-light); }
 .strikes [data-missed] > :not(:last-child) { opacity: .55; }
-.strikes [data-critique='reussite'] > :is(strong, span:last-child) { color: var(--card-triumph, #8a5a00); }
-.strikes-total { margin: 0; padding: 8px 16px 12px; border-top: 2px solid var(--border); font-size: 17px; font-weight: 700; text-align: right; }
+.strikes [data-critique='reussite'] { border-radius: 9px; background: color-mix(in oklab, var(--card-triumph, #c98a12) 15%, transparent); }
+.strikes [data-critique='reussite'] :is(strong, em) { color: var(--card-triumph, #8a5a00); }
+.strikes-total { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding: 7px 18px 11px; border-top: 2px solid var(--border); font-size: 15.5px; font-weight: 600; }
+.strikes-total strong { font-size: 32px; font-variant-numeric: tabular-nums; line-height: 1; }
 .dice-follow-up { width: calc(100% - 24px); min-height: 44px; margin: 0 12px 12px; pointer-events: auto; }
 .dice-follow-up .shape { --die: var(--on-red); width: 21px; height: 21px; }
 .dice-follow-up .shape path { stroke: var(--red); }

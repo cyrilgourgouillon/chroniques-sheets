@@ -78,7 +78,7 @@ export const settings = {
   diceThrowPower: { fr: 'Force du lancer', en: 'Throw strength' },
   diceSpinPower: { fr: 'Rotation des dés', en: 'Dice spin' },
   diceSize: { fr: 'Taille des dés', en: 'Dice size' },
-  dismissDiceOnClickHint: { fr: 'Entrée permet toujours de fermer l’animation.', en: 'You can always press Enter to dismiss the animation.' },
+  dismissDiceOnClickHint: { fr: 'Sauf sur un dé arrêté, qui se relance. Entrée la ferme toujours.', en: 'Except on a die that has stopped, which rolls again. Enter always dismisses it.' },
   rightColumn: { fr: 'Colonne droite', en: 'Right column' },
   rogue: { fr: 'Roublard', en: 'Rogue' },
   sheetAppearance: { fr: 'Apparence de la fiche', en: 'Sheet appearance' },

@@ -162,6 +162,33 @@ test('a die released without speed drops where it was held', () => {
   assert.ok(Math.hypot(x - 2, y - 3) < 3);
 });
 
+test('a die thrown again leaps from where it lies, and lands beside those that stay', () => {
+  const flat = new Quaternion();
+  const lying = (sides: number, x: number, y: number) => {
+    const { faces: [{ center, normal }] } = getDieMesh(sides, 1);
+    // Whatever its face, a cube lies flat along the axes of the table.
+    return { sides, pose: { position: [x, y, dot(center, normal)] as [number, number, number], rotation: flat } };
+  };
+  const around = [lying(6, -3, 0), lying(6, 3, 0), lying(6, 0, 4), lying(6, 0, -4)];
+  const { pose } = lying(6, 0, 0);
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const { poses } = simulateThrow([6, 8], 11, 16, { random: seededRandom(seed), again: { from: [pose, undefined], around } });
+    assert.deepEqual(poses[0][0].position, pose.position);
+    assert.ok(Math.max(...poses.map(([die]) => die.position[2])) > 1.8, 'it hardly left the table');
+    // The one that joins it comes from above.
+    assert.ok(poses[0][1].position[2] >= 5);
+    poses.at(-1)!.forEach(({ position: [x, y, z] }, index) => {
+      assert.ok(z < 1, `die ${index} lies on another, seed ${seed}`);
+      around.forEach(({ pose: { position } }) => assert.ok(Math.hypot(x - position[0], y - position[1]) > 1.1, `die ${index} ends in another, seed ${seed}`));
+    });
+  }
+  // Even without any strength, it does not stay there.
+  const weak = simulateThrow([6], 11, 16, {
+    random: seededRandom(2), power: 0, spin: 0, again: { from: [pose], around: [] },
+  }).poses;
+  assert.ok(Math.max(...weak.map(([die]) => die.position[2])) > 1.8);
+});
+
 /** How far a die travels and turns between two steps, per second. */
 function pace(before: DiePose, after: DiePose) {
   const travel = Math.hypot(...after.position.map((value, axis) => value - before.position[axis])) * 120;

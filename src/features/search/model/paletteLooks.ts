@@ -1,6 +1,6 @@
 import { DEFAULT_THEME } from '@/shared/sheet/defaults';
 import {
-  D20_COLOR_FIELD, D20_COLORS, d20ColorOf, DICE_SET_FIELD, diceColorOf, diceSetOf, hasOneColor, hasRandomDice, keepsItsD20, openDiceSets, RANDOM_DICE, type D20Color, type DiceSetId,
+  D20_COLOR_FIELD, D20_COLORS, d20ColorOf, DICE_SET_FIELD, diceColorOf, diceSetNamed, diceSetOf, hasOneColor, hasRandomDice, keepsItsD20, openDiceSets, RANDOM_DICE, type D20Color, type DiceSetId,
 } from '@/features/dice/model';
 import { inBothLanguages, t, type TranslationKey } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
@@ -61,7 +61,7 @@ export function diceSetEntries(data: SheetData, found: readonly DiceSetId[]): Pa
     isWorn: id === worn,
     kind: t('diceSet'),
     title: t(nameKey),
-    words: `${inBothLanguages(nameKey)} ${inBothLanguages('diceSet')}`,
+    words: `${inBothLanguages(nameKey)} ${id === RANDOM_DICE ? '' : diceSetNamed(id).alsoCalled ?? ''} ${inBothLanguages('diceSet')}`,
     rank: 14,
     actions: [wearAction(id === worn, DICE_SET_FIELD, id, t('diceSetNamed', { name: t(nameKey) }))],
   }));

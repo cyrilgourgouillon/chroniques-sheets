@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { getSheetChanges, type SheetHistoryEntry } from '@/shared/sheet/model';
+import { withCondition } from '@/features/character/model';
+import { getSheetChanges, withRounds, type SheetHistoryEntry } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
-import { historyTitle, namedChanges } from './changeNames';
+import { describeAction, historyTitle } from './actionLine';
+import { namedChanges } from './changeNames';
 
 const sheet: SheetData = {
   niveau: '5',
@@ -44,10 +46,46 @@ describe('history names', () => {
   });
 
   test('an action is called after what it changed', () => {
-    assert.equal(historyTitle(entryOf({ points_vie_actuel: '12' })), 'Points de vie');
-    assert.equal(historyTitle(entryOf({ points_vie_actuel: '12', po: '3' })), 'Points de vie et PO');
+    assert.equal(historyTitle(entryOf({ arme1_nom: 'Dague' })), 'Dague');
+    assert.equal(historyTitle(entryOf({ vitesse: '9 m', px: '300' })), 'Vitesse et PX');
     assert.equal(historyTitle(entryOf({ points_vie_actuel: '12', po: '3', niveau: '6' })), 'Niveau et 2 autres');
     assert.equal(historyTitle(entryOf({ arme1_replie: 'true' })), 'Modification de la fiche');
     assert.equal(historyTitle(entryOf({ niveau: '6' }, 'Remplacement de la fiche')), 'Remplacement de la fiche');
+  });
+
+  test('says what was done, and by how much, when it can be told', () => {
+    const told = (changed: SheetData, action?: string) => {
+      const { kind, title, delta } = describeAction({ ...entryOf(changed), mergeKey: action ? `action:${action}` : null });
+      return [kind, title, delta].filter(Boolean).join(' | ');
+    };
+    assert.equal(told({ points_vie_actuel: '12' }), 'life | Dégâts | −8');
+    assert.equal(told({ points_vie_actuel: '26', mort_echecs_1: '' }), 'life | Soins | +6');
+    assert.equal(told({ points_vie_temp: '5' }), 'life | Points de vie temporaires | +5');
+    // A level more is not a care.
+    assert.equal(told({ points_vie_actuel: '26', points_vie_max: '48', niveau: '6' }), 'sheet | Niveau et 2 autres');
+    assert.equal(told({ po: '3' }), 'bag | Bourse | −7 po');
+    assert.equal(told({ po: '3', pa: '4' }), 'bag | Bourse');
+    assert.equal(told({ px: '300' }), 'sheet | PX | +300');
+    assert.equal(told({ capacite1_usages_depenses: '1' }), 'combat | Second souffle | −1');
+    assert.equal(told({ tour: '3' }), 'combat | Tour');
+    assert.equal(told({ points_vie_actuel: '42', des_vie: '5d8' }, 'long-rest'), 'life | Repos long');
+    assert.equal(told({ mort_succes_1: 'true' }, 'death-save'), 'life | Sauvegarde contre la mort');
+    assert.equal(told({ notes: 'Brok nous a trahis' }), 'story | Notes');
+  });
+
+  test('the states are a single list: what came, what left, and what is counted down', () => {
+    const before = withRounds(withCondition(withCondition(sheet, 'poisoned', true), 'charmed', true), 'poisoned', 3);
+    const after = withRounds(withCondition(withCondition(before, 'charmed', false), 'prone', true), 'poisoned', 2);
+    const [{ subject, items = [] }, ...others] = namedChanges({
+      id: '1', timestamp: 0, mergeKey: null, before, changes: getSheetChanges(before, after),
+    });
+    assert.deepEqual([subject, others.length], ['États', 0]);
+    assert.deepEqual(items.map((item) => (item.sign === null ? `${item.was} → ${item.text}` : `${item.sign} ${item.text}`)).sort(), ['Empoisonné · 3 → Empoisonné · 2', '+ À terre', '− Charmé'].sort());
+  });
+
+  test('a long text is compared, a short one is not', () => {
+    const text = namedChanges(entryOf({ notes: 'La piste du sceau mène à la Compagnie du Corbeau, au bout du port.' }))[0];
+    assert.equal(text.isText, true);
+    assert.equal(namedChanges(entryOf({ arme1_nom: 'Dague' }))[0].isText, false);
   });
 });

@@ -7,7 +7,7 @@ import { settings } from '@/shared/i18n/messages/settings';
 import { THEMES } from '@/shared/theme';
 import { insultFor } from './insults';
 import { RITUAL, RUMOURS, tellsRitual } from './rumours';
-import { readSecretWord } from './words';
+import { isInsistent, readSecretWord } from './words';
 
 const keepsakeOf = (text: string) => readSecretWord(text)?.keepsake;
 
@@ -23,9 +23,24 @@ test('a secret word is read whole, whatever its capitals and its punctuation', (
   for (const text of ['', 'gg', 'yee', 'pixels', 'pixel art', 'miaous', 'pss', '142', 'taverniers', 'insultes', 'd20', '10d6', 'p'.repeat(4000)]) assert.equal(keepsakeOf(text), undefined, text.slice(0, 20));
 });
 
-test('the forgotten die is found by whoever goes and looks for it, in their own words', () => {
-  for (const text of ['fouiller sous la poussière', 'Fouiller en dessous de la poussière', 'fouiller au fond du tiroir', 'fouille la poussière !', 'dig under the dust', 'look at the bottom of the drawer']) assert.equal(keepsakeOf(text), 'forgotten', text);
-  for (const text of ['???', 'poussière', 'fouiller', 'fouiller le coffre', 'un tiroir', 'dust']) assert.equal(keepsakeOf(text), undefined, text);
+test('the die of the last line is found by whoever goes and looks for it, in their own words, those of before included', () => {
+  for (const text of ['lire dans la marge', 'Lire la marge !', 'regarder dans les marges', 'read the margin', 'look in the margin', 'fouiller sous la poussière', 'Fouiller en dessous de la poussière', 'fouiller au fond du tiroir', 'fouille la poussière !', 'dig under the dust', 'look at the bottom of the drawer']) assert.equal(keepsakeOf(text), 'forgotten', text);
+  for (const text of ['???', 'marge', 'lire', 'lire le grimoire', 'margin', 'poussière', 'fouiller', 'fouiller le coffre', 'un tiroir', 'dust']) assert.equal(keepsakeOf(text), undefined, text);
+});
+
+test('all of the dice come to whoever says so, in a few words of their own', () => {
+  for (const text of ['Every one of them.', 'every single one of them', 'All of them!', 'all the dice', 'roll them all', 'throw all my dice', 'Tous les dés', 'tous mes dés !', 'Tous, sans exception', 'tous autant qu’ils sont', 'lance tous les dés', 'lancez-les tous', 'jette-les tous']) assert.equal(keepsakeOf(text), 'everyDie', text);
+  for (const text of ['tous', 'all', 'every', 'dés', 'jeux de dés', 'tous les sorts', 'all the spells', 'lancer', 'lance']) assert.equal(keepsakeOf(text), undefined, text);
+});
+
+test('a tower comes to whoever wants to pile dice up, and to nobody else', () => {
+  for (const text of ['Tour de dés', 'la tour de dé', 'empiler', 'Empiler les dés !', 'empilez des dés', 'dice tower', 'The dice tower', 'stack', 'stack the dice', 'stack dice']) assert.equal(keepsakeOf(text), 'tower', text);
+  for (const text of ['tour', 'tours', 'tour suivant', 'tour de guet', 'dés', 'pile', 'empilement', 'tower', 'dice', 'stacks', 'stack the coins']) assert.equal(keepsakeOf(text), undefined, text);
+});
+
+test('an exclamation mark asks for the word itself, and says nothing of what is not one', () => {
+  for (const text of ['pixel!', 'Taverne !', '42 !', 'tour de dés !', 'all of them!', 'fuyez !!!']) assert.equal(isInsistent(text), true, text);
+  for (const text of ['pixel', 'taverne', 'épée !', 'fuyez !', '!', '', 'pixel ! art']) assert.equal(isInsistent(text), false, text);
 });
 
 test('the race only starts on a cry, with its three exclamation marks', () => {

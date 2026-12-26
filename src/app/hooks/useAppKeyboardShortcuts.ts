@@ -10,7 +10,7 @@ interface AppKeyboardShortcutsOptions {
   onCommand: (command: ShortcutCommand) => void;
 }
 
-/** Ctrl or ⌘ with K and Z, then the single keys listed in `features/shortcuts`, which a setting turns off. */
+/** Ctrl or ⌘ with K, Z and Y, then the single keys listed in `features/shortcuts`, which a setting turns off. */
 export function useAppKeyboardShortcuts({ enabled, openTool, onCommand }: AppKeyboardShortcutsOptions) {
   const readCommand = (event: KeyboardEvent): ShortcutCommand | undefined => {
     const key = event.key.toLowerCase();
@@ -18,8 +18,10 @@ export function useAppKeyboardShortcuts({ enabled, openTool, onCommand }: AppKey
     if (event.altKey) return undefined;
     if (event.ctrlKey || event.metaKey) {
       if (key === 'k') return 'palette';
-      // A field undoes its own typing.
-      return key === 'z' && !event.shiftKey && !isTyping(event.target) && !openTool ? 'undo' : undefined;
+      // A field undoes its own typing. The history shows what both of them do.
+      if (isTyping(event.target) || (openTool && openTool !== 'history')) return undefined;
+      if (key === 'y' || (key === 'z' && event.shiftKey)) return 'redo';
+      return key === 'z' ? 'undo' : undefined;
     }
     if (isTyping(event.target) || !getPreferences().keyShortcuts) return undefined;
     const command = commandOfKey(event.key);

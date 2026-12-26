@@ -98,7 +98,7 @@ test('a plain sheet has no surprise in store for the dice, the purse, a rest or 
 test('a plain sheet takes the secret words for any other, and only shows what it needs', ANY_SCREEN, async ({ page }) => {
   const before = await openPlainSheet(page);
   const surprises = page.locator(SURPRISES);
-  for (const word of ['miaou', 'abracadabra', 'taverne', 'mimique', 'tricher', 'dracarys', 'nox', 'lumos', 'mellon', 'yeepee', '42', 'pixel', 'insulte-moi', 'fouiller sous la poussière', 'fuyez !!!', 'd0', '↑↑↓↓←→←→BA']) {
+  for (const word of ['miaou', 'abracadabra', 'taverne', 'mimique', 'tricher', 'dracarys', 'nox', 'lumos', 'mellon', 'yeepee', '42', 'pixel', 'insulte-moi', 'lire dans la marge', 'fuyez !!!', 'd0', '↑↑↓↓←→←→BA']) {
     const search = await searchQuery(page, word);
     await search.press('Enter');
     await expect(surprises, word).toHaveCount(0);
@@ -114,7 +114,7 @@ test('a plain sheet takes the secret words for any other, and only shows what it
   await expect(surprises).toHaveCount(0);
   await page.getByRole('button', { name: 'Terminé' }).click();
   await clickToolbarAction(page, 'Aide et raccourcis');
-  await expect(page.getByRole('dialog', { name: 'Aide et raccourcis' })).not.toContainText(/poussière/);
+  await expect(page.getByRole('dialog', { name: 'Aide et raccourcis' })).not.toContainText(/marge/);
   await page.keyboard.press('Escape');
   await runCommand(page, 'statistiques complètes');
   await expect(page.getByRole('dialog', { name: /Statistiques/ })).toBeVisible();

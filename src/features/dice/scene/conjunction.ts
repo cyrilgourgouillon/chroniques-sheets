@@ -10,6 +10,7 @@ import type { DieFigure } from './dieFigure';
 import { addMeeting } from './meetingSky';
 import { silhouetteOf } from './silhouette';
 import { skinOf } from './triumphs/pieces';
+import { shockOf } from './triumphs/crown';
 import { paintSpot } from './triumphs/props';
 import { addStars, ease, lowered } from './triumphs/sky';
 import { createTheatre } from './triumphs/theatre';
@@ -65,7 +66,7 @@ export function rehearseConjunction(stage: DiceStage, moon: DieFigure, forms: re
     size: 1,
     side: 1,
     at: () => ({
-      sun: [0, 0], day: 0, crown: 0, shade: 0, shadow: [0, 0],
+      sun: [0, 0], day: 0, crown: 0, shade: 0, shadow: [0, 0], shock: [0, 0],
     }),
     sparks: [{ isBehind: true, glare: () => 0 }],
   });
@@ -148,6 +149,7 @@ export function createConjunction(stage: DiceStage, figures: Pair, { forms, high
         crown: envelope(seconds, [TOTAL - 0.05, TOTAL + 0.5, PARTS - 0.16, PARTS]),
         shade: envelope(seconds, [0, GATHERS, PARTS + 0.3, BACK]) * (0.3 + 0.36 * ease((seconds - BITES) / (TOTAL - BITES)) * (1 - ease((seconds - PARTS) / 0.4))),
         shadow: [22 - 44 * comes, comes ? 26 - 52 * goes : 99],
+        shock: shockOf(seconds, { at: TOTAL, reach: 20, lasts: 1.25 }),
       };
     },
     sparks: [

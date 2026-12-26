@@ -6,8 +6,9 @@ import {
 } from '@/features/collection';
 import { useDice } from '@/features/dice';
 import {
-  castWord, isWord, readSecretWord, SecretStage,
+  castWord, isInsistent, isWord, readSecretWord, SecretStage,
 } from '@/features/surprises';
+import { historyTitle } from '@/features/history';
 import { useTileLayout } from '@/shared/hooks/useTileLayout';
 import { t, useLanguage } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
@@ -49,7 +50,7 @@ interface CommandPaletteProps {
 export default function CommandPalette({
   isOpen, onOpen, onClose, characters, themes, notify, onReveal, onShellCommand, request,
 }: CommandPaletteProps) {
-  const { data, actionHistory } = useSheet();
+  const { data, actionHistory, undoneActions } = useSheet();
   const layout = useTileLayout();
   const language = useLanguage();
   const [query, setQuery] = useState('');
@@ -62,7 +63,7 @@ export default function CommandPalette({
   const input = useRef<HTMLInputElement>(null);
   const visible = useMemo(() => new Set<string>(orderedTiles(layout)), [layout]);
   const runEffect = usePaletteEffects({ notify, onReveal, onShellCommand });
-  const lastChange = actionHistory[0]?.label ?? null;
+  const [lastAction, nextAction] = [actionHistory[0], undoneActions.at(-1)];
   const lastRoll = useDice().log[0]?.request ?? null;
   const { found: foundDice } = useCollection();
   const isNotebookFound = useHasNotebook();
@@ -71,14 +72,16 @@ export default function CommandPalette({
   const { groups, message } = useMemo(() => {
     if (!isOpen) return { groups: NO_GROUPS, message: '' };
     const context: PaletteContext = {
-      data, visible, lastChange, lastRoll, characters, themes, foundDice, isNotebookFound, preferences,
+      data, visible, lastChange: lastAction && historyTitle(lastAction), lastUndone: nextAction && historyTitle(nextAction), lastRoll, characters, themes, foundDice, isNotebookFound, preferences,
     };
     if (!query.trim()) return { groups: paletteHome(context, memories), message: '' };
+    // Whoever insists wants nothing else. The mouse may be on a result, which Enter would carry out instead.
+    if (!preferences.plainSheet && isInsistent(query)) return { groups: NO_GROUPS, message: t('paletteNothing') };
     const results = paletteResults(query, context);
     return { groups: results.entries.length ? [{ entries: results.entries }] : NO_GROUPS, message: results.message };
     // The texts of the entries follow the language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, data, visible, lastChange, lastRoll, characters, themes, foundDice, isNotebookFound, preferences, query, memories, language]);
+  }, [isOpen, data, visible, lastAction, nextAction, lastRoll, characters, themes, foundDice, isNotebookFound, preferences, query, memories, language]);
   const entries = groups.flatMap((group) => group.entries);
   const row = Math.min(position.row, Math.max(0, entries.length - 1));
   const chosen: PaletteEntry | undefined = entries[row];

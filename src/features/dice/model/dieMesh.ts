@@ -85,6 +85,9 @@ const solids = {
   20: icosahedron,
 };
 
+/** They would all fit in the same ball. The d12 fills more of it than the d20, and would look like the largest of the box: it is a little smaller, as real ones are. */
+const SIZES: Readonly<Partial<Record<number, number>>> = { 12: 0.9 };
+
 const meshes = new Map<number, DieFace[]>();
 
 // Fixed layouts in hull order. The numbered cube is right-handed, and the d8,
@@ -107,7 +110,7 @@ export function getDieMesh(sides: number, value: number) {
   const points = solids[shape];
   if (!meshes.has(shape)) {
     const radius = Math.max(...points.map(length));
-    const faces = hull(points.map((point) => scale(point, 1 / radius)));
+    const faces = hull(points.map((point) => scale(point, (SIZES[shape] ?? 1) / radius)));
     if (shape === 6) {
       // On a cube, orient the numeral to an edge of the square instead of a corner.
       faces.forEach((face) => {

@@ -31,6 +31,8 @@ export interface PaletteContext {
   data: SheetData;
   /** The blocks shown on the sheet. */
   visible: ReadonlySet<string>;
+  /** What redoing would bring back. */
+  lastUndone?: string | null;
   /** What undoing would take back, when there is something. */
   lastChange: string | null;
   /** What was rolled last, to be rolled again. */
@@ -123,7 +125,7 @@ const panelEntries = (data: SheetData): PaletteEntry[] => [
 ];
 
 export function commandEntries({
-  data, lastChange, lastRoll, characters, themes, foundDice = [], isNotebookFound = false, preferences = DEFAULT_PREFERENCES,
+  data, lastChange, lastUndone, lastRoll, characters, themes, foundDice = [], isNotebookFound = false, preferences = DEFAULT_PREFERENCES,
 }: PaletteContext): PaletteEntry[] {
   const language = getLanguage();
   const nextLanguage = language === 'fr' ? 'en' : 'fr';
@@ -134,6 +136,9 @@ export function commandEntries({
   return [
     ...(lastChange ? [command('undo', 'undo', {
       titleKey: 'paletteUndo', words: 'defaire revenir ctrl z revert', detail: lastChange, shortcut: ['Ctrl', 'Z'], effect: shell('undo'), rank: 7,
+    })] : []),
+    ...(lastUndone ? [command('redo', 'redo', {
+      titleKey: 'paletteRedo', words: 'refaire remettre ctrl y redo restore', detail: lastUndone, shortcut: ['Ctrl', 'Y'], effect: shell('redo'), rank: 7,
     })] : []),
     ...(lastRoll ? [command('again', 'reroll', {
       titleKey: 'diceReroll', title: t('paletteRollAgain', { label: lastRoll.label }), words: 'encore relancer refaire rejouer again repeat reroll', effect: { type: 'roll', request: lastRoll, afterRoll: afterAttack(data, lastRoll) }, rank: 7,

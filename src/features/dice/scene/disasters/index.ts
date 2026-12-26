@@ -2,13 +2,14 @@ import type { DiceSetId } from '../../model/diceSets';
 import type { Triumph } from '../triumphs/theatre';
 import { miscue } from './billiards';
 import { bloodMoon } from './bloodMoon';
-import { toDust } from './bone';
+import { cursed } from './bone';
 import { blueScreen } from './code';
-import { pittance } from './dragon';
+import { dusty } from './dragon';
 import { fizzle } from './ember';
 import { wrongHour } from './fate';
-import { vanished } from './forgotten';
-import { thinIce } from './frost';
+import { smudged } from './forgotten';
+import { thawed } from './frost';
+import { storm } from './gems';
 import { strayStone } from './glass';
 import { digested } from './jelly';
 import { stickyTape } from './kintsugi';
@@ -18,17 +19,18 @@ import { greyDay } from './opal';
 import { badMark } from './paper';
 import { devoured } from './phylactery';
 import { blownUp } from './pixels';
-import { meltdown } from './steel';
+import { rusted } from './steel';
 
-/** What each set does for its natural 1: its 20, gone wrong. The Gems have the storm, see `criticalFailure`. */
-export const DISASTERS: Partial<Record<DiceSetId, Triumph>> = {
+/** What each set does for its natural 1: its 20, gone wrong. */
+export const DISASTERS: Record<DiceSetId, Triumph> = {
+  gems: storm,
   ember: fizzle,
-  dragon: pittance,
+  dragon: dusty,
   obsidian: unbroken,
-  bone: toDust,
-  frost: thinIce,
+  bone: cursed,
+  frost: thawed,
   night: blackHole,
-  steel: meltdown,
+  steel: rusted,
   fate: wrongHour,
   code: blueScreen,
   billiards: miscue,
@@ -39,6 +41,6 @@ export const DISASTERS: Partial<Record<DiceSetId, Triumph>> = {
   opal: greyDay,
   kintsugi: stickyTape,
   jelly: digested,
-  forgotten: vanished,
+  forgotten: smudged,
   eclipse: bloodMoon,
 };

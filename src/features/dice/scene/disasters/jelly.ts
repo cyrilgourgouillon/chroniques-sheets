@@ -12,23 +12,11 @@ import { ease } from '../triumphs/sky';
 import type { Span, Triumph } from '../triumphs/theatre';
 import { paintShade } from './mishaps';
 
-/** A larger one comes by, and it is hungry. It takes its time to digest. */
-const [NOTICED, CLOSES, MELTS, MELTED] = [0.34, 0.98, 1.2, 1.95];
+/** A larger one comes by, and it is hungry. It takes its time to digest, then goes on its way. There is no die any more. */
+const [NOTICED, CLOSES, MELTS, MELTED, LEAVES, GONE] = [0.34, 0.9, 1.05, 1.68, 1.98, 3.02];
 const [CUBE, TALL] = [3.35, 0.84];
 /** It moves as a slug does: it reaches forwards, then what is behind catches up. */
 const PULSES = 3;
-
-const paintOne = () => paintTexture(256, (context, radius) => {
-  context.font = '700 236px "Palatino Linotype", Palatino, "Times New Roman", serif';
-  context.textAlign = 'center';
-  const { actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = context.measureText('1');
-  context.lineJoin = 'round';
-  context.lineWidth = radius * 0.2;
-  context.strokeStyle = inSceneColor('rgb(240 255 200 / 0.9)');
-  context.strokeText('1', 0, (ascent - descent) / 2);
-  context.fillStyle = inSceneColor('#123e09');
-  context.fillText('1', 0, (ascent - descent) / 2);
-});
 
 /** What it leaves behind, wet and shiny. */
 const paintTrail = () => paintTexture(256, (context, radius) => {
@@ -40,20 +28,23 @@ const paintTrail = () => paintTexture(256, (context, radius) => {
 
 export const digested: Triumph = (theatre) => {
   const { x, y, gem: { ramp } } = theatre;
-  theatre.lasts(3);
+  theatre.lasts(3.15);
   const awayFrom = ({ width }: Span) => -(width / 2 + CUBE);
   /** How far it still is, and how much it stretches on its way. */
   const courseAt = (seconds: number, span: Span) => {
-    const share = clamp01(seconds / CLOSES) * PULSES;
-    const pulse = Math.floor(share);
+    const isLeaving = seconds > LEAVES;
+    const share = clamp01(isLeaving ? (seconds - LEAVES) / (GONE - LEAVES) : seconds / CLOSES) * PULSES;
+    const pulse = Math.min(PULSES - 1, Math.floor(share));
     const step = share - pulse;
-    return { left: awayFrom(span) * (1 - (pulse + ease(step)) / PULSES), reaching: seconds < CLOSES ? 0.3 * Math.sin(step * TAU) : 0 };
+    const way = (pulse + ease(step)) / PULSES;
+    // It leaves by the other side, as it came.
+    return { left: isLeaving ? -awayFrom(span) * way : awayFrom(span) * (1 - way), reaching: seconds < CLOSES || isLeaving ? 0.3 * Math.sin(step * TAU) : 0 };
   };
   /** What it does to itself, as it stops, then as it digests. */
   const swayAt = (seconds: number) => {
     const stopped = seconds - CLOSES;
     return (stopped > 0 ? 0.2 * Math.exp(-3.6 * stopped) * Math.cos(stopped * 17) : 0)
-      + 0.05 * Math.sin(seconds * 13) * envelope(seconds, [MELTS, MELTS + 0.2, MELTED + 0.1, MELTED + 0.7]);
+      + 0.05 * Math.sin(seconds * 13) * envelope(seconds, [MELTS, MELTS + 0.2, MELTED, LEAVES]);
   };
   theatre.strike({ at: CLOSES, shake: 0.06 });
 
@@ -72,7 +63,7 @@ export const digested: Triumph = (theatre) => {
   theatre.sheet({ map: paintTrail(), order: 1, z: 0.01 }, (seconds, span) => {
     const [from, { left }] = [awayFrom(span), courseAt(seconds, span)];
     return left > from + 0.1 ? {
-      x: (from + left) / 2, width: left - from, height: CUBE * 0.92, opacity: 0.9 - 0.4 * ease((seconds - CLOSES) / 2),
+      x: (from + left) / 2, width: left - from, height: CUBE * 0.92, opacity: 0.9 - 0.55 * ease((seconds - CLOSES) / 2.2),
     } : null;
   });
   theatre.sheet({ map: paintShade(0.62), order: 1, z: 0.014 }, (seconds, span) => ({ x: courseAt(seconds, span).left + 0.3, y: -0.34, width: CUBE * 1.62 }));
@@ -110,12 +101,4 @@ export const digested: Triumph = (theatre) => {
       return { x: Math.cos(angle) * reach * (0.4 + 0.6 * age), y: Math.sin(angle) * reach * (0.4 + 0.6 * age) + 0.35 * age, width: size * Math.sin(Math.min(1, age * 1.15) * Math.PI * 0.86) };
     };
   }, () => 0.8);
-  // All that it could not digest.
-  theatre.sheet({ map: paintOne(), order: 5, z: 2.3 }, (seconds) => {
-    const left = ease((seconds - MELTS - 0.3) / 0.45);
-    const { x: wide, y: long } = pressed(swayAt(seconds) * 0.8);
-    return left > 0 ? {
-      y: 0.09 * Math.sin(seconds * 2.4), turn: 0.1 * Math.sin(seconds * 1.7), width: 1.75 * wide, height: 1.75 * long, opacity: left,
-    } : null;
-  });
 };

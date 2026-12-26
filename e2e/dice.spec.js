@@ -247,7 +247,9 @@ test.describe('results', () => {
     await expect(flash(page).locator('canvas[data-dice-count="6"]')).toBeVisible();
     await expect(announced(page)).toHaveText('Épée longue · attaque × 3 : 18, Touché, 9 dégâts ; 26, Critique, Touché, 14 dégâts ; 9, Raté');
     await expect(flash(page).locator('.strikes li')).toHaveCount(3);
-    await expect(flash(page)).toContainText('23 dégâts en tout');
+    // Both totals of each line, then that of the series.
+    await expect(flash(page).locator('.strikes li').first().locator('strong')).toHaveText(['18', '9']);
+    await expect(flash(page).locator('.strikes-total')).toHaveText('En tout23');
   });
 
   test('holds a spell through damage, until a saving throw fails', ANY_SCREEN, async ({ page }) => {
@@ -299,7 +301,7 @@ test.describe('results', () => {
     await tray.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect.poll(async () => (await readActiveCharacter(page)).jets_favoris).toEqual([{ expression: '4d6kh3+{{dex}}', name: 'Caractéristique' }]);
 
-    await tray.getByRole('button', { name: 'Relancer' }).click();
+    await tray.getByRole('button', { name: 'Relancer', exact: true }).click();
     await expect(tray.locator('.tray-log summary b')).toHaveText('2');
     await tray.locator('.tray-log summary').click();
     await tray.getByRole('button', { name: 'Effacer l’historique' }).click();
@@ -332,7 +334,7 @@ test('shows the result and starts the right effect for a natural 20 or 1', ANY_S
   await rollNormally(initiative);
   await expect(flash(page)).toHaveAttribute('data-critique', 'echec', { timeout: 30_000 });
   await expect(announced(page)).toContainText(': 3');
-  await expect(canvas).toHaveAttribute('data-critical-effect', 'rain');
+  await expect(canvas).toHaveAttribute('data-critical-effect', 'gems-failure');
 });
 
 test('shows the result at once, without the dice, for who would rather not wait', ANY_SCREEN, async ({ page }) => {

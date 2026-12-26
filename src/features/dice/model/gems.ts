@@ -22,6 +22,8 @@ export interface Gem {
   corona?: { color: string; size: number; strength: number };
   /** Other colours: they seep into it from the shadow side, or are the fires of an opal, the panes of a window, the gold that mends, what a jelly has swallowed. */
   stain?: readonly string[];
+  /** What a pearl gives back, from one of its sheets to the next. Its edges do not have it. */
+  lustre?: readonly string[];
   /** What is under its faces, when the others of its set do not have the same. */
   inside?: Depth;
   /** The weather of a planet of gas: how many belts, how torn they are, how much they are twisted, and whether a storm never ends there. */
@@ -35,7 +37,7 @@ export interface Gem {
 /** What a die is made of, and how it takes the light. From 0 to 1, except for the flakes. */
 export interface Matter {
   /** How its colours run through it. */
-  grain: 'marble' | 'cracks' | 'rings' | 'glass' | 'brushed' | 'polished' | 'halves' | 'opal' | 'code' | 'ball' | 'panes' | 'pixels' | 'soul' | 'paper' | 'mended' | 'sky' | 'jelly' | 'dust' | 'lacquer';
+  grain: 'marble' | 'cracks' | 'rings' | 'glass' | 'brushed' | 'polished' | 'halves' | 'opal' | 'code' | 'ball' | 'panes' | 'pixels' | 'soul' | 'paper' | 'mended' | 'sky' | 'jelly' | 'illuminated' | 'carved';
   /** How the numerals are set, when they are not inlaid in bold. */
   numerals?: 'fine' | 'disc' | 'pixels' | 'seal';
   /** Who draws them, when they are not those of a font. */

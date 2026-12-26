@@ -25,6 +25,8 @@ export interface RolledDie {
   sides: number;
   value: number;
   dropped: boolean;
+  /** What it showed before it was thrown again, the oldest first. */
+  former?: readonly number[];
 }
 
 export interface RolledDice {
@@ -91,11 +93,27 @@ export interface Roll extends RolledDice {
   /** Each roll of a series. The dice above are then those of the whole throw. */
   strikes?: Strike[];
   /** The roll that this one takes the place of, and the dice that were thrown since. */
-  completes?: { roll: Roll; thrown: RolledDie[] };
+  completes?: { roll: Roll; thrown: RolledDie[]; again?: ThrownAgain };
 }
 
+/** One of the dice of a roll was thrown again. */
+export interface ThrownAgain {
+  /** Where it was among them. */
+  place: number;
+  /** Where each die of the new roll was. Damage that has just been thrown was nowhere. */
+  from: readonly (number | undefined)[];
+}
+
+/** Every die of a roll: those of the attack, then its damage. */
+export const diceOf = ({ dice, damage }: Roll): RolledDie[] => [...dice, ...(damage?.dice ?? [])];
+
 /** What falls on the table. */
-export const thrownDice = ({ dice, damage, completes }: Roll): RolledDie[] => completes?.thrown ?? [...dice, ...(damage?.dice ?? [])];
+export const thrownDice = (roll: Roll): RolledDie[] => roll.completes?.thrown ?? diceOf(roll);
+
+/** What a natural 20 or a natural 1 has to say, once: thrown again beside it, another die does not make it start over. */
+export const freshCritical = ({ critical, dice, completes }: Roll) => (
+  !completes || dice.some((die) => !die.dropped && completes.thrown.includes(die)) ? critical : null
+);
 
 /** Uniform in 1..sides. */
 export const rollDie = (sides: number) => Math.floor(Math.random() * sides) + 1;
@@ -195,23 +213,32 @@ export function applyMode(expression: DiceExpression, mode: RollMode): DiceExpre
   };
 }
 
-/** On a tie the first dice are kept, so the right number is always discarded. */
-function rollGroup({ count, sides, keep }: DiceGroup): RolledDie[] {
-  const values = Array.from({ length: count }, () => rollDie(sides));
-  if (!keep) return values.map((value) => ({ sides, value, dropped: false }));
+/**
+ * Whether each die of a group is set aside. On a tie the first ones are kept, so the right number is always discarded.
+ * The one that everybody is watching comes before them: it is never set aside for nothing.
+ */
+export function setAside({ keep }: DiceGroup, values: readonly number[], watched?: number): boolean[] {
+  if (!keep) return values.map(() => false);
   const direction = keep.rank === 'highest' ? -1 : 1;
   const kept = new Set(values
     .map((value, index) => ({ value, index }))
-    .sort((a, b) => direction * (a.value - b.value) || a.index - b.index)
+    .sort((a, b) => direction * (a.value - b.value) || Number(b.index === watched) - Number(a.index === watched) || a.index - b.index)
     .slice(0, keep.count)
     .map(({ index }) => index));
-  return values.map((value, index) => ({ sides, value, dropped: !kept.has(index) }));
+  return values.map((_, index) => !kept.has(index));
 }
 
-function rollDice({ groups, modifier }: DiceExpression): RolledDice {
-  const dice = groups.flatMap(rollGroup);
-  return { dice, modifier, total: dice.reduce((sum, { value, dropped }) => sum + (dropped ? 0 : value), modifier) };
+function rollGroup(group: DiceGroup): RolledDie[] {
+  const values = Array.from({ length: group.count }, () => rollDie(group.sides));
+  const aside = setAside(group, values);
+  return values.map((value, index) => ({ sides: group.sides, value, dropped: aside[index] }));
 }
+
+export const addUp = (dice: RolledDie[], modifier: number): RolledDice => ({
+  dice, modifier, total: dice.reduce((sum, { value, dropped }) => sum + (dropped ? 0 : value), modifier),
+});
+
+const rollDice = ({ groups, modifier }: DiceExpression) => addUp(groups.flatMap(rollGroup), modifier);
 
 /** A natural 20 or a natural 1 on a d20 — worth showing differently. */
 export function criticalOf({ dice }: Pick<RolledDice, 'dice'>): Critical | null {
@@ -244,18 +271,24 @@ const together = (results: RolledDice[]): RolledDice => ({
   dice: results.flatMap(({ dice }) => dice), modifier: 0, total: results.reduce((sum, { total }) => sum + total, 0),
 });
 
-/** Each attack of a series comes with its damage: doubled on a critical hit, left out on a miss. */
-function performSeries(request: RollRequest, count: number): Roll {
+/**
+ * An attack of a series comes with its damage: doubled on a critical hit, left out on a miss. What it has already dealt,
+ * before one of its dice was thrown again, stays as long as it is still worth the same.
+ */
+export function readStrike(request: RollRequest, result: RolledDice, known?: Strike): Strike {
   const { damage } = request;
-  const strikes = Array.from({ length: count }, (): Strike => {
-    const result = rollDice(applyMode(request.expression, request.mode ?? 'normal'));
-    const critical = criticalOf(result);
-    const success = reachesTarget(request, result, critical);
-    const isMissed = success === false || critical === 'echec';
-    return {
-      result, critical, success, damage: damage && !isMissed ? rollDice(damage[critical ? 'critical' : 'normal'].expression) : undefined,
-    };
-  });
+  const critical = criticalOf(result);
+  const success = reachesTarget(request, result, critical);
+  const isMissed = success === false || critical === 'echec';
+  const dealt = known?.critical === critical ? known.damage : undefined;
+  return {
+    result, critical, success, damage: damage && !isMissed ? dealt ?? rollDice(damage[critical ? 'critical' : 'normal'].expression) : undefined,
+  };
+}
+
+/** The whole series, once each of its attacks is read. */
+export function seriesOf(request: RollRequest, strikes: Strike[]): Roll {
+  const { damage } = request;
   const damages = strikes.flatMap((strike) => strike.damage ?? []);
   return {
     ...together(strikes.map(({ result }) => result)),
@@ -299,8 +332,9 @@ export function readDice(request: RollRequest, attack: RolledDice, dealt?: Rolle
 }
 
 export function performRoll(request: RollRequest): Roll {
-  if (request.repeat && request.repeat > 1) return performSeries(request, request.repeat);
-  return readDice(request, rollDice(applyMode(request.expression, request.mode ?? 'normal')));
+  const attack = () => rollDice(applyMode(request.expression, request.mode ?? 'normal'));
+  if (request.repeat && request.repeat > 1) return seriesOf(request, Array.from({ length: request.repeat }, () => readStrike(request, attack())));
+  return readDice(request, attack());
 }
 
 /** A d20 check against a bonus. */

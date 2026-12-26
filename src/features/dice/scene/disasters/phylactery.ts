@@ -3,8 +3,12 @@ import { burning, BURNT, WHOLE } from '../burning';
 import {
   between, clamp01, easeOut, envelope, TAU,
 } from '../criticalEffect';
-import { addCircle, addMist, addWisps } from '../triumphs/decor';
+import { addCircle, addShockwave, addWisps } from '../triumphs/decor';
 import { addFlames } from '../triumphs/ember';
+import { addGrains } from '../triumphs/grains';
+import {
+  addBreaths, beatsAt, escapees, ESCAPING, sparksOfSouls, swirling,
+} from '../triumphs/haunt';
 import {
   addSouls, runesOnce, SOULS, starOnce,
 } from '../triumphs/phylactery';
@@ -15,7 +19,7 @@ import { around, type Theatre, type Triumph } from '../triumphs/theatre';
 import { puffOnce } from './mishaps';
 
 /** Those that it had let go come back, one after the other. It was not made for so many, and it burns. */
-const [FIRST, APART] = [0.62, 0.115];
+const [FIRST, APART] = [0.6, 0.085];
 const FULL = FIRST + (SOULS - 1) * APART;
 const [CATCHES, GONE] = [FULL + 0.12, FULL + 1.18];
 
@@ -39,7 +43,8 @@ function consume(theatre: Theatre) {
 }
 
 export const devoured: Triumph = (theatre) => {
-  theatre.lasts(3.3);
+  // Something still moves in it: it goes on until somebody sends it away, or it would freeze.
+  theatre.lasts(Infinity);
   /** It takes a jolt each time that one of them goes in. */
   const taken = (seconds: number) => Array.from({ length: SOULS }, (_, index) => FIRST + index * APART).reduce((sum, at) => sum + (seconds > at ? Math.exp(-11 * (seconds - at)) : 0), 0);
   const filled = (seconds: number) => clamp01((seconds - FIRST) / (FULL - FIRST));
@@ -50,9 +55,19 @@ export const devoured: Triumph = (theatre) => {
       lift: 0.75 * ease(seconds / 0.45) * (1 - down), turn: 0.14 * Math.sin(seconds * 2.2) * (1 - down) + Math.sin(seconds * 57) * dread, x: Math.sin(seconds * 73) * dread, y: Math.cos(seconds * 67) * dread, size: 1 + 0.07 * Math.min(1.5, jolt) + 0.06 * filled(seconds) * (1 - down),
     };
   });
-  theatre.strike({ at: CATCHES, shake: 0.09 });
-  addMist(theatre, 12, {
-    light: '150 14 38', reach: [2, 5.2], from: 0, to: 3.3, strength: 0.26,
+  theatre.strike({ at: CATCHES, shake: 0.2 });
+  // It breathes in, and cannot stop. Then all of it comes out, and what is left is grey.
+  const heart = beatsAt([0.15, 0.7, 1.1, 1.38, CATCHES]);
+  addBreaths(theatre, (seconds) => {
+    const over = seconds - CATCHES;
+    return {
+      ...heart(seconds), power: clamp01(seconds / 0.5) * (1 + 0.5 * filled(seconds)) * (1 - 0.8 * ease((seconds - GONE) / 0.6)), flow: over < 0 ? seconds * 0.24 + seconds ** 2 * 0.14 : CATCHES * 0.24 + CATCHES ** 2 * 0.14 - over * 0.5, dead: ease((seconds - CATCHES - 0.35) / 0.8),
+    };
+  });
+  addGrains(theatre, sparksOfSouls(700, [0.05, CATCHES - 0.6]), { flight: swirling(''), until: CATCHES + 0.4, order: 3 });
+  addGrains(theatre, escapees(1100, CATCHES + 0.06), { flight: ESCAPING, until: 3.8, order: 6 });
+  addShockwave(theatre, {
+    at: CATCHES, light: '255 90 118', reach: 13, strength: 0.8,
   });
   // The circle stays to the end: it has done this before.
   addCircle(theatre, {
@@ -89,10 +104,10 @@ export const devoured: Triumph = (theatre) => {
     return { power: age < 0 ? 0 : (0.34 + 0.26 * Math.exp(-3 * age)) * easeOut(age / 0.2) * (1 - ease((seconds - GONE + 0.25) / 0.6)) };
   }, true);
   // What goes up with the smoke.
-  theatre.swarm(60, {
+  theatre.swarm(40, {
     map: paintSpot('255 255 255', 0.3), colors: [0xffc8d0, 0xf25c78, 0xc82f4a], additive: true, order: 5, z: 1.8,
   }, (index) => {
-    const [side, speed, sway, size, start] = [between(-0.95, 0.95), between(1.6, 4.4), between(0, TAU), between(0.07, 0.2), CATCHES + (index / 60) * (GONE - CATCHES)];
+    const [side, speed, sway, size, start] = [between(-0.95, 0.95), between(1.6, 4.4), between(0, TAU), between(0.07, 0.2), CATCHES + (index / 40) * (GONE - CATCHES)];
     return (seconds) => {
       const age = seconds - start;
       const left = envelope(age, [0, 0.08, 0.35, 0.95]);
@@ -100,7 +115,7 @@ export const devoured: Triumph = (theatre) => {
     };
   });
   // And what stays: a handful of ash.
-  const ashes = 90;
+  const ashes = 70;
   theatre.swarm(ashes, { colors: [0x8a7d80, 0x544a4c, 0xb0a3a6, 0x322b2d], order: 3, z: 0.03 }, (index) => {
     const [angle, away, size, start] = [around(index, ashes, 3), 1.05 * Math.sqrt(Math.random()) * between(0.6, 1.2), between(0.05, 0.14), CATCHES + 0.25 + Math.random() * (GONE - CATCHES - 0.2)];
     return (seconds) => {

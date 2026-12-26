@@ -10,6 +10,7 @@ export const shortcuts = {
   tryExample: { fr: 'Essayer « {query} » : {meaning}', en: 'Try “{query}”: {meaning}' },
   openPaletteShortcut: { fr: 'Chercher ou lancer une commande', en: 'Search or run a command' },
   undoShortcut: { fr: 'Annuler la dernière modification', en: 'Undo the last change' },
+  redoShortcut: { fr: 'Rétablir ce qui vient d’être annulé', en: 'Redo what was just undone' },
   inspirationShortcut: { fr: 'Gagner ou dépenser l’inspiration', en: 'Gain or spend inspiration' },
   historyShortcut: { fr: 'Ouvrir l’historique', en: 'Open history' },
   settingsShortcut: { fr: 'Ouvrir les paramètres', en: 'Open settings' },

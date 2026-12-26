@@ -40,8 +40,8 @@ test('finds dice by playing and points to the notebook for the rest', ANY_SCREEN
   await page.keyboard.press('Escape');
 
   // The search never names a set that is still to be found, not even to who knows it.
-  const search = await searchQuery(page, 'Os ancien');
-  await expect(page.locator('.palette').getByText('Os ancien')).toHaveCount(0);
+  const search = await searchQuery(page, 'Œil d’Horus');
+  await expect(page.locator('.palette').getByText('Œil d’Horus')).toHaveCount(0);
   await search.press('Enter');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')).found)).toEqual(['ember']);
 });
@@ -182,7 +182,7 @@ test('opens the whole box to who insists on the d20, then forgets it all', async
   await expect(sets(page)).toHaveCount(0);
   await expectSaved(page, { jeu_de_des: 'gems' });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')))).toEqual({
-    found: [], hasCat: false, cat: { coat: 'grey', collar: 'none', name: '' }, memories: {}, race: null, eclipse: null, lastSight: null, deeds: {}, themes: [], fights: {}, clues: false, read: 0,
+    found: [], hasCat: false, cat: { coat: 'grey', collar: 'none', name: '' }, memories: {}, race: null, tower: null, eclipse: null, lastSight: null, deeds: {}, themes: [], fights: {}, clues: false, read: 0,
   });
 });
 
@@ -266,7 +266,7 @@ test('shows a natural 20 and a natural 1 to who asks, and counts them nowhere', 
   await expect(page.getByRole('dialog', { name: 'Paramètres de la fiche' })).toBeVisible();
   // The Gems have the storm.
   await failure.click();
-  await expect(effect('rain')).toBeVisible();
+  await expect(effect('gems-failure')).toBeVisible();
   await expect(page.locator('.dice-overlay')).toContainText('Échec critique');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');

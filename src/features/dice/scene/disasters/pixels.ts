@@ -6,13 +6,14 @@ import {
 } from '../criticalEffect';
 import { once, paintTexture } from '../textures';
 import { skinOf } from '../triumphs/pieces';
+import {
+  addBlast, FRAMES_A_SECOND, SQUARE,
+} from '../triumphs/pixelSky';
 import { around, type Triumph } from '../triumphs/theatre';
 import { tossed } from './mishaps';
 
 /** Somebody has lit it. It blinks, swells, and there is only a hole left. Everything here moves by squares, and a few times a second. */
-const FRAMES_A_SECOND = 12;
 const inFrames = (seconds: number) => Math.floor(seconds * FRAMES_A_SECOND + 1e-6) / FRAMES_A_SECOND;
-const SQUARE = 0.24;
 const onGrid = (place: number) => Math.round(place / SQUARE) * SQUARE;
 /** When it is lit, and when it goes off. */
 const [LIT, BLOWS] = [0.25, 1.5];
@@ -21,15 +22,6 @@ const BLINKS = [[0.33, 0.5], [0.75, 0.92], [1.17, BLOWS]] as const;
 
 const sharp = <T extends ReturnType<typeof paintTexture>>(texture: T) => Object.assign(texture, { magFilter: NearestFilter, minFilter: NearestFilter, generateMipmaps: false });
 
-const PUFF = ['....xxx...', '..xxxxxx..', '.xxxxxxxx.', '.xxxxxxxxx', 'xxxxxxxxxx', 'xxxxxxxxxs', '.xxxxxxxss', '.sxxxxxss.', '..sss.ss..'];
-/** A cloud that nothing rounds off, then what is left of it: more and more holes. */
-const puffsOnce = once(() => [0, 0.16, 0.42, 0.72].map((lost) => sharp(paintTexture(10, (context) => {
-  PUFF.forEach((row, y) => [...row].forEach((mark, x) => {
-    if (mark === '.' || Math.random() < lost) return;
-    context.fillStyle = mark === 's' ? '#d3d3dc' : '#ffffff';
-    context.fillRect(x - 5, y - 5, 1, 1);
-  }));
-}))));
 const LIGHT = ['....xxxx....', '..xxxxxxxx..', '.xxxxxxxxxx.', '.xxxxxxxxxx.', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx'];
 const lightOnce = once(() => sharp(paintTexture(12, (context) => {
   [...LIGHT, ...[...LIGHT].reverse()].forEach((row, y) => [...row].forEach((mark, x) => {
@@ -94,8 +86,11 @@ export const blownUp: Triumph = (theatre) => {
       lift: 4 * jump * (1 - jump) * 0.55, turn: 0, size: 1 + 0.24 * swollen, isGone: seconds >= BLOWS,
     };
   });
-  theatre.strike({ at: BLOWS, shake: 0.17 });
-
+  theatre.strike({ at: BLOWS, shake: 0.3 });
+  addBlast(theatre, (seconds) => {
+    const age = inFrames(seconds) - inFrames(BLOWS);
+    return { blast: seconds < BLOWS ? 0 : 0.34 + 0.66 * easeOut((age + 0.04) / 0.36), cold: clamp01((age - 0.16) / 0.86) };
+  });
   // White all over: the same shape, a little larger, over the die.
   const white = new MeshBasicMaterial({
     color: 0xffffff, transparent: true, opacity: 0.78, toneMapped: false, depthWrite: false,
@@ -120,23 +115,6 @@ export const blownUp: Triumph = (theatre) => {
   theatre.sheet({ map: holeOnce(), order: 1, z: 0.012 }, (seconds) => (seconds >= BLOWS ? { width: HOLE * SQUARE } : null));
   // One picture of light, no more.
   theatre.sheet({ map: lightOnce(), order: 7, z: 2.3 }, (seconds) => (seconds >= BLOWS && seconds < BLOWS + 0.09 ? { width: 4.4 } : null));
-  // The cloud, puff after puff, in four pictures.
-  const puffs = Array.from({ length: 34 }, (_, index) => ({
-    angle: index * 2.39996, away: 0.3 + 2.7 * Math.sqrt(index / 34), size: between(1.3, 2.4), late: (index % 5) * 0.05, lasts: between(0.6, 1.05),
-  }));
-  puffsOnce().forEach((map, picture) => theatre.swarm(puffs.length, {
-    map, colors: [0xffffff, 0xe9e9ee, 0xd2d2da, 0xf8f4ec, 0xbcbcc8], order: 6, z: 2.1 + picture * 0.01,
-  }, (index) => {
-    const {
-      angle, away, size, late, lasts,
-    } = puffs[index];
-    return (seconds) => {
-      const age = (inFrames(seconds) - inFrames(BLOWS + late)) / lasts;
-      if (age < 0 || age >= 1 || seconds < BLOWS || Math.floor(age * 4) !== picture) return null;
-      const reach = away * (0.35 + 0.65 * easeOut(age * 1.6));
-      return { x: onGrid(Math.cos(angle) * reach), y: onGrid(Math.sin(angle) * reach + age * 0.9), width: size * (1 - picture * 0.13) };
-    };
-  }));
   // Bits of the ground, and of the die: squares, whatever it was before.
   const debris = (count: number, colors: number[], fast: number, order: number) => theatre.swarm(count, { colors, order, z: 0.3 }, (index) => {
     const [angle, speed, up, size] = [around(index, count), between(1.6, fast), between(3, 9), SQUARE * (index % 3 ? 1 : 1.5)];

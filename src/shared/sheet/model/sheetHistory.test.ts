@@ -5,6 +5,7 @@ import {
   getSheetActionMergeKey,
   MAX_HISTORY_ENTRIES,
   recordSheetAction,
+  redoSheetHistory,
   rollbackSheetHistory,
   type SheetHistoryEntry,
 } from './sheetHistory';
@@ -54,6 +55,19 @@ describe('sheet history', () => {
     }]);
   });
 
+  test('two actions that cancel each other out have both happened, a slip of the keyboard has not', () => {
+    const change = (id: string, before: unknown, after: unknown) => ({
+      ...action(id, 0, 1000, 'etats'),
+      changes: [{
+        field: 'etats', before, after, beforePresent: before !== undefined, afterPresent: after !== undefined,
+      }],
+    });
+    const cured = recordSheetAction([], change('cured', 'poisoned', undefined), false);
+    const again = change('again', undefined, 'poisoned');
+    assert.deepEqual(recordSheetAction(cured, again, true).map(({ id }) => id), ['again', 'cured']);
+    assert.deepEqual(recordSheetAction(cured, again, true, true), []);
+  });
+
   test('does not group unrelated or later actions', () => {
     const first = recordSheetAction([], action('first', 0, 1000, 'name'), false);
     const otherField = recordSheetAction(first, action('other', 1, 1100, 'level'), false);
@@ -86,10 +100,10 @@ describe('sheet history', () => {
         }],
       },
     ];
-    const result = rollbackSheetHistory(history, 'selected');
+    const result = rollbackSheetHistory({ done: history, undone: [] }, 'selected');
 
-    assert.deepEqual(result.data, { hp: '1' });
-    assert.deepEqual(result.history.map(({ id }) => id), ['older']);
+    assert.deepEqual(result?.data, { hp: '1' });
+    assert.deepEqual(result?.done.map(({ id }) => id), ['older']);
   });
 
   test('rolls back the only history entry and removes it', () => {
@@ -101,10 +115,29 @@ describe('sheet history', () => {
       }],
     };
 
-    const result = rollbackSheetHistory([onlyAction], 'only');
+    const result = rollbackSheetHistory({ done: [onlyAction], undone: [] }, 'only');
 
-    assert.deepEqual(result.data, { hp: '1' });
-    assert.deepEqual(result.history, []);
+    assert.deepEqual(result?.data, { hp: '1' });
+    assert.deepEqual([result?.done, result?.undone], [[], [onlyAction]]);
+  });
+
+  test('goes back and forth along its line of time without losing anything', () => {
+    type Sheet = Record<string, unknown>;
+    const start: Sheet = { hp: '10' };
+    const states: Sheet[] = [start, { hp: '6' }, { hp: '6', note: 'Aïe' }, { note: 'Aïe' }];
+    const done = states.slice(1).reduce<SheetHistoryEntry<Sheet>[]>((history, after, index) => recordSheetAction(history, {
+      id: String(index), timestamp: index, mergeKey: null, before: states[index], changes: getSheetChanges(states[index], after),
+    }, false), []);
+    const back = rollbackSheetHistory({ done, undone: [] }, '1');
+    assert.deepEqual([back?.data, back?.done.map(({ id }) => id), back?.undone.map(({ id }) => id)], [{ hp: '6' }, ['0'], ['2', '1']]);
+    const further = rollbackSheetHistory(back!, '0');
+    assert.deepEqual([further?.data, further?.undone.map(({ id }) => id)], [start, ['2', '1', '0']]);
+    // Only some of the way, then to the end, where a field is gone.
+    const forth = redoSheetHistory(further!, '1');
+    assert.deepEqual([forth?.data, forth?.done.map(({ id }) => id), forth?.undone.map(({ id }) => id)], [{ hp: '6', note: 'Aïe' }, ['1', '0'], ['2']]);
+    const end = redoSheetHistory(forth!, '2');
+    assert.deepEqual([end?.data, end?.done, end?.undone], [{ note: 'Aïe' }, done, []]);
+    assert.equal(redoSheetHistory(end!, '2'), null);
   });
 
   test('leaves history unchanged when the selected action no longer exists', () => {
@@ -112,10 +145,9 @@ describe('sheet history', () => {
       ...action('newest', 2, 3000),
       before: { hp: '2' },
     }];
-    const result = rollbackSheetHistory(history, 'missing');
+    const result = rollbackSheetHistory({ done: history, undone: [] }, 'missing');
 
-    assert.equal(result.data, undefined);
-    assert.equal(result.history, history);
+    assert.equal(result, null);
   });
 
   test('tracks each field value before and after the action', () => {

@@ -11,7 +11,7 @@ import {
 /** Watches the dice and the sheet for what earns a set. */
 export function useDeeds(character: string) {
   const { log, thrownByHand } = useDice();
-  const { data, actionHistory } = useSheet();
+  const { data, actionHistory, undoneActions } = useSheet();
   const theme = fieldText(data.theme) || DEFAULT_THEME;
   const who = fieldText(data.nom_personnage);
   const { found } = useCollection();
@@ -31,7 +31,8 @@ export function useDeeds(character: string) {
 
   useEffect(() => {
     const fresh = actionHistory.flatMap((entry) => sinceLastLook(entry, seen.current.get(entry.id)) ?? []).reverse();
-    seen.current = new Map(actionHistory.map((entry) => [entry.id, entry]));
+    // Done again, an action has already done what it had to.
+    seen.current = new Map([...undoneActions, ...actionHistory].map((entry) => [entry.id, entry]));
     fresh.forEach((change) => recordChange(change, character));
-  }, [actionHistory, character]);
+  }, [actionHistory, undoneActions, character]);
 }

@@ -170,3 +170,11 @@ test('three dice picked up are worth a second chance', () => {
   play(race, 1);
   assert.deepEqual([race.dice, race.rerolls], [0, 1]);
 });
+
+test('a second lasts a second, whatever the screen', () => {
+  for (const hertz of [60, 75, 90, 120, 144, 165, 240]) {
+    const race = createRace(WIDE, 1);
+    for (let picture = 0; picture < hertz; picture += 1) advance(race, 1 / hertz);
+    assert.ok(Math.abs(race.time - 1) < 0.01, `${hertz} Hz: ${race.time}`);
+  }
+});

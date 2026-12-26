@@ -11,7 +11,12 @@ const GOLD_EDGE = ['#b45600', '#ffb01c', '#fff0a4'];
 const ASH = ['#070405', '#150b0b', '#2c1211'];
 /** What lies under the water line of an iceberg. */
 const BLUE_ICE = ['#045cd0', '#0f86f4', '#2ea8ff', '#66ccff', '#bdeeff'];
-const IVORY = ['#8a683f', '#bd9f70', '#dfcba2', '#f0e5c9', '#fbf6e8'];
+/** Mother-of-pearl: white, with something of a cold morning in its shade. */
+const NACRE = ['#a9a3b4', '#cfcad6', '#e9e6ec', '#f7f5f6', '#ffffff'];
+const LUSTRE = ['#ffd3e4', '#fff0dc', '#d2f5e6', '#cfe4ff', '#e6d5ff', '#ffd3e4'];
+/** What the jewellers of the Nile set in gold: turquoise, lapis and carnelian. */
+const INLAYS = ['#1c98a0', '#2148ac', '#b8401f'];
+const GOLD_BEVEL = ['#8a5a1a', '#dba93f', '#f8e2a0'];
 const STEEL = ['#4d5561', '#8a94a3', '#bcc5d1', '#e2e8ef', '#ffffff'];
 const SILVER_INK = ['#ffffff', '#eaf2ff', '#aebfd6', '#ffffff'];
 /** What holds the two halves of fate together. */
@@ -44,11 +49,13 @@ const OUTLINE = ['#2a1f2d', '#35282e', '#4a3a42'];
 
 /** The darker tones of a gem, to write on a pale die. */
 const inkOf = ({ ramp }: Gem) => [ramp[2], ramp[1], ramp[0], ramp[1]];
-/** A colour with this share of white. */
-const paled = (hex: string, share: number) => `#${[1, 3, 5].map((at) => {
-  const channel = Number.parseInt(hex.slice(at, at + 2), 16);
-  return Math.round(channel + (255 - channel) * share).toString(16).padStart(2, '0');
+/** A colour with this share of another. */
+const blended = (hex: string, other: string, share: number) => `#${[1, 3, 5].map((at) => {
+  const [own, its] = [hex, other].map((color) => Number.parseInt(color.slice(at, at + 2), 16));
+  return Math.round(own + (its - own) * share).toString(16).padStart(2, '0');
 }).join('')}`;
+const paled = (hex: string, share: number) => blended(hex, '#ffffff', share);
+const deepened = (hex: string, share: number) => blended(hex, '#0a0610', share);
 /** The very colour of the gem, light enough for that ink to be read on it: a result may land on the most coloured side. */
 const dyeOf = ({ ramp }: Gem) => [ramp[2], paled(ramp[2], 0.1), paled(ramp[2], 0.24), paled(ramp[2], 0.4), paled(ramp[2], 0.86)];
 /** Another matter into which the gem has run, with its ink for the numerals: darker than the stain, since they are thin. */
@@ -73,6 +80,8 @@ const turned = (own: Gem, ownHue: readonly [hue: number, reach: number]) => ({ h
 interface DiceSet {
   id: string;
   nameKey: TranslationKey;
+  /** What else the search answers to: its name on a keyboard without ligatures, and those that it had before. */
+  alsoCalled?: string;
   matter: Matter;
   /** Any die but the d20, and the d20 too when it is not to have the colour of the theme. */
   others: (sides: number, theme: GemName) => Gem;
@@ -119,9 +128,27 @@ const flavoured = ({ hue, ramp }: Gem): Gem => ({
   hue, ramp: [ramp[1], ramp[2], ramp[2], paled(ramp[2], 0.04), paled(ramp[2], 0.16)], metal: [ramp[1], ramp[0], ramp[0], ramp[0]], halo: paled(ramp[4], 0.6), edge: [ramp[2], paled(ramp[2], 0.3), paled(ramp[2], 0.62)], cast: [ramp[2]],
 });
 
-const OLD_BLACK = ['#08080a', '#131316', '#1f1f23', '#2e2d31', '#454348'];
-/** Its corners have seen better days. */
-const WORN = ['#3b3834', '#6f6a61', '#a49c8e'];
+/** What the monks ground into powder, from its thickest coat to its thinnest. */
+const PIGMENTS = {
+  purple: ['#2c0d20', '#471732', '#63234a', '#7f3a63', '#a2648a'],
+  verdigris: ['#12302f', '#1f4c49', '#33706b', '#55928a', '#8fbab0'],
+  madder: ['#3d1210', '#6a211b', '#963a2f', '#b45c4c', '#d19484'],
+  indigo: ['#111c31', '#1d304f', '#2f4a72', '#4f6c93', '#8aa1bd'],
+  sap: ['#20280c', '#384416', '#566626', '#77874a', '#a6b178'],
+  folium: ['#33182f', '#57304f', '#7d4d73', '#9f7395', '#c5a5bd'],
+} as const;
+type Pigment = keyof typeof PIGMENTS;
+/** That of its letters, and that of every other side. */
+const PAINTED: Partial<Record<number, readonly [Pigment, Pigment]>> = {
+  4: ['folium', 'indigo'], 6: ['sap', 'purple'], 8: ['indigo', 'folium'], 10: ['madder', 'indigo'], 12: ['verdigris', 'madder'], 20: ['purple', 'verdigris'],
+};
+const GOLD_LEAF = ['#fff9e0', '#ffdf8c', '#dea23c', '#fff0b8'];
+const LEAF_EDGE = ['#7a5320', '#c99a45', '#f6e0a2'];
+/** Calfskin, before anything is painted on it. */
+const VELLUM = ['#cfb483', '#e2cd9f', '#efdfb9', '#f7ebcf', '#fdf6e4'];
+const illuminated = (hue: number, ramp: readonly string[], stain: readonly string[]): Gem => ({
+  hue, ramp, stain, metal: GOLD_LEAF, halo: '#22100a', edge: LEAF_EDGE,
+});
 
 const MOONSTONE = ['#04050b', '#121625', '#2b3147', '#969db3', '#e9ebf2'];
 const [BY_NIGHT, BY_DAY] = [['#ffffff', '#e8ecfa', '#aab3cc', '#f4f6ff'], ['#2a2f42', '#171b2a', '#090b14', '#1d2233']];
@@ -212,14 +239,17 @@ export const DICE_SETS = [
   {
     id: 'bone',
     nameKey: 'boneDice',
+    alsoCalled: 'oeil d\'horus os ancien ancient bone',
     matter: {
-      grain: 'rings', hand: 'knife', roughness: 0.52, metalness: 0, inkMetalness: 0, clearing: 0.45, gloss: 0.2, glow: 0.16, flakes: { count: 20, size: 0.7, color: '#a98a5e' },
+      grain: 'carved', hand: 'knife', roughness: 0.3, metalness: 0, inkMetalness: 0, clearing: 0.5, gloss: 0.8, glow: 0.26, iridescence: 0.8, relief: 0.8, flakes: { count: 0, size: 1 },
     },
     others: () => ({
-      hue: 40, ramp: IVORY, metal: ['#5a3a22', '#3a2314', '#1f120a', '#4a2e1a'], halo: IVORY[4],
+      hue: 40, ramp: NACRE, lustre: LUSTRE, stain: INLAYS, metal: ['#23428f', '#162c6c', '#0a1740', '#1d3880'], halo: NACRE[4], edge: GOLD_BEVEL,
     }),
-    // The ink of the numerals has soaked into the bone.
-    d20: (theme) => dyed(theme, IVORY),
+    // The same pearl, with the stones of the theme.
+    d20: (theme) => ({
+      hue: theme.hue, ramp: NACRE, lustre: LUSTRE, stain: [theme.ramp[2], theme.ramp[1], paled(theme.ramp[2], 0.3)], metal: [theme.ramp[1], theme.ramp[1], theme.ramp[0], theme.ramp[1]], halo: NACRE[4], edge: GOLD_BEVEL,
+    }),
   },
   {
     id: 'frost',
@@ -390,24 +420,33 @@ export const DICE_SETS = [
     d20: (theme) => ({ ...flavoured(theme), stain: ['#ffffff'] }),
   },
   {
-    // The one that every other set leaves aside. Nobody has looked after it for years.
+    // Its name on the sheets is that of its first life: a black set that nobody took.
     id: 'forgotten',
     nameKey: 'forgottenDice',
-    ownHue: [40, 0],
+    // Its purple. The gold and the other pigments do not turn.
+    ownHue: [324, 30],
     matter: {
-      grain: 'dust', roughness: 0.86, metalness: 0, inkMetalness: 0.1, clearing: 1.2, gloss: 0.06, glow: 0.4, flakes: { count: 0, size: 1 },
+      grain: 'illuminated', roughness: 0.6, metalness: 0, inkMetalness: 0.85, clearing: 1.1, gloss: 0.28, glow: 0.42, relief: 0.7, flakes: { count: 0, size: 1 },
     },
-    others: () => ({
-      hue: 40, ramp: OLD_BLACK, metal: ['#f1e8d6', '#d9ccb2', '#b5a688', '#e2d6be'], edge: WORN,
-    }),
-    // Its numbers are all that has kept a colour.
-    d20: ({ hue, ramp }) => ({
-      hue, ramp: OLD_BLACK, metal: [paled(ramp[2], 0.6), paled(ramp[2], 0.34), ramp[2], paled(ramp[2], 0.42)], edge: WORN,
-    }),
-    // Nobody had wiped this one.
-    dropped: { hue: 0, ramp: ['#4c4a47', '#5e5b57', '#716d68', '#85817b', '#9a958e'], metal: ['#cfc9bf', '#c3bdb2', '#b3ada2', '#c9c3b8'] },
-    renewed: (gem) => [{ ...gem, edge: [gem.metal[2] ?? gem.metal[0], gem.metal[1] ?? gem.metal[0], gem.metal[0]] }, {
-      grain: 'lacquer', roughness: 0.08, metalness: 0.1, inkMetalness: 0.25, clearing: 1.2, gloss: 1, glow: 0.8, flakes: { count: 12, size: 0.7 },
+    others: (sides) => {
+      const [main, second] = PAINTED[sides] ?? ['purple', 'verdigris'];
+      return illuminated(324, PIGMENTS[main], PIGMENTS[second]);
+    },
+    // A whole book in one pigment, and in its darkest coat on every other side.
+    d20: ({ hue, ramp }) => illuminated(
+      hue,
+      [deepened(ramp[2], 0.62), deepened(ramp[2], 0.36), deepened(ramp[2], 0.14), ramp[2], paled(ramp[2], 0.3)],
+      [deepened(ramp[2], 0.78), deepened(ramp[2], 0.66), deepened(ramp[2], 0.54), deepened(ramp[2], 0.42), deepened(ramp[2], 0.2)],
+    ),
+    // A page that nobody has painted yet.
+    dropped: {
+      hue: 0, ramp: ['#6d6a64', '#8a867f', '#a5a199', '#bbb7ae', '#d0ccc3'], metal: ['#3a3835', '#33312e', '#2a2826', '#363431'], halo: '#cfcbc2',
+    },
+    // The same page, once the water has run over it.
+    renewed: ({ ramp }) => [{
+      hue: 40, ramp: VELLUM.map((tone) => blended(tone, ramp[2], 0.2)), metal: ['#6b4526', '#55341a', '#432812', '#5c3a1f'], halo: '#fbf3df', edge: ['#a98d5c', '#d5bd8c', '#f7ebcf'],
+    }, {
+      grain: 'illuminated', roughness: 0.78, metalness: 0, inkMetalness: 0.1, clearing: 1, gloss: 0.1, glow: 0.46, relief: 0.7, flakes: { count: 0, size: 1 },
     }],
   },
   {
@@ -457,7 +496,7 @@ export function pairedOff<Die extends { sides: number }>(id: DiceSetId, dice: re
   return dice.map((die, index) => (seconds.includes(index) ? { ...die, isSecond: true } : die));
 }
 
-/** All of its dice have the same colour, and may take another one together. */
+/** All of its dice may take the colour of one gem together. */
 export const hasOneColor = (id: DiceSetId) => diceSetNamed(id).ownHue !== undefined;
 /** The colour of the d20 of a character. A set of a single colour keeps its own as long as nobody asks for another one. */
 export const diceColorOf = (data: SheetData, set: DiceSetId): D20Color => askedColorOf(data) ?? (hasOneColor(set) ? 'set' : 'theme');

@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import {
-  Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Scene, Vector3,
+  Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Scene, Vector3, type MeshStandardMaterial, type ShaderMaterial,
 } from 'three';
 import { DICE_SETS, gemOfDie, type DiceSetId } from '../../model/diceSets';
 import { getDieMesh } from '../../model/dieMesh';
 import { RESIN } from '../../model/gems';
-import { DISASTER_GLOOM } from '../../model/disasterGloom';
 import { TRIUMPH_LIGHT } from '../../model/triumphLight';
 import {
   ARRIVES, centreOf, comeTo, makeRoom,
@@ -15,10 +14,14 @@ import { createConjunction } from '../conjunction';
 import { createCriticalFailure } from '../criticalFailure';
 import { createCriticalSuccess } from '../criticalSuccess';
 import { DISASTERS } from '../disasters';
+import { playBadly } from '../disasters/billiards';
 import { roomFor, tossed } from '../disasters/mishaps';
 import { createDieGeometry } from '../dieGeometry';
 import type { DiceStage } from '../diceStage';
 import type { DieFigure } from '../dieFigure';
+import {
+  BALL, BLACK, playWell, pocketsOf, RACK,
+} from './billiards';
 import { spreadAt } from './hoard';
 import { breakDie } from './pieces';
 import { pop, thrown } from './theatre';
@@ -81,12 +84,70 @@ function sizesIn(scene: Scene) {
   }).filter((least) => least > 0.02);
 }
 
+/** All that the eye can follow in the scene: where each piece is, how it is painted, and what its painting is told. */
+function stateOf(scene: Scene) {
+  const matrix = new Matrix4();
+  return new Map(scene.children.flatMap((object): [string, readonly number[]][] => {
+    if (!(object instanceof Mesh) || !object.visible || object.geometry.drawRange.count === 0) return [];
+    const materials = [object.material].flat() as (MeshBasicMaterial & Partial<ShaderMaterial & MeshStandardMaterial>)[];
+    if (materials.every(({ opacity }) => opacity < 0.03) || Math.min(object.scale.x, object.scale.y) < 0.02) return [];
+    object.updateMatrix();
+    const pieces = object instanceof InstancedMesh ? Array.from({ length: object.count }, (_, index) => {
+      object.getMatrixAt(index, matrix);
+      return matrix.elements[0] ** 2 + matrix.elements[1] ** 2 < 0.0004 ? 0 : [...matrix.elements];
+    }).flat() : [];
+    if (object instanceof InstancedMesh && pieces.every((value) => value === 0)) return [];
+    // It has left, and nobody follows it there.
+    if (Math.abs(object.position.x) > VIEW.width / VIEW.unit / 2 + 1.5) return [];
+    // What is folded or broken moves by its points.
+    const points = object.geometry.getAttribute('position');
+    const shape = 'instanceCount' in object.geometry ? [] : [0, 1, 2].map((axis) => Array.from({ length: points.count }, (_, index) => points.getComponent(index, axis) * (1 + (index % 7) * 0.1)).reduce((sum, value) => sum + value, 0) / 20);
+    const paints = materials.flatMap(({
+      opacity, color, uniforms = {}, vertexShader = '', fragmentShader = '', envMapRotation,
+    }) => [
+      opacity, ...(color ? color.toArray() : []), ...(envMapRotation ? [envMapRotation.x, envMapRotation.y, envMapRotation.z] : []),
+      // A painting that never reads the time does not move with it.
+      ...Object.entries(uniforms).flatMap(([name, { value }]) => (typeof value === 'number' && (vertexShader + fragmentShader).split(name).length > 2 ? [value] : [])),
+    ]);
+    return [[object.uuid, [...object.matrix.elements, ...pieces, ...shape, ...paints]]];
+  }));
+}
+
+/** What has changed in the scene between two of its states, and by how much at most. */
+function movedBetween(earlier: Map<string, readonly number[]>, later: Map<string, readonly number[]>) {
+  return [...new Set([...earlier.keys(), ...later.keys()])].reduce((most, id) => {
+    const [was, is] = [earlier.get(id), later.get(id)];
+    return Math.max(most, was && is ? was.reduce((worst, value, index) => Math.max(worst, Math.abs(value - is[index])), 0) : 1);
+  }, 0);
+}
+
+test('a scene stops once nothing moves in it any more, or it would freeze before the eyes of the player', () => {
+  const problems = DICE_SETS.flatMap(({ id }) => [true, false].map((isFailure) => ({ id, isFailure }))).flatMap(({ id, isFailure }) => {
+    const { scene, effect } = play(id, { isFailure });
+    let last = 0;
+    while (last < LONGEST && effect.draw(last, VIEW)) last += 1 / 60;
+    const [there, atTheEnd] = [sizesIn(scene), stateOf(scene)];
+    effect.draw(last + 0.3, VIEW);
+    const moved = movedBetween(atTheEnd, stateOf(scene));
+    effect.destroy();
+    const name = `${id}, on a ${isFailure ? 1 : 20}`;
+    if (last >= LONGEST) return isFailure && moved > 0.03 ? [] : [`${name}: it never stops, and nothing moves`];
+    return [
+      ...(moved < 0.03 ? [] : [`${name}: something still moves when it stops, at ${(last - ARRIVES).toFixed(2)} s, by ${moved.toFixed(2)}`]),
+      // What a 20 has brought is gone by then. A 1 may leave something on the table.
+      ...(isFailure || !there.length ? [] : [`${name}: ${there.length} pieces are cut before they have faded`]),
+    ];
+  });
+  assert.deepEqual(problems, []);
+});
+
 test('each set celebrates in its own way, and leaves nothing behind', () => {
   DICE_SETS.forEach(({ id }) => {
     const { scene, effect } = play(id);
     for (let seconds = 0; seconds < SHORTEST; seconds += 0.1) {
       assert.equal(effect.draw(seconds, VIEW), true, `${id} stops at ${seconds}`);
-      if (seconds > 1.2 && seconds < 2.3) assert.ok(sizesIn(scene).length > 4, `${id} is empty at ${seconds.toFixed(1)} s`);
+      // One picture may hold most of it: a page, a sky, thousands of grains.
+      if (seconds > 1.2 && seconds < 2.3) assert.ok(sizesIn(scene).length > 2, `${id} is empty at ${seconds.toFixed(1)} s`);
     }
     // The last picture stays until the result is dismissed.
     assert.equal(effect.draw(LONGEST, VIEW), false, id);
@@ -98,7 +159,7 @@ test('each set celebrates in its own way, and leaves nothing behind', () => {
 
 test('each set misses in its own way, faster than it celebrates, and takes everything back', () => {
   DICE_SETS.filter(({ id }) => id !== 'gems').forEach(({ id }) => {
-    assert.ok(DISASTERS[id] && DISASTER_GLOOM[id], `${id} has nothing of its own`);
+    assert.ok(DISASTERS[id], `${id} has nothing of its own`);
     // Wherever the die lies, on a wide screen as on a phone.
     for (const [view, x, y] of [[VIEW, 2, -1], [{ width: 390, height: 844, unit: 39 }, -3.4, 8], [{ width: 844, height: 390, unit: 39 }, 8, -3]] as const) {
       const { scene, effect } = play(id, {
@@ -109,7 +170,8 @@ test('each set misses in its own way, faster than it celebrates, and takes every
         if (last > 1.3 && last < 2.1) assert.ok(sizesIn(scene).length > 0, `${id} is empty at ${last.toFixed(1)} s`);
         last += 0.05;
       }
-      assert.ok(last > 2.4 + ARRIVES && last < 3.5 + ARRIVES, `${id} lasts ${last.toFixed(2)} s`);
+      // Those that are still alive by then go on until they are sent away.
+      assert.ok(last > 2.4 + ARRIVES && (last < 3.5 + ARRIVES || last >= LONGEST), `${id} lasts ${last.toFixed(2)} s`);
       // What is left on the table does not move any more, and nobody has lost it.
       sizesIn(scene);
       effect.destroy();
@@ -125,6 +187,24 @@ test('no failure needs more than a thousand pieces, and only one of them needs s
     const pieces = scene.children.reduce((sum, object) => sum + (object instanceof InstancedMesh ? object.count : 1), 0);
     assert.ok(pieces < (id === 'bone' ? 1050 : 420) && scene.children.length < 34, `${id}: ${pieces} pieces, ${scene.children.length} layers`);
     effect.destroy();
+  });
+});
+
+test('a scene plays around the die, and never takes the whole screen: only an eclipse does', () => {
+  // The rain of code falls all over the page, and the sky of the night has no edge: these two are meant to.
+  DICE_SETS.filter(({ id }) => !['eclipse', 'code', 'night'].includes(id)).forEach(({ id }) => {
+    [false, true].forEach((isFailure) => {
+      const { scene, effect } = play(id, { isFailure });
+      for (let seconds = 0; seconds < SHORTEST && effect.draw(seconds, VIEW); seconds += 0.1) {
+        scene.children.forEach((object) => {
+          if (!(object instanceof Mesh) || object instanceof InstancedMesh || !object.visible || (object.material as MeshBasicMaterial).opacity < 0.03) return;
+          // Something may cross it, as long as it is thin.
+          const wide = Math.min(Math.abs(object.scale.x), Math.abs(object.scale.y));
+          assert.ok(wide < 17, `${id}${isFailure ? ' 1' : ' 20'}: ${wide.toFixed(1)} at ${seconds.toFixed(1)} s`);
+        });
+      }
+      effect.destroy();
+    });
   });
 });
 
@@ -193,7 +273,7 @@ test('the die comes to the middle in a hop, before anything else shows', () => {
 
 test('the other dice step aside, when they are in the way', () => {
   const asideAt = (x: number, y: number) => {
-    const { x: left, y: up } = makeRoom({ x: 0, y: 1 }, layDie(x, y) as unknown as DieFigure)(1);
+    const { x: left, y: up } = makeRoom({ x: 0, y: 1 }, layDie(x, y) as unknown as DieFigure);
     return Math.hypot(x + left, y + up - 1);
   };
   assert.ok(Math.abs(asideAt(1, 1) - 2.8) < 0.001 && Math.abs(asideAt(0, 1) - 2.8) < 0.001);
@@ -278,4 +358,23 @@ test('the hoard spreads in a round, without a flat side', () => {
     // A circle of the same size bends by 1, and a wall by 0.
     assert.ok((here ** 2 + 2 * slope ** 2 - here * bend) / (here ** 2 + slope ** 2) ** 1.5 > 0.5, `${degree}°`);
   }
+});
+
+test('the balls are racked by the rules, and the black one ends the game, well or badly', () => {
+  assert.deepEqual([...RACK].sort((one, two) => one - two), Array.from({ length: 15 }, (_, index) => index + 1));
+  assert.equal(RACK[0], 1, 'the 1 is in front');
+  assert.equal(RACK[4], 8, 'the 8 is in the middle of the third row');
+  assert.notEqual(RACK[10] < 8, RACK[14] < 8, 'a solid and a stripe in the last corners');
+  [{ width: 24, height: 16 }, { width: 9, height: 19 }].forEach((span) => {
+    const well = playWell(span, 0, 0).map(({ potted }) => potted);
+    assert.ok(Math.max(...well) < 3, 'all of them go in, in time');
+    assert.equal(well.indexOf(Math.max(...well)), BLACK, 'and the black one is the last');
+    const badly = playBadly(span, 0, 0);
+    assert.deepEqual(badly.flatMap(({ potted }, index) => (potted < Infinity ? [index] : [])), [BLACK]);
+    badly.forEach(({ steps }, index) => {
+      if (index === BLACK) return;
+      const [left, up] = steps.slice(-6);
+      pocketsOf(span).forEach(([x, y]) => assert.ok(Math.hypot(left - x, up - y) > BALL, 'and nothing else is over a pocket'));
+    });
+  });
 });

@@ -1,24 +1,55 @@
-/* The last actions, the latest first. */
-.app-modal--history { width: min(660px, calc(100vw - 28px)); }
-.app-modal--history .hint { margin-top: 14px; }
-.history-list { border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
-.history-entry { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 13px 14px 13px 16px; }
-.history-entry + .history-entry { border-top: 1px solid var(--border); }
-.history-entry time { padding-top: 1px; color: var(--ink-light); font-size: 14px; }
-.history-entry strong { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
-.history-entry ul { display: grid; gap: 3px; }
-.history-entry ul li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; color: var(--note); font-size: 14.5px; overflow-wrap: anywhere; }
-.history-values { display: inline-block; white-space: pre-wrap; }
-.history-entry del { color: var(--removed); }
-.history-entry ins { color: var(--added); font-weight: 700; text-decoration: none; }
-.history-text { flex-basis: 100%; max-height: 180px; padding: 8px 12px; overflow: auto; border-radius: 8px; background: var(--parch-dark); color: var(--ink); font: 400 14.5px/1.5 var(--body-font); white-space: pre-wrap; }
-.history-text del { background: color-mix(in srgb, var(--removed) 12%, transparent); }
-.history-text ins { background: color-mix(in srgb, var(--added) 14%, transparent); }
-.history-rollback { min-width: 104px; min-height: 36px; padding: 4px 12px; border: 1px solid color-mix(in oklab, var(--red) 45%, var(--border)); border-radius: 9px; color: var(--red); font-size: 14px; font-weight: 700; }
-.history-rollback:is(:hover, [data-armed]) { border-color: var(--red); background: var(--red); color: var(--on-red); }
+/* The line of time of the sheet, the latest action first. */
+.app-modal--history { width: min(640px, calc(100vw - 28px)); }
+.app-modal--history .hint { margin-top: 12px; }
+
+.history-list { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+.history-entry { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 58px; align-items: center; gap: 4px 12px; min-height: 52px; padding: 7px 8px 7px 13px; }
+.history-entry + .history-entry { border-top: 1px solid color-mix(in oklab, var(--border) 65%, transparent); }
+.history-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: color-mix(in oklab, var(--action, var(--ink-light)) 15%, transparent); color: color-mix(in oklab, var(--action, var(--ink-light)) 78%, var(--ink)); }
+.history-icon .line-icon { width: 17px; height: 17px; }
+.history-entry[data-kind='life'] { --action: #c8413a; }
+.history-entry[data-kind='combat'] { --action: #b06a18; }
+.history-entry[data-kind='magic'] { --action: #6a4fd0; }
+.history-entry[data-kind='bag'] { --action: #a8862a; }
+.history-entry[data-kind='story'] { --action: #2b7fa8; }
+
+.history-what > strong { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.history-what ul { display: grid; gap: 1px; }
+.history-what li { display: flex; flex-wrap: wrap; gap: 0 9px; color: var(--note); font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.history-what li b { color: var(--ink); font-weight: 700; }
+.history-what li > span:first-child:not(:last-child):not([data-sign]) { color: var(--ink-light); }
+.history-what [data-sign] { color: var(--added); font-weight: 600; }
+.history-what [data-sign='−'] { color: var(--removed); }
+.history-text { display: -webkit-box; overflow: hidden; flex-basis: 100%; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.history-text[data-whole] { display: block; max-height: 220px; margin-top: 4px; padding: 8px 12px; overflow: auto; border-radius: 8px; background: var(--parch-dark); color: var(--ink); font: 400 14.5px/1.5 var(--body-font); white-space: pre-wrap; }
+.history-text del { color: var(--removed); }
+.history-text ins { color: var(--added); font-weight: 700; text-decoration: none; }
+.history-text[data-whole] del { background: color-mix(in srgb, var(--removed) 12%, transparent); }
+.history-text[data-whole] ins { background: color-mix(in srgb, var(--added) 14%, transparent); }
+.history-more { min-height: 24px; padding: 0; color: var(--red); font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+.history-side { display: grid; justify-items: end; gap: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history-side b { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.history-side b[data-tone='loss'] { color: var(--removed); }
+.history-side b[data-tone='gain'] { color: var(--added); }
+.history-side time { color: var(--ink-light); font-size: 13.5px; }
+
+/* It says how many actions go with this one, and they light up. */
+.history-go { display: inline-flex; min-width: 40px; min-height: 40px; align-items: center; justify-content: center; justify-self: end; gap: 3px; padding: 4px 8px; border-radius: 9px; color: var(--ink-light); font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.history-go .line-icon { width: 18px; height: 18px; }
+.history-go:is(:hover, :focus-visible) { background: var(--red); color: var(--on-red); }
+.history-entry[data-aimed] { background: color-mix(in oklab, var(--red) 9%, transparent); }
+.history-entry[data-aimed]:not([data-undone]) .history-what > strong { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* What was undone waits above the place where the sheet is. */
+.history-entry[data-undone]:not([data-aimed]) > :not(.history-go) { opacity: .5; }
+.history-entry[data-undone] .history-what > strong { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.history-entry[data-undone][data-aimed] .history-what > strong { text-decoration: none; }
+.history-here { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 8px 14px; border-block: 2px solid var(--red); background: color-mix(in oklab, var(--red) 7%, var(--paper)); font-size: 14.5px; }
+.history-here strong { color: var(--red); font-weight: 700; }
+.history-here span { color: var(--note); }
 
 @media (max-width: 760px) {
-  .history-entry { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; }
-  .history-entry > :is(time, div) { grid-column: 1; }
-  .history-rollback { grid-row: 1 / span 2; grid-column: 2; min-height: 42px; }
+  .history-entry { grid-template-columns: 28px minmax(0, 1fr) auto 50px; gap: 4px 9px; padding: 8px 5px 8px 10px; }
+  .history-go { min-width: 46px; min-height: 46px; }
 }

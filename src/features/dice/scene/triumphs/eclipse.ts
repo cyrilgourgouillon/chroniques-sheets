@@ -1,4 +1,5 @@
 import { clamp01, envelope, TAU } from '../criticalEffect';
+import { shockOf } from './crown';
 import { addPlanets } from './planets';
 import { addStars, ease } from './sky';
 import { pop, type Span, type Triumph } from './theatre';
@@ -42,6 +43,8 @@ export const eclipse: Triumph = (theatre) => {
         shade: shown * (0.5 + 0.22 * (1 - left)),
         crown: envelope(seconds, [TOTAL - 0.05, TOTAL + 0.42, RETURNS - 0.1, RETURNS + 0.03]),
         shadow: [22 - 44 * comes, comes ? 26 - 52 * goes : 99],
+        // The sun goes out, and the whole sky feels it.
+        shock: shockOf(seconds, { at: TOTAL, reach: 15, lasts: 0.95 }),
         spots: shown * clamp01(left * 6) ** 0.7,
       };
     },

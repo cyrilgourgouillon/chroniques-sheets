@@ -10,10 +10,14 @@ interface Magic {
   isMourning: boolean;
   /** Somebody runs away from a very large die. */
   isRacing: boolean;
+  /** Somebody piles dice up. */
+  isStacking: boolean;
+  /** All of the dice are thrown at once. */
+  isThrowingAll: boolean;
 }
 
 let magic: Magic = {
-  frogs: 0, fireworks: 0, isDark: false, isMourning: false, isRacing: false,
+  frogs: 0, fireworks: 0, isDark: false, isMourning: false, isRacing: false, isStacking: false, isThrowingAll: false,
 };
 const listeners = new Set<() => void>();
 
@@ -27,6 +31,8 @@ export const launchFireworks = () => change({ fireworks: magic.fireworks + 1 });
 export const setNight = (isDark: boolean) => change({ isDark });
 export const isNight = () => magic.isDark;
 export const setMourning = (isMourning: boolean) => change({ isMourning });
+export const setThrowingAll = (isThrowingAll: boolean) => change({ isThrowingAll });
+export const setStacking = (isStacking: boolean) => change({ isStacking });
 export const setRacing = (isRacing: boolean) => change({ isRacing });
 
 export const useMagic = () => useSyncExternalStore((listener) => {

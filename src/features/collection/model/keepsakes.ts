@@ -3,7 +3,7 @@ import { DAY_SIGHTS, NIGHT_SIGHTS, PARTY_SIGHTS } from '@/features/appearance/pi
 /** What the search understands and never offers. */
 export const WORD_KEEPSAKES = ['meow', 'abracadabra', 'tavern', 'mimic', 'cheat', 'dracarys', 'nox', 'mellon', 'yeepee', 'answer', 'dog', 'insult'] as const;
 /** What only happens to who plays. */
-export const EVENT_KEEPSAKES = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'whelp', 'nothing', 'grave', 'race', 'credits', 'code', 'ritual'] as const;
+export const EVENT_KEEPSAKES = ['jail', 'box', 'visit', 'moth', 'hamster', 'lostEye', 'marshmallow', 'whelp', 'nothing', 'grave', 'race', 'credits', 'code', 'everyDie', 'tower', 'ritual'] as const;
 export const SIGHT_KEEPSAKES = [...NIGHT_SIGHTS, ...DAY_SIGHTS, ...PARTY_SIGHTS] as const;
 
 export type WordKeepsake = (typeof WORD_KEEPSAKES)[number];

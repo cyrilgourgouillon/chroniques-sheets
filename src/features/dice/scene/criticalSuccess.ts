@@ -26,7 +26,7 @@ function addGlow(theatre: Theatre, light: string, strength: number) {
   const wave = paintDisc(256, [[0.74, `rgb(${light} / 0)`], [0.9, `rgb(${light} / 0.95)`], [0.95, `rgb(${light} / 0.6)`], [1, `rgb(${light} / 0)`]]);
   [0, 0.16].forEach((delay) => sheet({ map: wave, additive: true, z: 0.02 }, (seconds) => {
     const progress = (seconds - theatre.firstBlow - delay) / 0.85;
-    return progress > 0 && progress < 1 ? { width: 1 + easeOut(progress) * 22, opacity: strength * (1 - progress) ** 1.4 } : null;
+    return progress > 0 && progress < 1 ? { width: 1 + easeOut(progress) * 14, opacity: strength * (1 - progress) ** 1.4 } : null;
   }));
 }
 

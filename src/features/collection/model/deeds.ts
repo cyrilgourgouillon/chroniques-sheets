@@ -136,7 +136,7 @@ export function deedsOfRoll(roll: Roll, { theme, isByHand }: { theme: string; is
     naturalOnes: eligible ? Math.max(0, failures) : undefined,
     naturalTwenties: eligible ? Math.max(0, triumphs) : undefined,
     highestBlows: Math.max(0, countHighestBlows(roll) - (known ? countHighestBlows(known) : 0)),
-    twists: eligible ? countTwists(roll) : 0,
+    twists: eligible ? Math.max(0, countTwists(roll) - (known ? countTwists(known) : 0)) : 0,
     // The two of them have to fall together.
     conjunctions: eligible && !known && conjunctionOf(roll.dice) ? 1 : 0,
     handThrows: isByHand ? 1 : 0,

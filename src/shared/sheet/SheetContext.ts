@@ -6,8 +6,14 @@ export interface SheetContextValue {
   data: SheetData;
   update: (field: string, value: unknown, options?: { textArea?: boolean }) => void;
   apply: (transform: (current: SheetData) => SheetData, actionKey?: string) => void;
+  /** The latest comes first. */
   actionHistory: SheetHistoryEntry<SheetData>[];
+  /** Those that were undone, and can be done again until the sheet changes. The latest comes first too. */
+  undoneActions: SheetHistoryEntry<SheetData>[];
+  /** Undoes an action, and those that came after it. */
   rollback: (id: string) => void;
+  /** Does an action again, and those that came before it. */
+  redo: (id: string) => void;
 }
 
 export const SheetContext = createContext<SheetContextValue | null>(null);

@@ -1,39 +1,107 @@
-import { useEffect, type RefObject } from 'react';
-import { thrownDice, type Roll } from '../model/dice';
+import {
+  useCallback, useEffect, useRef, type RefObject,
+} from 'react';
+import {
+  diceOf, freshCritical, thrownDice, type Roll,
+} from '../model/dice';
 import { diceSetNamed } from '../model/diceSets';
-import type { CardSide, ThrowOptions } from '../scene/diceThrow';
+import type {
+  CardSide, LyingDie, ThrowOptions, ThrownDie,
+} from '../scene/diceThrow';
 
-/** Throws the dice of a roll in `scene`. Without animation, or without WebGL, the roll lands at once on its textual result. */
+type SceneModule = typeof import('../scene/diceThrow');
+type Animation = ReturnType<SceneModule['createDiceThrow']>;
+
+/** What is on the table, for the next throw to go on from there. */
+interface Table {
+  dice: readonly ThrownDie[];
+  lying: LyingDie[][];
+  cardSide?: CardSide;
+}
+
+const D20 = 20;
+/** Once it is there, a die is thrown again at once: the table is never empty in between. */
+let loaded: SceneModule | undefined;
+
+/** The dice of a new throw. The one that joins a first d20 is the second of the two, where they are not alike. */
+function freshDice(roll: Roll, set: ThrowOptions['set']): ThrownDie[] {
+  const isSecond = roll.completes && diceSetNamed(set).second ? true : undefined;
+  const all = diceOf(roll);
+  return thrownDice(roll).map((die, index) => ({ ...die, place: all.indexOf(die), ...(isSecond && !index ? { isSecond } : {}) }));
+}
+
+/** The same table, where one die is thrown again. What was dealt by an attack that misses in the end lies there until everybody knows. */
+function diceAgain(roll: Roll, { dice: before, lying }: Table): ThrownDie[] {
+  const { place: again, from = [] } = roll.completes?.again ?? {};
+  const onTable = (was: number | undefined) => before.findIndex(({ place }) => place !== undefined && place === was);
+  const isAlone = before.filter(({ sides }) => sides === D20).length % 2 === 1;
+  const next = diceOf(roll).flatMap((die, place): ThrownDie[] => {
+    const was = from[place];
+    if (was === undefined) return [{ ...die, place }];
+    const index = onTable(was);
+    // The first d20 of an advantage remembered too late has left the table: it comes back from above.
+    if (index < 0) return was === again ? [{ ...die, place }] : [];
+    return [{
+      ...die, place, lying: lying[index], isStaying: was !== again, isSecond: isAlone && lying[index][0].isSecond,
+    }];
+  });
+  const leaving = before.flatMap(({ place, ...die }, index) => (
+    place === undefined || from.includes(place) ? [] : [{
+      ...die, dropped: true, lying: lying[index], isStaying: true,
+    }]
+  ));
+  return [...next, ...leaving];
+}
+
+/**
+ * Throws the dice of a roll in `scene`. Without animation, or without WebGL, the roll lands at once on its textual result.
+ * Gives back what tells the dice where the result lies, for it to hide none of them, and which one is shown there.
+ */
 export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Roll, {
-  active, isAnimated, effects, reducedMotion, manual, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd,
-}: Omit<ThrowOptions, 'critical' | 'onTurnOver'> & { active: boolean; isAnimated: boolean; effects: boolean; onLand: (cardSide: CardSide) => void; onGrab: () => void }) {
+  active, isAnimated, effects, reducedMotion, manual, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd, onReroll, onAim,
+}: Omit<ThrowOptions, 'critical' | 'onTurnOver' | 'cardSide'> & { active: boolean; isAnimated: boolean; effects: boolean; onLand: (cardSide: CardSide) => void; onGrab: () => void }) {
+  const table = useRef<Table | null>(null);
+  const running = useRef<Animation | null>(null);
   useEffect(() => {
     if (active && !isAnimated) onLand('bottom');
     const host = scene.current;
     if (!active || !isAnimated || !host) return undefined;
     let cancelled = false;
-    let animation: ReturnType<typeof import('../scene/diceThrow').createDiceThrow> | undefined;
-    const land = (cardSide: CardSide) => { if (!cancelled) onLand(cardSide); };
-    // The one that joins a first d20 is the second of the two, where they are not alike.
-    const isSecond = roll.completes && diceSetNamed(set).second ? true : undefined;
-    const dice = thrownDice(roll).map((die, index) => (isSecond && !index ? { ...die, isSecond } : die));
-
-    import('../scene/diceThrow')
-      .then(({ createDiceThrow }) => {
-        if (cancelled) return undefined;
-        animation = createDiceThrow(host, dice, {
-          critical: effects ? roll.critical : null, reducedMotion, manual, power, spin, size, set, hasConjunction, onRitualEnd,
-        });
-        return animation.play(land, onGrab);
-      })
-      .catch((error: unknown) => {
-        console.error('The dice could not be drawn.', error);
-        land('bottom');
+    let animation: Animation | undefined;
+    const before = roll.completes?.again ? table.current : null;
+    const dice = before ? diceAgain(roll, before) : freshDice(roll, set);
+    let side = before?.cardSide;
+    const land = (cardSide: CardSide) => {
+      if (cancelled) return;
+      side = cardSide;
+      onLand(cardSide);
+    };
+    const start = async ({ createDiceThrow }: SceneModule) => {
+      if (cancelled) return;
+      animation = createDiceThrow(host, dice, {
+        critical: effects ? freshCritical(roll) : null, reducedMotion, manual, power, spin, size, set, hasConjunction, onRitualEnd, onReroll, onAim, cardSide: before?.cardSide,
       });
+      running.current = animation;
+      await animation.play(land, onGrab);
+    };
+
+    (loaded ? start(loaded) : import('../scene/diceThrow').then((module) => {
+      loaded = module;
+      return start(module);
+    })).catch((error: unknown) => {
+      console.error('The dice could not be drawn.', error);
+      land('bottom');
+    });
 
     return () => {
       cancelled = true;
+      table.current = animation ? { dice, lying: animation.readTable(), cardSide: side } : null;
+      running.current = null;
       animation?.destroy();
     };
-  }, [scene, roll, active, isAnimated, effects, reducedMotion, manual, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd]);
+  }, [scene, roll, active, isAnimated, effects, reducedMotion, manual, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd, onReroll, onAim]);
+
+  const uncover = useCallback((card: Element) => running.current?.uncover(card.getBoundingClientRect()), []);
+  const point = useCallback((place?: number) => running.current?.point(place), []);
+  return { uncover, point };
 }
