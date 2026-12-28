@@ -1,0 +1,11 @@
+{
+  "name": "dice-3d",
+  "projectType": "library",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "test": {
+      "command": "node --import tsx --test \"packages/dice-3d/src/**/*.test.ts\""
+    }
+  }
+}

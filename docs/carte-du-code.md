@@ -2,84 +2,92 @@
 
 Où se trouve quoi, pour qui arrive dans le projet, humain ou assistant. Le [readme](../README.md) dit ce que fait l’application, [decisions.md](decisions.md) pourquoi elle est faite ainsi, et [structure-json-personnage.md](structure-json-personnage.md) décrit le format des fiches.
 
-`src/codeMap.test.ts` vérifie que chaque chemin cité ici existe et qu’aucune fonctionnalité ne manque : en ajouter une sans la décrire fait échouer `npm test`.
+`apps/sheets/src/codeMap.test.ts` vérifie que chaque chemin cité ici existe et qu’aucune fonctionnalité ne manque : en ajouter une sans la décrire fait échouer `npm test`.
+
+## Les projets du dépôt
+
+- `apps/sheets/` conserve les fiches, les préférences, les textes et la résolution des références comme `{{dex}}`.
+- `packages/dice-core/src/` calcule les résultats. Son point d’entrée est `@chroniques/dice-core`.
+- `packages/dice-3d/src/` fournit les modèles visuels, les photos et les scènes. L’entrée `@chroniques/dice-3d/throw` anime un résultat connu. L’entrée `@chroniques/dice-3d/interactive` ajoute le lancer manuel.
+- `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Sheets lui fournit les traductions des contrôles.
+- `apps/obsidian-dice/src/` adapte le rendu à Dice Roller. Les deux applications partagent les noms des jeux et des gemmes dans `packages/dice-3d/src/names.ts`.
 
 ## Le chemin d’une modification
 
-1. `src/app/CharacterWorkspace.tsx` assemble la page, les volets et les fenêtres. C’est le meilleur endroit pour voir ce qui est branché sur quoi.
-2. Un composant lit la fiche avec `useSheet()` (`src/shared/sheet/SheetContext.ts`) et la change avec `update` pour un champ, ou `apply` pour une transformation.
-3. `src/features/character/hooks/useCharacterSheet.ts` garde le brouillon, l’historique et l’enregistrement.
-4. `src/shared/sheet/model/characterCollection.ts` écrit la collection, et `src/shared/sheet/model/sheetSerializer.ts` lit et écrit les fichiers.
+1. `apps/sheets/src/app/CharacterWorkspace.tsx` assemble la page, les volets et les fenêtres. C’est le meilleur endroit pour voir ce qui est branché sur quoi.
+2. Un composant lit la fiche avec `useSheet()` (`apps/sheets/src/shared/sheet/SheetContext.ts`) et la change avec `update` pour un champ, ou `apply` pour une transformation.
+3. `apps/sheets/src/features/character/hooks/useCharacterSheet.ts` garde le brouillon, l’historique et l’enregistrement.
+4. `apps/sheets/src/shared/sheet/model/characterCollection.ts` écrit la collection, et `apps/sheets/src/shared/sheet/model/sheetSerializer.ts` lit et écrit les fichiers.
 
 En mémoire, une fiche est un objet plat dont les valeurs sont des chaînes (`points_vie_actuel: "38"`). Le JSON exporté est groupé. Le passage de l’un à l’autre est dans le sérialiseur.
 
 ## L’ouverture
 
-1. `index.html` montre d’abord un dé qui roule, seul : à ce moment, rien de l’application n’est arrivé. Il ne paraît que si l’attente se voit.
-2. `public/sw.js` sert la page déjà gardée si le réseau tarde plus d’une seconde, et garde la nouvelle version pour l’ouverture suivante.
-3. `src/app/lib/opening.ts` retire le dé quand la fiche est là, et retient les couleurs du thème pour la prochaine fois.
+1. `apps/sheets/index.html` montre d’abord un dé qui roule, seul : à ce moment, rien de l’application n’est arrivé. Il ne paraît que si l’attente se voit.
+2. `apps/sheets/public/sw.js` sert la page déjà gardée si le réseau tarde plus d’une seconde, et garde la nouvelle version pour l’ouverture suivante.
+3. `apps/sheets/src/app/lib/opening.ts` retire le dé quand la fiche est là, et retient les couleurs du thème pour la prochaine fois.
 
-Le dé est dessiné par `scripts/drawOpening.mjs` : `npm run opening` l’écrit dans `index.html`.
+Le dé est dessiné par `apps/sheets/scripts/drawOpening.mjs` : `npm run opening` l’écrit dans `apps/sheets/index.html`.
 
 ## Les fonctionnalités
 
 | Dossier | Ce qu’on y trouve |
 | --- | --- |
-| `src/features/appearance/` | Le portrait et toutes les scènes en pixels, dessinés par le code : feu de camp, halte, tablée des compagnons. |
-| `src/features/campaign/` | Les blocs Capacités, Quêtes et Notes. |
-| `src/features/character/` | Le bandeau, les caractéristiques, les compétences, l’histoire du personnage, et les règles : repos, niveau, états, tour de combat. |
-| `src/features/collection/` | Le carnet et ce qu’il garde : dés gagnés, rencontres, secrets, chat. |
-| `src/features/combat/` | Les attaques et la barre de suivi du tour. |
-| `src/features/companions/` | Les compagnons de table : partage du portrait, invitation, fenêtre, photo de groupe. |
-| `src/features/dice/` | Les lancers, les jeux de dés, la physique et les scènes 3D. Un dé relancé : `src/features/dice/model/reroll.ts` pour les règles, `src/features/dice/scene/rerollControls.ts` pour le halo et le clic. |
-| `src/features/editing/` | Le volet latéral et tous ses panneaux. |
-| `src/features/file-actions/` | Import, export, fichier lié, rappel de sauvegarde. |
-| `src/features/history/` | L’historique des modifications : `src/features/history/model/actionLine.ts` dit ce qu’était chaque action, `src/features/history/model/changeNames.ts` ce qu’elle a changé. |
-| `src/features/inventory/` | Le sac et la bourse. |
-| `src/features/json/` | Le JSON de la fiche : l’arbre, le texte, la recherche et les erreurs situées. |
-| `src/features/layout/` | La place des blocs sur la page. |
-| `src/features/magic/` | Les sorts et leurs emplacements. |
-| `src/features/navigation/` | Les chapitres sur téléphone, le tour rapide et les guides. |
-| `src/features/search/` | La recherche et ses commandes. |
-| `src/features/session/` | Le bilan de séance et les statistiques complètes. `src/features/session/cardParts.ts` sert à toutes les images à partager. |
-| `src/features/settings/` | La fenêtre des paramètres. |
-| `src/features/shortcuts/` | Les raccourcis clavier et la fenêtre d’aide. |
-| `src/features/surprises/` | Ce qui ne s’annonce pas. |
+| `apps/sheets/src/features/appearance/` | Le portrait et toutes les scènes en pixels, dessinés par le code : feu de camp, halte, tablée des compagnons. |
+| `apps/sheets/src/features/campaign/` | Les blocs Capacités, Quêtes et Notes. |
+| `apps/sheets/src/features/character/` | Le bandeau, les caractéristiques, les compétences, l’histoire du personnage, et les règles : repos, niveau, états, tour de combat. |
+| `apps/sheets/src/features/collection/` | Le carnet et ce qu’il garde : dés gagnés, rencontres, secrets, chat. |
+| `apps/sheets/src/features/combat/` | Les attaques et la barre de suivi du tour. |
+| `apps/sheets/src/features/companions/` | Les compagnons de table : partage du portrait, invitation, fenêtre, photo de groupe. |
+| `apps/sheets/src/features/dice/` | La fiche prépare les lancers et affiche leur résultat. Un dé relancé : `packages/dice-core/src/reroll.ts` pour les règles, `packages/dice-3d/src/scene/rerollControls.ts` pour le halo et le clic. |
+| `apps/sheets/src/features/editing/` | Le volet latéral et tous ses panneaux. |
+| `apps/sheets/src/features/file-actions/` | Import, export, fichier lié, rappel de sauvegarde. |
+| `apps/sheets/src/features/history/` | L’historique des modifications : `apps/sheets/src/features/history/model/actionLine.ts` dit ce qu’était chaque action, `apps/sheets/src/features/history/model/changeNames.ts` ce qu’elle a changé. |
+| `apps/sheets/src/features/inventory/` | Le sac et la bourse. |
+| `apps/sheets/src/features/json/` | Le JSON de la fiche : l’arbre, le texte, la recherche et les erreurs situées. |
+| `apps/sheets/src/features/layout/` | La place des blocs sur la page. |
+| `apps/sheets/src/features/magic/` | Les sorts et leurs emplacements. |
+| `apps/sheets/src/features/navigation/` | Les chapitres sur téléphone, le tour rapide et les guides. |
+| `apps/sheets/src/features/search/` | La recherche et ses commandes. |
+| `apps/sheets/src/features/session/` | Le bilan de séance et les statistiques complètes. `apps/sheets/src/features/session/cardParts.ts` sert à toutes les images à partager. |
+| `apps/sheets/src/features/settings/` | La fenêtre des paramètres. |
+| `apps/sheets/src/features/shortcuts/` | Les raccourcis clavier et la fenêtre d’aide. |
+| `apps/sheets/src/features/surprises/` | Ce qui ne s’annonce pas. |
 
-Le code commun est dans `src/shared/` : `src/shared/sheet/` (modèle de la fiche), `src/shared/i18n/` (textes), `src/shared/ui/` (éléments d’interface), `src/shared/theme/` (thèmes), `src/shared/preferences/` (réglages du navigateur), `src/shared/hooks/` et `src/shared/utils/`. Le plugin Obsidian vit dans `obsidian_plugin/` et réutilise les dés de l’application.
+Le code commun est dans `apps/sheets/src/shared/` : `apps/sheets/src/shared/sheet/` (modèle de la fiche), `apps/sheets/src/shared/i18n/` (textes), `apps/sheets/src/shared/ui/` (éléments d’interface), `apps/sheets/src/shared/theme/` (thèmes), `apps/sheets/src/shared/preferences/` (réglages du navigateur), `apps/sheets/src/shared/hooks/` et `apps/sheets/src/shared/utils/`. Le plugin Obsidian vit dans `apps/obsidian-dice/` et utilise le même moteur 3D que Sheets.
 
 ## Pour ajouter…
 
 | Quoi | Fichiers à toucher |
 | --- | --- |
-| Un texte | `src/shared/i18n/messages/`, toujours en français et en anglais. |
-| Un champ de la fiche | `src/shared/sheet/model/sheetSerializer.ts`, le nom lisible dans `src/features/history/model/changeNames.ts`, puis `docs/structure-json-personnage.md` et `docs/exemple-personnage.json`. |
-| Une colonne d’arme, de sort, de quête… | `src/shared/sheet/sheetLists.ts`, puis comme pour un champ. |
-| Un panneau du volet | `src/shared/sheet/editing.ts`, `src/features/editing/EditDrawer.tsx` et `src/features/editing/panels/`. |
-| Une fenêtre | `src/app/hooks/useSheetTools.ts` et `src/app/CharacterWorkspace.tsx`. |
-| Un bloc de la page | `src/shared/sheet/sections.ts`, `src/shared/sheet/tileLayout.ts` et `src/app/SheetPage.tsx`. |
-| Une commande de recherche | `src/features/search/model/paletteCommands.ts`. Ses mots ne doivent évoquer aucun secret : `src/features/search/model/palette.test.ts` le vérifie. |
-| Un réglage du navigateur | `src/shared/preferences/preferences.ts`, `src/features/settings/SettingsModal.tsx`, puis `TOGGLES` dans `src/features/search/model/paletteCommands.ts`. |
-| Un raccourci clavier | `src/features/shortcuts/shortcuts.ts`, puis `runShortcut` dans `src/app/CharacterWorkspace.tsx`. |
-| Un thème | `src/shared/theme/themes.ts`, `src/styles/foundations/themes.css`, et `src/styles/themes/` pour ce que les couleurs ne disent pas. |
-| Un jeu de dés | `src/features/dice/model/diceSets.ts` (avec `ownHue` si tous ses dés peuvent prendre la même couleur), `src/features/dice/scene/triumphs/` et `src/features/dice/scene/disasters/` (`plane.ts` pour une image calculée point par point, `grains.ts` pour des milliers de grains), `src/features/collection/model/deeds.ts`, puis `npm run photos`. |
-| Une trouvaille du carnet | `src/features/collection/model/keepsakes.ts`, `src/features/collection/model/notebookPages.ts`, `src/features/collection/model/clues.ts`. |
+| Un texte | `apps/sheets/src/shared/i18n/messages/`, toujours en français et en anglais. |
+| Un champ de la fiche | `apps/sheets/src/shared/sheet/model/sheetSerializer.ts`, le nom lisible dans `apps/sheets/src/features/history/model/changeNames.ts`, puis `docs/structure-json-personnage.md` et `docs/exemple-personnage.json`. |
+| Une colonne d’arme, de sort, de quête… | `apps/sheets/src/shared/sheet/sheetLists.ts`, puis comme pour un champ. |
+| Un panneau du volet | `apps/sheets/src/shared/sheet/editing.ts`, `apps/sheets/src/features/editing/EditDrawer.tsx` et `apps/sheets/src/features/editing/panels/`. |
+| Une fenêtre | `apps/sheets/src/app/hooks/useSheetTools.ts` et `apps/sheets/src/app/CharacterWorkspace.tsx`. |
+| Un bloc de la page | `apps/sheets/src/shared/sheet/sections.ts`, `apps/sheets/src/shared/sheet/tileLayout.ts` et `apps/sheets/src/app/SheetPage.tsx`. |
+| Une commande de recherche | `apps/sheets/src/features/search/model/paletteCommands.ts`. Ses mots ne doivent évoquer aucun secret : `apps/sheets/src/features/search/model/palette.test.ts` le vérifie. |
+| Un réglage du navigateur | `apps/sheets/src/shared/preferences/preferences.ts`, `apps/sheets/src/features/settings/SettingsModal.tsx`, puis `TOGGLES` dans `apps/sheets/src/features/search/model/paletteCommands.ts`. |
+| Un raccourci clavier | `apps/sheets/src/features/shortcuts/shortcuts.ts`, puis `runShortcut` dans `apps/sheets/src/app/CharacterWorkspace.tsx`. |
+| Un thème | `apps/sheets/src/shared/theme/themes.ts`, `apps/sheets/src/styles/foundations/themes.css`, et `apps/sheets/src/styles/themes/` pour ce que les couleurs ne disent pas. |
+| Un jeu de dés | `packages/dice-3d/src/model/diceSets.ts` (avec `ownHue` si tous ses dés peuvent prendre la même couleur), `packages/dice-3d/src/scene/triumphs/` et `packages/dice-3d/src/scene/disasters/` (`plane.ts` pour une image calculée point par point, `grains.ts` pour des milliers de grains), `apps/sheets/src/features/collection/model/deeds.ts`, puis `npm run photos`. |
+| Une trouvaille du carnet | `apps/sheets/src/features/collection/model/keepsakes.ts`, `apps/sheets/src/features/collection/model/notebookPages.ts`, `apps/sheets/src/features/collection/model/clues.ts`. |
 | Une surprise | Comme une trouvaille, et elle se tait quand `plainSheet` est actif : `e2e/plain.spec.js` en provoque la plupart, à compléter avec la nouvelle. |
-| Un lieu pour la tablée | `src/features/appearance/pixels/party/`, `src/features/appearance/pixels/sights.ts` et `src/features/companions/model/whereabouts.ts`, puis comme pour une trouvaille. |
-| Une étape de guide | `src/features/navigation/tours.ts`. |
+| Un lieu pour la tablée | `apps/sheets/src/features/appearance/pixels/party/`, `apps/sheets/src/features/appearance/pixels/sights.ts` et `apps/sheets/src/features/companions/model/whereabouts.ts`, puis comme pour une trouvaille. |
+| Une étape de guide | `apps/sheets/src/features/navigation/tours.ts`. |
 
 ## Ce que garde le navigateur
 
 | Clé | Contenu | Code |
 | --- | --- | --- |
-| `perso_characters` | Tous les personnages. | `src/shared/sheet/model/characterCollection.ts` |
-| `perso_preferences` | Réglages de confort. | `src/shared/preferences/preferences.ts` |
-| `chroniques-language` | Langue. | `src/shared/i18n/index.ts` |
-| `chroniques-des` | Le carnet. | `src/features/collection/model/collectionStore.ts` |
-| `chroniques-statistiques` | Statistiques complètes. | `src/features/session/model/tallyStore.ts` |
-| `chroniques-seance:<id>` | Séance en cours d’un personnage. | `src/features/session/model/sessionStore.ts` |
-| `chroniques-copies` | Date des dernières copies. | `src/features/file-actions/model/copies.ts` |
-| `chroniques-opening` | Couleurs du dé qui roule à l’ouverture. | `src/app/lib/opening.ts` |
+| `perso_characters` | Tous les personnages. | `apps/sheets/src/shared/sheet/model/characterCollection.ts` |
+| `perso_preferences` | Réglages de confort. | `apps/sheets/src/shared/preferences/preferences.ts` |
+| `chroniques-language` | Langue. | `apps/sheets/src/shared/i18n/index.ts` |
+| `chroniques-des` | Le carnet. | `apps/sheets/src/features/collection/model/collectionStore.ts` |
+| `chroniques-statistiques` | Statistiques complètes. | `apps/sheets/src/features/session/model/tallyStore.ts` |
+| `chroniques-seance:<id>` | Séance en cours d’un personnage. | `apps/sheets/src/features/session/model/sessionStore.ts` |
+| `chroniques-copies` | Date des dernières copies. | `apps/sheets/src/features/file-actions/model/copies.ts` |
+| `chroniques-opening` | Couleurs du dé qui roule à l’ouverture. | `apps/sheets/src/app/lib/opening.ts` |
 
 ## Les tests
 

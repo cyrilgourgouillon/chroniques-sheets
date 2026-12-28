@@ -1,0 +1,16 @@
+{
+  "name": "@chroniques/dice-react",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@chroniques/dice-core": "*",
+    "@chroniques/dice-3d": "*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

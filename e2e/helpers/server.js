@@ -34,7 +34,7 @@ export async function serveBuild() {
         response.end('<h1>Bienvenue</h1>');
         return;
       }
-      const body = await readFile(`dist/${network.version ? file.replace(`${network.version}.js`, '.js') : file}`);
+      const body = await readFile(`apps/sheets/dist/${network.version ? file.replace(`${network.version}.js`, '.js') : file}`);
       const isListed = file === 'index.html' || file === 'asset-manifest.json';
       response.writeHead(200, { 'content-type': TYPES[file.split('.').at(-1)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
       response.end(isListed ? renamed(body.toString()) : body);

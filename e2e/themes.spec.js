@@ -110,7 +110,7 @@ const READ = [
 test('every theme can be read, with pale tiles and with dark ones', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the same colours');
   await openApp(page);
-  const themes = [...readFileSync('src/styles/foundations/themes.css', 'utf8').matchAll(/^\[data-theme='(\w+)'\] \{/gm)].map(([, theme]) => theme);
+  const themes = [...readFileSync('apps/sheets/src/styles/foundations/themes.css', 'utf8').matchAll(/^\[data-theme='(\w+)'\] \{/gm)].map(([, theme]) => theme);
   expect(themes).toHaveLength(30);
   const unreadable = await page.evaluate(({ names, pairs }) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

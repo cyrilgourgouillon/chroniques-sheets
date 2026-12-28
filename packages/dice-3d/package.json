@@ -1,0 +1,25 @@
+{
+  "name": "@chroniques/dice-3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./throw": "./src/scene/diceThrow.ts",
+    "./warm-up": "./src/scene/warmUp.ts",
+    "./company": "./src/scene/company.ts",
+    "./materials": "./src/scene/gems.ts",
+    "./interactive": "./src/interactive.ts",
+    "./symbols": "./src/symbols.ts",
+    "./studio": "./src/studio.ts",
+    "./names": "./src/names.ts",
+    "./graphics": "./src/graphics.ts",
+    "./pixels": "./src/pixels/index.ts",
+    "./photos/*.webp": "./src/photos/*.webp"
+  },
+  "dependencies": {
+    "@chroniques/dice-core": "*",
+    "cannon-es": "^0.20.0",
+    "three": "^0.188.0"
+  }
+}

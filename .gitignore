@@ -27,3 +27,6 @@ test-results/
 
 # OpenWolf local project memory and runtime data
 /.wolf/
+
+# Nx local cache and project graph
+/.nx/

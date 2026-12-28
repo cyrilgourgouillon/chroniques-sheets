@@ -145,7 +145,8 @@ test('opens the whole box to who insists on the d20, then forgets it all', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   const d20 = page.locator('#dice-launcher, .chapters-die').filter({ visible: true });
-  for (let tap = 0; tap < 20; tap += 1) await d20.click();
+  // One burst of real clicks keeps the 9-second gesture independent of round trips to the browser.
+  await d20.click({ clickCount: 20 });
   const box = page.getByRole('region', { name: 'La boîte à dés' });
   // Sixteen sets, and the place of the one that nothing gives.
   await expect(box.getByRole('listitem')).toHaveCount(19);

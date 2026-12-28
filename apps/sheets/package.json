@@ -1,0 +1,28 @@
+{
+  "name": "chroniques-sheets",
+  "version": "6.4.4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "photos": "node scripts/photographDice.mjs",
+    "icons": "node --import tsx scripts/drawIcons.tsx",
+    "opening": "node scripts/drawOpening.mjs"
+  },
+  "dependencies": {
+    "@chroniques/dice-core": "*",
+    "@chroniques/dice-3d": "*",
+    "@chroniques/dice-react": "*",
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/literata": "^5.3.0",
+    "@fontsource/marcellus": "^5.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-markdown": "^10.1.0",
+    "react-router": "^7.18.7",
+    "remark-breaks": "^4.0.0",
+    "three": "^0.188.0"
+  }
+}

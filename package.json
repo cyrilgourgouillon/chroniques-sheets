@@ -1,36 +1,23 @@
 {
-  "name": "chroniques-sheets",
+  "name": "chroniques",
   "private": true,
-  "version": "6.4.4",
   "type": "module",
   "engines": {
     "node": ">=26.14.0 <27"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "build:obsidian": "vite build -c obsidian_plugin/vite.config.ts",
-    "preview": "vite preview",
-    "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\" \"vite.config.ts\"",
-    "typecheck": "tsc --noEmit -p .",
-    "test": "tsx --test \"src/**/*.test.ts\" \"src/**/*.test.tsx\"",
+    "dev": "npm run dev -w apps/sheets --",
+    "build": "nx build sheets",
+    "build:obsidian": "nx build obsidian-dice",
+    "preview": "npm run preview -w apps/sheets --",
+    "lint": "nx run-many -t lint",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "nx run-many -t test",
     "test:e2e": "playwright test",
-    "photos": "node scripts/photographDice.mjs",
-    "icons": "tsx scripts/drawIcons.tsx",
-    "opening": "node scripts/drawOpening.mjs",
-    "test:coverage": "tsx --test --experimental-test-coverage \"src/**/*.test.ts\" \"src/**/*.test.tsx\""
-  },
-  "dependencies": {
-    "@fontsource/dm-sans": "^5.3.0",
-    "@fontsource/literata": "^5.3.0",
-    "@fontsource/marcellus": "^5.3.0",
-    "cannon-es": "^0.20.0",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "react-markdown": "^10.1.0",
-    "react-router": "^7.18.7",
-    "remark-breaks": "^4.0.0",
-    "three": "^0.188.0"
+    "photos": "npm run photos -w apps/sheets --",
+    "icons": "npm run icons -w apps/sheets --",
+    "opening": "npm run opening -w apps/sheets --",
+    "test:coverage": "node --import tsx --test --experimental-test-coverage \"apps/**/*.test.ts\" \"apps/**/*.test.tsx\" \"packages/**/*.test.ts\" \"packages/**/*.test.tsx\""
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
@@ -50,8 +37,13 @@
     "eslint-config-airbnb": "^19.0.4",
     "eslint-import-resolver-typescript": "^4.4.5",
     "jsdom": "^31.0.1",
+    "nx": "24.0.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "8.3.7"
-  }
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

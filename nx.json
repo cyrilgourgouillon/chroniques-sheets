@@ -1,0 +1,66 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "defaultBase": "main",
+  "neverConnectToCloud": true,
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals"
+    ],
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.json",
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/package-lock.json",
+      "{workspaceRoot}/.nvmrc",
+      {
+        "runtime": "node --version"
+      }
+    ]
+  },
+  "targetDefaults": {
+    "build": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default"
+      ]
+    },
+    "test": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/docs/**/*",
+        "{workspaceRoot}/AGENTS.md",
+        "{workspaceRoot}/.agents/**/*",
+        "{workspaceRoot}/.claude/**/*"
+      ]
+    },
+    "lint": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.eslintrc.cjs"
+      ],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint \"{projectRoot}/src/**/*.{js,jsx,ts,tsx}\" \"{projectRoot}/vite.config.ts\" --no-error-on-unmatched-pattern"
+      }
+    },
+    "typecheck": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default"
+      ],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p {projectRoot}"
+      }
+    }
+  },
+  "release": {
+    "projectsRelationship": "independent"
+  }
+}

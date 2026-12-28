@@ -46,5 +46,7 @@ jobs:
 
       - run: npm run build
 
+      - run: npm run build:obsidian
+
   e2e:
     uses: ./.github/workflows/e2e.yml

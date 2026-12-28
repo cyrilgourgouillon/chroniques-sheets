@@ -1,0 +1,12 @@
+{
+  "name": "chroniques-des",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@chroniques/dice-3d": "*"
+  }
+}

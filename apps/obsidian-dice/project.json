@@ -1,0 +1,17 @@
+{
+  "name": "obsidian-dice",
+  "projectType": "application",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "build": {
+      "command": "vite build apps/obsidian-dice",
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
+    },
+    "test": {
+      "command": "node --import tsx --test \"apps/obsidian-dice/src/**/*.test.ts\""
+    }
+  }
+}

@@ -98,13 +98,14 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 Le projet utilise Node.js 26.14.0 (voir `.nvmrc`).
 
 ```bash
-npm install
+npm ci
 npm run dev      # http://localhost:5173/chroniques-sheets/
 npm run lint
 npm run typecheck
 npm test
 npm run test:e2e
 npm run build
+npm run build:obsidian
 npm run preview
 npm run photos   # refait les images des jeux de dés, après un changement de leur matière
 npm run icons    # refait le favicon et les icônes de l’application, après un changement du logo
@@ -121,6 +122,27 @@ unitaires ne peuvent pas prouver : parcours complets, gestes, téléphone et sé
 construit l’application et la sert en local pour vérifier aussi le chemin de production et le mode hors ligne.
 Installez le navigateur une fois avec `npx playwright install chromium`.
 
+## Espace de travail Nx
+
+Lancez les commandes depuis la racine. npm relie les cinq projets avec un seul fichier de verrouillage.
+Nx 24.0.0 orchestre les scripts avec son cache local. Le dépôt utilise TypeScript 7. Vérifiez la compatibilité
+des dépendances avant toute mise à niveau de Nx. Les paquets sont privés et leurs versions sont indépendantes.
+
+| Projet Nx | Rôle | Commande ciblée |
+| --- | --- | --- |
+| `sheets` | Fiches et données du navigateur | `npx nx dev sheets` |
+| `obsidian-dice` | Intégration à Dice Roller | `npx nx build obsidian-dice` |
+| `dice-core` | Expressions, calculs, relances | `npx nx test dice-core` |
+| `dice-3d` | Physique, rendu, jeux de dés et photos | `npx nx test dice-3d` |
+| `dice-react` | Composants et hooks du lanceur | `npx nx typecheck dice-react` |
+
+Les bibliothèques exposent leurs sources TypeScript à Vite. Les consommateurs passent par les points
+d’entrée déclarés dans chaque manifeste. Les imports dynamiques du rendu préservent le chargement différé.
+`npx nx graph` montre les dépendances. Pour vérifier les projets concernés par une branche après avoir actualisé
+`origin/main`, utilisez `npx nx affected -t lint typecheck test build --base=origin/main --head=HEAD`.
+La CI exécute les contrôles complets. GitHub Pages sert uniquement le contenu de `apps/sheets/dist/`
+sous `/chroniques-sheets/`. Le dossier installable du plugin reste distinct.
+
 ## Organisation du code
 
 Pour s’y retrouver vite : la [carte du code](docs/carte-du-code.md) dit où se trouve quoi et quels fichiers toucher,
@@ -130,15 +152,15 @@ Le code suit une organisation par fonctionnalité, inspirée de Bulletproof Reac
 fonctionnalité vit ensemble, tandis que l’application et le code réellement partagé ont leurs propres
 espaces.
 
-- `src/app/` assemble l’application : la page (`SheetPage`), la barre du haut, fournisseurs React, gestion
+- `apps/sheets/src/app/` assemble l’application : la page (`SheetPage`), la barre du haut, fournisseurs React, gestion
   globale des raccourcis, limite d’erreur et intégrations navigateur comme le service worker.
-- `src/features/` contient les domaines fonctionnels : ceux qui remplissent la page (`character`, `combat`,
+- `apps/sheets/src/features/` contient les domaines fonctionnels : ceux qui remplissent la page (`character`, `combat`,
   `campaign`, `magic`, `inventory`), ceux qui la modifient ou l’arrangent (`editing` pour les volets,
   `layout`, `appearance`, `settings`, `history`), et le reste (`dice`, `search`, `shortcuts`,
   `navigation`, `file-actions`, `session`, `collection` pour le carnet et `surprises` pour ce qui ne s’annonce pas). Les modèles, hooks, données et API propres à un domaine restent
   dans son dossier. Les composants publics sont exposés par `index.ts`, et les opérations métier pures
   par `model/index.ts` quand le domaine en a besoin.
-- `src/shared/` contient le code utilisé par plusieurs fonctionnalités. `shared/ui/` regroupe les
+- `apps/sheets/src/shared/` contient le code utilisé par plusieurs fonctionnalités. `shared/ui/` regroupe les
   éléments d’interface (dont `blocks/`, les blocs et cartes de la page), `shared/sheet/` le modèle et l’état de fiche partagés, `shared/preferences/` les
   réglages propres au navigateur, `shared/hooks/` les hooks
   communs et `shared/utils/` les utilitaires indépendants du domaine.
@@ -147,14 +169,14 @@ espaces.
   plusieurs domaines, déplacez-le vers `shared/` ou exposez-le depuis l’index du domaine propriétaire.
 - Les fichiers `*.test.ts` restent près des modules qu’ils couvrent. `npm test` les exécute avec le
   runner natif de Node.js.
-- `src/styles/` contient les styles globaux et les contrôles communs. Les styles associés aux fonctionnalités
-  vivent dans leur dossier. `style.css` reste le manifeste CSS : son ordre d’import définit la cascade.
-- `obsidian_plugin/` contient un plugin pour Obsidian, qui donne à Dice Roller les dés de l’application. Il a son propre
-  [mode d’emploi](obsidian_plugin/README.md) et se fabrique avec `npm run build:obsidian`.
-- `public/` contient les ressources statiques copiées telles quelles dans la sortie de production.
-  Les fichiers de `dist/` sont générés par Vite et ne doivent pas être modifiés à la main.
+- `apps/sheets/src/styles/` contient les styles globaux et les contrôles communs. Les styles associés aux fonctionnalités
+  vivent dans leur dossier. `apps/sheets/style.css` reste le manifeste CSS : son ordre d’import définit la cascade.
+- `apps/obsidian-dice/` contient un plugin pour Obsidian, qui donne à Dice Roller les dés de l’application. Il a son propre
+  [mode d’emploi](apps/obsidian-dice/README.md) et se fabrique avec `npm run build:obsidian`.
+- `apps/sheets/public/` contient les ressources statiques copiées telles quelles dans la sortie de production.
+  Les fichiers de `apps/sheets/dist/` sont générés par Vite et ne doivent pas être modifiés à la main.
 
-Les imports `@/…` partent de `src/`. Gardez les modules proches du domaine qui en est responsable et
+Les imports `@/…` partent de `apps/sheets/src/`. Gardez les modules proches du domaine qui en est responsable et
 limitez `shared/` au code qui a réellement plusieurs consommateurs.
 
 ## Fonctionnement des données
@@ -209,7 +231,7 @@ l’application avec une fiche remplie, importez
 ```
 
 Les cases à cocher restent enregistrées sous forme de chaînes `'true'` et `'false'`.
-Les exports utilisent la version définie dans `package.json` pour `metadata.version` et ajoutent
+Les exports utilisent la version définie dans `apps/sheets/package.json` pour `metadata.version` et ajoutent
 `metadata.generatedAt`. Le format individuel et le format de collection ont leur propre
 `metadata.formatVersion`. Les exports 3.3.0, dont `metadata.version` vaut `"2.0"`, restent
 importables, tout comme les anciens formats `{ metadata, data }` et `{ metadata, character, lists }`.

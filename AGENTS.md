@@ -6,7 +6,16 @@ This project uses OpenWolf for context management. Read and follow .wolf/OPENWOL
 
 # Verification before commits
 
-Before creating a commit, use the Node version in `.nvmrc` and run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and the complete Playwright suite with `npm run test:e2e`. Fix any failures and verify the full stack before committing.
+Before creating a commit, use the Node version in `.nvmrc` and run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run build:obsidian`, and the complete Playwright suite with `npm run test:e2e`. Fix any failures and verify the full stack before committing.
+
+# Workspace
+
+Run npm from the root. Nx orchestrates two Vite applications and three private TypeScript packages.
+The sheets alias `@/` is local to Sheets. Use workspace package exports across project boundaries.
+Never import an application from a package or another application. Keep dice-core free of DOM and React.
+Keep the renderer lazy in Sheets. Dice Roller owns the result in Obsidian. Keep the plugin free of React.
+Sheets exports use the version in `apps/sheets/package.json`. Each product is versioned independently.
+Shared dice and gem names live in `packages/dice-3d/src/names.ts`. Keep both locales in sync.
 
 # Finding your way
 
@@ -15,12 +24,12 @@ A character sheet for tabletop roleplaying games, played with a d20, that lives 
 - `docs/carte-du-code.md`: where everything is, and which files to touch to add something. Read it before searching the whole repository.
 - `docs/decisions.md`: where the application comes from, and the choices not to undo by accident.
 - `docs/structure-json-personnage.md`: the format of a sheet, field by field.
-- `src/styles/README.md`: how the styles are organised.
+- `apps/sheets/src/styles/README.md`: how the styles are organised.
 - `.agents/skills/`: the skills, shared by every agent. Those of `.claude/skills/` only point to them.
 
 # Rules that are easy to miss
 
-- Every text goes in `src/shared/i18n/messages/`, in French and in English.
+- Other Sheets text goes in `apps/sheets/src/shared/i18n/messages/`, in French and in English.
 - A new field of the sheet is also documented, and added to `docs/exemple-personnage.json`.
 - Nothing in the interface, the documentation or the pictures gives a secret away.
 - Never add a dependency, a picture or a font without asking.
