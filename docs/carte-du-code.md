@@ -11,7 +11,7 @@ Où se trouve quoi, pour qui arrive dans le projet, humain ou assistant. Le [rea
 - `apps/dice-e2e/` et `apps/sheets-e2e/` vérifient les deux applications web avec Playwright.
 - `packages/dice-core/src/` calcule les résultats. Son point d’entrée est `@chroniques/dice-core`.
 - `packages/dice-3d/src/` fournit les modèles visuels, les photos et les scènes. L’entrée `@chroniques/dice-3d/throw` anime un résultat connu. L’entrée `@chroniques/dice-3d/interactive` ajoute le lancer manuel.
-- `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Sheets et Dice lui fournissent les traductions des contrôles.
+- `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Les deux applications web y partagent leur logo et les styles de base (`tokens.css` et `shapes.css`). Sheets et Dice lui fournissent les traductions des contrôles.
 - `apps/obsidian-dice/src/` adapte le rendu à Dice Roller. Les trois applications partagent les noms des jeux et des gemmes dans `packages/dice-3d/src/names.ts`.
 
 ## Le chemin d’une modification

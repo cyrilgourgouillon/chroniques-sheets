@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { DICE_SETS, type DiceSetId } from '@chroniques/dice-3d';
-import { useThrowAnimation } from '@chroniques/dice-react';
+import { useEffect, useRef } from 'react';
+import { DICE_SETS, pairedOff, type DiceSetId } from '@chroniques/dice-3d';
+import { DieShape, useThrowAnimation } from '@chroniques/dice-react';
+import type { createDieFigure as FigureFactory } from '@chroniques/dice-3d/studio';
 import type { Roll } from '@chroniques/dice-core';
 
 import type { BoxStyle } from './Box';
@@ -9,6 +10,7 @@ export type Language = 'fr' | 'en';
 export interface Settings extends BoxStyle {
   set: DiceSetId;
   language: Language;
+  size: number;
   manual: boolean;
   instant: boolean;
   effects: boolean;
@@ -19,45 +21,67 @@ export function Sample({ set }: { set: DiceSetId }) {
   return <span className="sample" style={{ backgroundPosition: `center ${(100 * index) / (DICE_SETS.length - 1)}%` }} />;
 }
 
-const arrangement = [
-  {
-    sides: 20, x: 0, y: 0.32, turn: -0.14, size: 1.28,
-  },
-  {
-    sides: 12, x: -2.18, y: -0.35, turn: 0.34, size: 1,
-  },
-  {
-    sides: 8, x: 2.16, y: -0.38, turn: -0.38, size: 1.05,
-  },
-];
+type DieResult = Parameters<typeof FigureFactory>[0];
 
-export function Preview({ set }: { set: DiceSetId }) {
-  const host = useRef<HTMLDivElement>(null);
-  const [fallback, setFallback] = useState(false);
+interface PreviewProps {
+  dice: number[];
+  settings: Settings;
+  label: string;
+  launch: () => void;
+}
+
+// Display the faces that identify the dice. No random draw until launch.
+function displayDice(dice: number[], set: DiceSetId) {
+  const solids = dice.flatMap((sides): DieResult[] => {
+    if (sides === 100) {
+      return [
+        {
+          sides: 10, value: 0, dropped: false, percentile: 'tens',
+        },
+        {
+          sides: 10, value: 0, dropped: false, percentile: 'ones',
+        },
+      ];
+    }
+    return [{ sides, value: sides, dropped: false }];
+  });
+  return pairedOff(set, solids);
+}
+
+export function Preview({
+  dice, settings: { set, shape, size }, label, launch,
+}: PreviewProps) {
+  const host = useRef<HTMLButtonElement>(null);
+  const scale = useRef(size);
+  const redraw = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    scale.current = size;
+    redraw.current?.();
+  }, [size]);
   useEffect(() => {
     let cancelled = false;
     let dispose: (() => void) | undefined;
     import('@chroniques/dice-3d/studio').then(({
-      createDiceStage, createDieFigure, createDieMaterials, createGlow,
+      createDiceStage, createDieFigure, createDieMaterials, createGlow, layoutTable, restingSpots,
     }) => {
       const node = host.current;
       if (cancelled || !node) return;
       const stage = createDiceStage(node);
       const materials = createDieMaterials(node, set);
       const shadows = createGlow([0, 0, 0], { core: 0.3 });
-      const figures = arrangement.map(({
-        sides, x, y, turn, size,
-      }) => {
-        const figure = createDieFigure({ sides, value: sides, dropped: false }, materials, shadows.add(stage.scene));
-        figure.rest(x, y);
-        figure.perform({ turn });
-        figure.object.scale.setScalar(size);
+      const figures = displayDice(dice, set).map((die) => {
+        const figure = createDieFigure(die, materials, shadows.add(stage.scene));
         stage.scene.add(figure.object);
         return figure;
       });
       const draw = () => {
         if (cancelled || !node.clientWidth || !node.clientHeight) return;
-        stage.resize(Math.min(node.clientWidth / 9.6, node.clientHeight / 5.6, 78));
+        const layout = layoutTable(node.clientWidth, node.clientHeight, figures.length, scale.current / 100, shape === 'hexagon');
+        restingSpots(figures.length, layout).forEach(({ x, y }, i) => {
+          figures[i].rest(x, y);
+          figures[i].perform({ turn: [-0.12, 0.18, -0.24, 0.09][i % 4] });
+        });
+        stage.resize(layout.unit);
         stage.render();
       };
       const observer = new ResizeObserver(draw);
@@ -68,13 +92,35 @@ export function Preview({ set }: { set: DiceSetId }) {
         materials.destroy();
         stage.destroy();
       };
+      stage.canvas.dataset.diceCount = String(figures.length);
+      redraw.current = draw;
       stage.show();
       observer.observe(node);
       draw();
-    }).catch(() => { if (!cancelled) setFallback(true); });
-    return () => { cancelled = true; dispose?.(); };
-  }, [set]);
-  return <div ref={host} className="preview" data-gems={set === 'gems'} aria-hidden="true">{fallback && <Sample set={set} />}</div>;
+    }).catch(() => {
+      // The numbered buttons underneath remain usable without WebGL.
+      dispose?.();
+      dispose = undefined;
+      if (!cancelled) redraw.current = null;
+    });
+    return () => {
+      cancelled = true;
+      redraw.current = null;
+      dispose?.();
+    };
+  }, [dice, set, shape]);
+  return (
+    <button type="button" ref={host} className="preview" aria-label={label} onClick={launch} data-gems={set === 'gems'}>
+      <span className="standin" aria-hidden="true" style={{ fontSize: `${size / 100}em` }}>
+        {dice.map((sides, i) => (
+          <span key={i} className="face" data-sides={sides}>
+            <DieShape sides={sides} />
+            <b>{sides === 100 ? '%' : sides}</b>
+          </span>
+        ))}
+      </span>
+    </button>
+  );
 }
 
 type Translate = Parameters<typeof useThrowAnimation>[2]['translate'];
@@ -118,7 +164,7 @@ export function Throw({
     translate: labels[language],
     power: 1,
     spin: 1,
-    size: 1.65,
+    size: settings.size / 100,
     set,
     effects,
     onLand,

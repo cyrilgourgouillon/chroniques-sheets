@@ -124,3 +124,49 @@ test('chooses the shape and velvet independently, keeps the choice and rolls ins
   await expect(page.locator('.log time')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test('previews only the selected dice, launches on click or Space and keeps the size', async ({ page }) => {
+  await page.goto('./');
+  const preview = page.locator('.preview canvas');
+  const size = page.getByRole('slider', { name: 'Taille des dés' });
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  await expect(size).toHaveValue('100');
+  await expect(preview).toHaveAttribute('data-dice-count', '1');
+  await size.press('ArrowLeft');
+  await expect(size).toHaveValue('95');
+  await page.reload();
+  await expect(size).toHaveValue('95');
+  await button('Ajouter d20').click();
+  await button('Ajouter d20').click();
+  await expect(preview).toHaveAttribute('data-dice-count', '3');
+  await expect(page.locator('.preview .face')).toHaveText(['20', '20', '20']);
+  await preview.click();
+  await expect(page.locator('.values button')).toHaveCount(3);
+  await button('Effacer').click();
+  await expect(page.locator('.well canvas')).toHaveCount(0);
+  await expect(page.locator('.preview')).toHaveCount(0);
+  await expect(page.locator('.launch')).toBeDisabled();
+  await button('Ajouter d6').click();
+  await button('Ajouter d8').click();
+  await expect(preview).toHaveAttribute('data-dice-count', '2');
+  await expect(page.locator('.preview .face')).toHaveText(['6', '8']);
+  await page.keyboard.press('Space');
+  await expect(page.locator('.values button')).toHaveCount(2);
+  await button('Historique').click();
+  await expect(page.locator('.log time')).toHaveCount(2);
+});
+
+test('the preview follows advantage, keep rules and percentiles before any throw', async ({ page }) => {
+  await page.goto('./');
+  const preview = page.locator('.preview canvas');
+  await page.getByLabel('Type de jet').selectOption('avantage');
+  await expect(preview).toHaveAttribute('data-dice-count', '2');
+  await page.getByLabel('Formule').fill('4d6kh3+2');
+  await expect(preview).toHaveAttribute('data-dice-count', '4');
+  await page.getByLabel('Formule').fill('d100');
+  await expect(preview).toHaveAttribute('data-dice-count', '2');
+  await page.getByLabel('Formule').fill('d0');
+  await expect(page.locator('.preview')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Historique' }).click();
+  await expect(page.locator('.log time')).toHaveCount(0);
+});

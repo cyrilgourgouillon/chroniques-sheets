@@ -4,7 +4,8 @@ Paths starting with `src/` are relative to this application.
 
 `../../style.css` is the CSS entry point and its import order defines the cascade.
 
-- `src/styles/foundations/` contains font faces, tokens, themes, and global resets.
+- `src/styles/foundations/` contains font faces, tokens, themes, and global resets. The common tokens and die shapes
+  are imported from `@chroniques/dice-react/tokens.css` and `@chroniques/dice-react/shapes.css` so Sheets and Dice stay in sync.
 - `foundations/themes.css` gives each theme its colours, and derives the dark tiles from them. `src/styles/themes/` has what the
   colours cannot do: the syntax of the code editors, and what each theme found with dice shares with them. Most bands are poured
   from the bars to the stone of their theme (`src/features/character/model/resin.ts`), the others are painted by `bandScenes.ts`.

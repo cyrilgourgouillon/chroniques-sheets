@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./logo": "./src/Logo.tsx",
+    "./tokens.css": "./src/tokens.css",
+    "./shapes.css": "./src/shapes.css"
   },
   "dependencies": {
     "@chroniques/dice-core": "*",

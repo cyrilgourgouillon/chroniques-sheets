@@ -1,5 +1,5 @@
 import {
-  allowsAdvantage, expressionRequest, formatDiceExpression, MAX_DICE_PER_ROLL,
+  allowsAdvantage, applyMode, expressionRequest, formatDiceExpression, MAX_DICE_PER_ROLL,
   parseDiceExpression, type DiceExpression, type RollMode,
 } from '@chroniques/dice-core';
 
@@ -29,4 +29,19 @@ export function changeDie(current: DiceExpression | null, sides: number, step: n
   const remaining = groups.filter((group) => group.count > 0);
   if (!remaining.length) return '';
   return formatDiceExpression({ groups: remaining, modifier: current?.modifier ?? 0 });
+}
+
+export const SIZE = { min: 50, max: 200, initial: 100 };
+
+export function readSize(value: unknown) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return SIZE.initial;
+  return Math.max(SIZE.min, Math.min(SIZE.max, Math.round(value)));
+}
+
+/** Prepare the physical dice without drawing an outcome or touching the history. */
+export function selection(text: string, mode: RollMode) {
+  const request = prepare(text, mode);
+  if (!request) return [];
+  const { groups } = applyMode(request.expression, request.mode ?? 'normal');
+  return groups.flatMap(({ sides, count }) => Array.from({ length: count }, () => sides));
 }

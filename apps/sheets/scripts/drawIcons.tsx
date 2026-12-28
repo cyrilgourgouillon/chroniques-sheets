@@ -8,7 +8,7 @@
 import { writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import Logo from '../src/shared/ui/common/Logo';
+import Logo from '@chroniques/dice-react/logo';
 import { LOGO_COLORS } from '@chroniques/dice-3d/graphics';
 
 const FOLDER = new URL('../public/', import.meta.url);

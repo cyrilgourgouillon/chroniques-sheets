@@ -1,13 +1,5 @@
-/* Everything that rolls has the shape and the colour of its die. */
-[data-sides='4'] { --die: var(--d4); }
-[data-sides='6'] { --die: var(--d6); }
-[data-sides='8'] { --die: var(--d8); }
-[data-sides='10'] { --die: var(--d10); }
-[data-sides='12'] { --die: var(--d12); }
-[data-sides='20'] { --die: var(--d20, var(--stone)); --on-die: var(--on-d20, #fff); }
+@import '@chroniques/dice-react/shapes.css';
 
-.shape { display: block; overflow: visible; fill: var(--die); stroke: var(--die); stroke-width: 1.6; stroke-linejoin: round; }
-.shape path { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 1.2; }
 .check { --die: var(--stone); --size: 42px; position: relative; display: grid; width: var(--size); height: var(--size); flex: none; place-items: center; color: #fff; }
 .check--s { --size: 32px; }
 .check--l { --size: 50px; }

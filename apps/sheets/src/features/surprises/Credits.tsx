@@ -19,7 +19,7 @@ import { filledRows, type RowListKey } from '@/shared/sheet/rowLists';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import type { SheetData } from '@/shared/sheet/types';
 import Icon from '@/shared/ui/common/Icon';
-import Logo from '@/shared/ui/common/Logo';
+import Logo from '@chroniques/dice-react/logo';
 import { prefersStillness } from '@chroniques/dice-3d/graphics';
 import { everyoneBy, setUpFamily } from './pixels/family';
 import { drawTheft, THEFT, THEFT_ENDS } from './pixels/wall';

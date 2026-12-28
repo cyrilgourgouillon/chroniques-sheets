@@ -1,5 +1,5 @@
 import { t } from '@/shared/i18n';
-import Logo from '@/shared/ui/common/Logo';
+import Logo from '@chroniques/dice-react/logo';
 import './EmptyRoster.css';
 
 /** Shown until the browser holds a first character. */

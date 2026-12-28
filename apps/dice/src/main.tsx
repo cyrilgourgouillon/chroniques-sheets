@@ -1,5 +1,5 @@
 import {
-  useCallback, useEffect, useRef, useState,
+  useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -7,7 +7,9 @@ import {
 } from '@chroniques/dice-core';
 import { DICE_SETS, diceSetNamed } from '@chroniques/dice-3d';
 import { setNames } from '@chroniques/dice-3d/names';
-import { DieShape } from '@chroniques/dice-react';
+import Logo from '@chroniques/dice-react/logo';
+import '@chroniques/dice-react/tokens.css';
+import '@chroniques/dice-react/shapes.css';
 import '@fontsource/dm-sans/latin-400.css';
 import '@fontsource/dm-sans/latin-600.css';
 import '@fontsource/marcellus/latin-400.css';
@@ -20,7 +22,9 @@ import {
 import {
   Preview, Sample, Throw, type Settings,
 } from './Table';
-import { prepare } from './tray';
+import {
+  prepare, readSize, selection, SIZE,
+} from './tray';
 import './style.css';
 
 type Panel = 'box' | 'history' | 'settings' | 'sets';
@@ -47,6 +51,7 @@ function preferences(): Settings {
     velvet: typeof saved?.velvet === 'string' && Object.hasOwn(VELVETS, saved.velvet) ? saved.velvet : 'emerald',
     language: saved?.language === 'en' ? 'en' : 'fr',
     set: DICE_SETS.find(({ id }) => id === saved?.set)?.id ?? 'gems',
+    size: readSize(saved?.size),
     manual: saved?.manual === true,
     instant: typeof saved?.instant === 'boolean' ? saved.instant : window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     effects: saved?.effects !== false,
@@ -71,6 +76,7 @@ function App() {
   const titles = {
     box: t('Boîte à dés', 'Dice box'), history: t('Historique', 'History'), settings: t('Réglages', 'Settings'), sets: t('Collection de dés', 'Dice collection'),
   };
+  const dice = useMemo(() => selection(formula.text, formula.mode), [formula.text, formula.mode]);
   const busy = !!shot && shot.phase !== 'landed';
   const manual = settings.manual && !instant;
   const open = (next: Panel) => {
@@ -116,10 +122,8 @@ function App() {
     <>
       <header>
         <h1>
-          <DieShape sides={20} facets />
-          Chroniques
-          {' '}
-          <small>Dice</small>
+          <Logo />
+          Chroniques Dice
         </h1>
         <button type="button" onClick={() => open('history')} aria-label={titles.history}>
           <Icon name="history" />
@@ -129,38 +133,56 @@ function App() {
         <button type="button" onClick={() => open('settings')} title={titles.settings}><Icon name="settings" /></button>
       </header>
       <main>
-        <div className="tools">
-          <button type="button" className="collection" onClick={() => open('sets')} disabled={busy} title={titles.sets}>
-            <Sample set={set} />
-            {setNames[diceSetNamed(set).nameKey][language]}
-            <Icon name="down" />
-          </button>
-          <button type="button" className="collection box-trigger" disabled={busy} onClick={() => open('box')} aria-label={titles.box} title={titles.box}>
-            <Swatch shape={settings.shape} velvet={settings.velvet} />
-            <span>{t('Boîte', 'Box')}</span>
-            <Icon name="down" />
-          </button>
-          {!instant && (
-            <div className="switch">
-              <button type="button" disabled={busy} aria-pressed={!manual} onClick={() => configure({ ...settings, manual: false })}>
-                <Icon name="bolt" />
-                Auto
-              </button>
-              <button type="button" disabled={busy} aria-pressed={manual} onClick={() => configure({ ...settings, manual: true })}>
-                <Icon name="hand" />
-                {t('Manuel', 'Manual')}
-              </button>
-            </div>
-          )}
+        <div className="tools panel">
+          <h2>{t('Dés et boîte', 'Dice and box')}</h2>
+          <div className="choices">
+            <button type="button" className="collection" onClick={() => open('sets')} disabled={busy} title={titles.sets}>
+              <Sample set={set} />
+              {setNames[diceSetNamed(set).nameKey][language]}
+              <Icon name="down" />
+            </button>
+            <button type="button" className="collection box-trigger" disabled={busy} onClick={() => open('box')} aria-label={titles.box} title={titles.box}>
+              <Swatch shape={settings.shape} velvet={settings.velvet} />
+              <span>{t('Boîte', 'Box')}</span>
+              <Icon name="down" />
+            </button>
+          </div>
+          <label className="size" htmlFor="dice-size">
+            <span>{t('Taille des dés', 'Dice size')}</span>
+            <input
+              id="dice-size"
+              type="range"
+              min={SIZE.min}
+              max={SIZE.max}
+              step="5"
+              value={settings.size}
+              disabled={busy}
+              onChange={(event) => {
+                show(null);
+                configure({ ...settings, size: readSize(event.target.valueAsNumber) });
+              }}
+            />
+            <b>
+              {settings.size}
+              %
+            </b>
+          </label>
         </div>
         <section className="table" aria-label={t('Piste de dés', 'Dice tray')}>
           <div className="stage">
             <Box shape={settings.shape} velvet={settings.velvet}>
-              {!shot && <Preview set={set} />}
+              {!shot && !!dice.length && (
+                <Preview dice={dice} settings={settings} launch={() => launch(formula)} label={`${t('Lancer', 'Roll')} ${formula.text}`} />
+              )}
               {shot && <Throw roll={shot.roll} settings={shot.settings} onLand={land} onGrab={grab} onReroll={reroll} />}
             </Box>
           </div>
           <div className="status" role="status">
+            {!shot && (
+              <span className="tip">
+                {dice.length ? t('Cliquez sur les dés ou appuyez sur Espace', 'Click the dice or press Space') : t('Choisissez vos dés ou saisissez une formule', 'Choose dice or enter a formula')}
+              </span>
+            )}
             {shot?.phase === 'ready' && (
               <button type="button" onClick={() => show(null)}>
                 {t('Glissez un dé ou annulez', 'Drag a die or cancel')}
@@ -192,7 +214,20 @@ function App() {
             )}
           </div>
         </section>
-        <Controls t={t} {...formula} edit={(text, mode) => setFormula({ text, mode })} busy={busy} launch={() => launch(formula)} />
+        <Controls t={t} {...formula} edit={(text, mode) => { show(null); setFormula({ text, mode }); }} busy={busy} launch={() => launch(formula)}>
+          {!instant && (
+            <div className="switch">
+              <button type="button" disabled={busy} aria-pressed={!manual} onClick={() => configure({ ...settings, manual: false })}>
+                <Icon name="bolt" />
+                Auto
+              </button>
+              <button type="button" disabled={busy} aria-pressed={manual} onClick={() => configure({ ...settings, manual: true })}>
+                <Icon name="hand" />
+                {t('Manuel', 'Manual')}
+              </button>
+            </div>
+          )}
+        </Controls>
       </main>
       <dialog ref={dialog} aria-label={titles[panel]}>
         <div className="heading">
