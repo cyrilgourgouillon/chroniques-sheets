@@ -34,9 +34,14 @@ jobs:
       # Playwright builds the Sheets workspace and serves its production base path.
       - run: npm run test:e2e -- --shard=${{ matrix.part }}/4
 
+      - run: npm run test:e2e:dice
+        if: matrix.part == 1
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-report-${{ matrix.part }}
-          path: playwright-report/
+          path: |
+            playwright-report/
+            apps/dice-e2e/playwright-report/
           retention-days: 7

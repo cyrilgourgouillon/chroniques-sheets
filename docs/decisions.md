@@ -60,9 +60,11 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 - **La documentation ne dévoile rien.** Pas de liste des secrets ni de façon de les trouver, ici ou dans le readme. Les images laissent un « ? » à la place.
 - **Ce qui dépend des dés les plus rares ne compte pas dans « tout trouvé ».** Personne n’est censé les avoir.
 
-## Les deux applications et les dés
+## Les applications et les dés
 
-- Les cinq projets partagent un dépôt Nx et des versions indépendantes. Les paquets privés sont consommés directement par les applications. Chaque build Vite contient ses dépendances.
+- Les trois applications et les trois paquets partagent un dépôt Nx et des versions indépendantes. Les paquets privés sont consommés directement par les applications. Chaque build Vite contient ses dépendances.
+- Les suites Playwright sont des projets Nx distincts dans `apps/`. Chacune dépend uniquement de l’application web qu’elle teste.
+- Chroniques Dice utilise les mêmes trois paquets que Sheets. La couleur du velours et la boîte appartiennent à Dice. Le moteur physique reçoit une option pour les parois hexagonales. La piste rectangulaire reste la valeur par défaut du moteur.
 - Chaque application possède ses données. Le calcul des expressions reste indépendant du navigateur. Le rendu accepte un résultat déjà tiré afin que Dice Roller garde la maîtrise des nombres.
 - Le chemin de GitHub Pages, les clés de stockage, le format JSON et la portée du service worker restent stables pendant la migration. Seule la version de Sheets accompagne les exports.
 - Le cache reste local. Pour revenir en arrière après fusion, annuler la migration par un commit de réversion et laisser le workflow Pages republier la version précédente. Conserver les données du navigateur.

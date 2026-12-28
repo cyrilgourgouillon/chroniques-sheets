@@ -6,11 +6,11 @@ This project uses OpenWolf for context management. Read and follow .wolf/OPENWOL
 
 # Verification before commits
 
-Before creating a commit, use the Node version in `.nvmrc` and run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run build:obsidian`, and the complete Playwright suite with `npm run test:e2e`. Fix any failures and verify the full stack before committing.
+Before creating a commit, use the Node version in `.nvmrc` and run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run build:dice`, `npm run build:obsidian`, and the complete Playwright suites with `npm run test:e2e` and `npm run test:e2e:dice`. Fix any failures and verify the full stack before committing.
 
 # Workspace
 
-Run npm from the root. Nx orchestrates two Vite applications and three private TypeScript packages.
+Run npm from the root. Nx orchestrates three Vite applications, their two browser test projects and three private TypeScript packages.
 The sheets alias `@/` is local to Sheets. Use workspace package exports across project boundaries.
 Never import an application from a package or another application. Keep dice-core free of DOM and React.
 Keep the renderer lazy in Sheets. Dice Roller owns the result in Obsidian. Keep the plugin free of React.

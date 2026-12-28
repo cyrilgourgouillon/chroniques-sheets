@@ -57,6 +57,7 @@ export interface LyingDie {
 }
 
 export interface ThrowOptions {
+  hexagonal?: boolean;
   critical: 'reussite' | 'echec' | null;
   reducedMotion: boolean;
   /** The player picks up the dice instead of watching them fall. */
@@ -131,7 +132,7 @@ const eased = (share: number) => clamp01(share) ** 2 * (3 - 2 * clamp01(share));
 
 /** Plays one roll whose result is already known: the dice are numbered to land on it. */
 export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
-  critical, reducedMotion, manual, translate, power, spin, size, set, company, onTurnOver, hasCard = true, hasConjunction = false, onRitualEnd, onReroll, onAim, cardSide,
+  critical, reducedMotion, manual, translate, power, spin, size, set, hexagonal = false, company, onTurnOver, hasCard = true, hasConjunction = false, onRitualEnd, onReroll, onAim, cardSide,
 }: ThrowOptions) {
   const thrown = roll.flatMap(splitPercentile);
   const pair = hasConjunction && !reducedMotion ? conjunctionOf(thrown) : null;
@@ -168,7 +169,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   const mayMeet = pair !== null || mayCall;
   const rehearsal = mayMeet ? rehearseConjunction(stage, guests?.forms[1] ?? figures[pair?.[1] ?? figures.length - 1], guests?.forms) : undefined;
 
-  const readLayout = () => layoutTable(host.clientWidth, host.clientHeight, dice.length, size);
+  const readLayout = () => layoutTable(host.clientWidth, host.clientHeight, dice.length, size, hexagonal);
   let layout = readLayout();
   let hand: ReturnType<typeof createManualThrow> | undefined;
   let flight: Flight | undefined;
@@ -199,7 +200,9 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       flying.map((index) => dice[index].sides),
       width - 2 * TABLE_MARGIN,
       height - 2 * TABLE_MARGIN,
-      gesture ? { gesture } : { power, spin, again },
+      gesture ? { gesture, hexagonal } : {
+        power, spin, again, hexagonal,
+      },
     );
     flying.forEach((index, order) => figures[index].landOn(simulated.landingFaces[order]));
     renumbered = figures.map((figure, index) => {

@@ -1,0 +1,126 @@
+import { expect, test } from '@playwright/test';
+
+test('builds a roll, drops the lower d20 and remembers the original request', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  await button('Ajouter d6').click();
+  await button('Augmenter').click();
+  await button('Retirer d6').click();
+  const formula = page.getByLabel('Formule');
+  await expect(formula).toHaveValue('d20 + 1');
+  await page.getByLabel('Type de jet').selectOption('avantage');
+  await page.locator('.launch').click();
+  await expect(page.locator('.values button')).toHaveCount(2);
+  await expect(page.locator('[data-dropped=true]')).toHaveCount(1);
+  const kept = await page.locator('[data-dropped=false]').innerText();
+  await expect(page.locator('.result strong')).toHaveText(String(Number(kept) + 1));
+  await page.reload();
+  await button('Historique').click();
+  await page.getByRole('button', { name: /d20 \+ 1 · Avantage/ }).click();
+  await expect(page.locator('.values button')).toHaveCount(2);
+  await expect(formula).toHaveValue('d20 + 1');
+  await formula.fill('2d6+{{dex}}');
+  await expect(page.locator('.launch')).toBeDisabled();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await formula.fill('4d6kh3-2');
+  await formula.press('Enter');
+  await expect(page.locator('.values button')).toHaveCount(4);
+  await expect(page.locator('[data-dropped=true]')).toHaveCount(1);
+  await button('Historique').click();
+  await expect(page.locator('.log time')).toHaveCount(3);
+  await button('Vider l’historique').click();
+  await expect(page.locator('.log time')).toHaveCount(0);
+});
+
+test('switches sets and rolls in the hexagonal box, including an individual reroll', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.preview canvas')).toBeVisible();
+  await page.getByTitle('Collection de dés').click();
+  await page.getByRole('button', { name: 'Givre' }).click();
+  await page.getByLabel('Formule').fill('2d6');
+  await page.locator('.launch').click();
+  await expect(page.locator('.dice-again')).toHaveCount(2);
+  await expect(page.locator('.result')).toBeVisible();
+  const second = await page.locator('.values button').last().innerText();
+  await page.locator('.dice-again').first().click();
+  await expect(page.locator('.result')).toBeVisible();
+  await expect(page.locator('.values button').last()).toHaveText(second);
+  await page.getByRole('button', { name: 'Historique' }).click();
+  await expect(page.locator('.log time')).toHaveCount(2);
+  await page.reload();
+  await expect(page.getByTitle('Collection de dés')).toContainText('Givre');
+});
+
+test('manual launch waits for a gesture and can be cancelled', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Manuel' }).click();
+  await page.getByLabel('Formule').fill('d8');
+  await page.locator('.launch').click();
+  await page.getByRole('button', { name: /annulez/ }).click();
+  await expect(page.locator('.preview canvas')).toBeVisible();
+  await page.locator('.launch').click();
+  const die = page.locator('.dice-manual-die');
+  await expect(die).toBeVisible();
+  await expect(page.locator('.result')).toHaveCount(0);
+  const box = await die.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 70, box.y - 70, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator('.result')).toBeVisible();
+  await expect(page.locator('.launch')).toBeInViewport();
+});
+
+test('supports English and stays usable without WebGL', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function getContext(kind, ...args) {
+      return kind.startsWith('webgl') ? null : original.call(this, kind, ...args);
+    };
+  });
+  await page.goto('./');
+  await page.getByTitle('Réglages').click();
+  await page.getByLabel('Langue').selectOption('en');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.reload();
+  await expect(page.getByLabel('Formula')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('.result')).toBeVisible();
+  await expect(page.locator('.throw canvas')).toHaveCount(0);
+});
+
+test('chooses the shape and velvet independently, keeps the choice and rolls inside the box', async ({ page }) => {
+  const errors = [];
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto('./');
+  const box = page.locator('.stage .box');
+  await expect(box).toHaveAttribute('data-shape', 'hexagon');
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  await button('Boîte à dés').click();
+  await button('Rectangle').click();
+  await button('Bordeaux').click();
+  await expect(page.locator('.mini .box')).toHaveAttribute('data-velvet', 'ruby');
+  await button('Fermer').click();
+  await page.reload();
+  await expect(box).toHaveAttribute('data-shape', 'rectangle');
+  await expect(box).toHaveAttribute('data-velvet', 'ruby');
+  await page.getByLabel('Formule').fill('d6 + d8');
+  await page.locator('.launch').click();
+  await expect(box.locator('.dice-again')).toHaveCount(2);
+  await button('Boîte à dés').click();
+  await button('Saphir').click();
+  await button('Fermer').click();
+  await expect(box).toHaveAttribute('data-velvet', 'navy');
+  await expect(box.locator('.dice-again')).toHaveCount(2);
+  await button('Boîte à dés').click();
+  await button('Hexagone').click();
+  await button('Fermer').click();
+  await expect(box).toHaveAttribute('data-shape', 'hexagon');
+  await expect(box).toHaveAttribute('data-velvet', 'navy');
+  await expect(page.locator('.launch')).toBeInViewport();
+  await expect(page.locator('.log time')).toHaveCount(0);
+  await button('Historique').click();
+  await expect(page.locator('.log time')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

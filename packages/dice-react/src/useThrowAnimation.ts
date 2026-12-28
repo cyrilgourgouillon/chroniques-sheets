@@ -58,7 +58,7 @@ function diceAgain(roll: Roll, { dice: before, lying }: Table): ThrownDie[] {
  * Gives back what tells the dice where the result lies, for it to hide none of them, and which one is shown there.
  */
 export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Roll, {
-  active, isAnimated, effects, reducedMotion, manual, translate, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd, onReroll, onAim,
+  active, isAnimated, effects, reducedMotion, manual, translate, power, spin, size, set, hexagonal, hasCard, hasConjunction, onLand, onGrab, onRitualEnd, onReroll, onAim,
 }: Omit<ThrowOptions, 'manual' | 'translate' | 'critical' | 'onTurnOver' | 'cardSide'> & { manual: boolean; translate: NonNullable<ThrowOptions['translate']>; active: boolean; isAnimated: boolean; effects: boolean; onLand: (cardSide: CardSide) => void; onGrab: () => void }) {
   const table = useRef<Table | null>(null);
   const running = useRef<Animation | null>(null);
@@ -79,7 +79,7 @@ export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Ro
     const start = async ({ createDiceThrow, createManualThrow }: SceneModule) => {
       if (cancelled) return;
       animation = createDiceThrow(host, dice, {
-        critical: effects ? freshCritical(roll) : null, reducedMotion, manual: manual && createManualThrow, translate, power, spin, size, set, hasConjunction, onRitualEnd, onReroll, onAim, cardSide: before?.cardSide,
+        critical: effects ? freshCritical(roll) : null, reducedMotion, manual: manual && createManualThrow, translate, power, spin, size, set, hexagonal, hasCard, hasConjunction, onRitualEnd, onReroll, onAim, cardSide: before?.cardSide,
       });
       running.current = animation;
       await animation.play(land, onGrab);
@@ -99,7 +99,7 @@ export function useThrowAnimation(scene: RefObject<HTMLElement | null>, roll: Ro
       running.current = null;
       animation?.destroy();
     };
-  }, [scene, roll, active, isAnimated, effects, reducedMotion, manual, translate, power, spin, size, set, hasConjunction, onLand, onGrab, onRitualEnd, onReroll, onAim]);
+  }, [scene, roll, active, isAnimated, effects, reducedMotion, manual, translate, power, spin, size, set, hexagonal, hasCard, hasConjunction, onLand, onGrab, onRitualEnd, onReroll, onAim]);
 
   const uncover = useCallback((card: Element) => running.current?.uncover(card.getBoundingClientRect()), []);
   const point = useCallback((place?: number) => running.current?.point(place), []);

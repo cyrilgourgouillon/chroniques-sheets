@@ -43,8 +43,9 @@ module.exports = {
     'import/no-restricted-paths': ['error', {
       zones: [
         { target: './packages', from: './apps' },
-        { target: './apps/sheets', from: './apps/obsidian-dice' },
-        { target: './apps/obsidian-dice', from: ['./apps/sheets', './packages/dice-react'] },
+        { target: './apps/sheets', from: ['./apps/dice', './apps/obsidian-dice', './apps/sheets-e2e', './apps/dice-e2e'] },
+        { target: './apps/dice', from: ['./apps/sheets', './apps/obsidian-dice', './apps/sheets-e2e', './apps/dice-e2e'] },
+        { target: './apps/obsidian-dice', from: ['./apps/sheets', './apps/dice', './apps/sheets-e2e', './apps/dice-e2e', './packages/dice-react'] },
         { target: './packages/dice-core', from: ['./packages/dice-3d', './packages/dice-react'] },
         { target: './packages/dice-3d', from: './packages/dice-react' },
       ],
@@ -89,7 +90,7 @@ module.exports = {
       rules: {
         'import/no-extraneous-dependencies': ['error', {
           devDependencies: true,
-          packageDir: [__dirname, 'apps/sheets', 'apps/obsidian-dice', 'packages/dice-core', 'packages/dice-3d', 'packages/dice-react'],
+          packageDir: [__dirname, 'apps/sheets', 'apps/dice', 'apps/obsidian-dice', 'packages/dice-core', 'packages/dice-3d', 'packages/dice-react'],
         }],
       },
     },

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { simulateThrow, type TablePoint } from '../model/throwPhysics';
+import { handReach, layoutTable } from './diceLayout';
 import { createHandful } from './handful';
 
 const FRAME = 1 / 60;
@@ -116,4 +117,15 @@ test('a tight handful is thrown as one, without bursting', () => {
     }));
     assert.ok(early.at(-1)!.every(({ x }, index) => x > early[0][index].x + 0.8));
   }
+});
+
+test('a die can be dragged sideways on a phone and follows the sloped sides of the tray', () => {
+  const { handful } = pickUp(1, 0);
+  const reach = handReach(layoutTable(330, 350, 1, 1.65, true));
+  handful.carryAtOnce({ x: 20, y: 0 }, reach);
+  const middle = handful.spots[0].x;
+  assert.ok(middle > 0.75);
+  handful.release(0, { x: 20, y: 20 }, reach);
+  assert.ok(handful.spots[0].x < middle);
+  assert.equal(handful.spots[0].y, reach.y);
 });

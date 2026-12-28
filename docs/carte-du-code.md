@@ -7,10 +7,12 @@ Où se trouve quoi, pour qui arrive dans le projet, humain ou assistant. Le [rea
 ## Les projets du dépôt
 
 - `apps/sheets/` conserve les fiches, les préférences, les textes et la résolution des références comme `{{dex}}`.
+- `apps/dice/src/` contient le lanceur autonome. `Box.tsx` dessine la boîte et propose les velours, `Table.tsx` branche le moteur partagé et `tray.ts` prépare les jets. Les réglages et l’historique utilisent les clés locales `chroniques-dice.settings` et `chroniques-dice.history`.
+- `apps/dice-e2e/` et `apps/sheets-e2e/` vérifient les deux applications web avec Playwright.
 - `packages/dice-core/src/` calcule les résultats. Son point d’entrée est `@chroniques/dice-core`.
 - `packages/dice-3d/src/` fournit les modèles visuels, les photos et les scènes. L’entrée `@chroniques/dice-3d/throw` anime un résultat connu. L’entrée `@chroniques/dice-3d/interactive` ajoute le lancer manuel.
-- `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Sheets lui fournit les traductions des contrôles.
-- `apps/obsidian-dice/src/` adapte le rendu à Dice Roller. Les deux applications partagent les noms des jeux et des gemmes dans `packages/dice-3d/src/names.ts`.
+- `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Sheets et Dice lui fournissent les traductions des contrôles.
+- `apps/obsidian-dice/src/` adapte le rendu à Dice Roller. Les trois applications partagent les noms des jeux et des gemmes dans `packages/dice-3d/src/names.ts`.
 
 ## Le chemin d’une modification
 
@@ -72,7 +74,7 @@ Le code commun est dans `apps/sheets/src/shared/` : `apps/sheets/src/shared/shee
 | Un thème | `apps/sheets/src/shared/theme/themes.ts`, `apps/sheets/src/styles/foundations/themes.css`, et `apps/sheets/src/styles/themes/` pour ce que les couleurs ne disent pas. |
 | Un jeu de dés | `packages/dice-3d/src/model/diceSets.ts` (avec `ownHue` si tous ses dés peuvent prendre la même couleur), `packages/dice-3d/src/scene/triumphs/` et `packages/dice-3d/src/scene/disasters/` (`plane.ts` pour une image calculée point par point, `grains.ts` pour des milliers de grains), `apps/sheets/src/features/collection/model/deeds.ts`, puis `npm run photos`. |
 | Une trouvaille du carnet | `apps/sheets/src/features/collection/model/keepsakes.ts`, `apps/sheets/src/features/collection/model/notebookPages.ts`, `apps/sheets/src/features/collection/model/clues.ts`. |
-| Une surprise | Comme une trouvaille, et elle se tait quand `plainSheet` est actif : `e2e/plain.spec.js` en provoque la plupart, à compléter avec la nouvelle. |
+| Une surprise | Comme une trouvaille, et elle se tait quand `plainSheet` est actif : `apps/sheets-e2e/plain.spec.js` en provoque la plupart, à compléter avec la nouvelle. |
 | Un lieu pour la tablée | `apps/sheets/src/features/appearance/pixels/party/`, `apps/sheets/src/features/appearance/pixels/sights.ts` et `apps/sheets/src/features/companions/model/whereabouts.ts`, puis comme pour une trouvaille. |
 | Une étape de guide | `apps/sheets/src/features/navigation/tours.ts`. |
 
@@ -92,5 +94,5 @@ Le code commun est dans `apps/sheets/src/shared/` : `apps/sheets/src/shared/shee
 ## Les tests
 
 - À côté de chaque module, `*.test.ts` pour ce qui se calcule. `npm test` les lance tous.
-- `e2e/` pour les parcours entiers, sur ordinateur et téléphone émulé. Un test qui donnerait la même chose sur tous les écrans porte `ANY_SCREEN` : il ne tourne que sur ordinateur. `e2e/fixtures.js` contient la fiche de test et les gestes communs, `e2e/helpers/` les commandes et les dés truqués.
+- `apps/sheets-e2e/` pour les parcours entiers, sur ordinateur et téléphone émulé. Un test qui donnerait la même chose sur tous les écrans porte `ANY_SCREEN` : il ne tourne que sur ordinateur. `apps/sheets-e2e/fixtures.js` contient la fiche de test et les gestes communs, `apps/sheets-e2e/helpers/` les commandes et les dés truqués.
 - Avant de livrer : `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`.

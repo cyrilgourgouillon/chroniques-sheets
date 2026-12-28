@@ -1,0 +1,11 @@
+{
+  "name": "dice-e2e",
+  "projectType": "application",
+  "implicitDependencies": ["dice"],
+  "targets": {
+    "e2e": {
+      "command": "npm run test:e2e:dice",
+      "cache": false
+    }
+  }
+}
