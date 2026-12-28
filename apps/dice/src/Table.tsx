@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
-import { DICE_SETS, pairedOff, type DiceSetId } from '@chroniques/dice-3d';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { DICE_SETS, type DiceSetId } from '@chroniques/dice-3d';
 import { DieShape, useThrowAnimation } from '@chroniques/dice-react';
-import type { createDieFigure as FigureFactory } from '@chroniques/dice-3d/studio';
 import type { Roll } from '@chroniques/dice-core';
 
 import type { BoxStyle } from './Box';
+import type { PreviewScene } from './preview';
 
 export type Language = 'fr' | 'en';
 export interface Settings extends BoxStyle {
@@ -21,8 +21,6 @@ export function Sample({ set }: { set: DiceSetId }) {
   return <span className="sample" style={{ backgroundPosition: `center ${(100 * index) / (DICE_SETS.length - 1)}%` }} />;
 }
 
-type DieResult = Parameters<typeof FigureFactory>[0];
-
 interface PreviewProps {
   dice: number[];
   settings: Settings;
@@ -30,85 +28,39 @@ interface PreviewProps {
   launch: () => void;
 }
 
-// Display the faces that identify the dice. No random draw until launch.
-function displayDice(dice: number[], set: DiceSetId) {
-  const solids = dice.flatMap((sides): DieResult[] => {
-    if (sides === 100) {
-      return [
-        {
-          sides: 10, value: 0, dropped: false, percentile: 'tens',
-        },
-        {
-          sides: 10, value: 0, dropped: false, percentile: 'ones',
-        },
-      ];
-    }
-    return [{ sides, value: sides, dropped: false }];
-  });
-  return pairedOff(set, solids);
-}
-
 export function Preview({
   dice, settings: { set, shape, size }, label, launch,
 }: PreviewProps) {
   const host = useRef<HTMLButtonElement>(null);
-  const scale = useRef(size);
-  const redraw = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    scale.current = size;
-    redraw.current?.();
-  }, [size]);
+  const selection = useRef({ dice, shape, size });
+  const scene = useRef<PreviewScene | null>(null);
+  useLayoutEffect(() => {
+    selection.current = { dice, shape, size };
+    scene.current?.draw(selection.current);
+  }, [dice, shape, size]);
+
   useEffect(() => {
     let cancelled = false;
-    let dispose: (() => void) | undefined;
-    import('@chroniques/dice-3d/studio').then(({
-      createDiceStage, createDieFigure, createDieMaterials, createGlow, layoutTable, restingSpots,
-    }) => {
+    const observer = new ResizeObserver(() => scene.current?.draw(selection.current));
+    import('./preview').then(({ createPreview }) => {
       const node = host.current;
       if (cancelled || !node) return;
-      const stage = createDiceStage(node);
-      const materials = createDieMaterials(node, set);
-      const shadows = createGlow([0, 0, 0], { core: 0.3 });
-      const figures = displayDice(dice, set).map((die) => {
-        const figure = createDieFigure(die, materials, shadows.add(stage.scene));
-        stage.scene.add(figure.object);
-        return figure;
-      });
-      const draw = () => {
-        if (cancelled || !node.clientWidth || !node.clientHeight) return;
-        const layout = layoutTable(node.clientWidth, node.clientHeight, figures.length, scale.current / 100, shape === 'hexagon');
-        restingSpots(figures.length, layout).forEach(({ x, y }, i) => {
-          figures[i].rest(x, y);
-          figures[i].perform({ turn: [-0.12, 0.18, -0.24, 0.09][i % 4] });
-        });
-        stage.resize(layout.unit);
-        stage.render();
-      };
-      const observer = new ResizeObserver(draw);
-      dispose = () => {
-        observer.disconnect();
-        figures.forEach((figure) => figure.destroy());
-        shadows.destroy();
-        materials.destroy();
-        stage.destroy();
-      };
-      stage.canvas.dataset.diceCount = String(figures.length);
-      redraw.current = draw;
-      stage.show();
+      scene.current = createPreview(node, set);
+      scene.current.draw(selection.current);
       observer.observe(node);
-      draw();
     }).catch(() => {
       // The numbered buttons underneath remain usable without WebGL.
-      dispose?.();
-      dispose = undefined;
-      if (!cancelled) redraw.current = null;
+      if (cancelled) return;
+      scene.current?.destroy();
+      scene.current = null;
     });
     return () => {
       cancelled = true;
-      redraw.current = null;
-      dispose?.();
+      observer.disconnect();
+      scene.current?.destroy();
+      scene.current = null;
     };
-  }, [dice, set, shape]);
+  }, [set]);
   return (
     <button type="button" ref={host} className="preview" aria-label={label} onClick={launch} data-gems={set === 'gems'}>
       <span className="standin" aria-hidden="true" style={{ fontSize: `${size / 100}em` }}>

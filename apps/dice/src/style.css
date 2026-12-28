@@ -100,6 +100,8 @@ canvas { display: block; }
 }
 .dice-manual-die { width: var(--dice-control-size); height: var(--dice-control-size); cursor: grab; text-shadow: 0 1px 3px black; }
 .dice-manual-die[data-grabbed] { cursor: grabbing; z-index: 1; }
+.dice-manual-die--numbered:hover,
+.throw:has(.dice-manual-die[data-grabbed]) .dice-manual-die--numbered { color: transparent; text-shadow: none; }
 .dice-again:enabled:hover, .dice-manual-die:enabled:hover { background: transparent; }
 .status { display: flex; justify-content: center; align-items: center; min-width: 0; height: 86px; margin-top: 12px; color: var(--parch-dark); }
 .status button:hover:enabled { color: var(--red); }
@@ -115,7 +117,7 @@ canvas { display: block; }
   background: linear-gradient(165deg, var(--parch), var(--section-bg));
   box-shadow: 0 7px 20px #0003;
 }
-.result strong { font: 46px/1 var(--display-font); color: var(--red); max-width: 50%; overflow-x: auto; }
+.result strong { flex: none; font: 46px/1.3 var(--display-font); color: var(--red); max-width: 50%; overflow: auto hidden; }
 .result > div { min-width: 0; }
 .result > div > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .values { display: flex; align-items: center; gap: 5px; margin-top: 4px; overflow-x: auto; }
@@ -126,6 +128,7 @@ canvas { display: block; }
   inset: 0 0 98px;
   margin: auto;
   width: 58%;
+  min-width: min(240px, 100%);
 }
 .table:not(:has(.throw canvas)):has(.result) .stage { margin-bottom: 98px; }
 .panel, dialog {

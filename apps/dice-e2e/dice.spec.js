@@ -52,20 +52,26 @@ test('switches sets and rolls in the hexagonal box, including an individual rero
   await expect(page.getByTitle('Collection de dés')).toContainText('Givre');
 });
 
-test('manual launch waits for a gesture and can be cancelled', async ({ page }) => {
+test('manual launch waits for a gesture and hides the captions in hand', async ({ page, isMobile }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Manuel' }).click();
-  await page.getByLabel('Formule').fill('d8');
+  await page.getByLabel('Formule').fill('d20 + d4');
   await page.locator('.launch').click();
   await page.getByRole('button', { name: /annulez/ }).click();
   await expect(page.locator('.preview canvas')).toBeVisible();
   await page.locator('.launch').click();
-  const die = page.locator('.dice-manual-die');
+  const die = page.getByRole('button', { name: 'Lancer le d20', exact: true });
+  const other = page.getByRole('button', { name: 'Lancer le d4', exact: true });
+  const transparent = 'rgba(0, 0, 0, 0)';
   await expect(die).toBeVisible();
   await expect(page.locator('.result')).toHaveCount(0);
   const box = await die.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  if (!isMobile) await expect(die).toHaveCSS('color', transparent);
   await page.mouse.down();
+  await expect(die).toHaveCSS('color', transparent);
+  await expect(other).toHaveCSS('color', transparent);
+  await expect(other).toHaveCSS('text-shadow', 'none');
   await page.mouse.move(box.x + 70, box.y - 70, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator('.result')).toBeVisible();
@@ -154,6 +160,43 @@ test('previews only the selected dice, launches on click or Space and keeps the 
   await expect(page.locator('.values button')).toHaveCount(2);
   await button('Historique').click();
   await expect(page.locator('.log time')).toHaveCount(2);
+});
+
+test('keeps the canvas intact when building 4d20 and fits the total without vertical scrolling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const preview = page.locator('.preview canvas');
+  await expect(preview).toHaveAttribute('data-dice-count', '1');
+  // The renderer can detach and reattach the very same canvas between two frames.
+  const monitor = await preview.evaluateHandle((canvas) => {
+    const resets = [];
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => {
+        if (record.target === canvas) resets.push(record.attributeName);
+        if (Array.from(record.removedNodes).includes(canvas)) resets.push('detached');
+      });
+    });
+    observer.observe(canvas.parentElement, { childList: true });
+    observer.observe(canvas, { attributeFilter: ['width', 'height'] });
+    return () => {
+      observer.disconnect();
+      return resets;
+    };
+  });
+  const add = page.getByRole('button', { name: 'Ajouter d20', exact: true });
+  await add.click();
+  await add.click();
+  await add.click();
+  await expect(preview).toHaveAttribute('data-dice-count', '4');
+  expect(await monitor.evaluate((read) => read())).toEqual([]);
+  await preview.click();
+  await expect(page.locator('.values button')).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready);
+  const total = page.locator('.result strong');
+  await expect(total).toHaveCSS('overflow-y', 'hidden');
+  expect(await total.evaluate((node) => node.scrollHeight <= node.clientHeight)).toBe(true);
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(await total.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
 test('the preview follows advantage, keep rules and percentiles before any throw', async ({ page }) => {
