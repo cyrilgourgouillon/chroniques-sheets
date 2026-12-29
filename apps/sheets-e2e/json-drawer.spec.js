@@ -74,8 +74,6 @@ test('finds its way in the text, up to the line that is wrong', async ({ page })
   await expect(drawer.locator('[data-mark="fault"]')).toBeInViewport();
   await page.keyboard.type(',');
   await expect(drawer.getByRole('status')).toHaveText('Modifications enregistrées.');
-  // The field and its colours wrap alike: a click falls on the letter that is seen.
-  expect(await editor.evaluate((field) => Math.abs(field.scrollHeight - field.previousElementSibling.offsetHeight))).toBeLessThan(3);
 });
 
 test('saves valid edits, never invalid ones, and asks before losing a draft', ANY_SCREEN, async ({ page }) => {

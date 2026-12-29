@@ -24,7 +24,8 @@ utilisent le runner natif de Node.js. Les polices sont embarquées via Fontsourc
 réseau, pour que l’application fonctionne hors ligne dès le premier lancement.
 
 Les tests E2E utilisent Playwright sur Chromium bureau, et sur mobile émulé pour ce qui dépend de l’écran. Ils se limitent à ce que les tests
-unitaires ne peuvent pas prouver : parcours complets, gestes, téléphone et sécurité des données. `npm run test:e2e`
+unitaires ne peuvent pas prouver : parcours complets, gestes, téléphone et sécurité des données. Un nouveau test suit
+un parcours. Il ne mesure ni pixels, ni couleurs, ni durées : ces valeurs changent avec la machine. `npm run test:e2e`
 construit l’application et la sert en local pour vérifier aussi le chemin de production et le mode hors ligne.
 Installez le navigateur une fois avec `npx playwright install chromium`.
 

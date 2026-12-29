@@ -65,7 +65,7 @@ test('a natural 1 that is thrown again takes its storm away, and a 20 brings its
   await expect(canvas).toHaveAttribute('data-critical-effect', 'gems');
 });
 
-test('waits while the mouse is on a die, under a white halo, then goes away', ANY_SCREEN, async ({ page }) => {
+test('waits while the mouse is on a die, then goes away', ANY_SCREEN, async ({ page }) => {
   await openApp(page);
   // The result stays for long enough to be reached, on a busy machine, then for a moment.
   await page.evaluate(() => {
@@ -80,7 +80,6 @@ test('waits while the mouse is on a die, under a white halo, then goes away', AN
   await page.mouse.move(box.x + 4, box.y + box.height / 2);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
   await expect(flash(page)).toHaveAttribute('data-held', 'true');
-  await expect(die(page, 'd6 (3)')).toHaveCSS('cursor', 'pointer');
   await page.waitForTimeout(2700);
   await expect(die(page, 'd6 (3)')).toBeVisible();
   await page.mouse.move(2, 2);

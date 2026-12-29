@@ -50,6 +50,8 @@ export const ANY_SCREEN = { tag: '@any-screen' };
 export const test = base.extend({
   context: async ({ context }, use) => {
     await context.addInitScript((sheet) => {
+      // Without a network, the browser shows a page of its own, which keeps nothing.
+      if (location.protocol === 'chrome-error:') return;
       if (new URLSearchParams(location.search).has('emptyCollection')) {
         localStorage.removeItem('perso_sheet');
         localStorage.removeItem('perso_characters');

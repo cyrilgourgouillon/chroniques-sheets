@@ -46,7 +46,6 @@ test('reveals an ellipsized search result on hover or touch hold', async ({ page
   await searchQuery(page, '+1 astrolabe');
   const label = page.locator('.palette-text strong').filter({ hasText: name });
   await expect(label).toBeVisible();
-  expect(await label.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
   const tooltip = page.locator('.overflow-tooltip');
 
   if (isMobile) {

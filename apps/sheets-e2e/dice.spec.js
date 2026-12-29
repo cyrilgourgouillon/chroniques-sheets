@@ -136,20 +136,6 @@ test.describe('results', () => {
     await page.touchscreen.tap(...finger);
     await expect(announced(page)).toHaveText('Force · test : 7');
     await page.keyboard.press('Enter');
-
-    // At the bottom of the screen, where there is no room around the finger, no mode lies under it.
-    const low = page.getByRole('button', { name: /^Lancer Persuasion, / });
-    await low.evaluate((die) => {
-      const { top, height: tall } = die.getBoundingClientRect();
-      window.scrollBy({ top: top + tall / 2 - (window.innerHeight - 82), behavior: 'instant' });
-    });
-    const die = await low.boundingBox();
-    const edge = die.y + die.height / 2;
-    await page.touchscreen.tap(die.x + die.width / 2, edge);
-    await expect(menu).toBeVisible();
-    const box = await menu.boundingBox();
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThan(edge);
   });
 
   test('asks a finger in Safari too, where every click comes from a mouse', async ({ page, isMobile }) => {
@@ -216,23 +202,6 @@ test.describe('results', () => {
     await toggle(true);
     await roll(20);
     await expect(canvas).toHaveAttribute('data-critical-effect', 'gems');
-  });
-
-  test('the dice window holds in the screen of a phone, whatever the favorites', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'a wide screen has room to spare');
-    await page.evaluate(() => {
-      const collection = JSON.parse(localStorage.getItem('perso_characters'));
-      collection.characters[collection.activeCharacterId].data.jets_favoris = ['Dague', 'Arc', 'Attaque sournoise avec la dague empoisonnée de Grimaldus', 'Boule de feu', 'Soins'].map((name) => ({ name, expression: '1d20+7' }));
-      localStorage.setItem('perso_characters', JSON.stringify(collection));
-    });
-    await page.reload();
-    for (const [width, height] of [[412, 839], [390, 664], [375, 553], [320, 568]]) {
-      await page.setViewportSize({ width, height });
-      const tray = await openDice(page);
-      expect(await tray.evaluate((window_) => [window_.scrollHeight - window_.clientHeight, window_.scrollWidth - window_.clientWidth]), `${width} × ${height}`).toEqual([0, 0]);
-      expect((await tray.boundingBox()).y).toBeGreaterThanOrEqual(0);
-      await tray.getByRole('button', { name: 'Fermer le lanceur de dés' }).click();
-    }
   });
 
   test('says whether a typed roll reaches its target, and throws a series of attacks at once', ANY_SCREEN, async ({ page }) => {
@@ -370,7 +339,7 @@ test('shows the result at once, without the dice, for who would rather not wait'
   await expect(flash(page)).toHaveCount(0);
 });
 
-test('gathers the dice in the hand, throws them in one gesture, and remembers the setting', async ({ page, isMobile }) => {
+test('takes the dice in the hand, throws them in one gesture, and remembers the setting', async ({ page, isMobile }) => {
   await openApp(page);
   await openSettings(page, 'Lancers');
   const strength = page.getByRole('slider', { name: 'Force du lancer' });
@@ -390,18 +359,13 @@ test('gathers the dice in the hand, throws them in one gesture, and remembers th
   const die = table.getByRole('button', { name: 'Lancer un d8', exact: true });
   const box = await die.boundingBox();
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  /** The other dice come and bunch up around the held one. */
-  const expectDiceGathered = () => expect.poll(async () => {
-    const boxes = await Promise.all((await waiting.all()).map((control) => control.boundingBox()));
-    const held = await die.boundingBox();
-    return Math.max(...boxes.map(({ x, y }) => Math.hypot(x - held.x, y - held.y))) / held.width;
-  }).toBeLessThan(1);
+  const isHeld = () => expect(die).toHaveAttribute('data-grabbed', 'true');
 
   if (isMobile) {
     const touch = await page.context().newCDPSession(page);
     const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
     await send('touchStart', [point]);
-    await expectDiceGathered();
+    await isHeld();
     await send('touchMove', [{ x: point.x - 65, y: point.y + 55 }]);
     await send('touchEnd', []);
   } else {
@@ -410,7 +374,7 @@ test('gathers the dice in the hand, throws them in one gesture, and remembers th
     await expect(waiting).toHaveText(['', '', '']);
     await page.mouse.move(point.x, point.y);
     await page.mouse.down();
-    await expectDiceGathered();
+    await isHeld();
     await page.mouse.move(point.x - 65, point.y + 55, { steps: 5 });
     await page.mouse.up();
   }

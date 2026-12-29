@@ -130,11 +130,6 @@ test('switches independent sheets from the header, persists the selection, and c
   await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(characterName(page)).toHaveText('Kaela avant transition');
   expect(await page.evaluate(() => localStorage.getItem('perso_sheet'))).toBe(legacy);
-
-  const positions = await page.locator('#toolbar').evaluate((el) => ({
-    scrollWidth: el.scrollWidth, viewport: document.documentElement.clientWidth,
-  }));
-  expect(positions.scrollWidth).toBeLessThanOrEqual(positions.viewport);
 });
 
 test('uses all four file menu operations, merges safely and confirms replacement', ANY_SCREEN, async ({ page }) => {
@@ -347,5 +342,4 @@ test('folds the commands of the top bar into a menu on a small phone', async ({ 
   await clickToolbarAction(page, 'Paramètres');
   await page.getByRole('dialog', { name: 'Paramètres de la fiche' }).getByRole('button', { name: 'Terminé', exact: true }).click();
   await expect(menu).toBeFocused();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

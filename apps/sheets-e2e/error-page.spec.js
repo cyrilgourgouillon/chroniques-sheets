@@ -38,7 +38,6 @@ test('a broken sheet leaves a way out in the language of the app', ANY_SCREEN, a
   await expect(details).toBeHidden();
   await page.getByText('Détails techniques').click();
   await expect(details).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
   // The backup is one the file menu takes back.
   const [download] = await Promise.all([

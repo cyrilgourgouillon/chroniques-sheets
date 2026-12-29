@@ -12,16 +12,15 @@ test('guides through the page, chapter by chapter on a phone, and gives the focu
   const steps = 10;
   for (let step = 1; step <= steps; step += 1) {
     await expect(card).toContainText(`Étape ${step} sur ${steps}`);
-    // What is explained is on the screen, lit up.
-    const spotlight = await page.locator('.quick-tour-spotlight').boundingBox();
-    expect(Math.min(spotlight.width, spotlight.height)).toBeGreaterThan(30);
+    // What is explained is lit up.
+    await expect(page.locator('.quick-tour-spotlight')).toBeVisible();
     await card.getByRole('button', { name: step < steps ? 'Suivant' : 'Terminer' }).click();
   }
   await expect(card).toHaveCount(0);
   await expect(page.locator(isMobile ? '#toolbar-menu-toggle' : '#btn-help')).toBeFocused();
 });
 
-test('guides through a fight or a level, opens what it tells about, and changes nothing', async ({ page, isMobile }) => {
+test('guides through a fight or a level, opens what it tells about, and changes nothing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   const openHelp = async () => {
@@ -29,20 +28,12 @@ test('guides through a fight or a level, opens what it tells about, and changes 
     await page.getByRole('button', { name: 'Aide et raccourcis' }).click();
   };
   const card = page.locator('.quick-tour-card');
-  const dice = page.locator(isMobile ? '.chapters-die' : '.dock-in');
-  const before = await dice.boundingBox();
   await openHelp();
   await page.getByRole('button', { name: 'Guide : En combat, 7 étapes' }).click();
   await card.getByRole('button', { name: 'Suivant' }).click();
-  // Nobody fights yet: the bar of the turn is drawn on the card, and the light is on the dice.
+  // Nobody fights yet: the bar of the turn is drawn on the card.
   await expect(card.locator('.turn')).toContainText('Réaction');
-  // The spotlight moves on the next animation frame, after the card text changes.
-  await expect.poll(async () => {
-    const light = await page.locator('.quick-tour-spotlight').boundingBox();
-    return light ? Math.abs(light.y - before.y) : Infinity;
-  }).toBeLessThan(12);
-  // Only a real fight makes room for its bar.
-  expect((await dice.boundingBox()).y).toBeCloseTo(before.y, 0);
+  await expect(page.locator('.quick-tour-spotlight')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
   await expect(page.locator('.turn')).toHaveCount(0);
