@@ -141,63 +141,69 @@ function App() {
 
   return (
     <>
-      <header className="app-header">
-        <h1>
-          <Logo />
-          Chroniques Dice
-        </h1>
-        <button type="button" onClick={() => open('history')} aria-label={titles.history}>
-          <Icon name="history" />
-          <span>{titles.history}</span>
-        </button>
-        {document.fullscreenEnabled && <button type="button" onClick={fullscreen} title={t('Plein écran', 'Fullscreen')}><Icon name="expand" /></button>}
-        <button type="button" onClick={() => open('settings')} title={titles.settings}><Icon name="settings" /></button>
-      </header>
       <main>
-        <div className="tools panel">
-          <h2>{t('Dés et boîte', 'Dice and box')}</h2>
-          <div className="choices">
-            <button type="button" className="collection" onClick={() => open('sets')} disabled={busy} title={titles.sets}>
-              <Sample set={set} />
-              {setNames[diceSetNamed(set).nameKey][language]}
-              <Icon name="down" />
+        <div className="sidebar">
+          <header className="app-header">
+            <h1>
+              <Logo />
+              Chroniques Dice
+            </h1>
+            <button type="button" onClick={() => open('history')} aria-label={titles.history}>
+              <Icon name="history" />
+              <span>{titles.history}</span>
             </button>
-            <button type="button" className="collection box-trigger" disabled={busy} onClick={() => open('box')} aria-label={titles.box} title={titles.box}>
-              <Swatch shape={settings.shape} velvet={settings.velvet} />
-              <span>{t('Boîte', 'Box')}</span>
-              <Icon name="down" />
-            </button>
+            {document.fullscreenEnabled && <button type="button" onClick={fullscreen} title={t('Plein écran', 'Fullscreen')}><Icon name="expand" /></button>}
+            <button type="button" onClick={() => open('settings')} title={titles.settings}><Icon name="settings" /></button>
+          </header>
+          <div className="tools panel">
+            <h2>{t('Dés et boîte', 'Dice and box')}</h2>
+            <div className="choices">
+              <button type="button" className="collection" onClick={() => open('sets')} disabled={busy} title={titles.sets}>
+                <Sample set={set} />
+                {setNames[diceSetNamed(set).nameKey][language]}
+                <Icon name="down" />
+              </button>
+              <button type="button" className="collection box-trigger" disabled={busy} onClick={() => open('box')} aria-label={titles.box} title={titles.box}>
+                <Swatch shape={settings.shape} velvet={settings.velvet} />
+                <span>{t('Boîte', 'Box')}</span>
+                <Icon name="down" />
+              </button>
+            </div>
+            <label className="size" htmlFor="dice-size">
+              <span>{t('Taille des dés', 'Dice size')}</span>
+              <input
+                id="dice-size"
+                type="range"
+                min={SIZE.min}
+                max={SIZE.max}
+                step="5"
+                value={settings.size}
+                disabled={busy}
+                onChange={(event) => {
+                  show(null);
+                  configure({ ...settings, size: readSize(event.target.valueAsNumber) });
+                }}
+              />
+              <b>
+                {settings.size}
+                %
+              </b>
+            </label>
           </div>
-          <label className="size" htmlFor="dice-size">
-            <span>{t('Taille des dés', 'Dice size')}</span>
-            <input
-              id="dice-size"
-              type="range"
-              min={SIZE.min}
-              max={SIZE.max}
-              step="5"
-              value={settings.size}
-              disabled={busy}
-              onChange={(event) => {
-                show(null);
-                configure({ ...settings, size: readSize(event.target.valueAsNumber) });
-              }}
-            />
-            <b>
-              {settings.size}
-              %
-            </b>
-          </label>
-        </div>
-        <section className="table" aria-label={t('Piste de dés', 'Dice tray')}>
-          <div className="stage">
-            <Box shape={settings.shape} velvet={settings.velvet}>
-              {!shot && !!dice.length && (
-                <Preview dice={dice} settings={settings} launch={() => launch(formula)} label={`${t('Lancer', 'Roll')} ${formula.text}`} />
-              )}
-              {shot && <Throw roll={shot.roll} settings={shot.settings} onLand={land} onGrab={grab} onReroll={reroll} />}
-            </Box>
-          </div>
+          <Controls t={t} {...formula} edit={(text, mode) => { show(null); setFormula({ text, mode }); }} busy={busy} launch={() => launch(formula)}>
+            {!instant && (
+              <div className="switch">
+                <button type="button" disabled={busy} aria-pressed={!manual} onClick={() => configure({ ...settings, manual: false })}>
+                  <Icon name="bolt" />
+                  Auto
+                </button>
+                <button type="button" disabled={busy} aria-pressed={manual} onClick={() => configure({ ...settings, manual: true })}>
+                  <Icon name="hand" />
+                  {t('Manuel', 'Manual')}
+                </button>
+              </div>
+            )}
+          </Controls>
           <div className="status" role="status">
             {!shot && (
               <span className="tip">
@@ -224,21 +230,17 @@ function App() {
               />
             )}
           </div>
+        </div>
+        <section className="table" aria-label={t('Piste de dés', 'Dice tray')}>
+          <div className="stage">
+            <Box shape={settings.shape} velvet={settings.velvet}>
+              {!shot && !!dice.length && (
+                <Preview dice={dice} settings={settings} launch={() => launch(formula)} label={`${t('Lancer', 'Roll')} ${formula.text}`} />
+              )}
+              {shot && <Throw roll={shot.roll} settings={shot.settings} onLand={land} onGrab={grab} onReroll={reroll} />}
+            </Box>
+          </div>
         </section>
-        <Controls t={t} {...formula} edit={(text, mode) => { show(null); setFormula({ text, mode }); }} busy={busy} launch={() => launch(formula)}>
-          {!instant && (
-            <div className="switch">
-              <button type="button" disabled={busy} aria-pressed={!manual} onClick={() => configure({ ...settings, manual: false })}>
-                <Icon name="bolt" />
-                Auto
-              </button>
-              <button type="button" disabled={busy} aria-pressed={manual} onClick={() => configure({ ...settings, manual: true })}>
-                <Icon name="hand" />
-                {t('Manuel', 'Manual')}
-              </button>
-            </div>
-          )}
-        </Controls>
       </main>
       <dialog ref={dialog} aria-label={titles[panel]}>
         <div className="heading">

@@ -247,3 +247,33 @@ test('lists a mixed roll in full and preserves history entries saved without a b
   await expect(rows.last().locator('strong')).toHaveText('9');
   await expect(rows.last().locator('.fallen-die')).toHaveCount(0);
 });
+
+test('keeps a square tray across a resize, with the whole right side reserved in landscape', async ({ page, isMobile }) => {
+  await page.goto('./');
+  const box = page.locator('.stage .box');
+  await expect(box.locator('canvas')).toBeVisible();
+  const checkLayout = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    const bounds = await box.boundingBox();
+    expect(bounds.width).toBeCloseTo(bounds.height, 0);
+    if (width > height) {
+      expect(bounds).toEqual({
+        x: width - height, y: 0, width: height, height,
+      });
+      const menu = await page.locator('.app-header, .tools, .controls').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().right));
+      expect(Math.max(...menu)).toBeLessThanOrEqual(bounds.x);
+    }
+    await expect(page.locator('.launch')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  };
+  if (isMobile) {
+    await checkLayout(320, 568);
+    await checkLayout(390, 844);
+  } else {
+    await checkLayout(1440, 900);
+    await checkLayout(1024, 768);
+    await page.locator('.launch').click();
+    await expect(page.locator('.status .result-card')).toBeVisible();
+    await checkLayout(1024, 768);
+  }
+});
