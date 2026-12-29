@@ -53,7 +53,7 @@ export default function Band({ theme }: { theme: string }) {
         <div className="who">
           <Portrait />
           <div>
-            <h1><button type="button" title={t('editIdentity')} onClick={() => edit({ kind: 'identity' })}>{read('nom_personnage') || t('unnamed')}</button></h1>
+            <h1><button type="button" className="reach" title={t('editIdentity')} onClick={() => edit({ kind: 'identity' })}>{read('nom_personnage') || t('unnamed')}</button></h1>
             <p>{[trade, read('sous_classe')].filter(Boolean).join(', ')}</p>
             {hasEarnedLevel(data) && <button type="button" className="level-earned" onClick={() => edit({ kind: 'levelUp' })}>{t('levelEarned', { level: nextLevel(data) ?? '' })}</button>}
             <p className="who-more">

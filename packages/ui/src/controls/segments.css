@@ -1,0 +1,26 @@
+/* One choice out of a few, side by side: the next one is a single click away. */
+.segments { display: flex; padding: 3px; border-radius: 10px; }
+.segments label { position: relative; cursor: pointer; }
+.segments input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.segments span { border-radius: 8px; font-size: 14px; font-weight: 600; text-align: center; }
+
+/* On parchment, the chosen one is raised. The bars of a theme may be pale: it does not count on them. */
+.segments:not([data-on-band]) { background: color-mix(in oklab, var(--ink) 9%, var(--section-bg)); }
+.segments:not([data-on-band]) label { flex: 1 1 auto; }
+.segments:not([data-on-band]) span { display: grid; place-items: center; height: max(36px, var(--finger)); padding: 0 6px; white-space: nowrap; }
+.segments:not([data-on-band]) label:hover input:enabled:not(:checked) + span { color: var(--accent); }
+.segments:not([data-on-band]) input:checked + span { background: var(--paper); box-shadow: 0 1px 4px var(--shadow), 0 0 0 1px var(--border); color: var(--accent); font-weight: 700; }
+.segments:not([data-on-band]) input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* On a dark strip, it is the light one. */
+.segments[data-on-band] { background: color-mix(in srgb, var(--sunk) 30%, transparent); }
+.segments[data-on-band] span { display: block; padding: 5px 12px; }
+.segments[data-on-band] input:checked + span { background: var(--on-band); color: var(--deep); }
+.segments[data-on-band] input:focus-visible + span { outline: 2px solid var(--on-band); outline-offset: 2px; }
+
+.segments[data-idle] { opacity: .5; }
+.segments[data-idle] :is(label, input) { cursor: default; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .segments[data-on-band] span { display: grid; min-height: var(--finger); place-items: center; }
+}

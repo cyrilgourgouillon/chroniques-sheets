@@ -1,3 +1,4 @@
+import { CLASSIC_THEMES } from '@chroniques/ui';
 import type { TranslationKey } from '@/shared/i18n';
 
 interface ThemeEntry {
@@ -9,32 +10,9 @@ interface ThemeEntry {
   hasOwnTiles?: boolean;
 }
 
-/** The classes, a few moods and the best known code editors: four lines of six. Then those that come with dice: one more line. Their colours are in `themes.css`. */
+/** Those of every application, four lines of six. Then those that come with dice: one more line. Their colours are in `packages/ui/src/themes.css`. */
 export const THEMES = [
-  { value: 'fighter', labelKey: 'fighter' },
-  { value: 'rogue', labelKey: 'rogue' },
-  { value: 'wizard', labelKey: 'wizard' },
-  { value: 'druid', labelKey: 'druid' },
-  { value: 'paladin', labelKey: 'paladin' },
-  { value: 'necromancer', labelKey: 'necromancer' },
-  { value: 'barbarian', labelKey: 'barbarian' },
-  { value: 'assassin', labelKey: 'assassin' },
-  { value: 'bard', labelKey: 'bard' },
-  { value: 'monk', labelKey: 'monk' },
-  { value: 'warlock', labelKey: 'warlock' },
-  { value: 'ranger', labelKey: 'ranger' },
-  { value: 'cleric', labelKey: 'cleric' },
-  { value: 'sorcerer', labelKey: 'sorcerer' },
-  { value: 'artificer', labelKey: 'artificer' },
-  { value: 'vigil', labelKey: 'vigil', hasOwnTiles: true },
-  { value: 'feywild', labelKey: 'feywild' },
-  { value: 'hells', labelKey: 'hells' },
-  { value: 'storm', labelKey: 'storm' },
-  { value: 'darkula', labelKey: 'darkula', hasOwnTiles: true },
-  { value: 'monokai', labelKey: 'monokai', hasOwnTiles: true },
-  { value: 'solarized', labelKey: 'solarized' },
-  { value: 'commit', labelKey: 'commit' },
-  { value: 'synthwave', labelKey: 'synthwave', hasOwnTiles: true },
+  ...CLASSIC_THEMES.map((theme) => ({ ...theme, labelKey: theme.value })),
   {
     value: 'copybook', labelKey: 'copybook', comesWith: 'paper', hasOwnTiles: true,
   },

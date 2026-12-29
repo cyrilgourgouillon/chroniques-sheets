@@ -25,7 +25,7 @@ export function HitPointGauge({ onEdit }: { onEdit?: () => void }) {
     <div className="hp-gauge" data-low={(maximum !== null && current <= maximum / 4) || undefined}>
       <p className="hp-value">
         <b>{current}</b>
-        {onEdit ? <button type="button" title={t('editHitPoints')} aria-label={`${outOf}, ${t('editHitPoints')}`} onClick={onEdit}>{outOf}</button> : <span>{outOf}</span>}
+        {onEdit ? <button type="button" className="reach" title={t('editHitPoints')} aria-label={`${outOf}, ${t('editHitPoints')}`} onClick={onEdit}>{outOf}</button> : <span>{outOf}</span>}
         {temporary > 0 && <em>{t('temporaryAmount', { amount: temporary })}</em>}
       </p>
       <div className="hp-bar" aria-hidden="true">

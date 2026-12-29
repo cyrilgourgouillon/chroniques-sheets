@@ -10,7 +10,7 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import { pendingConcentrationSave } from '@/shared/sheet/model';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import Icon from '@/shared/ui/common/Icon';
-import Logo from '@chroniques/dice-react/logo';
+import Logo from '@chroniques/ui/logo';
 import { characterName } from '@/shared/sheet/characterLabels';
 
 interface ToolbarProps {

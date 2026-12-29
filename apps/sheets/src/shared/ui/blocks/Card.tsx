@@ -61,7 +61,7 @@ export function Card({
     <li className="card" data-open={open || undefined} data-slim={slim || undefined}>
       <button
         type="button"
-        className="card-name"
+        className="card-name reach"
         data-field={rowTitleField(list, row)}
         aria-expanded={open}
         title={t(open ? 'foldCard' : 'readCard')}

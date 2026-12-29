@@ -42,6 +42,7 @@ des dépendances avant toute mise à niveau de Nx. Les paquets sont privés et l
 | `dice-e2e` | Parcours Playwright de Dice | `npx nx e2e dice-e2e` |
 | `obsidian-dice` | Intégration à Dice Roller | `npx nx build obsidian-dice` |
 | `common` | Pixel art et petits outils du navigateur, sans rien sur les dés | `npx nx typecheck common` |
+| `ui` | Couleurs, thèmes, polices, logo et contrôles de toutes les applications | `npx nx typecheck ui` |
 | `dice-core` | Expressions, calculs, relances | `npx nx test dice-core` |
 | `dice-3d` | Physique, rendu, jeux de dés et photos | `npx nx test dice-3d` |
 | `dice-react` | Composants et hooks du lanceur | `npx nx typecheck dice-react` |

@@ -21,7 +21,7 @@ export function Abilities() {
         const proficient = isFlagged(data, `save_${key}`);
         return (
           <section key={key} className="ability" data-ability={key} aria-label={label}>
-            <button type="button" className="ability-name" data-field={key} title={t('editNamed', { name: label })} onClick={() => edit({ kind: 'ability', ability: key })}>
+            <button type="button" className="ability-name reach" data-field={key} title={t('editNamed', { name: label })} onClick={() => edit({ kind: 'ability', ability: key })}>
               <strong>{label}</strong>
               <span>{abilityScore(data[key])}</span>
             </button>

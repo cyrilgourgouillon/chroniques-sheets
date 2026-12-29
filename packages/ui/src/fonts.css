@@ -1,0 +1,9 @@
+/*
+ * The two faces of every application, bundled with it. Each file says which letters it has: without that, a browser
+ * fetches the rare ones first, and only then those that the page is written with.
+ */
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/600.css';
+@import '@fontsource/dm-sans/700.css';
+@import '@fontsource/marcellus/400.css';

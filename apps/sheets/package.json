@@ -12,12 +12,11 @@
   },
   "dependencies": {
     "@chroniques/common": "*",
+    "@chroniques/ui": "*",
     "@chroniques/dice-core": "*",
     "@chroniques/dice-3d": "*",
     "@chroniques/dice-react": "*",
-    "@fontsource/dm-sans": "^5.3.0",
     "@fontsource/literata": "^5.3.0",
-    "@fontsource/marcellus": "^5.3.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "^10.1.0",

@@ -128,7 +128,7 @@
 .avatar-workshop-heading > div { min-width: 0; }
 .avatar-share { margin-top: 8px; }
 .avatar-share button { border: 1px solid var(--border); background: var(--paper); }
-.avatar-share button:hover:not(:disabled) { border-color: var(--red); }
+.avatar-share button:hover:not(:disabled) { border-color: var(--accent); }
 .avatar-share label { display: grid; gap: 4px; margin-top: 5px; }
 .avatar-share textarea { width: 100%; min-width: 0; }
 
@@ -144,7 +144,7 @@
 
 .avatar-section-controls button,
 .avatar-style-button {
-  min-height: 40px;
+  min-height: max(40px, var(--finger));
   padding: 5px 4px;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -161,9 +161,9 @@
 
 .avatar-section-controls button[aria-pressed='true'],
 .avatar-style-button[aria-pressed='true'] {
-  border-color: var(--red);
-  background: color-mix(in srgb, var(--red) 10%, var(--parch));
-  color: var(--red);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--parch));
+  color: var(--accent);
 }
 
 .avatar-identity-controls,
@@ -208,7 +208,7 @@
 
 select.avatar-style-select {
   width: 100%;
-  min-height: 40px;
+  min-height: max(40px, var(--finger));
   padding: 6px 26px 6px 9px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -249,7 +249,7 @@ select.avatar-style-select {
 
 .avatar-color-options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(28px, var(--finger)), 1fr));
   justify-items: start;
   gap: 6px;
   margin-top: 7px;
@@ -257,8 +257,8 @@ select.avatar-style-select {
 
 .avatar-color-button {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: max(28px, var(--finger));
+  height: max(28px, var(--finger));
   place-items: center;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--ink) 42%, transparent);
@@ -273,7 +273,7 @@ select.avatar-style-select {
 
 .avatar-color-button[aria-pressed='true'] {
   border-color: var(--parch);
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -291,7 +291,7 @@ select.avatar-style-select {
 .avatar-style-button:focus-visible,
 .avatar-section-controls button:focus-visible,
 select.avatar-style-select:focus-visible {
-  outline: 3px solid var(--red);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -354,12 +354,12 @@ select.avatar-style-select:focus-visible {
 }
 
 .avatar-portraits input:checked + span {
-  outline: 3px solid var(--red);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
 .avatar-portraits input:checked ~ b {
-  color: var(--red);
+  color: var(--accent);
 }
 
 .avatar-portraits input:focus-visible + span {
@@ -388,15 +388,6 @@ select.avatar-style-select:focus-visible {
   .avatar-outfit-grid {
     grid-template-columns: 1fr;
     gap: 10px;
-  }
-
-  .avatar-color-options {
-    grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
-  }
-
-  .avatar-color-button {
-    width: 30px;
-    height: 30px;
   }
 }
 

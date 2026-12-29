@@ -9,7 +9,7 @@ import { JSON_AUTOSAVE_DELAY_MS, parseJsonDraft, scheduleJsonAutosave } from '@/
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { t, type TranslationKey } from '@/shared/i18n';
 import Icon from '@/shared/ui/common/Icon';
-import { Choice } from '@/shared/ui/fields/Fields';
+import { Choice } from '@chroniques/ui/controls';
 import { normalized } from '@/shared/utils/normalized';
 import JsonText from './JsonText';
 import JsonTree from './JsonTree';

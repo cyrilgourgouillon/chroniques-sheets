@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react';
 import { t } from '@/shared/i18n';
 import { formatModifier } from '@/shared/utils/formatModifier';
-import { allowsAdvantage, parseDiceExpression, type DiceExpression } from '@chroniques/dice-core';
-import { DieShape, dieShapeOf } from '@chroniques/dice-react';
+import { allowsAdvantage, parseDiceExpression } from '@chroniques/dice-core';
+import { biggestDie, DieShape } from '@chroniques/dice-react';
 import { useDice } from '../context/DiceContext';
 import { ROLL_MODES } from '../model/diceTypes';
 import type { RollExpression } from '../model/rollExpressions';
 import RollModeButton from './RollModeButton';
 
 const readable = (expression: string) => expression.replaceAll('-', '−');
-/** A mixed roll takes the shape of its biggest die. */
-export const biggestDie = ({ groups }: DiceExpression) => dieShapeOf(groups.reduce((best, { sides }) => Math.max(best, sides), 0));
 
 interface CheckDieProps {
   label: string;

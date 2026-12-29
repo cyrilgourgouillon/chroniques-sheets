@@ -8,7 +8,7 @@
 .session-acts { display: flex; width: 252px; flex-direction: column; gap: 9px; }
 .session-acts button { min-height: 46px; padding: 6px 14px; border-radius: 11px; font-size: 16px; }
 .session-acts .secondary { border: 1px solid var(--border); background: var(--paper); font-weight: 600; }
-.session-acts .secondary:hover { border-color: var(--red); }
+.session-acts .secondary:hover { border-color: var(--accent); }
 .session-acts .session-restart { color: var(--alarm); }
 .session-acts .session-restart[data-armed] { border-color: #a3271f; background: #a3271f; color: #fff; }
 .session-restart { margin-right: auto; }

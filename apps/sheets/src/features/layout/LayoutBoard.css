@@ -28,27 +28,27 @@
   font: 600 13px var(--ui-font);
   cursor: grab;
 }
-.layout-tile:hover { border-color: var(--red); }
-.layout-tile[data-selected] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.layout-tile:hover { border-color: var(--accent); }
+.layout-tile[data-selected] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 /* The place kept for the block in the hand. */
-.layout-tile[data-dragged] { border-style: dashed; border-color: var(--red); background: color-mix(in srgb, var(--red) 22%, var(--parch)); opacity: .55; }
+.layout-tile[data-dragged] { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--parch)); opacity: .55; }
 .layout-tile .line-icon { width: 17px; height: 17px; }
 
 .layout-tile button { border: 0; background: none; color: inherit; font: inherit; cursor: inherit; }
-.layout-grip { display: grid; width: 30px; height: 38px; flex: 0 0 auto; place-items: center; padding: 0; color: var(--ink-light) !important; touch-action: none; }
+.layout-grip { display: grid; width: max(30px, var(--finger)); height: max(38px, var(--finger)); flex: 0 0 auto; place-items: center; padding: 0; color: var(--ink-light) !important; touch-action: none; }
 .layout-grip .line-icon { stroke-width: 2.6; }
-button.layout-tile-name { display: flex; min-width: 0; min-height: 38px; flex: 1; align-items: center; gap: 8px; padding: 2px 0; overflow-wrap: anywhere; text-align: start; }
+button.layout-tile-name { display: flex; min-width: 0; min-height: max(38px, var(--finger)); flex: 1; align-items: center; gap: 8px; padding: 2px 0; overflow-wrap: anywhere; text-align: start; }
 .layout-tile-name .line-icon { color: var(--gold-text); }
-.layout-tile .layout-toggle { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; padding: 0; color: var(--ink-light); cursor: pointer; }
-.layout-tile .layout-toggle:hover { color: var(--red); }
-.layout-tile button:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; border-radius: 7px; }
+.layout-tile .layout-toggle { display: grid; width: max(38px, var(--finger)); height: max(38px, var(--finger)); flex: 0 0 auto; place-items: center; padding: 0; color: var(--ink-light); cursor: pointer; }
+.layout-tile .layout-toggle:hover { color: var(--accent); }
+.layout-tile button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 7px; }
 
 .layout-steps { display: flex; flex: 1 0 100%; gap: 4px; padding: 0 6px 6px; }
-.layout-tile .layout-steps button { min-height: 32px; flex: 1; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--red) 6%, var(--parch)); color: var(--red); font: 700 14px var(--ui-font); cursor: pointer; }
-.layout-tile .layout-steps button:hover:not(:disabled) { border-color: var(--red); }
+.layout-tile .layout-steps button { min-height: max(32px, var(--finger)); flex: 1; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--accent) 6%, var(--parch)); color: var(--accent); font: 700 14px var(--ui-font); cursor: pointer; }
+.layout-tile .layout-steps button:hover:not(:disabled) { border-color: var(--accent); }
 .layout-tile .layout-steps button:disabled { opacity: .35; cursor: default; }
 
-.layout-zone[data-refused] { outline-color: var(--stone-lit); background: color-mix(in srgb, var(--red) 34%, transparent); }
+.layout-zone[data-refused] { outline-color: var(--stone-lit); background: color-mix(in srgb, var(--accent) 34%, transparent); }
 .layout-empty { margin: 0; padding: 9px; color: inherit; font: 12.5px var(--ui-font); text-align: center; }
 .layout-page .layout-empty { color: color-mix(in srgb, var(--on-band) 72%, transparent); }
 
@@ -67,7 +67,7 @@ button.layout-tile-name { display: flex; min-width: 0; min-height: 38px; flex: 1
   align-items: center;
   gap: 8px;
   padding: 0 12px 0 7px;
-  border: 1px solid var(--red);
+  border: 1px solid var(--accent);
   border-radius: 8px;
   background: var(--parch);
   box-shadow: 0 14px 30px rgba(0, 0, 0, .38);
@@ -79,8 +79,8 @@ button.layout-tile-name { display: flex; min-width: 0; min-height: 38px; flex: 1
 .layout-ghost .line-icon { width: 17px; height: 17px; }
 .layout-fixed { display: flex; flex-wrap: wrap; gap: 6px 22px; border: 0; }
 .layout-fixed legend { margin-bottom: 4px; font-size: 14px; font-weight: 700; }
-.layout-fixed label { display: flex; min-height: 32px; align-items: center; gap: 8px; cursor: pointer; }
-.layout-fixed input { width: 18px; height: 18px; accent-color: var(--red); }
+.layout-fixed label { display: flex; min-height: max(32px, var(--finger)); align-items: center; gap: 8px; cursor: pointer; }
+.layout-fixed input { width: 18px; height: 18px; accent-color: var(--accent); }
 .layout-reset { display: inline-flex; align-items: center; align-self: start; gap: 7px; }
 .layout-reset .line-icon { width: 16px; height: 16px; }
 
@@ -90,7 +90,10 @@ button.layout-tile-name { display: flex; min-width: 0; min-height: 38px; flex: 1
   .layout-tile { min-height: 46px; font-size: 12px; }
   .layout-grip { width: 26px; height: 44px; }
   .layout-tile .layout-toggle { width: 30px; height: 44px; }
+  /* Two columns leave little room for the names: these two answer a little over them. */
+  :is(.layout-grip, .layout-tile .layout-toggle) { position: relative; }
+  .layout-grip::after, .layout-tile .layout-toggle::after { content: ''; position: absolute; inset: 0 -16px 0 -4px; }
+  .layout-tile .layout-toggle::after { inset: 0 -4px 0 -8px; }
   .layout-page .layout-tile-name .line-icon { display: none; }
-  .layout-tile .layout-steps button { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .layout-ghost { rotate: none; } }

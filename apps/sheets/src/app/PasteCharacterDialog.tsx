@@ -62,7 +62,7 @@ function PasteCharacterForm({ busy, onAdd, onClose }: PasteCharacterFormProps) {
       <p id="paste-character-help">{t('pasteCharacterJsonHelp')}</p>
       <div className="paste-character-json-label">
         <label htmlFor="paste-character-json">{t('pasteCharacterJsonLabel')}</label>
-        <button type="button" className="sheet-button" disabled={busy} onClick={pasteFromClipboard}>
+        <button type="button" className="framed" disabled={busy} onClick={pasteFromClipboard}>
           {t('pasteFromClipboard')}
         </button>
       </div>
@@ -85,7 +85,7 @@ function PasteCharacterForm({ busy, onAdd, onClose }: PasteCharacterFormProps) {
       </p>
       {error && <p id="paste-character-error" role="alert">{error}</p>}
       <div className="paste-character-form-actions">
-        <button type="submit" className="sheet-button" disabled={busy || !json.trim()}>
+        <button type="submit" className="framed" disabled={busy || !json.trim()}>
           {t('addPastedCharacter')}
         </button>
       </div>

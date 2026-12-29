@@ -21,7 +21,7 @@ html[data-tiles='dark'] [data-theme='solarized'] { --lights: radial-gradient(38%
 html[data-tiles='dark'] [data-theme='commit'] { --lights: radial-gradient(38% 100% at 90% 0, rgb(88 166 255 / .2), transparent), radial-gradient(32% 80% at 50% 100%, rgb(57 211 83 / .12), transparent); }
 
 /* On pale bars, what was pale. The buttons are those of the editor, with an ink that can be read on them. */
-:where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) :is(.primary:not(:disabled), .modes input:checked + span) { --on-red: var(--button-ink); background: var(--button); color: var(--button-ink); }
+:where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) :is(.primary:not(:disabled), .segments input:checked + span) { --on-accent: var(--button-ink); background: var(--button); color: var(--button-ink); }
 :where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) #btn-notebook { color: var(--glint); }
 :where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) .hp-bar i { background: var(--full); }
 :where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) .hp-bar .temp { background: var(--more); }
@@ -29,7 +29,7 @@ html[data-tiles='dark'] [data-theme='commit'] { --lights: radial-gradient(38% 10
 :where(html:not([data-tiles='dark'])) :is(body[data-theme='solarized'], body[data-theme='commit']) .chapters-die .shape { stroke: var(--parch); }
 [data-theme='solarized'] { --button: #b3a45e; --button-ink: #06303b; --full: #5c6a00; --more: #268bd2; --low: #cb4b16; }
 [data-theme='commit'] { --button: #1a7f37; --button-ink: #fff; --full: #1a7f37; --more: #54aeff; --low: #bc4c00; }
-html[data-tiles='dark'] body[data-theme='commit'] .primary:not(:disabled) { --on-red: #fff; background: #23803a; color: #fff; }
+html[data-tiles='dark'] body[data-theme='commit'] .primary:not(:disabled) { --on-accent: #fff; background: #23803a; color: #fff; }
 /* These keep white words, whatever the bars. */
 body[data-theme='solarized'] .dice-gift, .roster-list li[data-theme='solarized'] { --toolbar-start: #073642; --toolbar-end: #0a4a5a; --yellow: #f0cf6a; }
 body[data-theme='commit'] .dice-gift, .roster-list li[data-theme='commit'] { --toolbar-start: #161b22; --toolbar-end: #2d333b; --yellow: #f0cf6a; }

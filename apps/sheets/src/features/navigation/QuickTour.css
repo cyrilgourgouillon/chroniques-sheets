@@ -15,7 +15,7 @@
 .quick-tour-card #quick-tour-description { margin: 7px 0 15px; font: 400 16px/1.45 var(--ui-font); }
 .quick-tour-card ul { display: grid; gap: 7px; margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--border); }
 .quick-tour-card li { position: relative; padding-left: 21px; color: var(--note); font-size: 15px; line-height: 1.4; }
-.quick-tour-card li::before { position: absolute; top: .46em; left: 3px; width: 8px; height: 8px; background: var(--red); content: ''; rotate: 45deg; }
+.quick-tour-card li::before { position: absolute; top: .46em; left: 3px; width: 8px; height: 8px; background: var(--accent); content: ''; rotate: 45deg; }
 
 /* What the page only has during a fight, as it is there. */
 .quick-tour-sample { margin: 13px 0 2px; }
@@ -30,9 +30,9 @@
 .quick-tour-actions, .quick-tour-step-actions { display: flex; align-items: center; gap: 8px; }
 .quick-tour-actions { justify-content: space-between; }
 .quick-tour-actions button { min-height: 42px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--paper); color: var(--ink); font: 600 15px/1.2 var(--ui-font); }
-.quick-tour-actions button:hover:not(:disabled) { border-color: var(--red); }
+.quick-tour-actions button:hover:not(:disabled) { border-color: var(--accent); }
 .quick-tour-actions button:disabled { opacity: .45; cursor: default; }
-.quick-tour-actions .quick-tour-next { border-color: var(--red); background: var(--red); color: var(--on-red); }
+.quick-tour-actions .quick-tour-next { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .quick-tour-actions .quick-tour-next:hover { filter: brightness(1.12); }
 
 @media (max-width: 520px) {

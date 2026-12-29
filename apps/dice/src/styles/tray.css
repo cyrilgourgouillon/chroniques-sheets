@@ -22,12 +22,10 @@
 /* The shadow of the walls. */
 .felt::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 14px 30px -6px #000c, inset 16px 0 34px -12px #000a, inset -8px 0 26px -12px #0008, inset 0 -6px 22px -10px #0007; pointer-events: none; }
 
-.preview, .throw { position: absolute; inset: 0; width: 100%; height: 100%; }
-.preview:hover canvas { filter: brightness(1.08); }
+.preview, .throw { position: absolute; inset: 0; outline: none; }
 .felt :focus-visible { outline-color: #fff; }
-.preview:focus-visible { outline-offset: -6px; }
 .preview:has(canvas) .standin { display: none; }
-.standin { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; width: 72%; max-height: 64%; overflow: auto; }
+.standin { position: absolute; inset: 0; margin: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; width: 72%; height: fit-content; max-height: 64%; overflow: auto; }
 .standin .face { width: 3em; }
 .standin .shape { stroke: #fff9; }
 
@@ -37,13 +35,16 @@
 .face b { line-height: 1; }
 [data-sides='4'] .face b, .face[data-sides='4'] b { padding-top: 24%; }
 
-.dice-manual-die, .dice-again { position: absolute; translate: -50% -50%; border-radius: 50%; touch-action: none; user-select: none; }
-.dice-manual-die { width: var(--dice-control-size); height: var(--dice-control-size); cursor: grab; }
-.dice-manual-die[data-grabbed] { cursor: grabbing; z-index: 1; }
+/* Each die can be taken, before a roll as after it. */
+.dice-loose { position: absolute; translate: -50% -50%; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.dice-loose[data-grabbed] { z-index: 1; cursor: grabbing; }
 
 /* The result lies on the velvet. The dice slip out from under it. */
 .result { position: absolute; z-index: 2; bottom: clamp(12px, 4.5cqh, 44px); left: 50%; translate: -50%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: calc(100% - 24px); pointer-events: none; }
 .result[data-side='top'] { top: clamp(12px, 4.5cqh, 44px); bottom: auto; }
+/* It is no longer theirs once they are taken. */
+.result { transition: opacity 120ms; }
+.result[data-held] { opacity: 0; }
 /* Without dice, it has the velvet to itself. */
 .felt:not(:has(canvas)) .result { top: 50%; bottom: auto; translate: -50% -50%; }
 .result .dice-flash-result { min-width: min(230px, 100%); }
@@ -80,12 +81,8 @@
   text-shadow: 0 1px 3px #000a;
   pointer-events: none;
 }
-.hint button { min-height: 40px; padding: 0 16px; border-radius: 20px; background: #0006; pointer-events: auto; text-shadow: none; }
-.hint button:hover { background: #0009; }
 
 /* What belongs to the throw stays with it. */
 .tray-tools { position: absolute; z-index: 3; top: 8px; right: 8px; display: flex; gap: 4px; }
 .tray-tools button { width: 44px; height: 44px; border-radius: 50%; color: #fffc; filter: drop-shadow(0 1px 2px #0009); transition: background 120ms; }
 .tray-tools button:hover:enabled { background: #0004; color: #fff; }
-.tray-tools button[aria-pressed='true'] { background: var(--yellow); color: #2b1b10; filter: none; box-shadow: 0 2px 6px #0007; }
-.tray-tools button:disabled { opacity: .4; }

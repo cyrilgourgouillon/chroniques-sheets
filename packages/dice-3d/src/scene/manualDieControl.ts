@@ -88,12 +88,14 @@ function releaseSpeed({ samples }: Stroke, movedAt: number, releasedAt: number) 
 export function createManualDieControl(
   label: string,
   {
-    start, move, reset, throwDie,
+    start, move, reset, throwDie, touch,
   }: {
     start: () => void;
     move: (offset: DragOffset) => void;
     reset: () => void;
     throwDie: (release: DieRelease) => void;
+    /** Pressed and let go without going anywhere. */
+    touch?: () => void;
   },
 ) {
   const button = document.createElement('button');
@@ -143,7 +145,10 @@ export function createManualDieControl(
       throwDie({
         offset: stroke.end, direction: stroke.delta, speed: releaseSpeed(stroke, movedAt, event.timeStamp),
       });
-    } else reset();
+    } else {
+      reset();
+      if (!stroke) touch?.();
+    }
   });
   button.addEventListener('pointercancel', cancel);
   button.addEventListener('lostpointercapture', cancel);

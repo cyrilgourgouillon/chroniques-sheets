@@ -24,16 +24,16 @@
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(206px, 1fr)); gap: 10px; }
 .cards--wide { grid-template-columns: minmax(0, 1fr); }
 .card { display: flex; min-width: 0; flex-direction: column; gap: 9px; padding: 11px 12px 12px; border: 1px solid var(--border); border-radius: calc(var(--corner) * .72); background: var(--paper); box-shadow: 0 1px 3px var(--shadow); }
-.card[data-open] { grid-column: 1 / -1; border-color: var(--red); }
+.card[data-open] { grid-column: 1 / -1; border-color: var(--accent); }
 .card-name { display: grid; gap: 5px; text-align: start; }
 .card-name strong { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.card-name:hover strong { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.card-name:hover strong { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tags em { padding: 1px 7px; border-radius: 6px; background: var(--section-bg); color: var(--note); font-size: 13px; font-style: normal; }
 .card-body { max-width: 72ch; }
 .card-links { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-left: -8px; }
 .card-links + .prose { margin-top: 8px; }
-.card-links :is(button, a) { min-height: 32px; padding: 5px 8px; border-radius: 7px; color: var(--red); font-size: 14px; font-weight: 600; text-decoration: none; }
+.card-links :is(button, a) { min-height: 32px; padding: 5px 8px; border-radius: 7px; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
 .card-links :is(button, a):hover { background: var(--tint); }
 .card[data-found], .ability[data-found], li[data-found] { outline: 3px solid var(--gold); outline-offset: 1px; }
 /* Inside its own edges, where the block cuts what goes past them. */
@@ -52,10 +52,10 @@
 .act > span { display: grid; min-width: 0; line-height: 1.2; }
 .act b { font-size: 16.5px; font-weight: 700; white-space: nowrap; }
 .act small { overflow: hidden; color: var(--note); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.act-both { flex: 1 0 100%; min-height: 34px; border: 1px solid color-mix(in oklab, var(--red) 45%, var(--border)); border-radius: 9px; color: var(--red); font-size: 14px; font-weight: 700; }
-.act-both:is(:hover, [aria-pressed='true']) { background: var(--red); color: var(--on-red); }
-.act--spend { --die: var(--red); }
-.act--spend i { width: 16px; height: 16px; flex: none; margin: 3px; border-radius: 50%; background: var(--red); }
+.act-both { flex: 1 0 100%; min-height: max(34px, var(--finger)); border: 1px solid color-mix(in oklab, var(--accent) 45%, var(--border)); border-radius: 9px; color: var(--accent); font-size: 14px; font-weight: 700; }
+.act-both:is(:hover, [aria-pressed='true']) { background: var(--accent); color: var(--on-accent); }
+.act--spend { --die: var(--accent); }
+.act--spend i { width: 16px; height: 16px; flex: none; margin: 3px; border-radius: 50%; background: var(--accent); }
 .act--spend b { font-size: 15px; }
 .act--spend:disabled { background: var(--section-bg); }
 .act--spend:disabled i { border: 2px solid var(--ink-light); background: none; }
@@ -79,13 +79,13 @@
 
 .slot-advice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 14px; padding: 9px 10px 9px 13px; border-radius: 10px; background: color-mix(in oklab, var(--gold) 16%, var(--parch)); }
 .slot-advice p { flex: 1 1 260px; font-size: 14.5px; line-height: 1.4; }
-.slot-advice .secondary { min-height: 36px; padding: 5px 14px; border-radius: 8px; background: var(--red); color: var(--on-red); font-weight: 700; }
+.slot-advice .secondary { min-height: 36px; padding: 5px 14px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .level + .level { margin-top: 16px; }
-.level > header { display: flex; align-items: center; gap: 10px; min-height: 38px; margin-bottom: 9px; padding: 2px 8px 2px 13px; border-radius: 9px; background: color-mix(in oklab, var(--red) 13%, var(--parch)); }
+.level > header { display: flex; align-items: center; gap: 10px; min-height: 38px; margin-bottom: 9px; padding: 2px 8px 2px 13px; border-radius: 9px; background: color-mix(in oklab, var(--accent) 13%, var(--parch)); }
 .level > header h3 { margin-right: auto; font-size: 16px; font-weight: 700; }
 .level > header h3 button { display: inline-flex; align-items: center; gap: 8px; font: inherit; }
-.level > header h3 .line-icon { width: 17px; height: 17px; color: var(--red); }
-.level > header h3 button:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.level > header h3 .line-icon { width: 17px; height: 17px; color: var(--accent); }
+.level > header h3 button:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
 .facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 8px; font-size: 14px; }
 .facts dt { display: inline; margin-right: 6px; color: var(--ink-light); }
@@ -96,7 +96,7 @@
 
 /* A supply: full beads are available, empty ones are spent. */
 .beads { display: inline-flex; flex-wrap: wrap; align-items: center; }
-.bead { --bead: var(--red); display: grid; width: 22px; height: 30px; place-items: center; }
+.bead { --bead: var(--accent); display: grid; width: 22px; height: max(30px, var(--finger)); place-items: center; }
 .bead::before { content: ''; width: 14px; height: 14px; border: 2px solid color-mix(in oklab, var(--bead) 55%, transparent); border-radius: 50%; transition: background 160ms, scale 160ms; }
 .bead[data-full]::before { border-color: var(--bead); background: var(--bead); }
 .bead:hover::before { scale: 1.2; }
@@ -110,10 +110,10 @@
 .prose ul { list-style: disc; }
 .prose ol { list-style: decimal; }
 .prose strong { font-weight: 600; }
-.prose blockquote { margin-inline: 0; padding-left: 14px; border-left: 2px solid var(--red); font-style: italic; }
+.prose blockquote { margin-inline: 0; padding-left: 14px; border-left: 2px solid var(--accent); font-style: italic; }
 .prose code { font: 400 .9em ui-monospace, Consolas, monospace; }
 .story > div + div { margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--border); }
-.story dt { margin-bottom: 1px; color: var(--red); font-size: 14px; font-weight: 700; }
+.story dt { margin-bottom: 1px; color: var(--accent); font-size: 14px; font-weight: 700; }
 .first-spell { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--ink-light); font-size: 14px; }
 
 /* The attack and its damage stay side by side in narrow columns. */
@@ -126,13 +126,21 @@
   .block { --side: 13px; padding-bottom: 14px; }
   .cards { grid-template-columns: minmax(0, 1fr); }
   .act { min-height: 50px; }
-  .level > header h3 button { min-height: 42px; }
   .act-both { min-height: 44px; }
-  .bead { width: 32px; height: 42px; }
+  .passive .card { padding: 10px 14px; }
+}
+/* The beads of a supply all do the same: only their height has to be that of a finger. */
+@media (max-width: 760px), (pointer: coarse) {
+  /* With tools or without, every title is as tall. */
+  .block-head { padding-block: 4px; }
+  .fact-button, .level > header h3 button { min-height: var(--finger); }
+  .bead { width: 32px; }
   .bead::before { width: 18px; height: 18px; }
   .uses .bead { height: 32px; }
-  .passive .card { padding: 10px 14px; }
-  .card-links :is(button, a) { display: inline-flex; min-height: 42px; align-items: center; }
+  .card-links :is(button, a) { display: inline-flex; min-height: var(--finger); align-items: center; }
+  .away summary { padding-block: 11px; }
+  /* The name of a card answers around it, and leaves what it does alone. */
+  .card { gap: 13px; }
 }
 /* The title, what it is worth and its tools stay on one line. */
 .block-tools .line-icon { display: none; }
@@ -141,7 +149,7 @@
   .block-head h2 { font-size: 24px; }
   .block-aside { gap: 4px; }
   .block-tools { gap: 0; margin-left: 0; }
-  .block-tools .quiet { display: grid; width: 38px; min-height: 40px; place-items: center; padding: 0; }
+  .block-tools .quiet { display: grid; width: var(--finger); place-items: center; padding: 0; }
   /* A word, for the one that has no icon. */
   .block-tools .quiet:not(:has(.line-icon)) { width: auto; padding-inline: 8px; }
   .block-tools .line-icon { display: block; width: 20px; height: 20px; }
@@ -151,7 +159,6 @@
   .block-head { gap: 2px; }
   .block-head h2 { font-size: 22px; }
   .block-head :is(.fact-button, .fact-inline) { padding-inline: 2px; font-size: 14.5px; }
-  .block-tools .quiet { width: 33px; }
 }
 
 @media print {

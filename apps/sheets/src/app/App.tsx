@@ -261,11 +261,11 @@ export default function App() {
           {recoveryFailed && <p role="alert">{t('collectionOperationFailed')}</p>}
           <div className="save-recovery-actions">
             {raw !== null && (
-              <button type="button" className="sheet-button" onClick={() => downloadRawFile(raw, 'fiche-secours.json')}>{t('downloadRawBackup')}</button>
+              <button type="button" className="framed" onClick={() => downloadRawFile(raw, 'fiche-secours.json')}>{t('downloadRawBackup')}</button>
             )}
-            <button type="button" className="sheet-button" onClick={roster.retry}>{t('retry')}</button>
+            <button type="button" className="framed" onClick={roster.retry}>{t('retry')}</button>
             {raw !== null && !error?.cause && (
-              <button type="button" className="sheet-button" onClick={recover}>{t('startWithABlankSheet')}</button>
+              <button type="button" className="framed" onClick={recover}>{t('startWithABlankSheet')}</button>
             )}
           </div>
         </div>
@@ -284,7 +284,7 @@ export default function App() {
             {journal && (
               <button
                 type="button"
-                className="sheet-button"
+                className="framed"
                 onClick={() => {
                   if (journal.payload) downloadSheet(journal.payload.data);
                   else downloadRawFile(journal.raw, 'brouillon-secours.json');
@@ -294,9 +294,9 @@ export default function App() {
               </button>
             )}
             {journal?.payload && (
-              <button type="button" className="sheet-button" onClick={() => resolveJournal(true)}>{t('restoreDraftCopy')}</button>
+              <button type="button" className="framed" onClick={() => resolveJournal(true)}>{t('restoreDraftCopy')}</button>
             )}
-            <button type="button" className="sheet-button" onClick={() => resolveJournal(false)}>{t('discardDraft')}</button>
+            <button type="button" className="framed" onClick={() => resolveJournal(false)}>{t('discardDraft')}</button>
           </div>
         </div>
       </Modal>

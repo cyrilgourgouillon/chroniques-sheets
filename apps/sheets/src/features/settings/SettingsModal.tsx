@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import Modal from '@/shared/ui/common/Modal';
-import { Choice, Section, Switch } from '@/shared/ui/fields/Fields';
+import { Choice, Section, Switch } from '@chroniques/ui/controls';
 import { DiceSetPicker, hasNotebook, useCollection } from '@/features/collection';
 import { LayoutBoard, type PageColumns } from '@/features/layout';
 import {

@@ -5,13 +5,12 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./logo": "./src/Logo.tsx",
-    "./tokens.css": "./src/tokens.css",
     "./results.css": "./src/results.css",
-    "./shapes.css": "./src/shapes.css"
+    "./shapes.css": "./src/shapes.css",
+    "./chips.css": "./src/chips.css"
   },
   "dependencies": {
-    "@chroniques/common": "*",
+    "@chroniques/ui": "*",
     "@chroniques/dice-core": "*",
     "@chroniques/dice-3d": "*"
   },

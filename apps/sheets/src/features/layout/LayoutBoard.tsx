@@ -108,7 +108,7 @@ export default function LayoutBoard({ columns: saved }: { columns: PageColumns }
       </fieldset>
       <button
         type="button"
-        className="sheet-button layout-reset"
+        className="framed layout-reset"
         onClick={() => {
           update('tile_layout', structuredClone(DEFAULT_TILE_LAYOUT));
           setAnnouncement(t('layoutWasReset'));

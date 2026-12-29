@@ -15,10 +15,9 @@ export interface Option {
   label: string;
   /** One more word under the label. */
   detail?: string;
-  /** The die it stands for, with its shape as the mark. */
-  sides?: number;
   mark?: ReactNode;
-  ability?: string;
+  /** Written on it as `data-…`, for an application to give it colours of its own. */
+  data?: Readonly<Record<string, string | number>>;
 }
 
 /** Picked in one click, instead of opening a list. */
@@ -29,7 +28,7 @@ export function Choice({
   return (
     <div className="choice" role="radiogroup" aria-label={label} data-big={big || undefined}>
       {options.map((option) => (
-        <label key={option.value} data-ability={option.ability} data-sides={option.sides}>
+        <label key={option.value} {...Object.fromEntries(Object.entries(option.data ?? {}).map(([name, told]) => [`data-${name}`, told]))}>
           <input type="radio" name={group} checked={value === option.value} onChange={() => onPick(option.value)} />
           <span>
             {option.mark}

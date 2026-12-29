@@ -1,23 +1,24 @@
 # Carte du code
 
-Où se trouve quoi, pour qui arrive dans le projet, humain ou assistant. Le [readme](../README.md) dit ce que fait l’application, [decisions.md](decisions.md) pourquoi elle est faite ainsi, et [structure-json-personnage.md](structure-json-personnage.md) décrit le format des fiches.
+Où se trouve quoi, pour qui arrive dans le projet, humain ou assistant. Le [readme](../README.md) dit ce que fait l’application, [decisions.md](decisions.md) pourquoi elle est faite ainsi, [regles-interface.md](regles-interface.md) ce que tout écran respecte, et [structure-json-personnage.md](structure-json-personnage.md) décrit le format des fiches.
 
 `apps/sheets/src/codeMap.test.ts` vérifie que chaque chemin cité ici existe et qu’aucune fonctionnalité ne manque : en ajouter une sans la décrire fait échouer `npm test`.
 
 ## Les projets du dépôt
 
 - `apps/sheets/` conserve les fiches, les préférences, les textes et la résolution des références comme `{{dex}}`.
-- `apps/dice/src/` contient le lanceur autonome : la boîte à dés d’un côté de l’écran (`Table.tsx`, branché sur le moteur partagé), le panneau de l’autre (`Controls.tsx` pour composer un jet, `Lists.tsx` pour les favoris et les derniers jets). `Drawer.tsx` ouvre l’apparence et les réglages par-dessus le panneau, jamais par-dessus les dés. `tray.ts` prépare les jets et `storage.ts` lit ce que garde le navigateur : `chroniques-dice.settings`, `chroniques-dice.history`, `chroniques-dice.favorites` et `chroniques-dice.formula`.
+- `apps/dice/src/` contient le lanceur autonome : la boîte à dés d’un côté de l’écran (`Table.tsx`, branché sur le moteur partagé), le panneau de l’autre (`Controls.tsx` pour composer un jet, `Lists.tsx` pour les favoris et les derniers jets). `Panels.tsx` contient l’apparence et les réglages, dans un volet qui s’ouvre par-dessus le panneau, jamais par-dessus les dés. `tray.ts` prépare les jets et `storage.ts` lit ce que garde le navigateur : `chroniques-dice.settings`, `chroniques-dice.history`, `chroniques-dice.favorites` et `chroniques-dice.formula`.
 - `apps/dice-e2e/` et `apps/sheets-e2e/` vérifient les deux applications web avec Playwright.
 - `packages/common/src/` contient ce qui sert à toutes les applications sans parler de dés. L’entrée `@chroniques/common/pixels` dessine en pixels, `@chroniques/common` donne la trame, les pauses, la préférence de mouvement et le tracé du logo, et `@chroniques/common/offline` ajoute le mode hors ligne à un build. `scripts/drawIcons.tsx` dessine les icônes des deux applications web.
+- `packages/ui/src/` porte l’apparence de toutes les applications : `tokens.css` (couleurs, rayons, polices nommées), `themes.css` (les palettes), `fonts.css`, le logo, et la liste des 24 thèmes classiques avec leurs noms. `packages/ui/src/controls/` contient les contrôles communs : icônes, sélecteur, choix, interrupteur, fenêtre et volet, avec le style de la barre, des onglets, des boutons et des champs. Ce qui accorde les dés d’une fiche à son thème reste dans `apps/sheets/src/styles/foundations/diceColors.css`.
 - `packages/dice-core/src/` calcule les résultats. Son point d’entrée est `@chroniques/dice-core`.
 - `packages/dice-3d/src/` fournit les modèles visuels, les photos et les scènes. L’entrée `@chroniques/dice-3d/throw` anime un résultat connu. L’entrée `@chroniques/dice-3d/interactive` ajoute le lancer manuel.
-- `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Les deux applications web y partagent leur logo, les couleurs, les polices, les formes et les composants de résultat. Sheets et Dice lui fournissent les traductions des contrôles.
+- `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Les deux applications web y partagent les formes, les puces de dés (`chips.css`) et les composants de résultat. Sheets et Dice lui fournissent les traductions des contrôles.
 - `apps/obsidian-dice/src/` adapte le rendu à Dice Roller. Les trois applications partagent les noms des jeux et des gemmes dans `packages/dice-3d/src/names.ts`.
 
 ### Système de design des jets
 
-La fiche, son lanceur et Chroniques Dice utilisent les composants de `@chroniques/dice-react`. Les applications importent `tokens.css`, `shapes.css` et `results.css` depuis ce paquet. Les thèmes fournissent les couleurs. Le jeu de dés choisi détermine les matières de la carte.
+La fiche, son lanceur et Chroniques Dice utilisent les composants de `@chroniques/dice-react`. Les applications importent `shapes.css` et `results.css` depuis ce paquet, et leurs couleurs de `@chroniques/ui`. Le jeu de dés choisi détermine les matières de la carte.
 
 | Élément | Composant | Rôle |
 | --- | --- | --- |
@@ -84,13 +85,15 @@ Le code commun est dans `apps/sheets/src/shared/` : `apps/sheets/src/shared/shee
 | Une commande de recherche | `apps/sheets/src/features/search/model/paletteCommands.ts`. Ses mots ne doivent évoquer aucun secret : `apps/sheets/src/features/search/model/palette.test.ts` le vérifie. |
 | Un réglage du navigateur | `apps/sheets/src/shared/preferences/preferences.ts`, `apps/sheets/src/features/settings/SettingsModal.tsx`, puis `TOGGLES` dans `apps/sheets/src/features/search/model/paletteCommands.ts`. |
 | Un raccourci clavier | `apps/sheets/src/features/shortcuts/shortcuts.ts`, puis `runShortcut` dans `apps/sheets/src/app/CharacterWorkspace.tsx`. |
-| Un thème | `apps/sheets/src/shared/theme/themes.ts`, `apps/sheets/src/styles/foundations/themes.css`, et `apps/sheets/src/styles/themes/` pour ce que les couleurs ne disent pas. |
+| Un thème | `packages/ui/src/themes.css`, `packages/ui/src/index.ts` s’il est offert partout ou `apps/sheets/src/shared/theme/themes.ts` s’il se découvre avec des dés, `apps/sheets/src/styles/foundations/diceColors.css` pour ses dés, et `apps/sheets/src/styles/themes/` pour ce que les couleurs ne disent pas. |
 | Un jeu de dés | `packages/dice-3d/src/model/diceSets.ts` (avec `ownHue` si tous ses dés peuvent prendre la même couleur), `packages/dice-3d/src/scene/triumphs/` et `packages/dice-3d/src/scene/disasters/` (`plane.ts` pour une image calculée point par point, `grains.ts` pour des milliers de grains), `apps/sheets/src/features/collection/model/deeds.ts`, puis `npm run photos`. |
 | Une trouvaille du carnet | `apps/sheets/src/features/collection/model/keepsakes.ts`, `apps/sheets/src/features/collection/model/notebookPages.ts`, `apps/sheets/src/features/collection/model/clues.ts`. |
 | Une surprise | Comme une trouvaille, et elle se tait quand `plainSheet` est actif : `apps/sheets-e2e/plain.spec.js` en provoque la plupart, à compléter avec la nouvelle. |
 | Un lieu pour la tablée | `apps/sheets/src/features/appearance/pixels/party/`, `apps/sheets/src/features/appearance/pixels/sights.ts` et `apps/sheets/src/features/companions/model/whereabouts.ts`, puis comme pour une trouvaille. |
 | Une étape de guide | `apps/sheets/src/features/navigation/tours.ts`. |
-| Une application | Un dossier dans `apps/`, avec son `project.json` et `"paths": {}` dans son `tsconfig.json`, puis sa ligne en haut de cette page. ESLint la sépare des autres sans rien ajouter. Hors ligne, elle prend `offline` de `@chroniques/common/offline` dans son `vite.config.ts`. Publiée sous Sheets, elle s’ajoute aux `neighbours` de `apps/sheets/vite.config.ts`. |
+| Un contrôle | `packages/ui/src/controls/` s’il sert à deux applications et ne parle ni de dés ni de fiche, avec ses textes en propriétés. Sinon il reste dans son application. |
+| Un écran | Les contrôles de `packages/ui/src/controls/`, en suivant `docs/regles-interface.md`. |
+| Une application | Un dossier dans `apps/`, avec son `project.json` et `"paths": {}` dans son `tsconfig.json`, puis sa ligne en haut de cette page. Elle s’habille avec les fichiers CSS de `@chroniques/ui` et prend ses contrôles dans `@chroniques/ui/controls`. ESLint la sépare des autres sans rien ajouter. Hors ligne, elle prend `offline` de `@chroniques/common/offline` dans son `vite.config.ts`. Publiée sous Sheets, elle s’ajoute aux `neighbours` de `apps/sheets/vite.config.ts`. |
 
 ## Ce que garde le navigateur
 

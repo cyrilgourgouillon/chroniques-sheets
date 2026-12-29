@@ -26,7 +26,7 @@
 .history-text ins { color: var(--added); font-weight: 700; text-decoration: none; }
 .history-text[data-whole] del { background: color-mix(in srgb, var(--removed) 12%, transparent); }
 .history-text[data-whole] ins { background: color-mix(in srgb, var(--added) 14%, transparent); }
-.history-more { min-height: 24px; padding: 0; color: var(--red); font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.history-more { min-height: max(24px, var(--finger)); padding: 0; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
 .history-side { display: grid; justify-items: end; gap: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .history-side b { font-size: 18px; font-weight: 700; line-height: 1.2; }
@@ -35,18 +35,18 @@
 .history-side time { color: var(--ink-light); font-size: 13.5px; }
 
 /* It says how many actions go with this one, and they light up. */
-.history-go { display: inline-flex; min-width: 40px; min-height: 40px; align-items: center; justify-content: center; justify-self: end; gap: 3px; padding: 4px 8px; border-radius: 9px; color: var(--ink-light); font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.history-go { display: inline-flex; min-width: max(40px, var(--finger)); min-height: max(40px, var(--finger)); align-items: center; justify-content: center; justify-self: end; gap: 3px; padding: 4px 8px; border-radius: 9px; color: var(--ink-light); font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 700; }
 .history-go .line-icon { width: 18px; height: 18px; }
-.history-go:is(:hover, :focus-visible) { background: var(--red); color: var(--on-red); }
-.history-entry[data-aimed] { background: color-mix(in oklab, var(--red) 9%, transparent); }
+.history-go:is(:hover, :focus-visible) { background: var(--accent); color: var(--on-accent); }
+.history-entry[data-aimed] { background: color-mix(in oklab, var(--accent) 9%, transparent); }
 .history-entry[data-aimed]:not([data-undone]) .history-what > strong { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 
 /* What was undone waits above the place where the sheet is. */
 .history-entry[data-undone]:not([data-aimed]) > :not(.history-go) { opacity: .5; }
 .history-entry[data-undone] .history-what > strong { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .history-entry[data-undone][data-aimed] .history-what > strong { text-decoration: none; }
-.history-here { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 8px 14px; border-block: 2px solid var(--red); background: color-mix(in oklab, var(--red) 7%, var(--paper)); font-size: 14.5px; }
-.history-here strong { color: var(--red); font-weight: 700; }
+.history-here { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 8px 14px; border-block: 2px solid var(--accent); background: color-mix(in oklab, var(--accent) 7%, var(--paper)); font-size: 14.5px; }
+.history-here strong { color: var(--accent); font-weight: 700; }
 .history-here span { color: var(--note); }
 
 @media (max-width: 760px) {

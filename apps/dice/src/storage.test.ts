@@ -1,23 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  criticalIn, isSameRoll, LONGEST_HISTORY, MOST_FAVORITES, nameFavorite, readFavorites, readFormula, readHistory, readSettings, toggleFavorite, type Favorite,
+  criticalIn, isSameRoll, LONGEST_HISTORY, MOST_FAVORITES, nameFavorite, putBack, readFavorites, readFormula, readHistory, readSettings, toggleFavorite, type Favorite,
 } from './storage';
 
 test('settings of an earlier version, or damaged ones, fall back one by one', () => {
   const first = readSettings(null);
   assert.deepEqual(first, {
-    velvet: 'emerald', set: 'gems', color: 'own', language: 'fr', size: 100, manual: false, instant: false, effects: true,
+    theme: 'fighter', velvet: 'emerald', set: 'gems', color: 'own', language: 'fr', size: 100, instant: false, effects: true,
   });
   assert.equal(readSettings(null, true).instant, true);
   assert.equal(readSettings({ instant: false }, true).instant, false);
   assert.deepEqual(readSettings({
-    shape: 'hexagon', velvet: 'ruby', set: 'gone', color: 'plaid', size: 900, effects: false,
+    shape: 'hexagon', manual: true, velvet: 'ruby', set: 'gone', color: 'plaid', size: 900, effects: false,
   }), {
     ...first, velvet: 'ruby', size: 200, effects: false,
   });
   // Names that every object has are not choices.
   assert.equal(readSettings({ velvet: 'toString' }).velvet, 'emerald');
+  assert.equal(readSettings({ theme: 'druid' }).theme, 'druid');
+  // Those that come with dice belong to Sheets.
+  assert.equal(readSettings({ theme: 'terminal' }).theme, 'fighter');
 });
 
 test('the last formula comes back when it can still be rolled', () => {
@@ -59,10 +62,19 @@ test('the same star keeps a roll, then lets it go', () => {
   assert.equal(nameFavorite(kept, 1, 'É'.repeat(90))[0].label.length, 40);
   assert.deepEqual(toggleFavorite(kept, { text: '1d20+7', mode: 'normal' }, 2), []);
   assert.deepEqual(toggleFavorite(kept, { text: 'nonsense', mode: 'normal' }, 2), kept);
+  const [sword] = nameFavorite(kept, 1, 'Épée longue');
+  const others: Favorite[] = ['8d6', '4d6'].map((text, index) => ({
+    id: index + 2, text, mode: 'normal', label: '',
+  }));
+  assert.deepEqual(putBack(others, { favorite: sword, index: 1 }), [others[0], sword, others[1]]);
+  assert.deepEqual(putBack([], { favorite: sword, index: 5 }), [sword]);
+  // The same roll was kept again meanwhile: it is not there twice.
+  assert.deepEqual(putBack(kept, { favorite: sword, index: 0 }), kept);
   const full: Favorite[] = Array.from({ length: MOST_FAVORITES }, (_, id) => ({
     id, text: `d20 + ${id + 1}`, mode: 'normal', label: '',
   }));
   assert.equal(toggleFavorite(full, { text: '3d8', mode: 'normal' }, 99).length, MOST_FAVORITES);
+  assert.deepEqual(putBack(full, { favorite: others[0], index: 0 }), full);
   assert.deepEqual(readFavorites(JSON.parse(JSON.stringify(full))), full);
   assert.deepEqual(readFavorites([{ text: 'd20', mode: 'normal' }, { id: 4, text: 'd20', mode: 'normal' }]), [{
     id: 4, text: 'd20', mode: 'normal', label: '',

@@ -57,15 +57,15 @@
 .dice-sets .set-photo { width: 100%; height: 62px; padding: 5px 6px; border-radius: 10px; background: linear-gradient(120deg, var(--page-a), var(--page-b)); box-shadow: inset 0 -2px 0 var(--gold); }
 .dice-sets .set-photo[data-set='eclipse'] { background: radial-gradient(ellipse 70% 120% at 50% 50%, #1b2038, #080a14 72%); }
 .dice-sets b { font-size: 14px; font-weight: 500; }
-.dice-sets input:checked + .set-photo { outline: 3px solid var(--red); outline-offset: 2px; }
-.dice-sets input:checked ~ b { color: var(--red); font-weight: 700; }
+.dice-sets input:checked + .set-photo { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dice-sets input:checked ~ b { color: var(--accent); font-weight: 700; }
 .dice-sets input:focus-visible + .set-photo { outline: 3px solid var(--ink); outline-offset: 2px; }
 .dice-sets .random-dice { grid-column: 1 / -1; justify-items: stretch; }
 .dice-sets .random-dice > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 11px 14px; border: 1px dashed color-mix(in oklab, var(--gold) 80%, transparent); border-radius: 10px; color: var(--ink-light); font-size: 14px; line-height: 1.35; }
 .dice-sets .random-dice b { color: var(--ink); font-size: 15px; font-weight: 600; }
 .dice-sets .random-dice:hover > span { background: var(--tint); }
-.dice-sets .random-dice input:checked + span { border: 1px solid var(--red); outline: 2px solid var(--red); background: var(--tint); }
-.dice-sets .random-dice input:checked + span b { color: var(--red); }
+.dice-sets .random-dice input:checked + span { border: 1px solid var(--accent); outline: 2px solid var(--accent); background: var(--tint); }
+.dice-sets .random-dice input:checked + span b { color: var(--accent); }
 .dice-sets .random-dice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .dice-sets .hint { margin-top: 10px; }
 .dice-sets .hint + .hint { margin-top: 2px; }
@@ -152,7 +152,7 @@
 .discovery-nav > .quiet { display: inline-flex; min-height: 42px; align-items: center; gap: 4px; }
 .discovery-nav > div { display: flex; align-items: center; color: var(--ink-light); font-size: 14px; font-weight: 600; }
 .discovery-nav > div > span { min-width: 54px; text-align: center; }
-.discovery-nav > div > button { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 10px; color: var(--red); }
+.discovery-nav > div > button { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 10px; color: var(--accent); }
 .discovery-nav > div > button:hover { background: var(--tint); }
 .discovery-nav > div > button:last-child .line-icon { rotate: 180deg; }
 /* The two pages take the height that is left. The sheet turns away from the reader: turned towards them, it would not fit in the window. */

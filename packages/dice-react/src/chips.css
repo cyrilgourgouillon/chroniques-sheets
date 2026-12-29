@@ -1,0 +1,7 @@
+/* A roll that is ready, in the colour of its largest die. */
+.chip { display: inline-flex; align-items: center; gap: 7px; min-height: max(34px, var(--finger)); padding: 2px 10px 2px 7px; border-radius: 9px; background: color-mix(in oklab, var(--die) 9%, var(--paper)); font-weight: 700; text-align: start; }
+.chip:hover { background: color-mix(in oklab, var(--die) 19%, var(--paper)); }
+.chip .shape { width: 20px; height: 20px; flex: none; }
+.chip-dice { white-space: nowrap; }
+.chip-name { max-width: 128px; overflow: hidden; color: var(--ink-light); font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.chip:is(button) { cursor: pointer; }

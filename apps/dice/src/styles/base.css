@@ -1,7 +1,7 @@
 /*
  * One side of the screen is the dice box, up to the edges, and the other is where a roll is made ready. That one wears
- * what Sheets wears: its tokens, its bar, its parchment. The box is of walnut and brass, in the brown of that bar, and
- * `--velvet` is its lining.
+ * what Sheets wears: its tokens, its themes, its bar, its parchment. The box is of walnut and brass whatever the theme,
+ * and `--velvet` is its lining.
  */
 :root {
   --brass: #f0cf8e;
@@ -17,16 +17,6 @@ body {
   color: var(--ink);
   font: 15px/1.35 var(--ui-font);
   -webkit-text-size-adjust: 100%;
-
-  /* Brick, leather and brass: the look of Sheets since its first day. */
-  --stone: #a0472f;
-  --gold: #a77a32;
-  --yellow: #ecc875;
-  --gold-text: #755524;
-  --toolbar-start: #241c17;
-  --toolbar-end: #463024;
-  --page-a: #4d3323;
-  --page-b: #171e1b;
 
   /* The gems of the dice, as the 3D scene picks them. */
   --d4: #07905c;
@@ -66,10 +56,8 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 button:disabled { cursor: default; }
-:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 canvas { display: block; }
-.icon { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .box {
   --panel: clamp(300px, 29vw, 400px);
@@ -86,5 +74,6 @@ canvas { display: block; }
   .box { --panel: 100%; grid-template: 'tray' minmax(0, 1fr) 'panel' auto / minmax(0, 1fr); }
 }
 @media (max-height: 460px) and (min-width: 561px) {
-  .box { --panel: clamp(268px, 38vw, 330px); --rim: 11px; }
+  /* Seven dice side by side, each as wide as a finger, and beside them what the edge of the phone takes. */
+  .box { --panel: calc(clamp(268px, 40vw, 342px) + env(safe-area-inset-left, 0px)); --rim: 11px; }
 }

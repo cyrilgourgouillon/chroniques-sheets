@@ -4,8 +4,8 @@
 .sortable ol { position: relative; display: grid; gap: 6px; }
 .sortable li, .sortable-ghost { display: flex; min-height: 46px; align-items: center; gap: 4px; padding: 3px 6px 3px 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); font-weight: 600; }
 .sortable :is(li, .sortable-ghost) > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sortable [data-row-grip] { display: grid; width: 34px; height: 38px; flex: none; place-items: center; border-radius: 8px; color: var(--ink-light); cursor: grab; touch-action: none; }
-.sortable [data-row-grip]:hover { background: var(--tint); color: var(--red); }
+.sortable [data-row-grip] { display: grid; width: max(34px, var(--finger)); height: max(38px, var(--finger)); flex: none; place-items: center; border-radius: 8px; color: var(--ink-light); cursor: grab; touch-action: none; }
+.sortable [data-row-grip]:hover { background: var(--tint); color: var(--accent); }
 .sortable .line-icon { width: 20px; height: 20px; stroke-width: 2.6; }
-.sortable li[data-held] { border-style: dashed; border-color: var(--red); background: color-mix(in srgb, var(--red) 16%, var(--parch)); opacity: .55; }
-.sortable-ghost { position: fixed; z-index: 200; inset: 0 auto auto 0; padding-left: 11px; border-color: var(--red); box-shadow: 0 14px 30px rgba(8, 14, 10, .34); pointer-events: none; }
+.sortable li[data-held] { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--parch)); opacity: .55; }
+.sortable-ghost { position: fixed; z-index: 200; inset: 0 auto auto 0; padding-left: 11px; border-color: var(--accent); box-shadow: 0 14px 30px rgba(8, 14, 10, .34); pointer-events: none; }

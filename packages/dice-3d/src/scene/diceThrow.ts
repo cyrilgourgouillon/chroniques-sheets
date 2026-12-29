@@ -4,7 +4,7 @@ import { diceSetNamed, pairedOff, type DiceSetId } from '../model/diceSets';
 import { tintOf } from '../model/dye';
 import { percentileDigits } from '../model/dieMesh';
 import {
-  simulateThrow, THROW_STEP_MS, type LyingPose, type SimulatedThrow, type ThrowMotion,
+  simulateThrow, THROW_STEP_MS, type LyingPose, type SimulatedThrow, type ThrowGesture,
 } from '../model/throwPhysics';
 import {
   ARRIVES, centreOf, FAR_APART, makeRoom,
@@ -23,6 +23,7 @@ import { createGlow } from './glow';
 import type { Company } from './company';
 import type { TranslateControl } from './labels';
 import type { createManualThrow } from './manualThrow';
+import type { createPickUp, PickUp } from './pickUp';
 import { createRerollControls } from './rerollControls';
 import { slipOut } from './slipOut';
 import { setSceneTint } from './tinted';
@@ -63,6 +64,13 @@ export interface ThrowOptions {
   /** The player picks up the dice instead of watching them fall. */
   manual: false | typeof createManualThrow;
   translate?: TranslateControl;
+  /** The dice left a hand already: this is how. */
+  gesture?: ThrowGesture;
+  /** Once they have stopped, the dice can be taken from where they lie, and thrown by hand. */
+  pickUp?: typeof createPickUp;
+  onThrow?: (gesture: ThrowGesture) => void;
+  /** They are in the hand, or back on the table. */
+  onHold?: (isHeld: boolean) => void;
   /** For the throws no hand gives, 1 being normal. */
   power: number;
   spin: number;
@@ -132,7 +140,7 @@ const eased = (share: number) => clamp01(share) ** 2 * (3 - 2 * clamp01(share));
 
 /** Plays one roll whose result is already known: the dice are numbered to land on it. */
 export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
-  critical, reducedMotion, manual, translate, power, spin, size, set, hexagonal = false, company, onTurnOver, hasCard = true, hasConjunction = false, onRitualEnd, onReroll, onAim, cardSide,
+  critical, reducedMotion, manual, translate, power, spin, size, set, hexagonal = false, company, onTurnOver, hasCard = true, hasConjunction = false, onRitualEnd, onReroll, onAim, cardSide, gesture: thrownBy, pickUp, onThrow, onHold,
 }: ThrowOptions) {
   const thrown = roll.flatMap(splitPercentile);
   const pair = hasConjunction && !reducedMotion ? conjunctionOf(thrown) : null;
@@ -179,6 +187,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   let lastFrameAt: number | undefined;
   let effect: CriticalEffect | undefined;
   let controls: ReturnType<typeof createRerollControls> | undefined;
+  let loose: PickUp | undefined;
   /** Turns the numbers of each die that is thrown again. */
   let renumbered: (ReturnType<DieFigure['renumber']> | undefined)[] = [];
   /** What moves the dice once they have stopped, from a time of the clock: some make room for the one that plays, others slip out from under the result. */
@@ -190,7 +199,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   let isEntranced = false;
   let announceLanding: (cardSide: CardSide) => void = () => {};
 
-  const launch = (gesture?: ThrowMotion['gesture']) => {
+  const launch = (gesture?: ThrowGesture) => {
     const { width, height } = layout;
     const again = isAgain ? {
       from: flying.map((index) => dice[index].lying?.seen),
@@ -300,6 +309,8 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
 
   /** How each solid lies once nothing plays with it any more, the right way up if a scene has brought it to the middle. */
   const restOf = (index: number): LyingPose => {
+    // It has been in a hand since: it lies where it was put.
+    if (loose?.isTaken) return { position: figures[index].object.position.toArray(), rotation: figures[index].object.quaternion.clone() };
     const { lying, isStaying } = dice[index];
     const figure = figures[index];
     const { x, y } = figure.object.position;
@@ -343,6 +354,11 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
         readOmens().ritual?.onOver();
         onRitualEnd?.();
       }
+    } else if (loose?.isTaken) {
+      figures.forEach((figure) => { moving = figure.quiver(now / 1000) || moving; });
+      moving = loose.draw(now) || moving;
+      stage.render();
+      return moving;
     } else if (flight) {
       advanceClock(now);
       drawFlight(flight);
@@ -365,6 +381,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
     // A scene has its own way to shake its die.
     figures.filter((figure) => !effect || figure !== kept).forEach((figure) => { moving = figure.quiver((flight ? clock : now) / 1000) || moving; });
     if (controls) moving = controls.draw(now, layout.unit) || moving;
+    if (loose) moving = loose.draw(now) || moving;
     stage.render();
     return moving;
   };
@@ -398,6 +415,40 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
     });
   };
 
+  /** The dice that have stopped can all be taken. One that is only touched is thrown again by itself. */
+  const offerHand = (offer: typeof createPickUp, t: TranslateControl, onLeave: (gesture: ThrowGesture) => void) => {
+    loose = offer(figures.map((figure, index) => {
+      const { place = index, sides, percentile } = dice[index];
+      return { figure, place, label: t('rerollThisDie', { sides: percentile ? 100 : sides, value: roll.find((die) => die.place === place)?.value ?? 0 }) };
+    }), {
+      host,
+      stage,
+      isTabbable: true,
+      getLayout: () => layout,
+      invalidate,
+      onTouch: (place) => onReroll?.(place),
+      onAim,
+      onThrow: onLeave,
+      onHold(isHeld) {
+        if (isHeld && !loose?.isTaken) {
+          // Whatever was playing with them lets go, and leaves them as they are once left alone.
+          const rests = figures.map((_, index) => restOf(index));
+          effect?.destroy();
+          effect = undefined;
+          asides = [];
+          figures.forEach((figure, index) => {
+            figure.show(true);
+            figure.object.scale.setScalar(1);
+            figure.squeeze({ x: 1, y: 1, z: 1 });
+            figure.setFinish('theme');
+            figure.follow(rests[index], rests[index], 0);
+          });
+        }
+        onHold?.(isHeld);
+      },
+    });
+  };
+
   const resize = () => {
     layout = readLayout();
     if (flight?.poses.length) {
@@ -417,7 +468,8 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
   return {
     async play(onLand: (cardSide: CardSide) => void, onGrab: () => void) {
       announceLanding = (landedSide) => {
-        if (onReroll) offerReroll(onReroll);
+        if (pickUp && translate && onThrow) offerHand(pickUp, translate, onThrow);
+        else if (onReroll) offerReroll(onReroll);
         onLand(landedSide);
       };
       // They leave a little later, for nothing to stop them on their way.
@@ -447,7 +499,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
             invalidate();
           },
         });
-      } else launch();
+      } else launch(thrownBy);
       if (draw(performance.now())) invalidate();
       observer.observe(host);
     },
@@ -478,7 +530,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       invalidate();
     },
     /** Lights up the die at this place in the roll. */
-    point: (place?: number) => controls?.point(place),
+    point: (place?: number) => (loose ?? controls)?.point(place),
     /** What the next throw finds on the table, die by die. */
     readTable(): LyingDie[][] {
       const solids = figures.map(({ object, numbering }, index): LyingDie => {
@@ -498,6 +550,7 @@ export function createDiceThrow(host: HTMLElement, roll: ThrownDie[], {
       observer.disconnect();
       hand?.destroy();
       controls?.destroy();
+      loose?.destroy();
       effect?.destroy();
       rehearsal?.destroy();
       figures.forEach((figure) => figure.destroy());

@@ -80,10 +80,10 @@ La première trouvaille ouvre un carnet, qui garde les dés, les rencontres et l
 La boîte prend tout un côté de l’écran, et le jet se prépare de l’autre. Sur téléphone, elle est en haut, et les réglages sont sous le pouce.
 
 - **Composer** : touchez les dés, ou écrivez une formule comme `4d6kh3 − 2` ou `d20 + d4 + 3`. Le compteur retire un dé, le clic droit aussi. L’avantage et le désavantage sont à un clic dès qu’il y a un seul d20.
-- **Lancer** : touchez les dés dans la boîte, « Lancer », ou la barre d’espace. La main, en haut du velours, permet de les lancer d’un geste.
+- **Lancer** : touchez les dés dans la boîte, « Lancer », ou la barre d’espace. Ou prenez-les, et lancez-les d’un geste.
 - **Relancer un seul dé** : touchez-le sur le velours, ou sa valeur dans le résultat.
 - **Garder** : l’étoile met une formule dans les favoris, avec un nom. Les 30 derniers jets restent là, et un clic les relance.
-- **Habiller** : le velours, les dés, leur couleur et leur taille se choisissent sans quitter la boîte des yeux.
+- **Habiller** : le thème du panneau, le velours, les dés, leur couleur et leur taille se choisissent sans quitter la boîte des yeux.
 
 Elle s’installe comme une application et marche hors ligne. Les réglages coupent les effets des critiques ou l’animation, pour voir le résultat aussitôt.
 
@@ -99,12 +99,13 @@ npm run dev      # Sheets, sur http://localhost:5173/chroniques-sheets/
 npm run dev:dice # Dice, sur http://localhost:5174/chroniques-sheets/dice/
 ```
 
-Le dépôt est un espace de travail Nx : trois applications en TypeScript, et quatre paquets qu’elles partagent. Il demande Node.js 26.14.0 (voir `.nvmrc`).
+Le dépôt est un espace de travail Nx : trois applications en TypeScript, et cinq paquets qu’elles partagent. Il demande Node.js 26.14.0 (voir `.nvmrc`).
 
 | Pour… | Lire |
 | --- | --- |
 | lancer, tester, construire | [Développer](docs/developpement.md) |
 | trouver un fichier | [Carte du code](docs/carte-du-code.md) |
 | comprendre un choix | [Origine et décisions](docs/decisions.md) |
+| dessiner un écran | [Règles de l’interface](docs/regles-interface.md) |
 | écrire une fiche en JSON | [Structure du JSON](docs/structure-json-personnage.md) |
 | savoir ce que garde le navigateur | [Ce que garde Sheets](docs/donnees.md) |

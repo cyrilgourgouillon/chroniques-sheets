@@ -1,6 +1,6 @@
-import { useId } from 'react';
 import { t } from '@/shared/i18n';
 import type { RollMode } from '@chroniques/dice-core';
+import { Segments } from '@chroniques/ui/controls';
 import { useNextRoll } from '../context/NextRollContext';
 
 /** From the worst to the best, as on a scale. */
@@ -13,15 +13,5 @@ const MODES = [
 /** Chooses how the next d20 is rolled, before clicking it. */
 export default function NextRollPicker() {
   const next = useNextRoll();
-  const group = useId();
-  return (
-    <div className="modes" role="radiogroup" aria-label={t('nextRoll')} title={t('nextRollHint')}>
-      {MODES.map(({ value, labelKey }) => (
-        <label key={value} data-mode={value}>
-          <input type="radio" name={group} value={value} checked={next.mode === value} onChange={() => next.setMode(value)} />
-          <span>{t(labelKey)}</span>
-        </label>
-      ))}
-    </div>
-  );
+  return <Segments label={t('nextRoll')} hint={t('nextRollHint')} value={next.mode} options={MODES.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))} onPick={next.setMode} onBand />;
 }

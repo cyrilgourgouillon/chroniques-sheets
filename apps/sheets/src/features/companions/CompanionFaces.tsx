@@ -9,10 +9,10 @@ import './Companions.css';
 export function CompanionFaces() {
   const companions = useCompanions();
   const { openCompanions } = useEditing();
-  if (!companions.length) return <button type="button" className="companion-faces-none" title={t('inviteCompanion')} onClick={openCompanions}>{t('companions')}</button>;
+  if (!companions.length) return <button type="button" className="companion-faces-none reach" title={t('inviteCompanion')} onClick={openCompanions}>{t('companions')}</button>;
   const label = t('companionsNamed', { names: companions.map(nameOf).join(', ') });
   return (
-    <button type="button" className="companion-faces" aria-label={label} title={label} onClick={openCompanions}>
+    <button type="button" className="companion-faces reach" aria-label={label} title={label} onClick={openCompanions}>
       {companions.map((companion) => <span key={nameOf(companion)} aria-hidden="true"><PixelAvatar data={companion} bust /></span>)}
     </button>
   );

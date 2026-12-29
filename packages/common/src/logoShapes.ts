@@ -10,5 +10,10 @@ export const LOGO_COLORS = {
   from: '#e2664a', to: '#a01f46', shade: '#f3d9d2', light: '#ffffff', ground: '#241620',
 } as const;
 
+/** That of Dice: the same one, cut in the velvet of its box. */
+export const VELVET_LOGO_COLORS = {
+  from: '#2fa07d', to: '#0c4b3a', shade: '#d3ece3', light: '#ffffff', ground: '#0a2a22',
+} as const;
+
 /** How much smaller the star is than on its own grid, once in the hexagon. */
 export const STAR_SCALE = 0.48;

@@ -41,7 +41,7 @@ export function LevelUpPanel({ draft, onChange }: { draft: LevelDraft; onChange:
           label={t('hitDieOfLevel')}
           value={String(sides)}
           options={HIT_DIE_SIZES.map((size) => ({
-            value: String(size), label: `d${size}`, sides: size, mark: <DieShape sides={size} />,
+            value: String(size), label: `d${size}`, data: { sides: size }, mark: <DieShape sides={size} />,
           }))}
           onPick={(size) => onChange({ sides: Number(size), hitPoints: String(levelHitPoints(data, averageHitDie(Number(size)))) })}
         />

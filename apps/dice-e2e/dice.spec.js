@@ -8,7 +8,7 @@ const total = (page) => page.locator('.result .dice-flash-total');
 
 /** Where a list is read: in the panel, or in a drawer when the panel has no room for it. */
 async function openList(page, name, kind) {
-  const opener = page.locator('nav').getByTitle(name);
+  const opener = page.locator('.tabs').getByTitle(name);
   await opener.waitFor({ state: 'attached' });
   if (!await opener.isVisible()) return page.locator(`.lists .${kind}`);
   await opener.click();
@@ -16,6 +16,8 @@ async function openList(page, name, kind) {
 }
 const openHistory = (page) => openList(page, 'Derniers jets', 'history');
 const openFavorites = (page) => openList(page, 'Favoris', 'favorites');
+/** From the bar at the top, or from the one at the bottom. */
+const openPanel = (page, name) => page.locator('nav').getByTitle(name).filter({ visible: true }).click();
 async function closeDrawer(page) {
   if (await page.locator('.drawer').count()) await page.keyboard.press('Escape');
   await expect(page.locator('.drawer')).toHaveCount(0);
@@ -111,10 +113,97 @@ test('a favourite is kept, named, rolled in one touch, then let go', async ({ pa
   await expect(star).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('a favourite that was let go comes back where it was, with its name', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('chroniques-dice.favorites')) {
+      localStorage.setItem('chroniques-dice.favorites', JSON.stringify([
+        { id: 1, label: 'Épée', text: 'd20 + 7', mode: 'normal' }, { id: 2, label: 'Boule de feu', text: '8d6', mode: 'normal' }, { id: 3, label: 'Dague', text: 'd20 + 5', mode: 'normal' },
+      ]));
+    }
+  });
+  await page.goto('./');
+  let favorites = await openFavorites(page);
+  await favorites.getByRole('button', { name: 'Modifier' }).click();
+  const names = favorites.getByRole('textbox');
+  const undo = favorites.getByRole('button', { name: 'Annuler' });
+  await expect(undo).toHaveCount(0);
+  await favorites.getByRole('button', { name: 'Retirer Boule de feu' }).click();
+  await favorites.getByRole('button', { name: 'Retirer Épée' }).click();
+  await expect(names).toHaveCount(1);
+  await undo.click();
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  expect(await names.evaluateAll((fields) => fields.map(({ value }) => value))).toEqual(['Épée', 'Boule de feu', 'Dague']);
+  await favorites.getByRole('button', { name: 'Terminé' }).click();
+  await closeDrawer(page);
+
+  // The star lets go as well, and gives back the same.
+  await formulaOf(page).fill('8d6');
+  const star = button(page, 'Garder dans les favoris');
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  favorites = await openFavorites(page);
+  await expect(favorites.locator('.chip b')).toHaveText(['Épée', 'Boule de feu', 'Dague']);
+});
+
+/** What answers a finger on less than 42 px, give or take one. A die that has its badge on it is left out: they share a corner. */
+const smallTargets = (page) => page.evaluate(() => {
+  const TARGETS = 'button, input, summary';
+  const top = document.querySelector('.drawer') ?? document.body;
+  const ownerOf = (node) => node?.closest(TARGETS) ?? node?.closest('label')?.control;
+  return [...top.querySelectorAll(TARGETS)].flatMap((node) => {
+    if (node.disabled || node.matches('.count, .die[data-selected="true"]') || !node.checkVisibility({ visibilityProperty: true })) return [];
+    const box = node.matches('[type=radio], [type=checkbox]') ? node.closest('label') : node;
+    box.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const { left, top: above, width, height } = box.getBoundingClientRect();
+    const answers = (x, y) => ownerOf(document.elementFromPoint(left + width / 2 + x, above + height / 2 + y)) === node;
+    if (!answers(0, 0)) return [];
+    const reach = (x, y) => {
+      let far = 0;
+      while (far < 22 && answers(x * (far + 1), y * (far + 1))) far += 1;
+      return far;
+    };
+    const [wide, tall] = [reach(-1, 0) + reach(1, 0) + 1, reach(0, -1) + reach(0, 1) + 1];
+    return Math.min(wide, tall) < 41 ? [`${node.className || node.tagName} «${(node.getAttribute('aria-label') ?? node.textContent).trim().slice(0, 30)}» ${wide} × ${tall}`] : [];
+  });
+});
+
+test('answers a finger on 42 px at least, on a tablet as on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a mouse is precise');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await formulaOf(page).fill('2d6 + 3');
+  for (const [width, height] of [[390, 844], [844, 390], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    expect.soft(await smallTargets(page), `${width} px`).toEqual([]);
+    for (const name of ['Apparence', 'Réglages']) {
+      await openPanel(page, name);
+      await page.locator('.drawer').evaluate((drawer) => Promise.all(drawer.getAnimations().map((animation) => animation.finished)));
+      expect.soft(await smallTargets(page), `${width} px, ${name}`).toEqual([]);
+      await closeDrawer(page);
+    }
+  }
+});
+
+test('a drawer comes in at once for who asks for fewer animations', async ({ page }) => {
+  const lasts = async (reducedMotion) => {
+    await page.emulateMedia({ reducedMotion });
+    await openPanel(page, 'Réglages');
+    const seconds = await page.locator('.drawer').evaluate((drawer) => parseFloat(getComputedStyle(drawer).animationDuration));
+    await closeDrawer(page);
+    return seconds;
+  };
+  await page.goto('./');
+  expect(await lasts('no-preference')).toBeGreaterThan(0.1);
+  expect(await lasts('reduce')).toBeLessThan(0.001);
+});
+
 test('switches sets with the dice in sight, and rolls one die again', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('.preview canvas')).toBeVisible();
-  await page.getByTitle('Apparence').click();
+  await openPanel(page, 'Apparence');
   const drawer = page.getByRole('dialog', { name: 'Apparence' });
   await drawer.getByRole('button', { name: 'Givre' }).click();
   await expect(drawer, 'other choices may follow').toBeVisible();
@@ -125,10 +214,10 @@ test('switches sets with the dice in sight, and rolls one die again', async ({ p
   await closeDrawer(page);
   await formulaOf(page).fill('2d6');
   await page.locator('.launch').click();
-  await expect(page.locator('.dice-again')).toHaveCount(2);
+  await expect(page.locator('.dice-loose')).toHaveCount(2);
   await expect(card(page)).toBeVisible();
   const second = await page.locator('.result button.fallen-die').last().innerText();
-  await page.locator('.dice-again').first().click();
+  await page.locator('.dice-loose').first().click();
   await expect(card(page)).toBeVisible();
   await expect(page.locator('.result button.fallen-die').last()).toHaveText(second);
   await expect(page.locator('.result .fallen-die[data-dropped]')).toHaveCount(1);
@@ -139,7 +228,7 @@ test('switches sets with the dice in sight, and rolls one die again', async ({ p
 
 test('the colour is that of the d20, or of all the dice when the set has a single one', async ({ page }) => {
   await page.goto('./');
-  await page.getByTitle('Apparence').click();
+  await openPanel(page, 'Apparence');
   const drawer = page.getByRole('dialog', { name: 'Apparence' });
   await drawer.getByRole('group', { name: 'Couleur du d20' }).getByRole('button', { name: 'Émeraude' }).click();
   const dye = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--dice-dye').trim());
@@ -155,29 +244,99 @@ test('the colour is that of the d20, or of all the dice when the set has a singl
   expect(await dye()).toBe('sapphire');
 });
 
-test('dice thrown by hand have no captions while waiting or held and still take a gesture', async ({ page }) => {
-  await page.goto('./');
-  await button(page, 'Lancer à la main').click();
-  await formulaOf(page).fill('d20 + d4');
-  await page.locator('.launch').click();
-  await page.locator('.hint').getByRole('button', { name: 'Annuler' }).click();
-  await expect(page.locator('.preview canvas')).toBeVisible();
-  await page.locator('.launch').click();
-  const die = button(page, 'Lancer le d20');
-  const other = button(page, 'Lancer le d4');
-  await expect(die).toBeVisible();
-  await expect(die).toHaveText('');
-  await expect(other).toHaveText('');
-  await expect(card(page)).toHaveCount(0);
+/** Takes a die, carries it away and lets it go. */
+async function fling(page, die, [x, y]) {
   const box = await die.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const [left, top] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(left, top);
   await page.mouse.down();
-  await expect(die).toHaveAttribute('data-grabbed', 'true');
-  await expect(die).toHaveText('');
-  await page.mouse.move(box.x + 70, box.y - 70, { steps: 6 });
+  await page.mouse.move(left + x / 2, top + y / 2, { steps: 4 });
+  await page.mouse.move(left + x, top + y, { steps: 4 });
+  await page.mouse.up();
+}
+
+test('the dice can be taken and thrown at any time, from where they lie', async ({ page }) => {
+  await page.goto('./');
+  await formulaOf(page).fill('d20 + d4');
+  const loose = page.locator('.dice-loose');
+  await expect(loose).toHaveCount(2);
+  await expect(loose.first()).toHaveAccessibleName('Lancer le d20');
+  await expect(loose.first()).toHaveText('');
+  // The velvet is never empty, not even for one picture.
+  await page.evaluate(() => {
+    window.bare = 0;
+    const look = () => {
+      if (!document.querySelector('.felt canvas')) window.bare += 1;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await fling(page, loose.first(), [70, -60]);
+  await expect(card(page)).toBeVisible();
+
+  // Taken again: the result is no longer theirs, until they are put down.
+  const die = await loose.first().boundingBox();
+  const [left, top] = [die.x + die.width / 2, die.y + die.height / 2];
+  await page.mouse.move(left, top);
+  await page.mouse.down();
+  await page.mouse.move(left + 30, top + 10, { steps: 4 });
+  await expect(page.locator('.result')).toHaveAttribute('data-held', 'true');
+  await expect(loose.first()).toHaveAttribute('data-grabbed', 'true');
+  await page.mouse.move(left, top, { steps: 4 });
   await page.mouse.up();
   await expect(card(page)).toBeVisible();
-  await expect(page.locator('.launch')).toBeInViewport();
+  await expect((await openHistory(page)).locator('time').nth(1)).toBeAttached();
+  await closeDrawer(page);
+
+  const known = await (await openHistory(page)).locator('time').count();
+  await closeDrawer(page);
+  await fling(page, loose.first(), [-60, 40]);
+  await expect(card(page)).toBeVisible();
+  await expect(async () => expect(await (await openHistory(page)).locator('time').count()).toBe(known + 1)).toPass();
+  await closeDrawer(page);
+  expect(await page.evaluate(() => window.bare)).toBe(0);
+});
+
+test('the result says each thing once', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('chroniques-dice.settings')) localStorage.setItem('chroniques-dice.settings', JSON.stringify({ set: 'bone' }));
+  });
+  await page.goto('./');
+  await expect(page.locator('.preview canvas')).toBeVisible();
+  await page.locator('.launch').click();
+  await expect(card(page)).toBeVisible();
+  // The die is on the velvet already.
+  await expect(card(page).locator('.fallen-die')).toHaveCount(0);
+  // These figures are drawn by hand. They are also written, but only for who listens.
+  await expect(total(page).locator('.set-number')).toBeVisible();
+  const written = await total(page).locator('.visually-hidden').boundingBox();
+  expect([written.width, written.height]).toEqual([1, 1]);
+
+  await formulaOf(page).fill('d20 + 3');
+  await page.locator('.launch').click();
+  await expect(card(page).locator('.fallen-die'), 'with a bonus, the die explains the total').toHaveCount(1);
+  await formulaOf(page).fill('12d6');
+  await page.locator('.launch').click();
+  await expect(card(page).locator('header')).toHaveText('12d6');
+  await expect(card(page).locator('.fallen-die')).toHaveCount(0);
+});
+
+test('a theme dresses the panel, and leaves the box as it is', async ({ page }) => {
+  await page.goto('./');
+  await openPanel(page, 'Apparence');
+  const drawer = page.getByRole('dialog', { name: 'Apparence' });
+  await drawer.locator('.themes summary').click();
+  const themes = drawer.getByRole('group', { name: 'Thème', exact: true }).getByRole('button');
+  await expect(themes).toHaveCount(24);
+  const accent = () => page.locator('.launch').evaluate((node) => getComputedStyle(node).backgroundColor);
+  const box = () => page.locator('.tray').evaluate((node) => [node, node.firstElementChild].map((part) => getComputedStyle(part).background));
+  const [before, wood] = [await accent(), await box()];
+  await themes.filter({ hasText: 'Druide' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'druid');
+  expect(await accent()).not.toBe(before);
+  expect(await box()).toEqual(wood);
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'druid');
 });
 
 test('a critical fits a phone on its side, words and dice included', async ({ page }) => {
@@ -226,12 +385,12 @@ test('supports English and stays usable without WebGL', async ({ page }) => {
     };
   });
   await page.goto('./');
-  await page.getByTitle('Réglages').click();
-  await page.getByLabel('Langue').selectOption('en');
+  await openPanel(page, 'Réglages');
+  await page.getByRole('radio', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Close' }).click();
   await page.reload();
   await expect(page.getByLabel('Formula')).toBeVisible();
-  await page.keyboard.press('Space');
+  await page.locator('.standin').click();
   await expect(card(page)).toBeVisible();
   await expect(page.locator('.throw canvas')).toHaveCount(0);
   await expect(page.locator('.result button.fallen-die')).toHaveAccessibleName(/^Reroll d20/);
@@ -248,7 +407,7 @@ test('keeps what earlier versions stored: velvet, size and rolls without a break
     }]));
   });
   await page.goto('./');
-  await page.getByTitle('Apparence').click();
+  await openPanel(page, 'Apparence');
   const drawer = page.getByRole('dialog', { name: 'Apparence' });
   const slider = page.getByRole('slider', { name: 'Taille des dés' });
   await expect(slider).toHaveValue('95');
@@ -259,7 +418,7 @@ test('keeps what earlier versions stored: velvet, size and rolls without a break
   await velvets.getByRole('button', { name: 'Saphir' }).click();
   await closeDrawer(page);
   await page.reload();
-  await page.getByTitle('Apparence').click();
+  await openPanel(page, 'Apparence');
   await expect(velvets.getByRole('button', { name: 'Saphir' })).toHaveAttribute('aria-pressed', 'true');
   await closeDrawer(page);
   const history = await openHistory(page);
@@ -276,7 +435,7 @@ test('previews only the selected dice, and launches on a touch or on Space', asy
   await button(page, 'Ajouter d20').click();
   await expect(preview).toHaveAttribute('data-dice-count', '3');
   await expect(page.locator('.preview .face')).toHaveText(['20', '20', '20']);
-  await preview.click();
+  await page.locator('.dice-loose').first().click();
   await expect(page.locator('.result button.fallen-die')).toHaveCount(3);
   await button(page, 'Effacer').click();
   await expect(page.locator('.felt canvas')).toHaveCount(0);
@@ -359,16 +518,16 @@ test('the tray never moves, from a formula being typed to a long result', async 
   });
   await formulaOf(page).fill('4d');
   await expect(page.getByRole('alert')).toBeInViewport();
-  const expression = '4d20 + 3d12 + 3d10 + d8 + d6';
+  const expression = '4d20 + 2d12 + 2d10 + d8 + d6';
   await formulaOf(page).fill(expression);
   await page.locator('.launch').click();
   await expect(card(page).locator('header')).toHaveText(expression);
-  await expect(card(page).locator('button.fallen-die .shape')).toHaveCount(12);
+  await expect(card(page).locator('button.fallen-die .shape')).toHaveCount(10);
   await expect(card(page)).toBeInViewport({ ratio: 1 });
   const faces = await card(page).locator('.fallen-die b').allTextContents();
   await expect(total(page)).toHaveText(String(faces.reduce((sum, value) => sum + Number(value), 0)));
   await card(page).locator('button.fallen-die').last().click();
-  await expect(card(page).locator('[data-dropped]')).toHaveText(faces[11]);
+  await expect(card(page).locator('[data-dropped]')).toHaveText(faces[9]);
   await button(page, 'Effacer').click();
   await expect(card(page)).toHaveCount(0);
   expect(await tray.boundingBox()).toEqual(before);
@@ -397,10 +556,10 @@ test('the box fills its side of the screen, up to the edges', async ({ page, isM
       expect(tray.height / height, label).toBeGreaterThan(0.5);
     }
     await expect(page.locator('.launch'), label).toBeInViewport({ ratio: 1 });
-    await expect(page.getByTitle('Réglages'), label).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('nav').getByTitle('Réglages').filter({ visible: true }), label).toBeInViewport({ ratio: 1 });
     // Nothing is cut, and no word runs over another.
     expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]), label).toEqual([width, height]);
-    expect(await page.locator('.controls button:not(.count), .modes label, nav button').evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => item.textContent)), label).toEqual([]);
+    expect(await page.locator('.controls button:not(.count), .segments label, .tabs button').evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => item.textContent)), label).toEqual([]);
   }
 });
 

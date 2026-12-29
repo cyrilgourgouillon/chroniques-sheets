@@ -1,4 +1,4 @@
-@import '@chroniques/dice-react/tokens.css';
+@import '@chroniques/ui/tokens.css';
 
 /* What a phone keeps at the bottom of the screen: the bar of the chapters, the turn in hand during a fight, and the die above them. */
 @media (max-width: 760px) {

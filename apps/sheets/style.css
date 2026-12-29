@@ -8,11 +8,13 @@
 /* foundations: fonts are bundled from @fontsource, latin and latin-ext subsets only */
 @import './src/styles/foundations/fonts.css';
 @import './src/styles/foundations/tokens.css';
-@import './src/styles/foundations/themes.css';
+@import '@chroniques/ui/themes.css';
+@import './src/styles/foundations/diceColors.css';
 @import './src/styles/foundations/base.css';
+@import '@chroniques/ui/helpers.css';
+@import '@chroniques/ui/controls.css';
 @import './src/styles/controls.css';
 @import './src/shared/ui/fields/Fields.css';
-@import './src/shared/ui/common/Modal.css';
 
 /* the page */
 @import './src/features/dice/components/Rolls.css';

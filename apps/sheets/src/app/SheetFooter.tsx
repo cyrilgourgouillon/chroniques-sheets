@@ -12,11 +12,11 @@ export default function SheetFooter() {
     <p className="sheet-footer">
       {t('madeWith')}
       {' '}
-      {plainSheet ? '♥' : <button type="button" className="footer-heart" aria-label={t('creditsOpen')} onClick={() => setIsEnding(true)}>♥</button>}
+      {plainSheet ? '♥' : <button type="button" className="footer-heart reach" data-reach="around" aria-label={t('creditsOpen')} onClick={() => setIsEnding(true)}>♥</button>}
       {' '}
       {t('by')}
       {' '}
-      <a href={GITHUB_URL} target="_blank" rel="noreferrer">Cyril Gourgouillon</a>
+      <a className="reach" href={GITHUB_URL} target="_blank" rel="noreferrer">Cyril Gourgouillon</a>
       {isEnding && !plainSheet && <Credits onClose={() => setIsEnding(false)} />}
     </p>
   );

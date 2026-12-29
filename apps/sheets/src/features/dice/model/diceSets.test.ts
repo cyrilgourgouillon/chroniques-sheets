@@ -75,7 +75,7 @@ test('without the theme, the d20 is one of its set, and no other die has its col
 
 test('the d20 can be of a gem that no theme changes, and the page knows it as the dice do', () => {
   assert.deepEqual([{}, { couleur_d20: 'mauve' }, ...D20_COLORS.map((color) => ({ couleur_d20: color }))].map(d20ColorOf), ['theme', 'theme', ...D20_COLORS]);
-  const styles = readFileSync('apps/sheets/src/styles/foundations/themes.css', 'utf8');
+  const styles = readFileSync('apps/sheets/src/styles/foundations/diceColors.css', 'utf8');
   const ruleOf = (color: string) => new RegExp(`^body\\[data-d20='${color}'\\] \\{([^}]*)\\}`, 'm').exec(styles)?.[1] ?? '';
   Object.entries(GEMS).forEach(([name, { hue, ramp }]) => {
     const rule = ruleOf(name);
@@ -132,10 +132,11 @@ test('dice taken at random change with each roll, among those that were found, a
 });
 
 test('each theme shows the dice sets with the gem that its d20 is thrown with', () => {
-  const themes = [...readFileSync('apps/sheets/src/styles/foundations/themes.css', 'utf8').matchAll(/^\[data-theme='(\w+)'\] \{([^}]*)\}/gm)];
+  const themes = [...readFileSync('apps/sheets/src/styles/foundations/diceColors.css', 'utf8').matchAll(/^\[data-theme='(\w+)'\] \{([^}]*)\}/gm)];
+  const palettes = readFileSync('packages/ui/src/themes.css', 'utf8');
   assert.equal(themes.length, 30);
   themes.forEach(([, theme, styles]) => {
-    const accent = /--stone: (#\w{6})/.exec(styles)?.[1] ?? '';
+    const accent = new RegExp(`^\\[data-theme='${theme}'\\] \\{\\s+--stone: (#\\w{6})`, 'm').exec(palettes)?.[1] ?? '';
     const photos = /--dice-photos: url\('@chroniques\/dice-3d\/(photos\/(\w+)\.webp)'\)/.exec(styles);
     assert.equal(photos?.[2], closestGem(new Color(accent).getHSL({ h: 0, s: 0, l: 0 }).h * 360), theme);
     assert.ok(existsSync(`packages/dice-3d/src/${photos?.[1]}`), theme);

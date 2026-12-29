@@ -97,11 +97,11 @@ test('darkens the tiles of every character of this browser, and keeps the paper 
 const READ = [
   ['--ink', 'var(--section-bg)'], ['--ink', 'var(--paper)'], ['--ink-light', 'var(--section-bg)'], ['--ink-light', 'var(--paper)'],
   ['--note', 'var(--section-bg)'], ['--note', 'color-mix(in oklab, var(--stone) 20%, var(--paper))'],
-  ['--red', 'var(--tint)'], ['--red', 'var(--section-bg)'], ['--red', 'color-mix(in oklab, var(--red) 13%, var(--parch))'],
-  ['--on-red', 'var(--red)'], ['--on-d20', 'var(--d20)'], ['--gold-text', 'var(--section-bg)'], ['--alarm', 'var(--paper)'],
+  ['--accent', 'var(--tint)'], ['--accent', 'var(--section-bg)'], ['--accent', 'color-mix(in oklab, var(--accent) 13%, var(--parch))'],
+  ['--on-accent', 'var(--accent)'], ['--on-d20', 'var(--d20)'], ['--gold-text', 'var(--section-bg)'], ['--alarm', 'var(--paper)'],
   // The syntax of the code editors. The other themes have their ink there.
   ['--syn-function', 'var(--paper)'], ['--syn-string', 'var(--section-bg)'], ['--syn-type', 'var(--section-bg)'], ['--syn-type', 'var(--parch)'],
-  ['--syn-keyword', 'color-mix(in oklab, var(--red) 13%, var(--parch))'], ['--syn-number', 'color-mix(in oklab, var(--stone) 20%, var(--paper))'], ['--syn-number', 'color-mix(in oklab, var(--d8) 20%, var(--paper))'],
+  ['--syn-keyword', 'color-mix(in oklab, var(--accent) 13%, var(--parch))'], ['--syn-number', 'color-mix(in oklab, var(--stone) 20%, var(--paper))'], ['--syn-number', 'color-mix(in oklab, var(--d8) 20%, var(--paper))'],
   ['--added', 'var(--paper)'], ['--removed', 'var(--paper)'],
   // The bars and the page, which are pale in one of them, and the dice that are cut out of the bars.
   ['--on-band', 'var(--toolbar-start)'], ['--on-band', 'var(--toolbar-end)'], ['--on-band', 'var(--page-a)'], ['--on-band', 'color-mix(in oklab, var(--page-a) 74%, var(--sunk))'], ['--glint', 'var(--toolbar-start)'], ['--deep', 'var(--on-band)'],
@@ -110,7 +110,7 @@ const READ = [
 test('every theme can be read, with pale tiles and with dark ones', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the same colours');
   await openApp(page);
-  const themes = [...readFileSync('apps/sheets/src/styles/foundations/themes.css', 'utf8').matchAll(/^\[data-theme='(\w+)'\] \{/gm)].map(([, theme]) => theme);
+  const themes = [...readFileSync('packages/ui/src/themes.css', 'utf8').matchAll(/^\[data-theme='(\w+)'\] \{/gm)].map(([, theme]) => theme);
   expect(themes).toHaveLength(30);
   const unreadable = await page.evaluate(({ names, pairs }) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

@@ -8,8 +8,8 @@ export default function ImportCollectionDialog({
   return (
     <Modal isOpen={isOpen} onClose={() => { if (!busy) onClose(); }} title={t('importCollectionTitle')} initialFocus="#merge-characters">
       <div className="roster-actions">
-        <button type="button" id="merge-characters" className="sheet-button" disabled={busy} onClick={() => onImport(false)}>{t('mergeCharactersLabel')}</button>
-        <button type="button" className="sheet-button" disabled={busy} onClick={() => onImport(true)}>{t('replaceCharactersLabel')}</button>
+        <button type="button" id="merge-characters" className="framed" disabled={busy} onClick={() => onImport(false)}>{t('mergeCharactersLabel')}</button>
+        <button type="button" className="framed" disabled={busy} onClick={() => onImport(true)}>{t('replaceCharactersLabel')}</button>
       </div>
     </Modal>
   );

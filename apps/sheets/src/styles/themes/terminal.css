@@ -26,8 +26,8 @@ body[data-theme='terminal']::after { content: ''; position: fixed; z-index: 40; 
 
 [data-theme='terminal'] :is(.block, .ability, .card) { box-shadow: none; }
 [data-theme='terminal'] .json-drawer-editor { background: #020a06; }
-[data-theme='terminal'] :is(.block-head, .app-modal-heading) h2 { color: #d6ffe6; font-size: 21px; }
-[data-theme='terminal'] :is(.block-head, .app-modal-heading) h2::before { content: '~/' / ''; color: var(--stone-lit); }
+[data-theme='terminal'] :is(.block-head, .window-head) h2 { color: #d6ffe6; font-size: 21px; }
+[data-theme='terminal'] :is(.block-head, .window-head) h2::before { content: '~/' / ''; color: var(--stone-lit); }
 @media (min-width: 761px) {
   [data-theme='terminal'] .block-tools .quiet::before { content: '[' / ''; }
   [data-theme='terminal'] .block-tools .quiet::after { content: ']' / ''; }

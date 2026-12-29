@@ -9,10 +9,10 @@
   --parch-mid: #f7f4ec;
   --section-bg: #eee8dc;
   /* The accent of the theme, whatever its hue: its stone, in a shade that can be read. It carries small text on its own
-     9 to 15 % tints, and --on-red over it: both at 4.5:1 or more. */
+     9 to 15 % tints, and --on-accent over it: both at 4.5:1 or more. */
   --stone: #9b442f;
-  --red: var(--stone);
-  --on-red: #fff;
+  --accent: var(--stone);
+  --on-accent: #fff;
   /* --gold is an accent for borders, icons and tints: about 3:1 on --parch, too
      light for text. Gold text uses --gold-text, a darker shade of the same hue
      that every theme keeps at 4.5:1 or more on --parch and --section-bg. */
@@ -42,11 +42,18 @@
   --page-a: #25352e;
   --page-b: #111a18;
   --surface-glow: rgba(251, 249, 243, 0.74);
-  --focus-ring: color-mix(in srgb, var(--red) 55%, white);
+  --focus-ring: color-mix(in srgb, var(--accent) 55%, white);
   --ui-font: 'DM Sans', 'Segoe UI', sans-serif;
   --display-font: 'Marcellus', Georgia, serif;
   --body-font: 'Literata', Georgia, serif;
 }
+
+/*
+ * What answers a finger is at least this large. Under a mouse it asks for nothing: `max(30px, var(--finger))` is then 30 px.
+ * It is the finger that counts and not the width: a tablet is as wide as a window.
+ */
+:root { --finger: 0px; }
+@media (max-width: 760px), (pointer: coarse) { :root { --finger: 42px; } }
 
 /*
  * Mixes of the theme. They are set on the body, where the theme itself is: on the root they
@@ -56,7 +63,7 @@ body {
   /* Cards and fields, lighter than the blocks they lie on. */
   --paper: color-mix(in oklab, var(--parch) 35%, #fff);
   /* Under the pointer. */
-  --tint: color-mix(in oklab, var(--red) 10%, var(--parch));
+  --tint: color-mix(in oklab, var(--accent) 10%, var(--parch));
   /* Dark enough to be read on white. */
   --deep: color-mix(in oklab, var(--toolbar-end) 55%, var(--toolbar-start));
   /* The bar, the dice, the titles of the blocks and of the windows are cut in it. --on-band on top. */

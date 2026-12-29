@@ -1,7 +1,7 @@
 import { allowsAdvantage, formatDiceExpression, type RollMode } from '@chroniques/dice-core';
 import { DieShape } from '@chroniques/dice-react';
+import { Icon, Segments } from '@chroniques/ui/controls';
 import { useEffect } from 'react';
-import { Icon } from './Icon';
 import type { Formula } from './storage';
 import {
   changeDie, prepare, readTray, SIDES,
@@ -43,7 +43,7 @@ export function Controls({
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.code !== 'Space' || event.repeat || busy || !valid || document.querySelector('dialog[open]')) return;
-      if (event.target === document.body || (event.target instanceof Element && event.target.matches('.die, .count, .modifier button, .modes input'))) {
+      if (event.target === document.body || (event.target instanceof Element && event.target.matches('.die, .count, .stepper button, .segments input'))) {
         event.preventDefault();
         launch();
       }
@@ -55,7 +55,7 @@ export function Controls({
   return (
     <form className="controls" onSubmit={(event) => { event.preventDefault(); if (valid && !busy) launch(); }}>
       <fieldset disabled={busy}>
-        <legend className="unseen">{t('Dés à lancer', 'Dice to roll')}</legend>
+        <legend className="visually-hidden">{t('Dés à lancer', 'Dice to roll')}</legend>
         <div className="wells">
           {SIDES.map((sides) => {
             const count = tray?.groups.reduce((sum, group) => sum + (group.sides === sides ? group.count : 0), 0) ?? 0;
@@ -89,7 +89,7 @@ export function Controls({
           <button type="button" className="star" disabled={!valid} aria-pressed={isFavorite} aria-label={t('Garder dans les favoris', 'Keep in favourites')} title={isFavorite ? t('Retirer des favoris', 'Remove from favourites') : t('Garder dans les favoris', 'Keep in favourites')} onClick={keep}><Icon name="star" /></button>
           {invalid && <div id="formula-error" role="alert">{t('Formule invalide, ou plus de 40 dés', 'Invalid formula, or more than 40 dice')}</div>}
         </div>
-        <div className="modifier" role="group" aria-label={t('Modificateur', 'Modifier')}>
+        <div className="stepper" role="group" aria-label={t('Modificateur', 'Modifier')}>
           <button type="button" disabled={!tray} onClick={() => adjust(-1)} aria-label={t('Diminuer', 'Decrease')}>−</button>
           <strong>
             {modifier > 0 && '+'}
@@ -97,15 +97,15 @@ export function Controls({
           </strong>
           <button type="button" disabled={!tray} onClick={() => adjust(1)} aria-label={t('Augmenter', 'Increase')}>+</button>
         </div>
-        <div className="modes" role="radiogroup" aria-label={t('Type de jet', 'Roll type')} data-idle={!canChoose || undefined} title={canChoose ? undefined : t('Il faut un seul d20', 'It takes a single d20')}>
-          {TURNS.map((turn) => (
-            <label key={turn} htmlFor={`mode-${turn}`}>
-              <input type="radio" id={`mode-${turn}`} name="mode" value={turn} disabled={!canChoose} checked={mode === turn} onChange={() => edit({ text, mode: turn })} />
-              <span>{names[turn]}</span>
-            </label>
-          ))}
-        </div>
-        <button className="launch" type="submit" disabled={busy || !valid}>
+        <Segments
+          label={t('Type de jet', 'Roll type')}
+          hint={canChoose ? undefined : t('Il faut un seul d20', 'It takes a single d20')}
+          value={mode}
+          options={TURNS.map((turn) => ({ value: turn, label: names[turn] }))}
+          onPick={(turn) => edit({ text, mode: turn })}
+          disabled={!canChoose}
+        />
+        <button className="primary launch" type="submit" disabled={busy || !valid}>
           <DieShape sides={20} facets />
           {t('Lancer', 'Roll')}
           <kbd aria-hidden="true">{t('Espace', 'Space')}</kbd>

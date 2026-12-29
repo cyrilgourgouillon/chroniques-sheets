@@ -4,6 +4,7 @@ import {
 import {
   DICE_SETS, GEM_NAMES, type DiceSetId, type GemName,
 } from '@chroniques/dice-3d';
+import { CLASSIC_THEMES, DEFAULT_THEME, type ClassicTheme } from '@chroniques/ui';
 import { prepare, readSize } from './tray';
 import { VELVET_NAMES, type Velvet } from './velvets';
 
@@ -16,12 +17,13 @@ export type DiceColor = GemName | 'own';
 export const DICE_COLORS: readonly DiceColor[] = ['own', ...GEM_NAMES];
 
 export interface Settings {
+  /** That of the panel. The box keeps its wood and its velvet. */
+  theme: ClassicTheme;
   velvet: Velvet;
   set: DiceSetId;
   color: DiceColor;
   language: Language;
   size: number;
-  manual: boolean;
   instant: boolean;
   effects: boolean;
 }
@@ -59,12 +61,12 @@ const fieldsOf = (stored: unknown) => (stored && typeof stored === 'object' ? st
 export function readSettings(stored: unknown, prefersStillness = false): Settings {
   const source = fieldsOf(stored);
   return {
+    theme: CLASSIC_THEMES.find(({ value }) => value === source.theme)?.value ?? DEFAULT_THEME,
     velvet: VELVET_NAMES.find((name) => name === source.velvet) ?? 'emerald',
     set: DICE_SETS.find(({ id }) => id === source.set)?.id ?? 'gems',
     color: DICE_COLORS.find((color) => color === source.color) ?? 'own',
     language: source.language === 'en' ? 'en' : 'fr',
     size: readSize(source.size),
-    manual: source.manual === true,
     instant: typeof source.instant === 'boolean' ? source.instant : prefersStillness,
     effects: source.effects !== false,
   };
@@ -124,6 +126,18 @@ export function toggleFavorite(favorites: readonly Favorite[], roll: Formula, id
   if (others.length < favorites.length) return others;
   return prepare(roll.text, roll.mode) && favorites.length < MOST_FAVORITES ? [...favorites, { ...roll, id, label: '' }] : [...favorites];
 }
+
+/** One that was let go, and the place it had. */
+export interface Removed {
+  favorite: Favorite;
+  index: number;
+}
+
+/** Back where it was, with its name, unless the same roll was kept again meanwhile. */
+export const putBack = (favorites: readonly Favorite[], { favorite, index }: Removed): Favorite[] => (
+  favorites.length >= MOST_FAVORITES || favorites.some((other) => isSameRoll(other, favorite))
+    ? [...favorites]
+    : [...favorites.slice(0, index), favorite, ...favorites.slice(index)]);
 
 export const nameFavorite = (favorites: readonly Favorite[], id: number, label: string): Favorite[] => favorites
   .map((favorite) => (favorite.id === id ? { ...favorite, label: label.slice(0, LONGEST_LABEL) } : favorite));

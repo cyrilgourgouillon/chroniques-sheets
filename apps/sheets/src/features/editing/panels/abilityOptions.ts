@@ -7,5 +7,5 @@ import type { Option } from '../fields';
 
 /** The six abilities with what each one is worth. */
 export const abilityOptions = (data: SheetData): Option[] => ABILITIES.map(({ key, shortKey }) => ({
-  value: key, label: t(shortKey), detail: formatModifier(abilityModifier(data[key])), ability: key,
+  value: key, label: t(shortKey), detail: formatModifier(abilityModifier(data[key])), data: { ability: key },
 }));

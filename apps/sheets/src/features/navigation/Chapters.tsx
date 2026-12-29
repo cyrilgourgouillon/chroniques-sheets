@@ -34,7 +34,7 @@ export default function Chapters({
     </button>
   );
   return (
-    <nav className="chapters" aria-label={t('chapters')}>
+    <nav className="tabs chapters" aria-label={t('chapters')}>
       {chapters.map(link)}
       <button type="button" className="chapters-die" aria-label={t('diceRoller')} aria-expanded={diceOpen} aria-controls="dice-tray" onClick={onToggleDice}>
         {/* The thread of gold leaves the bar, goes over the die and comes back. */}

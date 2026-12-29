@@ -52,9 +52,10 @@ module.exports = {
         // Read from the folder: a new application is kept apart from the others at once.
         ...APPS.map((app) => ({ target: `./${app}`, from: APPS.filter((other) => other !== app).map((other) => `./${other}`) })),
         { target: './apps/obsidian-dice', from: './packages/dice-react' },
-        { target: './packages/common', from: ['./packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
-        { target: './packages/dice-core', from: ['./packages/dice-3d', './packages/dice-react'] },
-        { target: './packages/dice-3d', from: './packages/dice-react' },
+        { target: './packages/common', from: ['./packages/ui', './packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/ui', from: ['./packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/dice-core', from: ['./packages/ui', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/dice-3d', from: ['./packages/ui', './packages/dice-react'] },
       ],
     }],
     'import/extensions': ['error', 'ignorePackages', {

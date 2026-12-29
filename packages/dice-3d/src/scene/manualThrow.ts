@@ -3,7 +3,7 @@ import type { TranslateControl } from './labels';
 import { attractionAfter, HOLD_SECONDS, readOmens } from '../model/conjunction';
 import { isStandardDie } from '../model/dieMesh';
 import {
-  MAX_THROW_SPEED, type LaunchPoint, type TablePoint, type ThrowMotion,
+  MAX_THROW_SPEED, type LaunchPoint, type TablePoint, type ThrowGesture,
 } from '../model/throwPhysics';
 import { approach } from './approach';
 import { handReach, restingSpots, type TableLayout } from './diceLayout';
@@ -34,7 +34,7 @@ function controlLabel(t: TranslateControl, { sides, percentile }: DieResult) {
   return t('rollDie', { sides });
 }
 
-function throwMotion({ direction, speed }: DieRelease, origins: LaunchPoint[], held: number, unit: number): ThrowMotion['gesture'] {
+export function throwMotion({ direction, speed }: DieRelease, origins: LaunchPoint[], held: number, unit: number): ThrowGesture {
   const aimed = direction.x !== 0 || direction.y !== 0;
   // Without a direction, as from the keyboard, the dice cross the table.
   const heading = aimed ? Math.atan2(-direction.y, direction.x) : Math.atan2(-origins[held].y, -origins[held].x);
@@ -59,7 +59,7 @@ export function createManualThrow({
   getLayout: () => TableLayout;
   invalidate: () => void;
   onGrab: () => void;
-  onThrow: (gesture: ThrowMotion['gesture']) => void;
+  onThrow: (gesture: ThrowGesture) => void;
   /** The two d20 were held still, by night, for as long as it takes. */
   onAligned: () => void;
 }) {

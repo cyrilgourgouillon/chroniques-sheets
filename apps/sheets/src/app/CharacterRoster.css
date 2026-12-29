@@ -13,7 +13,7 @@
 .roster-who small { display: block; margin-top: 1px; font-size: 14.5px; }
 .roster-current { color: var(--yellow); font-size: 13.5px; font-weight: 600; }
 .roster-tools { display: flex; gap: 4px; margin-top: -8px; padding: 0 12px 9px 82px; }
-.roster-tools button { min-height: 32px; padding: 3px 8px; border-radius: 7px; font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .5); text-underline-offset: 3px; }
+.roster-tools button { min-height: max(32px, var(--finger)); padding: 3px 8px; border-radius: 7px; font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .5); text-underline-offset: 3px; }
 .roster-tools button:hover { background: rgba(255, 255, 255, .16); }
 
 /* A backup of every character: added to those of the browser, or in their place. */
@@ -26,6 +26,5 @@
   .roster-entry:not([aria-current]) .roster-who { align-self: center; }
   .roster-current { align-self: start; }
   .roster-tools { margin-top: -4px; padding-left: 80px; }
-  .roster-tools button { min-height: 42px; }
   .app-modal--roster .app-modal-foot > button { min-height: 46px; flex: 1; padding-inline: 8px; }
 }

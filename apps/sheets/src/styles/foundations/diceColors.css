@@ -1,0 +1,65 @@
+/*
+ * The dice that go with each theme.
+ *
+ * --d4 to --d12 are the gems of the dice, as the 3D scene picks them (see @chroniques/dice-3d/materials):
+ * the d20 takes the colour of the theme, and the die that had it gets the ruby in exchange.
+ * --dice-photos shows the dice sets with that same gem: only the sheet of the current theme is loaded.
+ * --dice-dye is what the 3D scene reads. The player may prefer a d20 that is like the other dice of its set, or always the same gem:
+ * `data-d20` tells it, on the body. --dice-tint is the same for a set of a single colour, all of whose dice change together: it keeps
+ * its own until a colour is asked for, which `data-dice-color` tells.
+ */
+body, body[data-d20]:where(:not([data-d20='theme'])) {
+  --d4: #07905c; --d6: #1f5fe0; --d8: #8c35e0; --d10: #d9560f; --d12: #0a8fae;
+}
+
+/* What a theme does not say of them. */
+[data-theme] { --d20: var(--stone); --on-d20: #fff; --dice-dye: var(--stone); --dice-tint: none; }
+
+[data-theme='fighter'] { --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+[data-theme='rogue'] { --d8: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amethyst.webp'); }
+[data-theme='wizard'] { --d6: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/sapphire.webp'); }
+[data-theme='druid'] { --d4: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/emerald.webp'); }
+[data-theme='paladin'] { --d10: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+[data-theme='necromancer'] { --d12: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/lagoon.webp'); }
+[data-theme='barbarian'] { --d10: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+[data-theme='assassin'] { --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+[data-theme='bard'] { --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+[data-theme='monk'] { --d4: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/emerald.webp'); }
+[data-theme='warlock'] { --d8: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amethyst.webp'); }
+[data-theme='ranger'] { --d10: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+[data-theme='cleric'] { --d12: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/lagoon.webp'); }
+[data-theme='sorcerer'] { --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+[data-theme='artificer'] { --d10: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+[data-theme='feywild'] { --d8: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amethyst.webp'); }
+[data-theme='hells'] { --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+[data-theme='storm'] { --d6: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/sapphire.webp'); }
+[data-theme='vigil'] { --d10: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+[data-theme='darkula'] { --d8: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amethyst.webp'); }
+[data-theme='monokai'] { --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+[data-theme='solarized'] { --d10: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+[data-theme='commit'] { --d6: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/sapphire.webp'); }
+[data-theme='synthwave'] { --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+[data-theme='copybook'] { --d6: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/sapphire.webp'); }
+[data-theme='terminal'] { --d4: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/emerald.webp'); }
+[data-theme='obsidian'] { --d8: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amethyst.webp'); }
+[data-theme='night'] { --d6: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/sapphire.webp'); }
+[data-theme='kintsugi'] { --d10: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+[data-theme='eclipse'] { --d10: #d01f45; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+
+/* A d20 that the theme does not colour. Like the others of its set, it is the ruby among the gems, since none of them has it. */
+body[data-d20]:where(:not([data-d20='theme'])) { --on-d20: #fff; }
+body[data-d20='set'] { --d20: #d01f45; --dice-dye: none; --dice-photos: url('@chroniques/dice-3d/photos/own.webp'); }
+body[data-d20='ruby'] { --d20: #d01f45; --dice-dye: ruby; --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+body[data-d20='amber'] { --d20: #d9560f; --d10: #d01f45; --dice-dye: amber; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+body[data-d20='emerald'] { --d20: #07905c; --d4: #d01f45; --dice-dye: emerald; --dice-photos: url('@chroniques/dice-3d/photos/emerald.webp'); }
+body[data-d20='lagoon'] { --d20: #0a8fae; --d12: #d01f45; --dice-dye: lagoon; --dice-photos: url('@chroniques/dice-3d/photos/lagoon.webp'); }
+body[data-d20='sapphire'] { --d20: #1f5fe0; --d6: #d01f45; --dice-dye: sapphire; --dice-photos: url('@chroniques/dice-3d/photos/sapphire.webp'); }
+body[data-d20='amethyst'] { --d20: #8c35e0; --d8: #d01f45; --dice-dye: amethyst; --dice-photos: url('@chroniques/dice-3d/photos/amethyst.webp'); }
+
+body[data-dice-color] { --dice-tint: var(--dice-dye); }
+
+/* Those two are lit from inside, on their dark tiles. */
+@media screen {
+  [data-theme='eclipse'] { --d20: #f4f6fb; --on-d20: #08080a; }
+  [data-theme='terminal'] { --d20: #4dff9a; --on-d20: #02140a; }
+}

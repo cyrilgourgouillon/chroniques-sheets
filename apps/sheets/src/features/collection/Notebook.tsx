@@ -17,7 +17,7 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 import { isFoundTheme, themeFoundWith } from '@/shared/theme';
 import Icon from '@/shared/ui/common/Icon';
 import Modal from '@/shared/ui/common/Modal';
-import { Switch } from '@/shared/ui/fields/Fields';
+import { Switch } from '@chroniques/ui/controls';
 import {
   countFinds, EVENT_KEEPSAKES, FINDS, forgetCollection, markRead, RAREST_SET, showClues, SIGHT_KEEPSAKES, useCat, useCollection, WORD_KEEPSAKES, type Collection, type EventKeepsake, type Keepsake, type Memories, type Memory, type SightKeepsake, type WordKeepsake,
 } from './model';

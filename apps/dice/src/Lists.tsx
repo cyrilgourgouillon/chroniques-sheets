@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { DieShape, RollLine } from '@chroniques/dice-react';
-import { Icon } from './Icon';
+import { biggestDie, DieShape, RollLine } from '@chroniques/dice-react';
+import { Icon } from '@chroniques/ui/controls';
 import {
   criticalIn, type Entry, type Favorite, type Formula, type Language,
 } from './storage';
-import { biggestDie } from './tray';
+import { readTray } from './tray';
 import { modeNote, type Translate } from './words';
 
 interface FavoritesProps {
@@ -19,10 +19,12 @@ interface FavoritesProps {
   launch: (roll: Formula) => void;
   rename: (id: number, label: string) => void;
   remove: (favorite: Favorite) => void;
+  /** Gives back the last one that was removed. */
+  restore?: () => void;
 }
 
 export function Favorites({
-  t, favorites, busy, isEditing, fresh, setEditing, launch, rename, remove,
+  t, favorites, busy, isEditing, fresh, setEditing, launch, rename, remove, restore,
 }: FavoritesProps) {
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
@@ -32,6 +34,7 @@ export function Favorites({
     <section className="favorites">
       <header>
         <h2>{t('Favoris', 'Favourites')}</h2>
+        {isEditing && restore && <button type="button" className="quiet" title={t('Rendre le favori retiré', 'Bring the favourite back')} onClick={restore}>{t('Annuler', 'Undo')}</button>}
         {!!favorites.length && (
           <button type="button" className="quiet" aria-pressed={isEditing} onClick={() => setEditing(!isEditing)}>
             {isEditing ? t('Terminé', 'Done') : t('Modifier', 'Edit')}
@@ -43,10 +46,12 @@ export function Favorites({
         {favorites.map((favorite) => {
           const { id, label, text } = favorite;
           const note = modeNote(t, favorite.mode);
+          const sides = biggestDie(readTray(text) ?? { groups: [] });
           if (isEditing) {
             return (
               <li key={id} data-id={id}>
                 <input
+                  className="typed"
                   aria-label={`${t('Nom de', 'Name of')} ${text}`}
                   placeholder={t('Nom', 'Name')}
                   value={label}
@@ -56,14 +61,14 @@ export function Favorites({
                   onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) setEditing(false); }}
                 />
                 <small>{[text, note].filter(Boolean).join(', ')}</small>
-                <button type="button" aria-label={`${t('Retirer', 'Remove')} ${label || text}`} title={t('Retirer', 'Remove')} onClick={() => remove(favorite)}><Icon name="close" /></button>
+                <button type="button" className="step" aria-label={`${t('Retirer', 'Remove')} ${label || text}`} title={t('Retirer', 'Remove')} onClick={() => remove(favorite)}><Icon name="close" /></button>
               </li>
             );
           }
           return (
             <li key={id}>
-              <button type="button" className="chip" data-sides={biggestDie(text)} disabled={busy} onClick={() => launch(favorite)}>
-                <DieShape sides={biggestDie(text)} />
+              <button type="button" className="chip" data-sides={sides} disabled={busy} onClick={() => launch(favorite)}>
+                <DieShape sides={sides} />
                 <span>
                   <b>{label || text}</b>
                   {(label || note) && <small>{[label && text, note].filter(Boolean).join(', ')}</small>}

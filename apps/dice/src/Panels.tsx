@@ -1,45 +1,14 @@
-import {
-  useLayoutEffect, useRef, type CSSProperties, type ReactNode,
-} from 'react';
+import type { CSSProperties } from 'react';
 import {
   DICE_SETS, hasOneColor, keepsItsD20, swatchOf,
 } from '@chroniques/dice-3d';
 import { gemNames, setNames } from '@chroniques/dice-3d/names';
-import { Icon } from './Icon';
+import { CLASSIC_THEMES, themeNames } from '@chroniques/ui';
+import { Choice, Switch } from '@chroniques/ui/controls';
 import { DICE_COLORS, type Settings } from './storage';
 import { SIZE } from './tray';
 import { VELVET_NAMES, VELVETS } from './velvets';
 import type { Translate } from './words';
-
-interface DrawerProps {
-  title: string;
-  closeLabel: string;
-  onClose: () => void;
-  children: ReactNode;
-}
-
-/** Opens over the lid, never over the dice: what is chosen shows on them at once. */
-export function Drawer({
-  title, closeLabel, onClose, children,
-}: DrawerProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const drawer = dialog.current;
-    drawer?.showModal();
-    return () => drawer?.close();
-  }, []);
-  return (
-    // Escape closes it as well. The rest of the page is out of reach meanwhile.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog ref={dialog} className="drawer" aria-label={title} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="drawer-head">
-        <strong>{title}</strong>
-        <button type="button" aria-label={closeLabel} title={closeLabel} onClick={onClose}><Icon name="close" /></button>
-      </div>
-      <div className="drawer-body">{children}</div>
-    </dialog>
-  );
-}
 
 interface PanelProps {
   t: Translate;
@@ -49,11 +18,26 @@ interface PanelProps {
 
 export function Appearance({ t, settings, change }: PanelProps) {
   const {
-    set, color, velvet, size, language,
+    theme, set, color, velvet, size, language,
   } = settings;
   const isWhole = hasOneColor(set);
   return (
     <>
+      <details className="themes">
+        <summary>
+          <strong>{t('Thème', 'Theme')}</strong>
+          {themeNames[theme][language]}
+          <i data-theme={theme} />
+        </summary>
+        <div role="group" aria-label={t('Thème', 'Theme')}>
+          {CLASSIC_THEMES.map(({ value }) => (
+            <button type="button" key={value} aria-pressed={value === theme} onClick={() => change({ theme: value })}>
+              <i data-theme={value} />
+              {themeNames[value][language]}
+            </button>
+          ))}
+        </div>
+      </details>
       <fieldset className="swatches">
         <legend>{t('Velours', 'Velvet')}</legend>
         {VELVET_NAMES.map((name) => (
@@ -101,28 +85,10 @@ export function Options({
 }: OptionsProps) {
   return (
     <div className="options">
-      <label htmlFor="language">
-        {t('Langue', 'Language')}
-        <select id="language" value={language} onChange={(event) => change({ language: event.target.value === 'en' ? 'en' : 'fr' })}>
-          <option value="fr">Français</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-      <label htmlFor="instant">
-        <span>
-          {t('Résultats immédiats', 'Instant results')}
-          <small>{t('Sans voir rouler les dés.', 'Without watching the dice roll.')}</small>
-        </span>
-        <input type="checkbox" id="instant" checked={instant} onChange={() => change({ instant: !instant })} />
-      </label>
-      <label htmlFor="effects">
-        <span>
-          {t('Effets sur les critiques', 'Critical effects')}
-          <small>{t('Pour un 20 ou un 1 naturel.', 'For a natural 20 or a natural 1.')}</small>
-        </span>
-        <input type="checkbox" id="effects" disabled={instant} checked={effects} onChange={() => change({ effects: !effects })} />
-      </label>
-      {toggleFullscreen && <button type="button" onClick={toggleFullscreen}>{t('Plein écran', 'Fullscreen')}</button>}
+      <Choice label={t('Langue', 'Language')} value={language} options={[{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]} onPick={(next) => change({ language: next === 'en' ? 'en' : 'fr' })} />
+      <Switch label={t('Résultats immédiats', 'Instant results')} hint={t('Sans voir rouler les dés.', 'Without watching the dice roll.')} checked={instant} onChange={(isOn) => change({ instant: isOn })} />
+      <Switch label={t('Effets sur les critiques', 'Critical effects')} hint={t('Pour un 20 ou un 1 naturel.', 'For a natural 20 or a natural 1.')} checked={effects} disabled={instant} onChange={(isOn) => change({ effects: isOn })} />
+      {toggleFullscreen && <button type="button" className="framed" onClick={toggleFullscreen}>{t('Plein écran', 'Fullscreen')}</button>}
     </div>
   );
 }

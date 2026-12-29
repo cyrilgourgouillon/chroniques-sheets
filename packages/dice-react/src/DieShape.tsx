@@ -1,3 +1,5 @@
+import type { DiceExpression } from '@chroniques/dice-core';
+
 /** The outline of each die, on a grid of 32. It is what tells that something rolls. */
 const SHAPES: Record<number, { outline: string; facets?: string }> = {
   4: { outline: '16,3 30,28 2,28' },
@@ -13,6 +15,9 @@ export const dieShapeOf = (sides: number) => {
   if (sides === 100) return 10;
   return sides in SHAPES ? sides : 20;
 };
+
+/** What a roll is recognized by. */
+export const biggestDie = ({ groups }: Pick<DiceExpression, 'groups'>) => dieShapeOf(groups.reduce((best, { sides }) => Math.max(best, sides), 0));
 
 export default function DieShape({ sides, facets = false }: { sides: number; facets?: boolean }) {
   const shape = SHAPES[dieShapeOf(sides)];

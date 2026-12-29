@@ -37,7 +37,7 @@ export default function Beads({
           <button
             key={index}
             type="button"
-            className="bead"
+            className="bead reach"
             data-full={available || undefined}
             aria-label={available ? spendLabel : restoreLabel}
             title={t(available ? 'spend' : 'giveBack')}

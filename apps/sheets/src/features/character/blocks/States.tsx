@@ -76,9 +76,9 @@ export default function States() {
       <ConcentrationSave />
       <div className="state-list">
         {states.map((state) => (
-          <button key={state.id} type="button" className="state" data-state={state.id} aria-expanded={state.id === open?.id} aria-controls="state-effect" onClick={() => setOpenId(state.id === openId ? '' : state.id)}>{stateLabel(state)}</button>
+          <button key={state.id} type="button" className="state reach" data-state={state.id} aria-expanded={state.id === open?.id} aria-controls="state-effect" onClick={() => setOpenId(state.id === openId ? '' : state.id)}>{stateLabel(state)}</button>
         ))}
-        <button type="button" className="state state--add" aria-label={t('editStates')} title={t('editStates')} onClick={() => edit({ kind: 'states' })}>{t('addState')}</button>
+        <button type="button" className="state state--add reach" aria-label={t('editStates')} title={t('editStates')} onClick={() => edit({ kind: 'states' })}>{t('addState')}</button>
       </div>
       <div id="state-effect">
         {open && (

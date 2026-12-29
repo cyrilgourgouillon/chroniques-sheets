@@ -3,7 +3,7 @@ import { t } from '@/shared/i18n';
 import { useSheetField, useSheetFlag } from '@/shared/sheet/SheetContext';
 import {
   Choice, Section, Switch, type Option,
-} from '@/shared/ui/fields/Fields';
+} from '@chroniques/ui/controls';
 
 export {
   Choice, Section, Switch, type Option,

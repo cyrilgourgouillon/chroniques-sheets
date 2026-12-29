@@ -1,4 +1,4 @@
-export { default as DieShape, dieShapeOf } from './DieShape';
+export { default as DieShape, biggestDie, dieShapeOf } from './DieShape';
 export { default as SetNumber } from './SetNumber';
 export { default as SetEmblem } from './SetEmblem';
 export * from './useDiceWarmUp';

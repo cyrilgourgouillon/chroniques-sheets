@@ -21,8 +21,8 @@ function LinkedConflict({ conflict, onKeepLocal, onLoadExternal }: {
       </p>
       <p>{t('fileConflictHelp')}</p>
       <div className="file-actions-buttons">
-        <button type="button" className="sheet-button file-action-button" onClick={onKeepLocal}>{t('keepBrowserSheet')}</button>
-        <button type="button" className="sheet-button file-action-button" onClick={onLoadExternal}>{t('loadFile')}</button>
+        <button type="button" className="framed file-action-button" onClick={onKeepLocal}>{t('keepBrowserSheet')}</button>
+        <button type="button" className="framed file-action-button" onClick={onLoadExternal}>{t('loadFile')}</button>
       </div>
     </div>
   );
@@ -35,7 +35,7 @@ function LinkFileButton({
 
   if (status === 'none') {
     return (
-      <button type="button" className="sheet-button file-action-button" onClick={link} title={t('linkedFileHelp')}>
+      <button type="button" className="framed file-action-button" onClick={link} title={t('linkedFileHelp')}>
         <Icon name="link" />
         {' '}
         {t('linkAFile')}
@@ -44,7 +44,7 @@ function LinkFileButton({
   }
   if (status === 'reconnect') {
     return (
-      <button type="button" className="sheet-button file-action-button" onClick={reconnect} title={t('restoreFileAccess', { name: fileName })}>
+      <button type="button" className="framed file-action-button" onClick={reconnect} title={t('restoreFileAccess', { name: fileName })}>
         <Icon name="link" />
         {' '}
         {t('reconnect')}
@@ -54,7 +54,7 @@ function LinkFileButton({
   return (
     <button
       type="button"
-      className="sheet-button file-action-button"
+      className="framed file-action-button"
       onClick={trigger}
       onBlur={disarm}
       onMouseLeave={disarm}
@@ -137,7 +137,7 @@ export default function FileActionsPanel({
                   key={mode}
                   ref={mode === 'save' ? saveTrigger : undefined}
                   type="button"
-                  className="sheet-button file-transfer-trigger"
+                  className="framed file-transfer-trigger"
                   aria-expanded={menu === mode}
                   aria-controls="file-transfer-options"
                   onClick={() => setMenu(menu === mode ? null : mode)}
@@ -149,18 +149,18 @@ export default function FileActionsPanel({
               ))}
             </div>
             <div ref={choices} id="file-transfer-options" className="file-transfer-options" hidden={!menu}>
-              <button type="button" className="sheet-button file-transfer-option" disabled={menu === 'save' && !hasCharacter} onClick={() => transfer('character')}>
+              <button type="button" className="framed file-transfer-option" disabled={menu === 'save' && !hasCharacter} onClick={() => transfer('character')}>
                 <span aria-hidden="true">◇</span>
                 {t(menu === 'load' ? 'importCharacter' : 'exportCharacter')}
               </button>
-              <button type="button" className="sheet-button file-transfer-option" onClick={() => transfer('collection')}>
+              <button type="button" className="framed file-transfer-option" onClick={() => transfer('collection')}>
                 <span aria-hidden="true">▤</span>
                 {t(menu === 'load' ? 'importAllCharacters' : 'exportAllCharacters')}
               </button>
               {menu === 'load' && (
                 <button
                   type="button"
-                  className="sheet-button file-transfer-option"
+                  className="framed file-transfer-option"
                   onClick={() => { close(); onPasteCharacter(); }}
                 >
                   <span aria-hidden="true">{'{}'}</span>
@@ -189,7 +189,7 @@ export default function FileActionsPanel({
           )}
           {hasCharacter && (
             <div className="file-tool file-actions-json-group">
-              <button type="button" className="sheet-button file-tool-editor" onClick={onOpenJson}>
+              <button type="button" className="framed file-tool-editor" onClick={onOpenJson}>
                 <span className="file-tool-icon" aria-hidden="true">{'{}'}</span>
                 <span>{t('openJsonEditor')}</span>
                 <span className="file-editor-arrow" aria-hidden="true">↗</span>

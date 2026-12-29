@@ -78,12 +78,14 @@ export interface LaunchPoint extends TablePoint {
   turn?: TablePoint & { z: number };
 }
 
+/** A throw by hand: where each die leaves from, and the direction and speed they share. */
+export interface ThrowGesture { origins: LaunchPoint[]; heading: number; speed: number }
+
 export interface ThrowMotion {
   /** A flat-topped hexagon with vertices at the midpoints of the left and right edges. */
   hexagonal?: boolean;
   random?: () => number;
-  /** A throw by hand: where each die leaves from, and the direction and speed they share. */
-  gesture?: { origins: LaunchPoint[]; heading: number; speed: number };
+  gesture?: ThrowGesture;
   /** How strong the throw is and how much the dice tumble, 1 being normal. A gesture decides both by itself. */
   power?: number;
   spin?: number;

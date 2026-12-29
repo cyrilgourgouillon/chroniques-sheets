@@ -91,15 +91,24 @@ export function RollLine({
   );
 }
 
+/** More dice than this are on the table already: their formula says enough. */
+const MOST_LISTED_DICE = 10;
+
+/** A total, and what makes it up when it is not the die itself. */
 function Total({
-  label, result, set, pick, first,
-}: { label?: string; result: RolledDice; set: DiceSetId; pick?: DicePicker; first?: number }) {
+  label, result, formula, set, pick, first,
+}: { label?: string; result: RolledDice; formula?: string; set: DiceSetId; pick?: DicePicker; first?: number }) {
   const { total, dice, modifier } = result;
+  // Without dice on the table, those of the card are the only ones to pick.
+  const isOnlyWay = pick && !pick.isDouble;
+  const speaksForItself = dice.length === 1 && !modifier && !dice[0].former && !isOnlyWay;
+  const isListed = dice.length <= MOST_LISTED_DICE || isOnlyWay;
   return (
     <div>
       {label && <span>{label}</span>}
       <strong className="dice-flash-total" data-long={String(total).length > 3 || undefined}><SetNumber set={set} value={total} /></strong>
-      <FallenDice dice={dice} modifier={modifier} pick={pick} first={first} />
+      {!speaksForItself && isListed && <FallenDice dice={dice} modifier={modifier} pick={pick} first={first} />}
+      {!isListed && formula && <small>{formula}</small>}
     </div>
   );
 }
@@ -150,8 +159,8 @@ export function RollCard({
         </CardTitle>
         {series ? <div aria-hidden={hidden || undefined}>{series}</div> : (
           <div className="result-totals" aria-hidden={hidden || undefined}>
-            <Total label={damage && attackLabel} result={roll} set={set} pick={pick} />
-            {damage && <Total label={damageLabel} result={damage} set={set} pick={pick} first={roll.dice.length} />}
+            <Total label={damage && attackLabel} result={roll} formula={request.name && request.formula} set={set} pick={pick} />
+            {damage && <Total label={damageLabel} result={damage} formula={request.damage?.normal.formula} set={set} pick={pick} first={roll.dice.length} />}
           </div>
         )}
         {children}

@@ -29,7 +29,7 @@ test('each of them comes with dice that exist', () => {
 });
 
 test('every theme has its colours', () => {
-  const styles = readFileSync('apps/sheets/src/styles/foundations/themes.css', 'utf8');
+  const styles = readFileSync('packages/ui/src/themes.css', 'utf8');
   THEMES.forEach(({ value }) => {
     assert.match(styles, new RegExp(`^\\[data-theme='${value}'\\] \\{\\s+--stone: #[\\da-f]{6}; --stone-lit: #[\\da-f]{6};`, 'm'), value);
   });
@@ -49,7 +49,7 @@ function seen(hex: string) {
 }
 
 test('no theme can be taken for another: their bars, their pages or their stones are far apart', () => {
-  const styles = readFileSync('apps/sheets/src/styles/foundations/themes.css', 'utf8');
+  const styles = readFileSync('packages/ui/src/themes.css', 'utf8');
   const looks = THEMES.map(({ value }) => {
     const rule = new RegExp(`^\\[data-theme='${value}'\\] \\{([^}]*)\\}`, 'm').exec(styles)?.[1] ?? '';
     return { value, colors: ['stone', 'toolbar-end', 'page-a'].map((token) => seen(new RegExp(`--${token}: (#[\\da-f]{6})`).exec(rule)?.[1] ?? '')) };
