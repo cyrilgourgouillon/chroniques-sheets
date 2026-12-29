@@ -16,7 +16,7 @@ import '@fontsource/dm-sans/latin-600.css';
 import '@fontsource/dm-sans/latin-700.css';
 import '@fontsource/marcellus/latin-400.css';
 import {
-  Box, Picker, Swatch, VELVETS,
+  Box, Picker, VELVETS,
 } from './Box';
 import {
   Controls, Icon, modes, type Translate,
@@ -55,7 +55,6 @@ function save(key: string, value: unknown) {
 function preferences(): Settings {
   const saved = load('settings');
   return {
-    shape: saved?.shape === 'rectangle' ? 'rectangle' : 'hexagon',
     velvet: typeof saved?.velvet === 'string' && Object.hasOwn(VELVETS, saved.velvet) ? saved.velvet : 'emerald',
     language: saved?.language === 'en' ? 'en' : 'fr',
     set: DICE_SETS.find(({ id }) => id === saved?.set)?.id ?? 'gems',
@@ -86,12 +85,13 @@ function App() {
   const [history, remember] = useState(recent);
   const [formula, setFormula] = useState<Formula>({ text: 'd20', mode: 'normal' });
   const [shot, show] = useState<Shot | null>(null);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [panel, selectPanel] = useState<Panel>('history');
   const dialog = useRef<HTMLDialogElement>(null);
   const { language, set, instant } = settings;
   const t: Translate = (fr, en) => (language === 'fr' ? fr : en);
   const titles = {
-    box: t('Boîte à dés', 'Dice box'), history: t('Historique', 'History'), settings: t('Réglages', 'Settings'), sets: t('Collection de dés', 'Dice collection'),
+    box: t('Velours', 'Velvet'), history: t('Historique', 'History'), settings: t('Réglages', 'Settings'), sets: t('Collection de dés', 'Dice collection'),
   };
   const dice = useMemo(() => selection(formula.text, formula.mode), [formula.text, formula.mode]);
   const busy = !!shot && shot.phase !== 'landed';
@@ -120,6 +120,7 @@ function App() {
   const launch = ({ text, mode }: Formula) => {
     const request = prepare(text, mode);
     if (busy || !request) return;
+    setAppearanceOpen(false);
     setFormula({ text, mode });
     show({
       text, mode, settings, roll: performRoll(request), phase: manual ? 'ready' : 'rolling',
@@ -134,6 +135,10 @@ function App() {
     const last = settled.current;
     if (last) show({ ...last, roll: withReroll(last.roll, index), phase: 'rolling' });
   }, []);
+  const resizeDice = (size: number) => {
+    show(null);
+    configure({ ...settings, size: readSize(size) });
+  };
   const fullscreen = () => {
     const action = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     action.catch(() => { /* The host can forbid fullscreen. */ });
@@ -148,48 +153,23 @@ function App() {
               <Logo />
               Chroniques Dice
             </h1>
-            <button type="button" onClick={() => open('history')} aria-label={titles.history}>
+            <button
+              type="button"
+              className="appearance-toggle"
+              title={t('Apparence', 'Appearance')}
+              aria-controls="appearance"
+              aria-expanded={appearanceOpen}
+              onClick={() => setAppearanceOpen(!appearanceOpen)}
+            >
+              <Icon name="palette" />
+            </button>
+            <button type="button" onClick={() => open('history')} aria-label={titles.history} title={titles.history}>
               <Icon name="history" />
               <span>{titles.history}</span>
             </button>
             {document.fullscreenEnabled && <button type="button" onClick={fullscreen} title={t('Plein écran', 'Fullscreen')}><Icon name="expand" /></button>}
             <button type="button" onClick={() => open('settings')} title={titles.settings}><Icon name="settings" /></button>
           </header>
-          <div className="tools panel">
-            <h2>{t('Dés et boîte', 'Dice and box')}</h2>
-            <div className="choices">
-              <button type="button" className="collection" onClick={() => open('sets')} disabled={busy} title={titles.sets}>
-                <Sample set={set} />
-                {setNames[diceSetNamed(set).nameKey][language]}
-                <Icon name="down" />
-              </button>
-              <button type="button" className="collection box-trigger" disabled={busy} onClick={() => open('box')} aria-label={titles.box} title={titles.box}>
-                <Swatch shape={settings.shape} velvet={settings.velvet} />
-                <span>{t('Boîte', 'Box')}</span>
-                <Icon name="down" />
-              </button>
-            </div>
-            <label className="size" htmlFor="dice-size">
-              <span>{t('Taille des dés', 'Dice size')}</span>
-              <input
-                id="dice-size"
-                type="range"
-                min={SIZE.min}
-                max={SIZE.max}
-                step="5"
-                value={settings.size}
-                disabled={busy}
-                onChange={(event) => {
-                  show(null);
-                  configure({ ...settings, size: readSize(event.target.valueAsNumber) });
-                }}
-              />
-              <b>
-                {settings.size}
-                %
-              </b>
-            </label>
-          </div>
           <Controls t={t} {...formula} edit={(text, mode) => { show(null); setFormula({ text, mode }); }} busy={busy} launch={() => launch(formula)}>
             {!instant && (
               <div className="switch">
@@ -207,7 +187,12 @@ function App() {
           <div className="status" role="status">
             {!shot && (
               <span className="tip">
-                {dice.length ? t('Cliquez sur les dés ou appuyez sur Espace', 'Click the dice or press Space') : t('Choisissez vos dés ou saisissez une formule', 'Choose dice or enter a formula')}
+                {dice.length ? (
+                  <>
+                    <span className="mouse-tip">{t('Cliquez sur les dés pour lancer', 'Click the dice to roll')}</span>
+                    <span className="touch-tip">{t('Touchez les dés pour lancer', 'Tap the dice to roll')}</span>
+                  </>
+                ) : t('Choisissez vos dés ou saisissez une formule', 'Choose dice or enter a formula')}
               </span>
             )}
             {shot?.phase === 'ready' && (
@@ -230,10 +215,48 @@ function App() {
               />
             )}
           </div>
+          <section id="appearance" className="tools" data-expanded={appearanceOpen}>
+            <h2>{t('Apparence', 'Appearance')}</h2>
+            <div className="choices">
+              <button type="button" className="collection" onClick={() => open('sets')} disabled={busy} title={titles.sets}>
+                <Sample set={set} />
+                <span>{setNames[diceSetNamed(set).nameKey][language]}</span>
+                <Icon name="down" />
+              </button>
+              <button type="button" className="collection" disabled={busy} onClick={() => open('box')} title={titles.box}>
+                <i className="swatch" style={{ backgroundColor: VELVETS[settings.velvet].color }} />
+                <span>{VELVETS[settings.velvet][language]}</span>
+                <Icon name="down" />
+              </button>
+            </div>
+            <div className="size">
+              <label htmlFor="dice-size">{t('Taille des dés', 'Dice size')}</label>
+              <input
+                id="dice-size"
+                type="range"
+                min={SIZE.min}
+                max={SIZE.max}
+                step="5"
+                value={settings.size}
+                aria-valuetext={`${settings.size} %`}
+                disabled={busy}
+                onChange={(event) => resizeDice(event.target.valueAsNumber)}
+              />
+              <button
+                type="button"
+                onClick={() => resizeDice(SIZE.initial)}
+                title={t('Rétablir la taille par défaut', 'Reset dice size')}
+                disabled={busy || settings.size === SIZE.initial}
+              >
+                {settings.size}
+                %
+              </button>
+            </div>
+          </section>
         </div>
         <section className="table" aria-label={t('Piste de dés', 'Dice tray')}>
           <div className="stage">
-            <Box shape={settings.shape} velvet={settings.velvet}>
+            <Box velvet={settings.velvet}>
               {!shot && !!dice.length && (
                 <Preview dice={dice} settings={settings} launch={() => launch(formula)} label={`${t('Lancer', 'Roll')} ${formula.text}`} />
               )}
@@ -249,11 +272,11 @@ function App() {
         </div>
         {panel === 'box' && (
           <Picker
-            {...settings}
+            velvet={settings.velvet}
             t={t}
-            change={(style) => {
-              if (style.shape !== settings.shape) show(null);
-              configure({ ...settings, ...style });
+            change={(velvet) => {
+              configure({ ...settings, velvet });
+              dialog.current?.close();
             }}
           />
         )}

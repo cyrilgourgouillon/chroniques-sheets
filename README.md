@@ -98,10 +98,10 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 Le lanceur autonome fonctionne sans fiche. Depuis la racine, lancez `npm run dev:dice` et ouvrez
 [Chroniques Dice](http://localhost:5174/chroniques-sheets/dice/). Sheets peut rester ouvert sur le port 5173.
 
-- Cliquez sur **Boîte** pour choisir un hexagone ou un rectangle et la couleur du velours. Cliquez sur le nom du jeu de dés pour en choisir un autre.
+- Dans **Apparence**, cliquez sur le nom du velours pour changer la couleur du plateau carré ou sur le nom du jeu de dés pour en choisir un autre. Sur téléphone en portrait, l’icône de palette en haut ouvre ces réglages.
 - Composez un jet en cliquant sur les icônes colorées. Le compteur ou le clic droit retire un dé. Vous pouvez aussi saisir une formule comme `4d6kh3 − 2` ou `d20 + d4 + 3`. Les références à une fiche comme `{{dex}}` sont réservées à Sheets.
 - La boîte montre les dés du prochain lancer. Par exemple, `3d20` affiche trois d20, un d20 avec avantage en affiche deux et un d100 se joue avec deux d10. Effacez la formule pour vider la boîte.
-- Ajustez **Taille des dés** entre 50 et 200 %. Le réglage, initialement à 100 % comme dans Sheets, est mémorisé. Les grands groupes se réduisent pour tenir dans la boîte.
+- Ajustez **Taille des dés** entre 50 et 200 %. Le réglage, initialement à 100 % comme dans Sheets, est mémorisé. Cliquez sur le pourcentage pour revenir à 100 %. Les grands groupes se réduisent pour tenir dans la boîte.
 - Cliquez sur les dés dans la boîte, appuyez sur Espace ou utilisez le bouton **Lancer**. En mode manuel, faites glisser un dé puis relâchez-le. Pour relancer un seul dé, cliquez dessus ou sur sa valeur.
 - L’historique local garde les 30 derniers résultats. Cliquez sur une ligne pour relancer la formule. Les réglages permettent de changer de langue, de couper les effets critiques ou d’obtenir le résultat immédiatement.
 

@@ -3,11 +3,12 @@ import { DICE_SETS, type DiceSetId } from '@chroniques/dice-3d';
 import { DieShape, useThrowAnimation } from '@chroniques/dice-react';
 import type { Roll } from '@chroniques/dice-core';
 
-import type { BoxStyle } from './Box';
+import type { Velvet } from './Box';
 import type { PreviewScene } from './preview';
 
 export type Language = 'fr' | 'en';
-export interface Settings extends BoxStyle {
+export interface Settings {
+  velvet: Velvet;
   set: DiceSetId;
   language: Language;
   size: number;
@@ -29,15 +30,15 @@ interface PreviewProps {
 }
 
 export function Preview({
-  dice, settings: { set, shape, size }, label, launch,
+  dice, settings: { set, size }, label, launch,
 }: PreviewProps) {
   const host = useRef<HTMLButtonElement>(null);
-  const selection = useRef({ dice, shape, size });
+  const selection = useRef({ dice, size });
   const scene = useRef<PreviewScene | null>(null);
   useLayoutEffect(() => {
-    selection.current = { dice, shape, size };
+    selection.current = { dice, size };
     scene.current?.draw(selection.current);
-  }, [dice, shape, size]);
+  }, [dice, size]);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,7 +109,6 @@ export function Throw({
   } = settings;
   useThrowAnimation(scene, roll, {
     active: true,
-    hexagonal: settings.shape === 'hexagon',
     hasCard: false,
     isAnimated: !instant,
     reducedMotion: instant,

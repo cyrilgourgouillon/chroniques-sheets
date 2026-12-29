@@ -6,6 +6,7 @@ import {
 } from './tray';
 
 const paths = {
+  palette: 'M12 22a10 10 0 1 1 10-10c0 2.6-1.7 4-4 4h-3a2 2 0 0 0-1.8 2.9c.8 1.6.4 3.1-1.2 3.1ZM7 11h.1M10 7h.1M15 7h.1M18 11h.1',
   history: 'M3 4v6h6M3.6 9a9 9 0 1 1 .2 6M12 7v5l3.5 2',
   expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
   settings: 'M3 6h4m4 0h10M3 18h10m4 0h4M3 12h11m4 0h3M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m-1 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
@@ -40,6 +41,7 @@ export function Controls({
   const tray = readTray(text);
   const canChoose = !!tray && allowsAdvantage(tray);
   const valid = !!prepare(text, mode);
+  const invalid = !!text && !valid;
   const names = modes(t);
   const modifier = tray?.modifier ?? 0;
   const change = (next: string) => {
@@ -65,13 +67,12 @@ export function Controls({
     return () => window.removeEventListener('keydown', key);
   }, [launch, busy, valid]);
   return (
-    <form className="controls panel" onSubmit={(event) => { event.preventDefault(); if (valid && !busy) launch(); }}>
+    <form className="controls" onSubmit={(event) => { event.preventDefault(); if (valid && !busy) launch(); }}>
       <div className="controls-heading">
         <h2>{t('Lancer de dés', 'Dice roller')}</h2>
         {children}
       </div>
       <fieldset disabled={busy}>
-        {text && !valid && <div role="alert">{t('Formule invalide ou plus de 40 dés', 'Invalid formula or more than 40 dice')}</div>}
         <div className="palette">
           {SIDES.map((sides) => {
             const count = tray?.groups.reduce((sum, group) => sum + (group.sides === sides ? group.count : 0), 0) ?? 0;
@@ -83,10 +84,29 @@ export function Controls({
                     <b>{sides === 100 ? '%' : sides}</b>
                   </span>
                 </button>
-                {!!count && <button type="button" className="count" aria-label={`${t('Retirer', 'Remove')} d${sides}`} onClick={() => step(sides, -1)}>{count}</button>}
+                {!!count && <button type="button" className="count" title={`${t('Retirer', 'Remove')} d${sides}`} aria-label={`${t('Retirer', 'Remove')} d${sides}`} onClick={() => step(sides, -1)}>{count}</button>}
               </div>
             );
           })}
+        </div>
+        <div className="actions">
+          <div className="formula">
+            <label htmlFor="formula">{t('Formule', 'Formula')}</label>
+            <div className="expression">
+              <input
+                id="formula"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="2d6 + 3"
+                value={text}
+                aria-invalid={invalid}
+                aria-describedby={invalid ? 'formula-error' : undefined}
+                onChange={(event) => change(event.target.value)}
+              />
+              <button type="button" disabled={!text} aria-label={t('Effacer', 'Clear')} onClick={() => change('')}><Icon name="close" /></button>
+            </div>
+            {invalid && <div id="formula-error" role="alert">{t('Formule invalide ou plus de 40 dés', 'Invalid formula or more than 40 dice')}</div>}
+          </div>
           <div className="modifier">
             <span>{t('Modificateur', 'Modifier')}</span>
             <div>
@@ -98,22 +118,19 @@ export function Controls({
               <button type="button" disabled={!tray} onClick={() => adjust(1)} aria-label={t('Augmenter', 'Increase')}>+</button>
             </div>
           </div>
-        </div>
-        <div className="actions">
-          <div className="expression">
-            <input aria-label={t('Formule', 'Formula')} autoComplete="off" spellCheck={false} placeholder="2d6 + 3" value={text} onChange={(event) => change(event.target.value)} />
-            <button type="button" aria-label={t('Effacer', 'Clear')} onClick={() => change('')}><Icon name="close" /></button>
-          </div>
           <div className="mode">
-            <select disabled={!canChoose} aria-label={t('Type de jet', 'Roll type')} value={mode} onChange={(event) => edit(text, event.target.value as RollMode)}>
-              {Object.entries(names).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
-            <Icon name="down" />
+            <label htmlFor="mode">{t('Type de jet', 'Roll type')}</label>
+            <div>
+              <select id="mode" disabled={!canChoose} value={mode} onChange={(event) => edit(text, event.target.value as RollMode)}>
+                {Object.entries(names).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+              <Icon name="down" />
+            </div>
           </div>
           <button className="launch" type="submit" disabled={busy || !valid}>
             <DieShape sides={20} facets />
             {t('Lancer', 'Roll')}
-            <kbd>{t('Espace', 'Space')}</kbd>
+            <kbd aria-hidden="true">{t('Espace', 'Space')}</kbd>
           </button>
         </div>
       </fieldset>

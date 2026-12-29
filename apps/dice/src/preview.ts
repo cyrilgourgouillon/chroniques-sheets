@@ -3,8 +3,6 @@ import {
   createDiceStage, createDieFigure, createDieMaterials, createGlow, layoutTable, restingSpots, type DieFigure,
 } from '@chroniques/dice-3d/studio';
 
-import type { Shape } from './Box';
-
 type DieResult = Parameters<typeof createDieFigure>[0];
 
 // Display the faces that identify the dice. No random draw until launch.
@@ -28,7 +26,6 @@ function displayDice(dice: number[], set: DiceSetId) {
 interface Selection {
   dice: number[];
   size: number;
-  shape: Shape;
 }
 
 export function createPreview(node: HTMLButtonElement, set: DiceSetId) {
@@ -42,11 +39,11 @@ export function createPreview(node: HTMLButtonElement, set: DiceSetId) {
     shadows.remove(shadow);
   }
 
-  function draw({ dice, size, shape }: Selection) {
+  function draw({ dice, size }: Selection) {
     const { clientWidth: width, clientHeight: height } = node;
     if (!width || !height) return;
     const solids = displayDice(dice, set);
-    const layout = layoutTable(width, height, solids.length, size / 100, shape === 'hexagon');
+    const layout = layoutTable(width, height, solids.length, size / 100);
     const spots = restingSpots(solids.length, layout);
     // Keep unchanged dice on the stage and render the whole selection in a single pass.
     slots.splice(solids.length).forEach(remove);

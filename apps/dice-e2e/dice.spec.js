@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+async function showAppearance(page) {
+  const toggle = page.getByTitle('Apparence');
+  await toggle.waitFor({ state: 'attached' });
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+}
+
 test('builds a roll, drops the lower d20 and remembers the original request', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
@@ -35,9 +41,10 @@ test('builds a roll, drops the lower d20 and remembers the original request', as
   await expect(page.locator('.log time')).toHaveCount(0);
 });
 
-test('switches sets and rolls in the hexagonal box, including an individual reroll', async ({ page }) => {
+test('switches sets and rolls in the square box, including an individual reroll', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('.preview canvas')).toBeVisible();
+  await showAppearance(page);
   await page.getByTitle('Collection de dés').click();
   await page.getByRole('button', { name: 'Givre' }).click();
   await page.getByLabel('Formule').fill('2d6');
@@ -100,37 +107,39 @@ test('supports English and stays usable without WebGL', async ({ page }) => {
   await expect(page.locator('.result-card button.fallen-die')).toHaveAccessibleName(/^Reroll d20/);
 });
 
-test('chooses the shape and velvet independently, keeps the choice and rolls inside the box', async ({ page }) => {
+test('retires the old shape while keeping the velvet, size and previous roll', async ({ page }) => {
   const errors = [];
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('./');
-  const box = page.locator('.stage .box');
-  await expect(box).toHaveAttribute('data-shape', 'hexagon');
-  const button = (name) => page.getByRole('button', { name, exact: true });
-  await button('Boîte à dés').click();
-  await button('Rectangle').click();
-  await button('Bordeaux').click();
-  await expect(page.locator('.mini .box')).toHaveAttribute('data-velvet', 'ruby');
-  await button('Fermer').click();
+  await page.evaluate(() => localStorage.setItem('chroniques-dice.settings', JSON.stringify({
+    shape: 'hexagon', velvet: 'ruby', size: 95,
+  })));
   await page.reload();
-  await expect(box).toHaveAttribute('data-shape', 'rectangle');
+  const box = page.locator('.stage .box');
   await expect(box).toHaveAttribute('data-velvet', 'ruby');
+  await expect(box.locator('.well')).toHaveCSS('clip-path', 'none');
+  await expect(box.locator('canvas')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-dice.settings')).shape)).toBeUndefined();
+  await showAppearance(page);
+  const slider = page.getByRole('slider', { name: 'Taille des dés' });
+  await expect(slider).toHaveValue('95');
+  await page.getByTitle('Rétablir la taille par défaut').click();
+  await expect(slider).toHaveValue('100');
   await page.getByLabel('Formule').fill('d6 + d8');
   await page.locator('.launch').click();
   await expect(box.locator('.dice-again')).toHaveCount(2);
-  await button('Boîte à dés').click();
-  await button('Saphir').click();
-  await button('Fermer').click();
+  await showAppearance(page);
+  await page.getByTitle('Velours').click();
+  const dialog = page.getByRole('dialog', { name: 'Velours' });
+  await expect(dialog.getByRole('button', { name: /Hexagone|Rectangle/ })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Bordeaux' })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: 'Saphir' }).click();
+  await expect(dialog).toBeHidden();
   await expect(box).toHaveAttribute('data-velvet', 'navy');
   await expect(box.locator('.dice-again')).toHaveCount(2);
-  await button('Boîte à dés').click();
-  await button('Hexagone').click();
-  await button('Fermer').click();
-  await expect(box).toHaveAttribute('data-shape', 'hexagon');
+  await page.reload();
   await expect(box).toHaveAttribute('data-velvet', 'navy');
-  await expect(page.locator('.launch')).toBeInViewport();
-  await expect(page.locator('.log time')).toHaveCount(0);
-  await button('Historique').click();
+  await page.getByRole('button', { name: 'Historique' }).click();
   await expect(page.locator('.log time')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
@@ -140,11 +149,13 @@ test('previews only the selected dice, launches on click or Space and keeps the 
   const preview = page.locator('.preview canvas');
   const size = page.getByRole('slider', { name: 'Taille des dés' });
   const button = (name) => page.getByRole('button', { name, exact: true });
+  await showAppearance(page);
   await expect(size).toHaveValue('100');
   await expect(preview).toHaveAttribute('data-dice-count', '1');
   await size.press('ArrowLeft');
   await expect(size).toHaveValue('95');
   await page.reload();
+  await showAppearance(page);
   await expect(size).toHaveValue('95');
   await button('Ajouter d20').click();
   await button('Ajouter d20').click();
@@ -201,6 +212,7 @@ test('keeps the canvas intact when building 4d20 and fits the total without vert
   await expect(page.locator('.result-card .fallen-die[data-sides="20"]')).toHaveCount(4);
   await expect(total).toHaveCSS('overflow-y', 'visible');
   await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.locator('.launch')).toBeInViewport({ ratio: 1 });
   expect(await total.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
@@ -269,6 +281,13 @@ test('keeps a square tray across a resize, with the whole right side reserved in
   if (isMobile) {
     await checkLayout(320, 568);
     await checkLayout(390, 844);
+    await checkLayout(393, 659);
+    await checkLayout(844, 390);
+    await checkLayout(734, 343);
+    await page.locator('.launch').click();
+    await expect(page.locator('.status .result-card')).toBeInViewport({ ratio: 1 });
+    await checkLayout(768, 1024);
+    await checkLayout(1194, 834);
   } else {
     await checkLayout(1440, 900);
     await checkLayout(1024, 768);
