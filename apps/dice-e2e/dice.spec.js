@@ -309,8 +309,8 @@ test('the result says each thing once', async ({ page }) => {
   await expect(card(page).locator('.fallen-die')).toHaveCount(0);
   // These figures are drawn by hand. They are also written, but only for who listens.
   await expect(total(page).locator('.set-number')).toBeVisible();
-  const written = await total(page).locator('.visually-hidden').boundingBox();
-  expect([written.width, written.height]).toEqual([1, 1]);
+  // The card grows as it comes in: this is the size it is given, whatever the moment.
+  expect(await total(page).locator('.visually-hidden').evaluate(({ offsetWidth, offsetHeight }) => [offsetWidth, offsetHeight])).toEqual([1, 1]);
 
   await formulaOf(page).fill('d20 + 3');
   await page.locator('.launch').click();
