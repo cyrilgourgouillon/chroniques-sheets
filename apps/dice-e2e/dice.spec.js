@@ -55,7 +55,7 @@ test('switches sets and rolls in the hexagonal box, including an individual rero
   await expect(page.getByTitle('Collection de dés')).toContainText('Givre');
 });
 
-test('manual launch waits for a gesture and hides the captions in hand', async ({ page, isMobile }) => {
+test('manual dice have no captions while waiting or held and still take a gesture', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Manuel' }).click();
   await page.getByLabel('Formule').fill('d20 + d4');
@@ -65,16 +65,16 @@ test('manual launch waits for a gesture and hides the captions in hand', async (
   await page.locator('.launch').click();
   const die = page.getByRole('button', { name: 'Lancer le d20', exact: true });
   const other = page.getByRole('button', { name: 'Lancer le d4', exact: true });
-  const transparent = 'rgba(0, 0, 0, 0)';
   await expect(die).toBeVisible();
+  await expect(die).toHaveText('');
+  await expect(other).toHaveText('');
   await expect(page.locator('.status .result-card')).toHaveCount(0);
   const box = await die.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  if (!isMobile) await expect(die).toHaveCSS('color', transparent);
   await page.mouse.down();
-  await expect(die).toHaveCSS('color', transparent);
-  await expect(other).toHaveCSS('color', transparent);
-  await expect(other).toHaveCSS('text-shadow', 'none');
+  await expect(die).toHaveAttribute('data-grabbed', 'true');
+  await expect(die).toHaveText('');
+  await expect(other).toHaveText('');
   await page.mouse.move(box.x + 70, box.y - 70, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator('.status .result-card')).toBeVisible();

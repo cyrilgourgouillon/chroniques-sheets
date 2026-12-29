@@ -385,7 +385,7 @@ test('gathers the dice in the hand, throws them in one gesture, and remembers th
   const table = page.getByRole('dialog', { name: 'Lancer les dés à la main' });
   const waiting = table.locator('.dice-manual-die');
   const instructions = table.getByText('Saisissez un dé', { exact: false });
-  await expect(waiting).toHaveCount(3);
+  await expect(waiting).toHaveText(['', '', '']);
   await expect(instructions).toBeVisible();
   const die = table.getByRole('button', { name: 'Lancer un d8', exact: true });
   const box = await die.boundingBox();
@@ -407,7 +407,7 @@ test('gathers the dice in the hand, throws them in one gesture, and remembers th
   } else {
     // A click without a gesture puts them back.
     await die.click();
-    await expect(waiting).toHaveCount(3);
+    await expect(waiting).toHaveText(['', '', '']);
     await page.mouse.move(point.x, point.y);
     await page.mouse.down();
     await expectDiceGathered();

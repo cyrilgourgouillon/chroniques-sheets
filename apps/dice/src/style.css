@@ -112,12 +112,9 @@ canvas { display: block; }
   border-radius: 50%;
   touch-action: none;
   user-select: none;
-  color: white;
 }
-.dice-manual-die { width: var(--dice-control-size); height: var(--dice-control-size); cursor: grab; text-shadow: 0 1px 3px black; }
+.dice-manual-die { width: var(--dice-control-size); height: var(--dice-control-size); cursor: grab; }
 .dice-manual-die[data-grabbed] { cursor: grabbing; z-index: 1; }
-.dice-manual-die--numbered:hover,
-.throw:has(.dice-manual-die[data-grabbed]) .dice-manual-die--numbered { color: transparent; text-shadow: none; }
 .dice-again:enabled:hover, .dice-manual-die:enabled:hover { background: transparent; }
 .status {
   grid-area: status;

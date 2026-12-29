@@ -28,10 +28,10 @@ const TREMBLES_WITHIN_PX = 14;
 const ATTRACTION_LAG = 0.35;
 const LONGEST_WAIT_SECONDS = 0.25;
 
-function controlLabels(t: TranslateControl, { sides, percentile }: DieResult): [label: string, face: string] {
-  if (percentile === 'tens') return [t('rollPercentileTens'), 'd%'];
-  if (percentile === 'ones') return [t('rollPercentileOnes'), 'd10'];
-  return [t('rollDie', { sides }), `d${sides}`];
+function controlLabel(t: TranslateControl, { sides, percentile }: DieResult) {
+  if (percentile === 'tens') return t('rollPercentileTens');
+  if (percentile === 'ones') return t('rollPercentileOnes');
+  return t('rollDie', { sides });
 }
 
 function throwMotion({ direction, speed }: DieRelease, origins: LaunchPoint[], held: number, unit: number): ThrowMotion['gesture'] {
@@ -119,17 +119,12 @@ export function createManualThrow({
     if (still) handful.carryAtOnce(to, handReach(getLayout()));
     else handful.carry(seconds, to, handReach(getLayout()));
   };
-  // A die outside the set only carries its result: keep it hidden until the throw.
-  const showNumbers = (visible: boolean) => figures.forEach((figure, index) => {
-    figure.setFinish('theme', visible && isStandardDie(dice[index].sides));
-  });
 
   const controls = dice.map((die, index) => {
-    const control = createManualDieControl(...controlLabels(t, die), {
+    const control = createManualDieControl(controlLabel(t, die), {
       start() {
         hand = { held: index, from: handful.spots[index], offset: { x: 0, y: 0 } };
         handful.grab(index);
-        showNumbers(true);
         onGrab();
         invalidate();
       },
@@ -141,7 +136,6 @@ export function createManualThrow({
       reset() {
         if (isOver) return;
         hand = undefined;
-        showNumbers(false);
         invalidate();
       },
       throwDie(release) {
@@ -157,14 +151,15 @@ export function createManualThrow({
         onThrow(gesture);
       },
     });
-    // The rotating faces show the numbers, so the caption steps aside. A d7 has no face to read.
-    if (isStandardDie(die.sides)) control.classList.add('dice-manual-die--numbered');
     ['pointerenter', 'pointerleave', 'focus', 'blur'].forEach((type) => control.addEventListener(type, invalidate));
     return control;
   });
 
-  figures.forEach((figure) => figure.conceal());
-  showNumbers(false);
+  figures.forEach((figure, index) => {
+    figure.conceal();
+    // A borrowed solid only bears the result, so it stays unmarked until release.
+    if (!isStandardDie(dice[index].sides)) figure.setFinish('theme', false);
+  });
   host.append(...controls);
   controls[0]?.focus({ preventScroll: true });
 

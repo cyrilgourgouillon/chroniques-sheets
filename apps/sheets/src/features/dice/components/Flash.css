@@ -34,18 +34,12 @@
 .dice-manual-die {
   position: absolute;
   translate: -50% -50%;
-  display: grid;
-  place-items: center;
   width: var(--dice-control-size);
   height: var(--dice-control-size);
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  outline: none;
-  color: #fff1be;
-  text-shadow: 0 1px 3px #17151a, 0 1px 6px #17151a;
-  font: 700 clamp(11px, calc(var(--dice-control-size) * .26), 18px)/1 var(--ui-font);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -56,12 +50,7 @@
   cursor: grabbing;
 }
 
-.dice-flight:has(.dice-manual-die[data-grabbed]) .dice-manual-die--numbered {
-  color: transparent;
-  text-shadow: none;
-}
-
-.dice-manual-die:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.dice-manual-die:focus-visible { outline: 2px solid var(--on-band); outline-offset: 2px; }
 
 .dice-backdrop {
   position: absolute;
