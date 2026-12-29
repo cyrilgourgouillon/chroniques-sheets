@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import appPackage from '../apps/sheets/package.json' with { type: 'json' };
+import appPackage from '../sheets/package.json' with { type: 'json' };
 import {
   ANY_SCREEN, characterName, clickToolbarAction, expect, openApp, panel, readActiveCharacter, rename, revealToolbarActions, test,
 } from './fixtures.js';

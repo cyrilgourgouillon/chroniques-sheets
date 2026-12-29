@@ -7,3 +7,4 @@ export { addGrains, type Speck } from './scene/triumphs/grains';
 export {
   cross, dot, getDieMesh, scale, unit, type Vector,
 } from './model/dieMesh';
+export { layoutTable, restingSpots } from './scene/diceLayout';

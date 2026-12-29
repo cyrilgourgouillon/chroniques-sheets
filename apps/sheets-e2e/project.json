@@ -1,0 +1,13 @@
+{
+  "name": "sheets-e2e",
+  "projectType": "application",
+  "implicitDependencies": [
+    "sheets"
+  ],
+  "targets": {
+    "e2e": {
+      "command": "npm run test:e2e",
+      "cache": false
+    }
+  }
+}

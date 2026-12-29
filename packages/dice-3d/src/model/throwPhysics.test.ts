@@ -254,3 +254,21 @@ test('a die that nothing blocks rocks to a stop by itself', () => {
     }
   }
 });
+
+test('hexagonal trays bounce off the sloping walls for automatic and manual throws', () => {
+  const width = 14;
+  const height = 9;
+  const gesture = { origins: [{ x: 0, y: 0 }], heading: 0.55, speed: 32 };
+  for (const motion of [{ gesture }, {}]) {
+    const { poses } = simulateThrow([20, 8, 12], width, height, {
+      ...motion, hexagonal: true, random: seededRandom(12),
+    });
+    let furthest = 0;
+    poses.forEach((frame) => frame.forEach(({ position: [x, y] }) => {
+      const reach = Math.abs(x) / width + Math.abs(y) / (2 * height);
+      furthest = Math.max(furthest, reach);
+      assert.ok(reach < 0.5 && Math.abs(y) < height / 2);
+    }));
+    assert.ok(furthest > 0.4);
+  }
+});

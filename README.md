@@ -93,6 +93,18 @@ Les fichiers JSON des versions précédentes s’ouvrent tels quels.
 - La recherche comprend quelques mots qu’elle ne propose jamais, et le générique a un mot pour qui a tout trouvé.
 - Qui préfère s’en passer a la « Fiche sobre », dans les paramètres : ni trouvailles, ni surprises, et le carnet attend là où on l’a laissé.
 
+## Chroniques Dice
+
+Le lanceur autonome fonctionne sans fiche. Depuis la racine, lancez `npm run dev:dice` et ouvrez
+[Chroniques Dice](http://localhost:5174/chroniques-sheets/dice/). Sheets peut rester ouvert sur le port 5173.
+
+- Dans **Apparence**, cliquez sur le nom du velours pour changer la couleur du plateau carré ou sur le nom du jeu de dés pour en choisir un autre. Sur téléphone en portrait, l’icône de palette en haut ouvre ces réglages.
+- Composez un jet en cliquant sur les icônes colorées. Le compteur ou le clic droit retire un dé. Vous pouvez aussi saisir une formule comme `4d6kh3 − 2` ou `d20 + d4 + 3`. Les références à une fiche comme `{{dex}}` sont réservées à Sheets.
+- La boîte montre les dés du prochain lancer. Par exemple, `3d20` affiche trois d20, un d20 avec avantage en affiche deux et un d100 se joue avec deux d10. Effacez la formule pour vider la boîte.
+- Ajustez **Taille des dés** entre 50 et 200 %. Le réglage, initialement à 100 % comme dans Sheets, est mémorisé. Cliquez sur le pourcentage pour revenir à 100 %. Les grands groupes se réduisent pour tenir dans la boîte.
+- Cliquez sur les dés dans la boîte, appuyez sur Espace ou utilisez le bouton **Lancer**. En mode manuel, faites glisser un dé puis relâchez-le. Pour relancer un seul dé, cliquez dessus ou sur sa valeur.
+- L’historique local garde les 30 derniers résultats. Cliquez sur une ligne pour relancer la formule. Les réglages permettent de changer de langue, de couper les effets critiques ou d’obtenir le résultat immédiatement.
+
 ## Démarrage rapide
 
 Le projet utilise Node.js 26.14.0 (voir `.nvmrc`).
@@ -100,11 +112,14 @@ Le projet utilise Node.js 26.14.0 (voir `.nvmrc`).
 ```bash
 npm ci
 npm run dev      # http://localhost:5173/chroniques-sheets/
+npm run dev:dice # http://localhost:5174/chroniques-sheets/dice/
 npm run lint
 npm run typecheck
 npm test
 npm run test:e2e
+npm run test:e2e:dice
 npm run build
+npm run build:dice
 npm run build:obsidian
 npm run preview
 npm run photos   # refait les images des jeux de dés, après un changement de leur matière
@@ -124,13 +139,16 @@ Installez le navigateur une fois avec `npx playwright install chromium`.
 
 ## Espace de travail Nx
 
-Lancez les commandes depuis la racine. npm relie les cinq projets avec un seul fichier de verrouillage.
+Lancez les commandes depuis la racine. npm relie les applications et les paquets avec un seul fichier de verrouillage.
 Nx 24.0.0 orchestre les scripts avec son cache local. Le dépôt utilise TypeScript 7. Vérifiez la compatibilité
 des dépendances avant toute mise à niveau de Nx. Les paquets sont privés et leurs versions sont indépendantes.
 
 | Projet Nx | Rôle | Commande ciblée |
 | --- | --- | --- |
 | `sheets` | Fiches et données du navigateur | `npx nx dev sheets` |
+| `dice` | Boîte à dés autonome | `npx nx dev dice` |
+| `sheets-e2e` | Parcours Playwright de Sheets | `npx nx e2e sheets-e2e` |
+| `dice-e2e` | Parcours Playwright de Dice | `npx nx e2e dice-e2e` |
 | `obsidian-dice` | Intégration à Dice Roller | `npx nx build obsidian-dice` |
 | `dice-core` | Expressions, calculs, relances | `npx nx test dice-core` |
 | `dice-3d` | Physique, rendu, jeux de dés et photos | `npx nx test dice-3d` |
@@ -142,6 +160,8 @@ d’entrée déclarés dans chaque manifeste. Les imports dynamiques du rendu pr
 `origin/main`, utilisez `npx nx affected -t lint typecheck test build --base=origin/main --head=HEAD`.
 La CI exécute les contrôles complets. GitHub Pages sert uniquement le contenu de `apps/sheets/dist/`
 sous `/chroniques-sheets/`. Le dossier installable du plugin reste distinct.
+Le build de Dice produit `apps/dice/dist/`. Pour le tester sans publication, lancez `npm run build:dice`
+puis `npm run preview:dice` et ouvrez [la prévisualisation](http://localhost:4175/chroniques-sheets/dice/).
 
 ## Organisation du code
 

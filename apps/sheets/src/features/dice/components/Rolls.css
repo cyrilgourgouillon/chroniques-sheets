@@ -1,13 +1,5 @@
-/* Everything that rolls has the shape and the colour of its die. */
-[data-sides='4'] { --die: var(--d4); }
-[data-sides='6'] { --die: var(--d6); }
-[data-sides='8'] { --die: var(--d8); }
-[data-sides='10'] { --die: var(--d10); }
-[data-sides='12'] { --die: var(--d12); }
-[data-sides='20'] { --die: var(--d20, var(--stone)); --on-die: var(--on-d20, #fff); }
+@import '@chroniques/dice-react/shapes.css';
 
-.shape { display: block; overflow: visible; fill: var(--die); stroke: var(--die); stroke-width: 1.6; stroke-linejoin: round; }
-.shape path { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 1.2; }
 .check { --die: var(--stone); --size: 42px; position: relative; display: grid; width: var(--size); height: var(--size); flex: none; place-items: center; color: #fff; }
 .check--s { --size: 32px; }
 .check--l { --size: 50px; }
@@ -69,19 +61,11 @@
 .roll-mode-option:hover .shape:last-child { rotate: 60deg; }
 
 /* A die on its own, its number inside. A darker tone: the white reads on every gem. */
-:is(.bare-dice button, .fallen-die, .roll-add button) { display: grid; place-items: center; color: var(--on-die, #fff); }
-:is(.bare-dice button, .fallen-die, .roll-add button) > * { grid-area: 1 / 1; }
-:is(.bare-dice button, .fallen-die, .roll-add button) .shape { fill: color-mix(in oklab, var(--die) 84%, #000); }
-:is(.bare-dice button, .fallen-die, .roll-add button) b { z-index: 1; font-size: 13px; }
-:is(.bare-dice button, .fallen-die, .roll-add button)[data-sides='4'] b { translate: 0 4px; }
-
-.fallen-dice { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-weight: 700; }
-.fallen-die .shape { width: 28px; height: 28px; stroke: none; }
-.fallen-die[data-dropped] { opacity: .4; }
-/* The same die, to be thrown again. It is small: a finger may touch a little beside it. */
-button.fallen-die { position: relative; padding: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation; transition: scale 120ms ease-out; }
-button.fallen-die::after { position: absolute; inset: -9px -2px; content: ''; }
-button.fallen-die:is(:hover, :focus-visible) { opacity: 1; scale: 1.18; }
+:is(.bare-dice button, .roll-add button) { display: grid; place-items: center; color: var(--on-die, #fff); }
+:is(.bare-dice button, .roll-add button) > * { grid-area: 1 / 1; }
+:is(.bare-dice button, .roll-add button) .shape { fill: color-mix(in oklab, var(--die) 84%, #000); }
+:is(.bare-dice button, .roll-add button) b { z-index: 1; font-size: 13px; }
+:is(.bare-dice button, .roll-add button)[data-sides='4'] b { translate: 0 4px; }
 
 @media (max-width: 760px) {
   .check--s { --size: 40px; }

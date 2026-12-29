@@ -9,7 +9,7 @@ globalThis.document = browser.document;
 function createControl(pointerType = 'touch') {
   const releases: DieRelease[] = [];
   let clock = 1000;
-  const button = createManualDieControl('Lancer un d6', 'd6', {
+  const button = createManualDieControl('Lancer un d6', {
     start: () => {},
     move: () => {},
     reset: () => {},
@@ -28,6 +28,13 @@ function createControl(pointerType = 'touch') {
     button, pointer, releases, throws: () => releases.map(({ offset, direction }) => [offset, direction]),
   };
 }
+
+test('names the control for assistive technology without writing over the die', () => {
+  const { button } = createControl();
+  assert.equal(button.getAttribute('aria-label'), 'Lancer un d6');
+  assert.equal(button.textContent, '');
+  assert.equal(button.title, '');
+});
 
 test('keeps the outward direction when the finger returns before release', () => {
   const { pointer, throws } = createControl();

@@ -1,0 +1,17 @@
+{
+  "name": "dice",
+  "projectType": "application",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "build": {
+      "command": "vite build apps/dice",
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
+    },
+    "test": {
+      "command": "node --import tsx --test \"apps/dice/src/**/*.test.ts\""
+    }
+  }
+}

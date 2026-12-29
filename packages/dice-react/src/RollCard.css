@@ -1,0 +1,117 @@
+.fallen-die { flex: none; display: grid; place-items: center; color: var(--on-die, #fff); }
+.fallen-die > * { grid-area: 1 / 1; }
+.fallen-die .shape { fill: color-mix(in oklab, var(--die) 84%, #000); }
+.fallen-die b { z-index: 1; font-size: 13px; line-height: 1; }
+.fallen-die[data-sides='4'] b { translate: 0 4px; }
+
+.fallen-dice { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: 100%; font-weight: 700; }
+.fallen-die .shape { width: 28px; height: 28px; stroke: none; }
+.fallen-die[data-dropped] { opacity: .4; }
+/* The same die, to be thrown again. It is small: a finger may touch a little beside it. */
+button.fallen-die { position: relative; padding: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation; transition: scale 120ms ease-out; }
+button.fallen-die::after { position: absolute; inset: -2px; content: ''; }
+button.fallen-die:is(:hover, :focus-visible) { opacity: 1; scale: 1.18; }
+
+.roll-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 6px 0; }
+.roll-line .fallen-dice { grid-column: 1 / -1; }
+.roll-line strong { grid-column: 2; color: var(--ink); font: 700 25px/1.1 var(--ui-font); letter-spacing: -.035em; }
+.roll-label { overflow-wrap: anywhere; font: 400 16px/1.25 var(--display-font); }
+.roll-label small { margin-left: 8px; color: var(--ink-light); font: 600 13px/1 var(--ui-font); }
+
+.dice-flash-result { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; width: max-content; min-width: min(216px, 100%); max-width: min(440px, 100%); justify-items: center; gap: 10px; isolation: isolate; }
+.dice-flash-result[data-side='inline'] .result-card { box-shadow: 0 4px 14px var(--shadow); }
+.result-card { width: 100%; overflow: hidden; border: 1px solid var(--band-line); border-radius: 16px; background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg)); box-shadow: 0 18px 50px rgba(0, 0, 0, .5); color: var(--ink); text-align: center; }
+.result-card > header { padding: 7px 20px 8px; border-bottom: 1px solid var(--band-line); background: var(--band); color: var(--on-band); font: 400 19px/1.25 var(--display-font); overflow-wrap: anywhere; }
+.result-card > header small { margin-left: 9px; color: var(--glint); font: 600 13.5px/1 var(--ui-font); display: inline-block; max-width: 100%; }
+.result-totals { display: flex; justify-content: center; padding: 12px 8px 14px; }
+.result-totals > div { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; flex: 1; align-content: start; justify-items: center; gap: 7px; padding: 0 14px; }
+.result-totals > div + div { border-left: 1px solid var(--border); }
+.result-totals > div > span:first-child:not(.fallen-dice) { color: var(--ink-light); font-size: 14px; font-weight: 600; line-height: 1.1; }
+.result-totals .fallen-dice {
+  justify-self: stretch;
+  justify-content: center;
+  max-width: none;
+  max-height: min(34dvh, 220px);
+  padding: 4px;
+  margin: -4px;
+  overflow: auto;
+  color: var(--card-note, var(--note));
+  font-size: 16px;
+}
+.dice-flash-total { max-width: 100%; overflow-wrap: anywhere; font: 700 66px/.95 var(--ui-font); letter-spacing: -.035em; }
+.dice-flash-total[data-long] { font-size: 44px; }
+/* As high as the figures of a font of the same size. */
+.set-number { display: block; max-width: 100%; height: .76em; margin: .095em auto; overflow: visible; stroke: currentColor; }
+.set-number[data-squares] { margin-block: .1em; fill: currentColor; stroke: none; shape-rendering: crispedges; }
+button.fallen-die:enabled:hover { background: transparent; }
+.fallen-die[data-wide] b { font-size: 10px; }
+@media (max-width: 760px), (max-height: 520px) {
+  .dice-flash-total { font-size: 46px; }
+  .dice-flash-total[data-long] { font-size: 32px; }
+  .result-card > header { padding: 5px 12px; font-size: 17px; }
+  .result-totals { padding: 7px 4px 10px; }
+  .result-totals > div { gap: 5px; padding-inline: 6px; }
+}
+
+.dice-critical-title {
+  --critical-edge: #ffbe4d;
+  --critical-ink: linear-gradient(100deg, #ffd676 0 38%, #fffdf2 50%, #ffd676 62% 100%);
+  font: 700 clamp(20px, 5vw, 38px)/1.12 var(--display-font);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  filter: drop-shadow(0 2px 2px #120b09) drop-shadow(0 0 14px var(--critical-edge));
+  animation: dice-critical-hit 760ms cubic-bezier(.2, 1.4, .35, 1) both;
+}
+
+/* A gleam crosses the letters, on their own box so the entrance can move the title. */
+.dice-critical-title > span {
+  display: inline-block;
+  background: var(--critical-ink) 100% 0 / 260% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: dice-critical-gleam 1.5s 380ms ease-in-out 2 both;
+}
+
+/* The band takes the colour of the moment. */
+.dice-flash-result[data-critique='reussite'] .result-card { border-color: #e9b44a; box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 1px #ffcf6b, 0 0 54px rgba(255, 184, 60, .5); }
+.dice-flash-result[data-critique='reussite'] .result-card > header { border-bottom-color: #c98f22; background: linear-gradient(100deg, #f0bd55, #ffe39b 50%, #f0bd55); color: #37220a; }
+.dice-flash-result[data-critique='reussite'] .result-card > header small { color: inherit; }
+
+.dice-flash-result[data-critique='echec'] .dice-critical-title {
+  --critical-edge: #6f86b8;
+  --critical-ink: linear-gradient(180deg, #ffffff, #c3d0ea 60%, #8d9fc6);
+  animation: dice-critical-failure 520ms ease-out both;
+}
+
+.dice-flash-result[data-critique='echec'] .dice-critical-title > span {
+  background-size: 100% 100%;
+  animation: none;
+}
+
+.dice-flash-result[data-critique='echec'] .result-card { border-color: #7f90b4; box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 34px rgba(110, 134, 184, .35); }
+.dice-flash-result[data-critique='echec'] .result-card > header { border-bottom-color: #7f90b4; background: linear-gradient(100deg, #232b42, #3b4767); }
+.dice-flash-result[data-critique='echec'] .dice-flash-total { color: var(--card-wound, var(--alarm)); }
+
+:is(.dice-flash, .dice-flash-result)[data-still] :is(.dice-critical-title, .dice-critical-title > span) { animation: none; }
+
+@keyframes dice-critical-hit {
+  from { opacity: 0; transform: translateY(26px) scale(.4) rotate(-5deg); }
+  45% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes dice-critical-gleam {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* The title comes down with the rain. */
+@keyframes dice-critical-failure {
+  from { opacity: 0; transform: translateY(-22px); }
+  to { opacity: 1; transform: none; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-critical-title, .dice-critical-title > span { animation: none; }
+}

@@ -87,7 +87,6 @@ function releaseSpeed({ samples }: Stroke, movedAt: number, releasedAt: number) 
 
 export function createManualDieControl(
   label: string,
-  face: string,
   {
     start, move, reset, throwDie,
   }: {
@@ -100,7 +99,6 @@ export function createManualDieControl(
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'dice-manual-die';
-  button.textContent = face;
   button.setAttribute('aria-label', label);
   let grab: Grab | undefined;
 

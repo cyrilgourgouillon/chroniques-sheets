@@ -5,12 +5,13 @@ import { createPortal } from 'react-dom';
 import { t } from '@/shared/i18n';
 import { getPreferences } from '@/shared/preferences';
 import { prefersStillness } from '@chroniques/dice-3d/graphics';
-import { useSetColors, useVisibleViewport, SetNumber } from '@chroniques/dice-react';
+import {
+  useSetColors, useVisibleViewport, SetNumber, CardTitle,
+} from '@chroniques/dice-react';
 import { rollDie } from '@chroniques/dice-core';
 import { type DiceSetId, everyDieOf } from '@chroniques/dice-3d';
 import type { CardSide, ThrownDie } from '@chroniques/dice-3d/throw';
 import { useShowThrow } from '../hooks/useThrowShown';
-import { CardTitle } from './ThrowResultCard';
 
 const HOLD_MS = 4560;
 const STILL_HOLD_MS = 2600;
@@ -145,7 +146,7 @@ export default function ShownThrow({
       <div className="dice-flash" data-settled={isSettled} data-critique={isSettled ? critical : undefined} data-still={isStill || undefined}>
         <div ref={table} className="dice-flight" data-sides={20} />
         {stage !== 'thrown' && (
-          <div key={stage} ref={dressCard} className="dice-flash-result" data-side={side} data-set={set} aria-hidden="true">
+          <div key={stage} ref={dressCard} className="dice-flash-result" data-side={side} data-set={set} data-critique={isSettled ? critical : undefined} aria-hidden="true">
             {isSettled && critical && <div className="dice-critical-title"><span>{t(critical === 'echec' ? 'criticalFailureTitle' : 'criticalHitTitle')}</span></div>}
             <div className="result-card">
               <CardTitle set={set}>{stage === 'caught' ? caught : title}</CardTitle>

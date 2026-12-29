@@ -13,11 +13,16 @@
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test -c apps/sheets-e2e/playwright.config.ts",
     "photos": "npm run photos -w apps/sheets --",
     "icons": "npm run icons -w apps/sheets --",
     "opening": "npm run opening -w apps/sheets --",
-    "test:coverage": "node --import tsx --test --experimental-test-coverage \"apps/**/*.test.ts\" \"apps/**/*.test.tsx\" \"packages/**/*.test.ts\" \"packages/**/*.test.tsx\""
+    "test:coverage": "node --import tsx --test --experimental-test-coverage \"apps/**/*.test.ts\" \"apps/**/*.test.tsx\" \"packages/**/*.test.ts\" \"packages/**/*.test.tsx\"",
+    "dev:dice": "npm run dev -w apps/dice --",
+    "build:dice": "nx build dice",
+    "preview:dice": "npm run preview -w apps/dice --",
+    "test:dice": "nx test dice",
+    "test:e2e:dice": "playwright test -c apps/dice-e2e/playwright.config.ts"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

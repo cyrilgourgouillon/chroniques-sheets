@@ -29,7 +29,7 @@ const GATHERED_STEPS = 45;
 const GATHERED_STEP_SECONDS = 1 / 60;
 
 /** How far from the middle of the table a die can be carried. */
-export type Reach = TablePoint;
+export type Reach = TablePoint & { slope?: number };
 
 interface HandfulDie extends TablePoint {
   velocityX: number;
@@ -70,6 +70,12 @@ export function createHandful(
     dice[index].y = y;
   };
 
+  const placeWithin = (index: number, target: TablePoint, reach: Reach) => {
+    const y = clamp(target.y, reach.y);
+    const limit = reach.x - (reach.slope ?? 0) * Math.abs(y);
+    place(index, clamp(target.x, Math.max(0, limit)), y);
+  };
+
   /** The way from one die to another. Two dice squeezed into the same corner part toward the middle. */
   const wayTo = (one: TablePoint, other: TablePoint, distance: number) => {
     if (distance > 0.001) return [(other.x - one.x) / distance, (other.y - one.y) / distance];
@@ -99,7 +105,7 @@ export function createHandful(
           }
         }
       }
-      dice.forEach(({ x, y }, index) => place(index, clamp(x, reach.x), clamp(y, reach.y)));
+      dice.forEach((die, index) => placeWithin(index, die, reach));
     }
   };
 
@@ -117,7 +123,7 @@ export function createHandful(
     if (seconds <= 0 || held === undefined) return;
     followStirring(seconds);
     const before = dice.map(({ x, y }) => ({ x, y }));
-    place(held, clamp(to.x, reach.x), clamp(to.y, reach.y));
+    placeWithin(held, to, reach);
     const hand = dice[held];
     const handX = ((hand.x - before[held].x) / seconds) * CARRIED_SHARE;
     const handY = ((hand.y - before[held].y) / seconds) * CARRIED_SHARE;
@@ -166,7 +172,7 @@ export function createHandful(
     /** The hand opens here. Dice it had no time to gather leave from where they are. */
     release(index: number, to: TablePoint, reach: Reach) {
       held = index;
-      place(index, clamp(to.x, reach.x), clamp(to.y, reach.y));
+      placeWithin(index, to, reach);
       separate(reach);
     },
     /** Every die goes back to its place on the table. */

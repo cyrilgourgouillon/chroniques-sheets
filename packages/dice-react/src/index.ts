@@ -5,3 +5,4 @@ export * from './useDiceWarmUp';
 export * from './useThrowAnimation';
 export * from './useSetColors';
 export * from './useVisibleViewport';
+export * from './RollCard';

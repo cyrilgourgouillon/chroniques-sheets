@@ -72,8 +72,12 @@ export function createDiceStage(host: HTMLElement) {
       const { clientWidth, clientHeight } = host;
       const width = clientWidth / unit;
       const height = clientHeight / unit;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setSize(clientWidth, clientHeight);
+      // A new row of dice changes the camera zoom. Resizing an unchanged canvas would clear it.
+      const ratio = Math.min(window.devicePixelRatio, 2);
+      if (renderer.getPixelRatio() !== ratio || view.width !== clientWidth || view.height !== clientHeight) {
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(clientWidth, clientHeight);
+      }
       camera.position.z = Math.max(width, height) * CAMERA_HEIGHT;
       camera.fov = 2 * MathUtils.radToDeg(Math.atan(height / 2 / camera.position.z));
       camera.aspect = width / height;

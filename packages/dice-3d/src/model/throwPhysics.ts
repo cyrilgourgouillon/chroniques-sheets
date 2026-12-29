@@ -79,6 +79,8 @@ export interface LaunchPoint extends TablePoint {
 }
 
 export interface ThrowMotion {
+  /** A flat-topped hexagon with vertices at the midpoints of the left and right edges. */
+  hexagonal?: boolean;
   random?: () => number;
   /** A throw by hand: where each die leaves from, and the direction and speed they share. */
   gesture?: { origins: LaunchPoint[]; heading: number; speed: number };
@@ -143,7 +145,7 @@ function addPlane(world: World, position: Vec3, normal: Vec3, material: Material
   world.addBody(plane);
 }
 
-function createTable(width: number, height: number) {
+function createTable(width: number, height: number, hexagonal: boolean) {
   const world = new World({ gravity: new Vec3(0, 0, -65), allowSleep: true });
   const solver = new GSSolver();
   solver.iterations = 12;
@@ -153,8 +155,19 @@ function createTable(width: number, height: number) {
   // Slippery walls: a die cannot come to rest propped up against the edge of the screen.
   world.addContactMaterial(new ContactMaterial(DIE_SURFACE, WALL_SURFACE, { friction: 0, restitution: 0.42 }));
   addPlane(world, new Vec3(), UP, TABLE_SURFACE);
-  addPlane(world, new Vec3(-width / 2, 0, 0), new Vec3(1, 0, 0), WALL_SURFACE);
-  addPlane(world, new Vec3(width / 2, 0, 0), new Vec3(-1, 0, 0), WALL_SURFACE);
+  if (hexagonal) {
+    // Each pair of side walls passes through one tip. Their inward normals
+    // follow |x| + width / (2 * height) * |y| = width / 2.
+    for (const x of [-1, 1]) {
+      for (const y of [-1, 1]) {
+        const inward = new Vec3(-x, (-y * width) / (2 * height), 0).unit();
+        addPlane(world, new Vec3((x * width) / 2, 0, 0), inward, WALL_SURFACE);
+      }
+    }
+  } else {
+    addPlane(world, new Vec3(-width / 2, 0, 0), new Vec3(1, 0, 0), WALL_SURFACE);
+    addPlane(world, new Vec3(width / 2, 0, 0), new Vec3(-1, 0, 0), WALL_SURFACE);
+  }
   addPlane(world, new Vec3(0, -height / 2, 0), new Vec3(0, 1, 0), WALL_SURFACE);
   addPlane(world, new Vec3(0, height / 2, 0), new Vec3(0, -1, 0), WALL_SURFACE);
   return world;
@@ -282,12 +295,12 @@ function attemptThrow(
   width: number,
   height: number,
   {
-    gesture, power = 1, spin = 1, random = defaultRandom, again,
+    gesture, power = 1, spin = 1, random = defaultRandom, again, hexagonal = false,
   }: ThrowMotion,
 ): Attempt {
-  const world = createTable(width, height);
+  const world = createTable(width, height, hexagonal);
   const between = (min: number, max: number) => min + (max - min) * random();
-  const launchPoints = pickLaunchPoints(sides.length, width, height, random);
+  const launchPoints = pickLaunchPoints(sides.length, hexagonal ? width / 2 : width, height, random);
   const grouped = Boolean(gesture) && sides.length > 1;
 
   /** From where it lies: up, and rather towards the middle of the table. */

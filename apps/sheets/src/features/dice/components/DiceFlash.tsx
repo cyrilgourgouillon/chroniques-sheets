@@ -96,7 +96,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   /** One die of a roll that has already been read. It leaves by itself, even when the others were thrown by hand. */
   const isAgain = roll.table !== undefined;
   const { dismissOnClick } = settings;
-  const { light, dressCard } = useSetColors(set);
+  const { light } = useSetColors(set);
   // Two dice that did not fall together do not stop the sky.
   const [hasConjunction] = useState(() => effects && !reduceMotion && !roll.completes && showsConjunction(roll, set));
   // The tray shows it already.
@@ -116,17 +116,17 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   const critical = settled ? roll.critical ?? undefined : undefined;
 
   const land = useCallback((side: CardSide) => {
-    reveal(roll.id, manual && !isAgain);
+    reveal(roll.id, set, manual && !isAgain);
     setCardSide(side);
     setLandedRoll(roll.id);
-  }, [reveal, roll.id, manual, isAgain]);
+  }, [reveal, roll.id, set, manual, isAgain]);
   const reroll = useCallback((place: number) => rerollDie(roll, place, true), [rerollDie, roll]);
   const aim = useCallback((isAimed: boolean) => setAimedRoll(isAimed ? roll.id : null), [roll.id]);
   const grab = useCallback(() => setGrabbed(true), []);
   const dismiss = useCallback(() => {
-    reveal(roll.id);
+    reveal(roll.id, set);
     setVisible(false);
-  }, [reveal, roll.id]);
+  }, [reveal, roll.id, set]);
   /** No roll is left of dice that were never thrown. */
   const endRitual = useCallback(() => cancel(roll.id), [cancel, roll.id]);
   /** Escape gives up a throw by hand, then closes its result. */
@@ -185,8 +185,8 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
   }, [visible, leaveManualThrow]);
 
   useEffect(() => {
-    if (visible && resultOnly) reveal(roll.id);
-  }, [visible, resultOnly, reveal, roll.id]);
+    if (visible && resultOnly) reveal(roll.id, set);
+  }, [visible, resultOnly, reveal, roll.id, set]);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -215,7 +215,7 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
     };
   }, [dismiss, dismissOnClick, hasTable, holdTime, isAgain, isHeld, manual, resultOnly, settled, visible]);
 
-  if (!visible) return null;
+  if (!visible || resultOnly) return null;
 
   const content = (
     <>
@@ -250,7 +250,6 @@ function DiceThrow({ roll, reduceMotion, settings }: { roll: LoggedRoll; reduceM
               },
               isDouble: hasTable,
             } : undefined}
-            onDress={dressCard}
             onFollowUp={() => { if (roll.followUp) rollAgain(roll.followUp, { inTray: roll.inTray }); }}
           >
             <SecondD20 roll={roll} />
