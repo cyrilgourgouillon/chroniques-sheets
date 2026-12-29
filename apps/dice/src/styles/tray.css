@@ -1,0 +1,88 @@
+/* The tray: a rim of walnut, a line of brass, then the velvet, deeper than its walls. */
+.tray {
+  grid-area: tray;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: max(var(--rim), env(safe-area-inset-top)) max(var(--rim), env(safe-area-inset-right)) var(--rim) var(--rim);
+  background: var(--grain), linear-gradient(135deg, #6b4029, #3d2115 38%, #54301f 62%, #2c160d);
+}
+/* The light on the outer edge of the wood. */
+.tray::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 1px 0 #ffd9a83d, inset 0 0 0 1px #0007; pointer-events: none; }
+.felt {
+  position: relative;
+  container: felt / size;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  background: radial-gradient(ellipse at 42% 34%, #ffffff1f, #1300101a 52%, #0000008a 100%), var(--velvet);
+  box-shadow: 0 0 0 1px #0b0503, 0 0 0 3px var(--brass-deep), 0 0 0 4px var(--brass), 0 0 0 5px #0b0503;
+}
+.felt::before { content: ''; position: absolute; inset: 0; background: var(--nap); mix-blend-mode: overlay; opacity: .42; }
+/* The shadow of the walls. */
+.felt::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 14px 30px -6px #000c, inset 16px 0 34px -12px #000a, inset -8px 0 26px -12px #0008, inset 0 -6px 22px -10px #0007; pointer-events: none; }
+
+.preview, .throw { position: absolute; inset: 0; outline: none; }
+.felt :focus-visible { outline-color: #fff; }
+.preview:has(canvas) .standin { display: none; }
+.standin { position: absolute; inset: 0; margin: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; width: 72%; height: fit-content; max-height: 64%; overflow: auto; }
+.standin .face { width: 3em; }
+.standin .shape { stroke: #fff9; }
+
+.face { display: grid; place-items: center; aspect-ratio: 1; color: #fff; }
+.face > * { grid-area: 1 / 1; }
+.face .shape { width: 100%; height: 100%; }
+.face b { line-height: 1; }
+[data-sides='4'] .face b, .face[data-sides='4'] b { padding-top: 24%; }
+
+/* Each die can be taken, before a roll as after it. */
+.dice-loose { position: absolute; translate: -50% -50%; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.dice-loose[data-grabbed] { z-index: 1; cursor: grabbing; }
+
+/* The result lies on the velvet. The dice slip out from under it. */
+.result { position: absolute; z-index: 2; bottom: clamp(12px, 4.5cqh, 44px); left: 50%; translate: -50%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: calc(100% - 24px); pointer-events: none; }
+.result[data-side='top'] { top: clamp(12px, 4.5cqh, 44px); bottom: auto; }
+/* It is no longer theirs once they are taken. */
+.result { transition: opacity 120ms; }
+.result[data-held] { opacity: 0; }
+/* Without dice, it has the velvet to itself. */
+.felt:not(:has(canvas)) .result { top: 50%; bottom: auto; translate: -50% -50%; }
+.result .dice-flash-result { min-width: min(230px, 100%); }
+@media (prefers-reduced-motion: no-preference) {
+  .result .result-card { animation: laid 170ms ease-out; }
+  @keyframes laid { from { opacity: 0; scale: .96; } }
+}
+/* A shallow tray, such as that of a phone on its side: the total beside its dice. */
+@container felt (max-height: 340px) {
+  .result .dice-flash-result { gap: 3px; width: auto; }
+  .result .dice-critical-title { font-size: 18px; }
+  .result .result-card { border-radius: 11px; }
+  .result .result-card > header { padding: 3px 12px; font-size: 14px; }
+  .result .set-emblem { display: none; }
+  .result .result-totals { padding: 5px 6px; }
+  .result .result-totals > div { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+  .result .dice-flash-total { font-size: 34px; }
+  .result .fallen-dice { max-height: 76px; }
+}
+
+.hint {
+  position: absolute;
+  z-index: 1;
+  bottom: clamp(16px, 8cqh, 72px);
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 3px #000a;
+  pointer-events: none;
+}
+
+/* What belongs to the throw stays with it. */
+.tray-tools { position: absolute; z-index: 3; top: 8px; right: 8px; display: flex; gap: 4px; }
+.tray-tools button { width: 44px; height: 44px; border-radius: 50%; color: #fffc; filter: drop-shadow(0 1px 2px #0009); transition: background 120ms; }
+.tray-tools button:hover:enabled { background: #0004; color: #fff; }

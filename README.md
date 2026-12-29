@@ -1,234 +1,111 @@
-# Chroniques Sheets — Fiche de personnage
+# Chroniques
 
-<https://github.com/cyrilgourgouillon/chroniques-sheets>
+Des outils de jeu de rôle qui vivent dans le navigateur. Ni compte, ni serveur : tout reste chez la personne qui joue, et tout marche hors ligne. L’interface est en français et en anglais.
 
-Chroniques Sheets permet de gérer plusieurs fiches de personnage dans un navigateur. Les fiches sont
-enregistrées localement et peuvent être exportées ou importées en JSON. L’interface est disponible
-en français et en anglais.
+| | |
+| --- | --- |
+| **[Chroniques Sheets](#chroniques-sheets)** | La fiche de personnage, avec ses jets, ses repos et sa table de compagnons. |
+| **[Chroniques Dice](#chroniques-dice)** | Une boîte à dés 3D, sans fiche, pour lancer tout de suite. |
+| **[Le plugin Obsidian](#dans-obsidian)** | Les mêmes dés, dans les notes et avec Dice Roller. |
+
+## Chroniques Sheets
 
 ![La fiche d’Isolde, barde de niveau 7, sur ordinateur et sur téléphone](docs/images/fiche.webp)
 
-## Fonctionnalités
+Toute la fiche tient sur une page : points de vie, défenses, caractéristiques, compétences, attaques, sorts, sac, quêtes et notes. Une forme de dé se lance, un rond se dépense, un nom s’ouvre, et chaque chose se modifie là où elle se lit.
 
-- Toute la fiche sur une seule page : points de vie, défenses, caractéristiques, compétences, attaques, capacités, sorts avec leurs emplacements, sac, quêtes et notes. Chaque jet est à un clic, et chaque chose se modifie là où elle se lit.
-- Expressions de dés personnalisées pour les armes, les sorts, les capacités et les objets, liées à la fiche si on veut : `1d8+{{dex}}` suit le modificateur de Dextérité.
-- Portrait pixel-art personnalisable, à partager avec sa table : les compagnons s’assoient autour d’une même table et viennent aux repos.
-- Calculs automatiques pour bonus et emplacements de sorts, y compris la magie de pacte de l’occultiste.
-- Dés 3D, jets et historique des derniers lancers, avec avantage et dés à garder (`4d6kh3`).
-- Une recherche qui trouve et qui agit : un nom, un nombre signé, des dés ou une commande.
-- Sur téléphone, la fiche se lit par chapitres, avec les PV et la CA toujours en vue.
-- Tour rapide guidé, proposé avec le premier personnage, et des guides pour chaque moment : faire un jet, se battre, lancer un sort, se reposer, monter de niveau, remplir sa fiche. Ils éclairent les bons endroits sans rien changer, depuis l’aide (`?`) ou la recherche.
-- Suivi du combat tour par tour, pour qui le veut, et bilan de séance à partager en image.
-- Un thème par classe, ceux des éditeurs de code les plus connus et quelques ambiances, sur tuiles claires ou sombres.
-- Des paramètres rangés en cinq sections (apparence, affichage, dés, lancers, organisation des blocs) et des raccourcis clavier (`?` pour la liste), qu’on peut couper.
-- Sauvegarde auto, import/export JSON et mode hors ligne.
-- Le JSON de la fiche se lit et se modifie sur place, en arbre ou en texte, sur ordinateur comme sur téléphone (`Fichier`, ou `json` dans la recherche).
-- Liaison directe avec un fichier JSON sur Chrome, Edge et Vivaldi pour ordinateur.
+- **Plusieurs personnages**, enregistrés à mesure, exportés et importés en JSON. Sur Chrome, Edge et Vivaldi pour ordinateur, une fiche peut rester liée à un fichier.
+- **Les calculs se font seuls** : bonus, emplacements de sorts selon la classe, magie de pacte, bourse qui fait la monnaie. Une valeur saisie passe toujours devant.
+- **Des jets liés à la fiche** pour les armes, les sorts et les objets : `1d8+{{dex}}` suit le modificateur de Dextérité.
+- **Rien ne se perd** : l’historique garde les 100 dernières modifications, dit chacune en clair (« Dégâts −7 », « Bourse +10 po »), et ce qu’on annule peut se rétablir.
+- **Un tour rapide** avec le premier personnage, puis un guide pour chaque moment : faire un jet, se battre, lancer un sort, se reposer, monter de niveau.
 
-## Nouveautés depuis la 6.0
+Les fichiers JSON de toutes les versions précédentes s’ouvrent tels quels. Pour essayer avec une fiche remplie, importez [docs/exemple-personnage.json](docs/exemple-personnage.json).
 
-Les fichiers JSON des versions précédentes s’ouvrent tels quels.
+### Sur téléphone
 
-**La fiche**
-
-- Une seule page remplace la fiche et le résumé de combat : un bandeau avec les PV, les défenses et les repos, puis un bloc par arme, capacité, sort et quête. Une forme de dé se lance, un rond se dépense, un nom s’ouvre.
-- Chaque chose se modifie dans son volet, avec le résultat en direct et « Annuler » pour revenir en arrière. L’historique garde les 100 dernières modifications, dit chacune en clair (« Dégâts −7 », « Bourse +10 po »), et ce qu’on annule peut se rétablir.
-- Les états, la concentration, les munitions, les repos et la montée de niveau proposent le bon jet et montrent ce qui change avant de valider.
-- Les emplacements de sorts suivent le rythme de la classe, ou le nombre qu’on veut pour un multiclassage.
-- La bourse fait la monnaie, convertit les pièces et compte le tout en or.
-- Sur téléphone, la fiche se lit par chapitres, avec le d20 au centre de la barre du bas.
+La fiche se lit par chapitres, avec les PV et la CA toujours en vue et le d20 au centre de la barre du bas.
 
 ![Les chapitres de la fiche sur téléphone : combat, tests, magie, et le lancer de dés](docs/images/telephone.webp)
 
-**À la table**
+### À la table
 
+- La recherche (`Ctrl`/`⌘` + `K` ou `/`) trouve et agit. Elle comprend ce qui se dit en jeu : `-12/2`, `rapière x3`, `athlétisme dd 15`, `+empoisonné 3`, `20 po en pp`, `note Brok nous a trahis`. Elle répond aussi aux questions rapides (`ca`, `perception passive`, `xp`), ouvre chaque réglage, et change le thème ou les dés avec un aperçu.
 - Le bouton « Combat » (`T`) compte les tours, les actions qu’il reste et la durée des effets.
-- La recherche (`Ctrl`/`⌘` + `K` ou `/`) comprend ce qui se dit en jeu : `-12/2`, `rapière x3`, `athlétisme dd 15`, `+empoisonné 3`, `20 po en pp`, `note Brok nous a trahis`.
+- Les états, la concentration, les munitions, les repos et la montée de niveau proposent le bon jet et montrent ce qui change avant de valider.
+- Le bilan de séance (`S`) retient les 20, les 1, les dégâts, les soins et l’or, et tient sur une image à partager. Les statistiques complètes comptent tout depuis le premier lancer, comme un bloc du bestiaire. La créature, c’est vous.
 - « Garder l’écran allumé » évite qu’une tablette s’endorme entre deux tours.
-- Le bilan de séance (`S`) retient les 20, les 1, les dégâts, les soins et l’or, et tient sur une image à partager.
-- Elle répond aussi aux questions rapides (`ca`, `perception passive`, `xp`), ouvre chaque panneau et chaque réglage, et change le thème, les dés ou leur couleur avec un aperçu.
-- Les statistiques complètes, depuis le bilan ou la recherche, comptent tout depuis le premier lancer : la moyenne de chaque dé, les 1 sauvés par un avantage, la plus longue attente d’un 20. Elles se lisent comme un bloc du bestiaire, et la créature, c’est vous.
 
 ![Quatre recherches, le suivi d’un tour, un bilan de séance et le haut des statistiques complètes](docs/images/a-la-table.webp)
 
-**Les dés**
+### Les dés
 
 - Une barre en bas de la page garde les dés seuls, les jets favoris et le dernier résultat sous la main.
-- À la main, la force et la rotation viennent du geste, même avec plusieurs dés. Et sans « Animer les dés », le résultat s’affiche aussitôt.
-- Au doigt, toucher un bonus propose l’avantage, le jet normal ou le désavantage. Et si on y pense trop tard, « J’avais l’avantage », sous le résultat, lance le second d20 sans toucher au premier. Un réglage fait partir le dé aussitôt, pour qui préfère choisir le mode avant ou après.
-- Un dé qui s’est arrêté se relance d’un clic ou d’un toucher : le 1 d’une attaque, le 1 ou le 2 d’une arme lourde. Un halo blanc montre celui qu’on vise, les autres ne bougent pas, et le jet ne compte qu’une fois. Les petits dés du résultat font la même chose, même sans « Animer les dés ».
-- Des jeux de dés se gagnent en jouant. Chacun fête le 20 naturel et rate le 1 naturel à sa façon, et le plus rare ne se donne pas. Le résultat s’affiche dans la matière et l’écriture des dés lancés. « Voir le 20 naturel » et « Voir le 1 naturel » les montrent sans rien compter, et un réglage coupe ces effets.
-- Le d20 porte la couleur du thème, celle de son jeu ou l’une de six gemmes : c’est au choix. Un jeu qui n’a qu’une couleur la prend en entier, jusqu’à son 20 et son 1 naturels. « Au hasard » sort d’autres dés à chaque lancer.
+- Lancés à la main, ils prennent la force et la rotation du geste, même à plusieurs.
+- Au doigt, toucher un bonus propose l’avantage, le jet normal ou le désavantage. Et si on y pense trop tard, « J’avais l’avantage », sous le résultat, lance le second d20 sans toucher au premier.
+- Un dé arrêté se relance d’un clic, sans bouger les autres : le 1 d’une attaque, le 1 ou le 2 d’une arme lourde.
+- Des jeux de dés se gagnent en jouant. Chacun fête le 20 naturel et rate le 1 naturel à sa façon, dans sa matière et son écriture, et le plus rare ne se donne pas.
+- Le d20 porte la couleur du thème, celle de son jeu ou l’une de six gemmes.
 
 ![Le 20 naturel de cinq jeux de dés, et un sixième qui reste à trouver](docs/images/des.webp)
 
-**Le personnage**
+### Le personnage et ses compagnons
 
-- Le portrait, toujours en pixels, vit ce que la fiche raconte. L’atelier (`A`) a plus de coiffures, de barbes, de tenues et de décors.
-- Un repos long se passe au coin du feu, un repos court à l’ombre d’un chêne. Un sur cinq a quelque chose à montrer. Une fois le repos fini, une lumière passe sur la fiche et ce qui est revenu s’allume.
+- Le portrait, toujours en pixels, vit ce que la fiche raconte. L’atelier (`A`) a des coiffures, des barbes, des tenues et des décors.
+- Un repos long se passe au coin du feu, un repos court à l’ombre d’un chêne. Un sur cinq a quelque chose à montrer.
+- « Copier mon portrait » donne un texte à envoyer à ses amis. Coller le leur, ou leur fiche entière, les fait asseoir à sa table (`C`), à huit au plus. Rien ne se synchronise tout seul : recoller un portrait le met à jour.
+- À chaque repos, l’un d’eux dort de l’autre côté du feu ou partage le repas, et « Photo de groupe » met toute la tablée sur une image.
 
 ![La liste des personnages, l’atelier d’avatar et les scènes des deux repos](docs/images/personnage.webp)
 
-**Les compagnons**
-
-- Dans l’atelier d’avatar (`A`), « Copier mon portrait » copie le JSON du portrait à envoyer à ses amis. « Partager mon portrait », dans la fenêtre Compagnons, utilise le même format.
-- Il suffit de coller celui d’un ami, ou sa fiche entière, pour le faire asseoir à sa table (`C`). Huit places, et ses propres personnages y ont droit aussi. Recoller un portrait le met à jour : rien ne se synchronise tout seul.
-- À chaque repos, l’un d’eux dort de l’autre côté du feu ou partage le repas.
-- « Photo de groupe » met toute la tablée, ses noms et la date sur une image à partager.
-- L’auberge n’est que leur point de rendez-vous. Selon ce que vit le personnage, on les retrouve parfois ailleurs.
-
 ![Une tablée qui trinque, puis un repos long et un repos court à deux](docs/images/compagnons.webp)
 
-**L’apparence**
+### L’apparence
 
-- Chaque thème a ses barres, son métal, la coupe de ses blocs et un bandeau qui coule d’une de ses couleurs à l’autre. Darkula, Monokai, Solarized, Commit et Synthwave écrivent la fiche avec leur coloration syntaxique.
-- « Tuiles sombres » assombrit les blocs et les fenêtres de tous les thèmes qui n’ont pas les leurs.
+- Un thème par classe, ceux des éditeurs de code les plus connus et quelques ambiances, sur tuiles claires ou sombres. Chacun a ses barres, son métal et la coupe de ses blocs.
 - Les blocs s’arrangent dans les paramètres, sur une vue réduite de la page (`B`).
+- Les raccourcis clavier (`?` pour la liste) peuvent se couper.
+- Le JSON de la fiche se lit et se modifie sur place, en arbre ou en texte, sur ordinateur comme sur téléphone.
 
 ![La même fiche dans huit thèmes, et d’autres qui ne sont pas montrés](docs/images/themes.webp)
 
-**Ce qui ne s’annonce pas**
+### Ce qui ne s’annonce pas
 
-- La première trouvaille ouvre un carnet, qui garde les dés, les rencontres et les secrets. Une pastille signale ce qu’on n’y a pas encore lu, et « Afficher les indices » aide pour le reste.
-- La recherche comprend quelques mots qu’elle ne propose jamais, et le générique a un mot pour qui a tout trouvé.
-- Qui préfère s’en passer a la « Fiche sobre », dans les paramètres : ni trouvailles, ni surprises, et le carnet attend là où on l’a laissé.
+La première trouvaille ouvre un carnet, qui garde les dés, les rencontres et les secrets. « Afficher les indices » aide pour le reste. Qui préfère s’en passer a la « Fiche sobre », dans les paramètres : ni trouvailles, ni surprises, et le carnet attend là où on l’a laissé.
 
-## Démarrage rapide
+## Chroniques Dice
 
-Le projet utilise Node.js 26.14.0 (voir `.nvmrc`).
+![La boîte à dés sur ordinateur, un 20 naturel sur le velours, et sur téléphone](docs/images/dice.webp)
+
+La boîte prend tout un côté de l’écran, et le jet se prépare de l’autre. Sur téléphone, elle est en haut, et les réglages sont sous le pouce.
+
+- **Composer** : touchez les dés, ou écrivez une formule comme `4d6kh3 − 2` ou `d20 + d4 + 3`. Le compteur retire un dé, le clic droit aussi. L’avantage et le désavantage sont à un clic dès qu’il y a un seul d20.
+- **Lancer** : touchez les dés dans la boîte, « Lancer », ou la barre d’espace. Ou prenez-les, et lancez-les d’un geste.
+- **Relancer un seul dé** : touchez-le sur le velours, ou sa valeur dans le résultat.
+- **Garder** : l’étoile met une formule dans les favoris, avec un nom. Les 30 derniers jets restent là, et un clic les relance.
+- **Habiller** : le thème du panneau, le velours, les dés, leur couleur et leur taille se choisissent sans quitter la boîte des yeux.
+
+Elle s’installe comme une application et marche hors ligne. Les réglages coupent les effets des critiques ou l’animation, pour voir le résultat aussitôt.
+
+## Dans Obsidian
+
+Un plugin local donne ces dés à [Dice Roller](https://github.com/Obsidian-TTRPG-Community/dice-roller), qui garde la main sur les formules et les résultats. Le [mode d’emploi](apps/obsidian-dice/README.md) dit comment le fabriquer et l’installer.
+
+## Développer
 
 ```bash
-npm install
-npm run dev      # http://localhost:5173/chroniques-sheets/
-npm run lint
-npm run typecheck
-npm test
-npm run test:e2e
-npm run build
-npm run preview
-npm run photos   # refait les images des jeux de dés, après un changement de leur matière
-npm run icons    # refait le favicon et les icônes de l’application, après un changement du logo
-npm run opening  # refait le dé qui roule pendant l’ouverture, dans index.html
+npm ci
+npm run dev      # Sheets, sur http://localhost:5173/chroniques-sheets/
+npm run dev:dice # Dice, sur http://localhost:5174/chroniques-sheets/dice/
 ```
 
-Les dépendances principales sont React 19, Vite, three.js pour le rendu des dés et cannon-es pour leur physique. ESLint applique les règles Airbnb adaptées à TypeScript
-et React, et `npm run typecheck` vérifie les types avec `tsc` (la CI lance les deux). Les tests
-utilisent le runner natif de Node.js. Les polices sont embarquées via Fontsource, sans appel
-réseau, pour que l’application fonctionne hors ligne dès le premier lancement.
+Le dépôt est un espace de travail Nx : trois applications en TypeScript, et cinq paquets qu’elles partagent. Il demande Node.js 26.14.0 (voir `.nvmrc`).
 
-Les tests E2E utilisent Playwright sur Chromium bureau, et sur mobile émulé pour ce qui dépend de l’écran. Ils se limitent à ce que les tests
-unitaires ne peuvent pas prouver : parcours complets, gestes, téléphone et sécurité des données. `npm run test:e2e`
-construit l’application et la sert en local pour vérifier aussi le chemin de production et le mode hors ligne.
-Installez le navigateur une fois avec `npx playwright install chromium`.
-
-## Organisation du code
-
-Pour s’y retrouver vite : la [carte du code](docs/carte-du-code.md) dit où se trouve quoi et quels fichiers toucher,
-[origine et décisions](docs/decisions.md) pourquoi l’application est faite ainsi.
-
-Le code suit une organisation par fonctionnalité, inspirée de Bulletproof React : le code d’une
-fonctionnalité vit ensemble, tandis que l’application et le code réellement partagé ont leurs propres
-espaces.
-
-- `src/app/` assemble l’application : la page (`SheetPage`), la barre du haut, fournisseurs React, gestion
-  globale des raccourcis, limite d’erreur et intégrations navigateur comme le service worker.
-- `src/features/` contient les domaines fonctionnels : ceux qui remplissent la page (`character`, `combat`,
-  `campaign`, `magic`, `inventory`), ceux qui la modifient ou l’arrangent (`editing` pour les volets,
-  `layout`, `appearance`, `settings`, `history`), et le reste (`dice`, `search`, `shortcuts`,
-  `navigation`, `file-actions`, `session`, `collection` pour le carnet et `surprises` pour ce qui ne s’annonce pas). Les modèles, hooks, données et API propres à un domaine restent
-  dans son dossier. Les composants publics sont exposés par `index.ts`, et les opérations métier pures
-  par `model/index.ts` quand le domaine en a besoin.
-- `src/shared/` contient le code utilisé par plusieurs fonctionnalités. `shared/ui/` regroupe les
-  éléments d’interface (dont `blocks/`, les blocs et cartes de la page), `shared/sheet/` le modèle et l’état de fiche partagés, `shared/preferences/` les
-  réglages propres au navigateur, `shared/hooks/` les hooks
-  communs et `shared/utils/` les utilitaires indépendants du domaine.
-- Une fonctionnalité peut utiliser les exports publics d’une autre fonctionnalité ou les modules de
-  `shared/`. Évitez d’importer ses fichiers internes directement ; si un module est utilisé par
-  plusieurs domaines, déplacez-le vers `shared/` ou exposez-le depuis l’index du domaine propriétaire.
-- Les fichiers `*.test.ts` restent près des modules qu’ils couvrent. `npm test` les exécute avec le
-  runner natif de Node.js.
-- `src/styles/` contient les styles globaux et les contrôles communs. Les styles associés aux fonctionnalités
-  vivent dans leur dossier. `style.css` reste le manifeste CSS : son ordre d’import définit la cascade.
-- `obsidian_plugin/` contient un plugin pour Obsidian, qui donne à Dice Roller les dés de l’application. Il a son propre
-  [mode d’emploi](obsidian_plugin/README.md) et se fabrique avec `npm run build:obsidian`.
-- `public/` contient les ressources statiques copiées telles quelles dans la sortie de production.
-  Les fichiers de `dist/` sont générés par Vite et ne doivent pas être modifiés à la main.
-
-Les imports `@/…` partent de `src/`. Gardez les modules proches du domaine qui en est responsable et
-limitez `shared/` au code qui a réellement plusieurs consommateurs.
-
-## Fonctionnement des données
-
-Au premier lancement de la 4.0.0, l’application migre automatiquement la fiche de `perso_sheet` et la
-sélectionne. La valeur d’origine est conservée. La sauvegarde se poursuit dans `perso_characters`,
-qui contient `schemaVersion`, `activeCharacterId` et `characters`. Chaque entrée est identifiée par
-un UUID et contient `id`, `createdAt`, `updatedAt` et `data` (les champs de la fiche et ses
-réglages). Une collection vide est conservée après la suppression de la dernière fiche.
-
-Le menu **Fichier** permet de choisir une fiche individuelle ou la collection complète dans les
-menus **Charger** et **Sauvegarder**. L’import individuel ajoute une fiche et la sélectionne.
-L’import de collection propose la fusion par défaut. Une collision d’UUID entre deux fiches
-différentes crée un nouvel UUID. Le remplacement demande une confirmation et restaure le
-personnage actif de la sauvegarde.
-
-Le JSON individuel conserve la structure groupée historique. Le
-[guide de création d’un personnage en JSON](docs/structure-json-personnage.md) fournit un
-exemple à copier, décrit chaque champ et détaille les valeurs calculées par la fiche. Pour essayer
-l’application avec une fiche remplie, importez
-[docs/exemple-personnage.json](docs/exemple-personnage.json).
-
-```json
-{
-  "metadata": { "version": "6.3.1", "formatVersion": "2.0" },
-  "character": {
-    "identity": { "characterName": "Kresk", "class": "Guerrier" },
-    "traits": ["Endurance implacable"]
-  },
-  "life": { "level": "5", "hitPoints": { "maximum": "49", "current": "36" } },
-  "characteristics": {
-    "abilities": { "force": "20" },
-    "savingThrows": { "force": "true" },
-    "skills": { "perception": { "proficient": "true" } }
-  },
-  "spells": {
-    "casting": { "ability": "intelligence" },
-    "known": [{ "nom": "Bouclier", "niveau": "1" }]
-  },
-  "spellSlots": {
-    "levels": [{ "level": 1, "slots": [{ "number": 1, "used": "true" }] }]
-  },
-  "weapons": [{ "nom": "Pique", "degats": "1d10 perforant" }],
-  "equipment": {
-    "currency": { "gold": "238" },
-    "inventory": [{ "nom": "Potion", "quantite": "2" }],
-    "magicItems": ["Hache en argent"]
-  },
-  "quests": [{ "titre": "Gnomes en garde", "statut": "terminee" }],
-  "companions": [{ "nom": "Brok", "classe": "Guerrier", "niveau": "5", "espece": "Nain", "avatar_weapon": "axe" }]
-}
-```
-
-Les cases à cocher restent enregistrées sous forme de chaînes `'true'` et `'false'`.
-Les exports utilisent la version définie dans `package.json` pour `metadata.version` et ajoutent
-`metadata.generatedAt`. Le format individuel et le format de collection ont leur propre
-`metadata.formatVersion`. Les exports 3.3.0, dont `metadata.version` vaut `"2.0"`, restent
-importables, tout comme les anciens formats `{ metadata, data }` et `{ metadata, character, lists }`.
-
-### Plusieurs onglets
-
-La sauvegarde locale relit la collection sous un verrou Web Locks et vérifie la dernière version du
-personnage. Chaque onglet conserve son personnage ouvert tant qu’il existe. Le dernier personnage
-sélectionné dans le navigateur s’ouvre au rechargement. Une modification concurrente sur la même
-fiche laisse le brouillon disponible au téléchargement. À la fermeture, un brouillon en attente
-peut être conservé temporairement puis récupéré au prochain démarrage. En cas de conflit, il peut
-être récupéré comme nouveau personnage.
-
-Sans Web Locks, la vérification et l’écriture suivent immédiatement la relecture. Deux écritures
-exactement simultanées gardent une fenêtre de concurrence sur ces navigateurs. Quand les deux
-stockages du navigateur sont indisponibles ou pleins, le brouillon reste en mémoire tant que
-l’onglet est ouvert.
-
-Sur les navigateurs de bureau compatibles avec la File System Access API, le lien vers un fichier
-JSON reste associé au personnage. Le lien 3.3.0 est conservé pour le personnage migré. Les liens
-vers des fichiers restent dans le navigateur. Au retour sur une fiche liée, une divergence avec le
-fichier demande de choisir la version à conserver.
+| Pour… | Lire |
+| --- | --- |
+| lancer, tester, construire | [Développer](docs/developpement.md) |
+| trouver un fichier | [Carte du code](docs/carte-du-code.md) |
+| comprendre un choix | [Origine et décisions](docs/decisions.md) |
+| dessiner un écran | [Règles de l’interface](docs/regles-interface.md) |
+| écrire une fiche en JSON | [Structure du JSON](docs/structure-json-personnage.md) |
+| savoir ce que garde le navigateur | [Ce que garde Sheets](docs/donnees.md) |

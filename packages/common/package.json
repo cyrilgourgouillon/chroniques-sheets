@@ -1,0 +1,11 @@
+{
+  "name": "@chroniques/common",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pixels": "./src/pixels/index.ts",
+    "./offline": "./src/offline.ts"
+  }
+}

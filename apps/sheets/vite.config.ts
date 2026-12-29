@@ -1,0 +1,29 @@
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
+import { offline } from '@chroniques/common/offline';
+
+/**
+ * The stylesheet comes after what shows while the app opens: a browser paints nothing until it has the ones above.
+ * React still waits for it.
+ */
+const openFirst = (): Plugin => ({
+  name: 'open-first',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html) {
+      const sheets = html.match(/\s*<link rel="stylesheet"[^>]*>/g) ?? [];
+      return sheets.reduce((page, sheet) => page.replace(sheet, ''), html).replace('</body>', () => `${sheets.map((sheet) => `  ${sheet.trim()}\n`).join('')}  </body>`);
+    },
+  },
+});
+
+export default defineConfig({
+  plugins: [react(), openFirst(), offline({ name: 'chroniques-sheets', neighbours: ['./dice/'] })],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  base: '/chroniques-sheets/',
+});

@@ -1,0 +1,20 @@
+{
+  "name": "chroniques-dice",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@chroniques/common": "*",
+    "@chroniques/ui": "*",
+    "@chroniques/dice-core": "*",
+    "@chroniques/dice-3d": "*",
+    "@chroniques/dice-react": "*",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

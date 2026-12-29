@@ -1,0 +1,20 @@
+{
+  "name": "@chroniques/dice-react",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./results.css": "./src/results.css",
+    "./shapes.css": "./src/shapes.css",
+    "./chips.css": "./src/chips.css"
+  },
+  "dependencies": {
+    "@chroniques/ui": "*",
+    "@chroniques/dice-core": "*",
+    "@chroniques/dice-3d": "*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

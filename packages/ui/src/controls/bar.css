@@ -1,0 +1,12 @@
+/* The dark strip at the top of an application: its name, then its tools. */
+.bar { border-bottom: 1px solid var(--band-line); background: var(--band); color: var(--on-band); }
+.bar :focus-visible { outline-color: var(--on-band); }
+.bar-brand { overflow: hidden; font: 400 20px var(--display-font); text-overflow: ellipsis; }
+.bar-brand { display: flex; align-items: center; gap: 10px; cursor: default; -webkit-user-select: none; user-select: none; }
+.bar-brand svg { width: 32px; height: 32px; flex: none; }
+.bar-actions { display: flex; gap: 2px; }
+.bar-button { display: inline-flex; min-width: max(38px, var(--finger)); min-height: max(38px, var(--finger)); align-items: center; justify-content: center; gap: 10px; padding: 4px 9px; border-radius: 9px; font-weight: 600; }
+.bar-button:is(:hover, [aria-expanded='true']):not(:disabled) { background: color-mix(in srgb, var(--on-band) 14%, transparent); }
+.bar-button:disabled { opacity: .45; }
+.bar-button span { display: none; }
+.bar-button .line-icon { width: 20px; height: 20px; }

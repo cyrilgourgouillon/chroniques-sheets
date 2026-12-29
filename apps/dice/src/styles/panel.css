@@ -1,0 +1,140 @@
+/* The side of the settings, on parchment. Its bars, switches, fields and buttons are those of `@chroniques/ui`: only their place is said here. */
+.panel {
+  grid-area: panel;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg));
+  color: var(--ink);
+  box-shadow: 4px 0 18px #0009;
+}
+
+.bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; height: 56px; padding: 0 9px 0 max(18px, env(safe-area-inset-left)); }
+.bar-button { min-width: 42px; min-height: 42px; }
+.tabs { display: none; }
+
+.controls { flex: none; padding: 18px 18px 0 max(18px, env(safe-area-inset-left)); }
+.controls fieldset { display: grid; grid-template: 'wells wells' 'formula formula' 'segments segments' 'stepper launch' / 118px minmax(0, 1fr); gap: 12px 10px; }
+.wells { grid-area: wells; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.slot { position: relative; }
+/* The most thrown of all has the largest place. */
+.slot[data-sides='20'] { grid-column: span 2; }
+
+.die, .formula { border: 1px solid var(--border); border-radius: 10px; background: var(--paper); }
+.die { width: 100%; height: 56px; transition: background 120ms, border-color 120ms; }
+.die:hover:enabled { background: color-mix(in oklab, var(--die) 9%, var(--paper)); border-color: var(--die); }
+.die[data-selected='true'] { background: color-mix(in oklab, var(--die) 13%, var(--paper)); border-color: var(--die); box-shadow: inset 0 0 0 1px var(--die); }
+.die .face { width: 36px; font-size: 14px; transition: rotate 420ms cubic-bezier(.2, .8, .3, 1.2); }
+.slot[data-sides='20'] .face { width: 42px; font-size: 16px; }
+.count { position: absolute; top: -8px; right: -6px; width: 25px; height: 25px; border-radius: 50%; background: var(--die); color: #fff; box-shadow: 0 0 0 2px var(--parch); font-size: 13px; font-weight: 700; }
+.count::after { content: ''; position: absolute; inset: -8px -6px -6px; }
+@media (hover: hover) {
+  .count:enabled:hover { background: var(--deep); color: #0000; }
+  .count:enabled:hover::before { content: '−'; position: absolute; color: #fff; font-size: 19px; }
+}
+
+.formula { grid-area: formula; position: relative; display: flex; height: 48px; border-color: color-mix(in oklab, var(--ink-light) 55%, var(--paper)); }
+.formula input { flex: 1; padding: 0 4px 0 14px; border-radius: inherit; font-size: 18px; font-weight: 600; }
+.formula input::placeholder { color: var(--faint); font-weight: 400; }
+.formula input:focus { outline: none; }
+.formula:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 24%, transparent); }
+.formula [aria-invalid='true'] { color: var(--alarm); }
+.formula button { width: max(40px, var(--finger)); color: var(--ink-light); }
+.formula button:hover:enabled { color: var(--accent); }
+.formula button:disabled { visibility: hidden; }
+.star[aria-pressed='true'] { color: var(--gold); }
+.star[aria-pressed='true'] path { fill: var(--yellow); }
+.formula [role='alert'] { position: absolute; z-index: 3; top: calc(100% + 6px); left: 0; padding: 6px 12px; border-radius: 9px; background: #f6dcda; color: #8a1f1b; font-size: 14px; font-weight: 600; box-shadow: 0 3px 12px #0004; }
+
+.controls .stepper { grid-area: stepper; display: flex; height: 50px; background: var(--paper); }
+.controls .stepper button { height: 100%; border-radius: inherit; }
+.controls .segments { grid-area: segments; }
+
+.launch { grid-area: launch; min-height: 50px; padding: 0 12px; font-size: 18px; }
+.launch .shape { width: 24px; height: 24px; fill: none; stroke: currentColor; transition: rotate 420ms cubic-bezier(.2, .8, .3, 1.2); }
+.launch .shape path { stroke: currentColor; opacity: .7; }
+.launch:hover:enabled .shape { rotate: 60deg; }
+.launch kbd { margin-left: 4px; border-color: color-mix(in srgb, currentColor 45%, transparent); background: none; color: inherit; }
+@media (pointer: coarse), (max-width: 1240px) { .launch kbd { display: none; } }
+
+/* What is kept, then what was rolled, down to the bottom of the panel. */
+.lists { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 18px 0 0; }
+.favorites, .history { padding: 10px 18px 0 max(18px, env(safe-area-inset-left)); border-top: 1px solid var(--border); }
+.favorites { flex: none; padding-bottom: 16px; }
+.favorites header, .history header { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+:is(.favorites, .history) h2 { margin-right: auto; }
+h2 { font: 400 21px/1.2 var(--display-font); }
+.quiet { min-height: max(34px, var(--finger)); margin-right: -6px; }
+:is(.favorites, .history) p { color: var(--ink-light); font-size: 14px; }
+
+.favorites ul { display: flex; flex-wrap: wrap; gap: 7px; max-height: 128px; margin: 4px -4px 0; padding: 2px 4px; overflow: auto; }
+.favorites li { max-width: 100%; }
+/* On two lines: its name, then its formula. */
+.chip { min-height: 42px; max-width: 100%; padding: 3px 11px 3px 8px; line-height: 1.2; }
+.chip b { display: block; overflow-wrap: anywhere; }
+.chip small { display: block; color: var(--ink-light); font-size: 13px; font-weight: 400; }
+.favorites ul[data-editing] { flex-direction: column; flex-wrap: nowrap; }
+.favorites [data-editing] li { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) auto max(40px, var(--finger)); align-items: center; gap: 8px; }
+.favorites .typed { font-size: 16px; font-weight: 600; }
+.favorites [data-editing] small { color: var(--ink-light); font-size: 13px; }
+
+.history { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.history ol { flex: 1; min-height: 0; margin: 0 -18px; padding: 0 10px; overflow: auto; overscroll-behavior: contain; }
+.history li + li { border-top: 1px solid color-mix(in oklab, var(--border) 65%, transparent); }
+.history li button { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: baseline; justify-items: stretch; width: 100%; padding: 2px 8px; font-weight: 400; text-align: left; }
+.history li button:hover:enabled { background: var(--tint); }
+.history time { color: var(--ink-light); font-size: 13px; font-variant-numeric: tabular-nums; }
+.history .roll-line strong { font-size: 22px; }
+.history .roll-line[data-critique='reussite'] strong { color: var(--gold-text); }
+.history .roll-line[data-critique='echec'] strong { color: var(--alarm); }
+.history .fallen-die .shape { width: 24px; height: 24px; }
+.history .fallen-die b { font-size: 11.5px; }
+
+/* On a phone the panel only keeps what is needed to roll. The rest opens from the bar, at the bottom as on a sheet. */
+@media (max-width: 679px) and (orientation: portrait), (max-width: 560px), (max-height: 460px) {
+  .lists { display: none; }
+  .bar { display: none; }
+  .tabs { display: flex; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); }
+  .tabs span { white-space: nowrap; }
+  .controls { padding: 14px 12px 12px; }
+  .controls fieldset { grid-template: 'wells wells' 'formula stepper' 'segments launch' / minmax(0, 1fr) 118px; gap: 9px 8px; }
+  .wells { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .slot[data-sides='20'] { grid-column: auto; }
+  .die { height: 48px; }
+  .die .face, .slot[data-sides='20'] .face { width: min(34px, 84%); font-size: 13px; }
+  .formula, .controls .stepper { height: 46px; }
+  .formula input { padding-left: 12px; font-size: 17px; }
+  .controls .segments span { padding: 0 2px; font-size: clamp(12px, 3.35vw, 14px); }
+  .launch { min-height: 46px; font-size: 17px; }
+}
+/* The narrowest ones: the formula and the bonus are read first. */
+@media (max-width: 380px) {
+  .controls fieldset { grid-template-columns: minmax(0, 1fr) 112px; }
+  .formula button { width: 36px; }
+  .launch .shape { display: none; }
+}
+@media (orientation: portrait), (max-width: 560px) { .panel { box-shadow: 0 -4px 18px #0008; } }
+
+/* A tablet held upright has room for both: the dice to roll, and what was rolled. */
+@media (min-width: 680px) and (orientation: portrait) {
+  .panel { display: grid; grid-template: 'bar bar' auto 'controls lists' 334px / minmax(0, 1fr) minmax(0, 1fr); padding-bottom: env(safe-area-inset-bottom); }
+  .bar { grid-area: bar; padding-inline: 24px 15px; }
+  .controls { grid-area: controls; padding-left: 24px; }
+  .lists { grid-area: lists; margin: 8px 0 0; padding: 0; border-left: 1px solid var(--border); }
+  .favorites { border-top: 0; }
+}
+/* A phone on its side: every row counts. */
+@media (max-height: 460px) and (min-width: 561px) {
+  .panel { justify-content: space-between; }
+  .controls { padding: 14px 12px 0 max(12px, env(safe-area-inset-left)); }
+  .controls fieldset { grid-template: 'wells wells' 'formula formula' 'segments segments' 'stepper launch' / 118px minmax(0, 1fr); gap: 8px 7px; }
+  .wells { gap: 4px; }
+  .die, .formula, .controls .stepper { height: 44px; }
+  .controls .segments span { font-size: 13px; }
+  .launch { min-height: 44px; }
+  /* The icons speak for themselves. Their names still show under a mouse, and are read aloud. */
+  .tabs { padding: 0 6px 0 max(6px, env(safe-area-inset-left)); }
+  .tabs > button { min-height: 46px; }
+  .tabs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

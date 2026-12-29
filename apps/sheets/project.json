@@ -1,0 +1,25 @@
+{
+  "name": "sheets",
+  "projectType": "application",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "build": {
+      "command": "vite build apps/sheets",
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
+    },
+    "test": {
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/docs/**/*",
+        "{workspaceRoot}/AGENTS.md",
+        "{workspaceRoot}/.agents/**/*",
+        "{workspaceRoot}/.claude/**/*"
+      ],
+      "command": "node --import tsx --test \"apps/sheets/src/**/*.test.ts\" \"apps/sheets/src/**/*.test.tsx\""
+    }
+  }
+}

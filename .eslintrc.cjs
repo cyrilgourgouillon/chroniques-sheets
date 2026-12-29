@@ -1,5 +1,13 @@
+const { existsSync, readdirSync } = require('node:fs');
+
+const projectsOf = (folder) => readdirSync(`${__dirname}/${folder}`).map((name) => `${folder}/${name}`);
+const APPS = projectsOf('apps');
+const WITH_PACKAGE = [...APPS, ...projectsOf('packages')].filter((project) => existsSync(`${__dirname}/${project}/package.json`));
+
 module.exports = {
   root: true,
+  // Ambient class signatures have no bodies for ESLint 8 to walk. Checked by tsc.
+  ignorePatterns: ['apps/obsidian-dice/src/obsidian.d.ts'],
   env: {
     browser: true,
     es2022: true,
@@ -36,6 +44,20 @@ module.exports = {
     },
   },
   rules: {
+    // Cross-workspace imports must go through the package exports.
+    'import/no-relative-packages': 'error',
+    'import/no-restricted-paths': ['error', {
+      zones: [
+        { target: './packages', from: './apps' },
+        // Read from the folder: a new application is kept apart from the others at once.
+        ...APPS.map((app) => ({ target: `./${app}`, from: APPS.filter((other) => other !== app).map((other) => `./${other}`) })),
+        { target: './apps/obsidian-dice', from: './packages/dice-react' },
+        { target: './packages/common', from: ['./packages/ui', './packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/ui', from: ['./packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/dice-core', from: ['./packages/ui', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/dice-3d', from: ['./packages/ui', './packages/dice-react'] },
+      ],
+    }],
     'import/extensions': ['error', 'ignorePackages', {
       js: 'never',
       jsx: 'never',
@@ -66,10 +88,18 @@ module.exports = {
   },
   overrides: [
     {
+      // Obsidian supplies this module at runtime.
+      files: ['apps/obsidian-dice/src/*.ts'],
+      rules: { 'import/no-unresolved': ['error', { ignore: ['^obsidian$'] }] },
+    },
+    {
       // build configuration and tests only run with the dev dependencies installed
-      files: ['vite.config.ts', '**/*.test.ts', '**/*.test.tsx', 'src/test/**'],
+      files: ['**/vite.config.ts', '**/*.test.ts', '**/*.test.tsx', 'apps/sheets/src/test/**'],
       rules: {
-        'import/no-extraneous-dependencies': ['error', { devDependencies: true }],
+        'import/no-extraneous-dependencies': ['error', {
+          devDependencies: true,
+          packageDir: [__dirname, ...WITH_PACKAGE],
+        }],
       },
     },
     {

@@ -1,0 +1,9 @@
+/* On a phone, what an application is made of stands at the bottom, under the thumb. It is cut in the same band as the bar. */
+.tabs { display: flex; align-items: flex-start; padding: 7px 6px 0; border-top: 1px solid var(--band-line); background: var(--band); color: color-mix(in srgb, var(--on-band) 80%, transparent); }
+.tabs button { touch-action: manipulation; }
+.tabs > button { position: relative; display: grid; flex: 1 1 0; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 52px; border-radius: 12px; font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+.tabs > button > .line-icon { width: 23px; height: 23px; }
+.tabs :focus-visible { outline-color: var(--on-band); }
+/* The one that is open catches the light, over a thread of gold. */
+.tabs > [aria-current] { background: radial-gradient(ellipse 60% 74% at 50% 46%, color-mix(in srgb, var(--glint) 24%, transparent), transparent); color: var(--glint); }
+.tabs > [aria-current]::after { content: ''; position: absolute; bottom: -2px; left: 50%; width: 22px; height: 3px; border-radius: 2px; background: var(--glint); box-shadow: 0 0 8px color-mix(in srgb, var(--glint) 70%, transparent); translate: -50%; }

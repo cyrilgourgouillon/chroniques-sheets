@@ -1,0 +1,8 @@
+/* Everything that is pressed, chosen or typed, the same in every application. It counts on `tokens.css` and on a theme. */
+@import './buttons.css';
+@import './fields.css';
+@import './segments.css';
+@import './window.css';
+@import './drawer.css';
+@import './bar.css';
+@import './tabs.css';

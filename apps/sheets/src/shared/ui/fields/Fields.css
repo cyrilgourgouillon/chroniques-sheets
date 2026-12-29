@@ -1,0 +1,7 @@
+/* What the choices of a sheet add to those of `@chroniques/ui`: the shape of a die, the colour of an ability. */
+.choice .shape { width: 17px; height: 17px; }
+.choice input:checked + span .shape { --die: var(--on-accent); }
+.choice [data-ability] span { flex-direction: column; gap: 0; min-width: 52px; padding: 5px 6px; line-height: 1.2; }
+.choice [data-ability] b { color: var(--ability-text); font-size: 14px; font-weight: 700; }
+.choice [data-ability] input:checked + span { border-color: var(--ability); background: var(--ability); }
+.choice [data-ability] input:checked + span b { color: #fff; }

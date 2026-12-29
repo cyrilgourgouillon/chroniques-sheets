@@ -1,0 +1,21 @@
+@import '@chroniques/ui/tokens.css';
+
+/* What a phone keeps at the bottom of the screen: the bar of the chapters, the turn in hand during a fight, and the die above them. */
+@media (max-width: 760px) {
+  body {
+    --chapters-height: calc(66px + max(0px, env(safe-area-inset-bottom) - 6px));
+    --turn-height: 59px;
+    --foot: var(--chapters-height);
+    /* Clear of the die. */
+    --above-foot: calc(var(--foot) + 52px);
+  }
+
+  body:has(.turn:not(.quick-tour-sample .turn)) { --foot: calc(var(--chapters-height) + var(--turn-height)); }
+}
+
+/*
+ * Breakpoints. Custom properties cannot be used inside @media: keep new queries on these values.
+ *
+ *   max-width 1240px  two columns become one, beside the skills
+ *   max-width  760px  phones: one chapter at a time, panels rise from the bottom
+ */

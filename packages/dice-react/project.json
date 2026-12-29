@@ -1,0 +1,11 @@
+{
+  "name": "dice-react",
+  "projectType": "library",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "test": {
+      "command": "node --import tsx --test \"packages/dice-react/src/**/*.test.tsx\""
+    }
+  }
+}

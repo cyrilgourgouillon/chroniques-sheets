@@ -1,0 +1,31 @@
+/* The buttons and the small signs of every application. One full button at most on a screen: `.primary`. */
+
+.line-icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.primary { display: inline-flex; min-height: max(40px, var(--finger)); align-items: center; justify-content: center; gap: 8px; padding: 6px 16px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.primary:hover { background: color-mix(in oklab, var(--accent) 86%, #000); }
+.primary:disabled { background: var(--border); color: var(--ink-light); }
+.secondary { min-height: max(40px, var(--finger)); padding: 6px 16px; border-radius: 9px; font-weight: 600; }
+.secondary:hover { background: var(--tint); }
+/* A discreet action, next to what it acts on. */
+.quiet { min-height: max(30px, var(--finger)); padding: 2px 6px; border-radius: 6px; color: var(--accent); font-size: 14px; font-weight: 600; }
+.quiet:hover:not(:disabled) { background: var(--tint); }
+.quiet:disabled { color: var(--ink-light); opacity: .7; }
+/* A sign on its own: more, less, close. */
+.step { display: inline-grid; min-width: max(30px, var(--finger)); height: max(30px, var(--finger)); place-items: center; border-radius: 8px; color: var(--accent); font-size: 18px; font-weight: 700; line-height: 1; }
+.step:hover:not(:disabled) { background: var(--tint); }
+.step:disabled { color: var(--ink-light); opacity: .5; }
+
+/* A framed button, among others of the same weight. */
+.framed { min-height: max(40px, var(--finger)); padding: 7px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--parch); font-weight: 600; }
+.framed:hover:not(:disabled) { border-color: var(--accent); }
+.framed:disabled { color: var(--ink-light); opacity: .7; }
+
+.hint { color: var(--ink-light); font-size: 14px; }
+.hint[data-error] { color: var(--alarm); }
+
+kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; background: var(--parch); color: var(--ink-light); font: 600 12px/1.35 var(--ui-font); text-align: center; white-space: nowrap; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .quiet { display: inline-flex; min-width: var(--finger); align-items: center; }
+}

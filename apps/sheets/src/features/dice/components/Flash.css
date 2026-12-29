@@ -1,0 +1,167 @@
+/* The dice falling over the page, then their result. */
+.dice-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--yellow);
+  z-index: 120;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dice-manual-dialog {
+  inset: 0 auto auto 0;
+  pointer-events: auto;
+}
+
+.dice-manual-dialog::backdrop {
+  background: transparent;
+}
+
+/* What to do with the waiting dice, in the band of the theme. */
+.dice-manual-tools { position: absolute; inset: max(14px, env(safe-area-inset-top)) auto auto 50%; display: flex; width: max-content; max-width: min(560px, calc(100% - 24px)); align-items: center; gap: 14px; padding: 9px 10px 9px 18px; border: 1px solid var(--band-line); border-radius: 14px; background: var(--band); box-shadow: 0 12px 34px rgba(0, 0, 0, .4); color: var(--on-band); font-size: 14.5px; line-height: 1.35; translate: -50%; }
+.dice-manual-tools button { min-height: 40px; flex: none; padding: 5px 14px; border-radius: 9px; background: color-mix(in srgb, var(--on-band) 14%, transparent); font-weight: 600; }
+.dice-manual-tools button:hover { background: color-mix(in srgb, var(--on-band) 24%, transparent); }
+.dice-manual-tools :focus-visible { outline-color: var(--on-band); }
+
+.dice-manual-die {
+  position: absolute;
+  translate: -50% -50%;
+  width: var(--dice-control-size);
+  height: var(--dice-control-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dice-manual-die[data-grabbed] {
+  z-index: 1;
+  cursor: grabbing;
+}
+
+.dice-manual-die:focus-visible { outline: 2px solid var(--on-band); outline-offset: 2px; }
+
+.dice-backdrop {
+  position: absolute;
+  inset: 0;
+  /* The same from the throw to the end of the scene, on a 20 as on a 1: only an eclipse touches the light of the page. */
+  background-color: rgba(10, 12, 16, .7);
+  animation: dice-backdrop-enter 260ms ease-out both;
+}
+
+/* These dice put out the light for as long as they roll. Only the opacity changes: nothing is painted again. */
+.dice-backdrop:is([data-set='eclipse'], [data-conjunction])::after { content: ''; position: absolute; inset: 0; background: #04050d; opacity: .82; transition: opacity 700ms ease-out; }
+.dice-backdrop[data-set='eclipse'][data-settled='true']::after { opacity: .2; }
+/* Night in the middle of the day, for as long as their scenes last. They start once the die is in the middle. */
+.dice-backdrop[data-set='eclipse'][data-critique='reussite'] { background: none; }
+.dice-backdrop[data-set='eclipse'][data-critique='reussite']::after { opacity: .7; animation: sun-rises 3500ms 360ms linear backwards; }
+.dice-backdrop[data-set='eclipse'][data-critique='echec'] { background: rgb(14 6 12 / .66); }
+.dice-backdrop[data-set='eclipse'][data-critique='echec']::after { background: #0b0206; animation: moon-reddens 3400ms 360ms linear backwards; }
+.dice-backdrop[data-conjunction]::after { opacity: .2; }
+@keyframes sun-rises { 0% { opacity: .94; } 9%, 89% { opacity: .16; } 100% { opacity: .7; } }
+@keyframes moon-reddens { 0% { opacity: .82; } 12%, 86% { opacity: .6; } 100% { opacity: .2; } }
+
+/* Nothing under the dice is clicked. The page still scrolls. */
+.dice-backdrop[data-solid] { pointer-events: auto; }
+
+@keyframes dice-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dice-flash,
+.dice-flight {
+  position: absolute;
+  inset: 0;
+}
+
+/* A die that has stopped, and can be thrown again. The scene lights a white halo under it: see `rerollControls.ts`. */
+.dice-again { position: absolute; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; translate: -50% -50%; }
+.dice-again:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+
+:is(.dice-flash, .dice-backdrop)[data-settled='true'] {
+  animation: dice-flight-fade var(--dice-result-hold) ease-out forwards;
+}
+
+/* The night does not fall again for a die that is thrown again, and nothing goes away while the mouse is on one of them. */
+.dice-backdrop[data-again]:not([data-settled='true']),
+:is(.dice-flash, .dice-backdrop)[data-settled='true'][data-held] { animation: none; }
+
+@keyframes dice-flight-fade {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The result is a small block of the sheet, laid over the table. The dice of a set dress it in their matter: see `@chroniques/dice-react/results.css`. */
+.dice-flash > .dice-flash-result { position: absolute; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px); left: 50%; min-width: min(216px, calc(100% - 24px)); max-width: min(440px, calc(100% - 24px)); translate: -50%; }
+.dice-flash-result[data-side='top'] { top: calc(max(16px, env(safe-area-inset-top)) + 56px); bottom: auto; }
+.result-verdict { margin: 0 14px 12px; padding: 4px 12px; border-radius: 9px; background: #f6dcda; color: #8a1f1b; font-size: 17px; font-weight: 700; text-align: center; }
+.result-verdict[data-success] { background: #dcefdf; color: #1d5a2c; }
+/* A series. The columns are shared: the totals line up at both ends, however many dice are in between. */
+.strikes-heads { display: flex; justify-content: space-between; padding: 9px 18px 0; color: var(--ink-light); font-size: 14px; font-weight: 600; line-height: 1.1; }
+.strikes { display: grid; min-width: 264px; grid-template-columns: auto minmax(min-content, 1fr) auto auto; margin: 0; padding: 4px 8px 6px; list-style: none; }
+.strikes li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 11px; min-height: 42px; padding: 3px 10px; }
+.strikes li + li { border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+.strikes li:is([data-critique='reussite'], [data-critique='reussite'] + li) { border-color: transparent; }
+.strikes strong { min-width: 1.1em; font-size: 27px; font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1; text-align: left; }
+.strikes strong:last-child { text-align: right; }
+.strike-dice { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.strike-dice em { font-size: 14.5px; font-style: normal; font-weight: 700; }
+.strikes li > span:nth-child(3) .fallen-dice { justify-content: flex-end; }
+.strike-verdict { grid-column: 3 / -1; font-size: 15.5px; font-weight: 600; text-align: right; }
+.strikes button.fallen-die::after { inset: -6px -2px; }
+.strikes [data-missed] { color: var(--ink-light); }
+.strikes [data-missed] > :not(:last-child) { opacity: .55; }
+.strikes [data-critique='reussite'] { border-radius: 9px; background: color-mix(in oklab, var(--card-triumph, #c98a12) 15%, transparent); }
+.strikes [data-critique='reussite'] :is(strong, em) { color: var(--card-triumph, #8a5a00); }
+.strikes-total { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding: 7px 18px 11px; border-top: 2px solid var(--border); font-size: 15.5px; font-weight: 600; }
+.strikes-total strong { font-size: 32px; font-variant-numeric: tabular-nums; line-height: 1; }
+.dice-follow-up { width: calc(100% - 24px); min-height: 44px; margin: 0 12px 12px; pointer-events: auto; }
+.dice-follow-up .shape { --die: var(--on-accent); width: 21px; height: 21px; }
+.dice-follow-up .shape path { stroke: var(--accent); }
+/* Remembered a second too late. Quiet: most rolls have nothing to add. */
+.second-d20 { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0 12px 11px; pointer-events: auto; color: var(--card-note, var(--ink-light)); font-size: 14.5px; }
+.second-d20 button { min-height: 36px; padding: 3px 11px; border: 1px solid color-mix(in oklab, currentColor 38%, transparent); border-radius: 9px; color: inherit; font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.second-d20 button:is(:hover, :focus-visible) { border-color: currentColor; background: color-mix(in oklab, currentColor 11%, transparent); }
+@media (pointer: coarse) { .second-d20 button { min-height: 44px; } }
+
+@media (max-height: 479px) {
+  .dice-flash > .dice-flash-result { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .dice-flash-result[data-side='top'] { top: max(12px, env(safe-area-inset-top)); }
+}
+
+.dice-flash > .dice-flash-result {
+  animation: dice-result-reveal 210ms ease-out both;
+}
+
+.dice-flash[data-still] > .dice-flash-result {
+  animation: none !important;
+}
+
+@keyframes dice-result-reveal {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-backdrop,
+  .dice-flash { animation: none !important; }
+}
+
+html[data-reduce-motion='true'] .dice-backdrop,
+html[data-reduce-motion='true'] .dice-flash { animation: none !important; }
+
+@media print {
+  .dice-overlay { display: none; }
+}

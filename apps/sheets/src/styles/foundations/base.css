@@ -1,0 +1,53 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* the section links glide instead of teleporting, unless that is unwelcome */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+html {
+  /* The page does not stretch past its ends: it would show behind the bar. */
+  overscroll-behavior-y: none;
+  background: var(--page-b);
+  font-family: var(--ui-font);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 400 15px/1.45 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The page wears the colour of the theme. On its own layer: on an iPhone, a page background does not stay in place. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(160deg, var(--page-a), color-mix(in oklab, var(--page-a) 45%, var(--page-b)) 55%, var(--page-b));
+}
+
+ul, ol { list-style: none; }
+button, input, select, textarea { color: inherit; font: inherit; }
+button { border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+/* A block that is only focused to be found does not need a frame. */
+[tabindex='-1']:focus-visible { outline: 0; }
+[hidden] { display: none !important; }

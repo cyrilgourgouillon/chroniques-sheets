@@ -37,9 +37,13 @@ jobs:
 
       - run: npm run build
 
+      - run: npm run build:dice
+
+      - run: npm run build:obsidian
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: apps/sheets/dist
 
   e2e:
     uses: ./.github/workflows/e2e.yml

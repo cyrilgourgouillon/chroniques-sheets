@@ -1,0 +1,79 @@
+/*
+ * One side of the screen is the dice box, up to the edges, and the other is where a roll is made ready. That one wears
+ * what Sheets wears: its tokens, its themes, its bar, its parchment. The box is of walnut and brass whatever the theme,
+ * and `--velvet` is its lining.
+ */
+:root {
+  --brass: #f0cf8e;
+  --brass-deep: #8a5c28;
+  /* Streaks of wood, and the nap of the cloth. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.16 .006' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .05 0 0 0 0 .02 1.25 0 0 0 -.45'/%3E%3C/filter%3E%3Crect width='480' height='480' filter='url(%23g)'/%3E%3C/svg%3E");
+  --nap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.63 .43' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(160deg, var(--page-a), var(--page-b));
+  color: var(--ink);
+  font: 15px/1.35 var(--ui-font);
+  -webkit-text-size-adjust: 100%;
+
+  /* The gems of the dice, as the 3D scene picks them. */
+  --d4: #07905c;
+  --d6: #1f5fe0;
+  --d8: #8c35e0;
+  --d10: #d9560f;
+  --d12: #0a8fae;
+  --d20: #d01f45;
+  --dice-dye: none;
+  --dice-tint: var(--dice-dye);
+  --dice-photos: url('@chroniques/dice-3d/photos/own.webp');
+}
+
+/* The d20 takes the colour that was asked for, and the die that had it before takes the ruby. */
+body[data-set='gems'] { --dice-dye: ruby; }
+body[data-color='ruby'] { --dice-dye: ruby; --dice-photos: url('@chroniques/dice-3d/photos/ruby.webp'); }
+body[data-color='amber'] { --d20: #d9560f; --d10: #d01f45; --dice-dye: amber; --dice-photos: url('@chroniques/dice-3d/photos/amber.webp'); }
+body[data-color='emerald'] { --d20: #07905c; --d4: #d01f45; --dice-dye: emerald; --dice-photos: url('@chroniques/dice-3d/photos/emerald.webp'); }
+body[data-color='lagoon'] { --d20: #0a8fae; --d12: #d01f45; --dice-dye: lagoon; --dice-photos: url('@chroniques/dice-3d/photos/lagoon.webp'); }
+body[data-color='sapphire'] { --d20: #1f5fe0; --d6: #d01f45; --dice-dye: sapphire; --dice-photos: url('@chroniques/dice-3d/photos/sapphire.webp'); }
+body[data-color='amethyst'] { --d20: #8c35e0; --d8: #d01f45; --dice-dye: amethyst; --dice-photos: url('@chroniques/dice-3d/photos/amethyst.webp'); }
+[data-sides='100'] { --die: var(--d10); }
+
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--border) #0000; }
+h1, h2, p, ul, ol, fieldset, legend { margin: 0; padding: 0; border: 0; list-style: none; font: inherit; }
+fieldset { min-width: 0; }
+button, input, select { min-width: 0; border: 0; background: none; color: inherit; font: inherit; }
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+canvas { display: block; }
+
+.box {
+  --panel: clamp(300px, 29vw, 400px);
+  --rim: clamp(13px, 2.3vmin, 24px);
+  position: relative;
+  display: grid;
+  grid-template: 'panel tray' minmax(0, 1fr) / var(--panel) minmax(0, 1fr);
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* Held upright, the box is above, and what makes a roll ready is under the thumb. */
+@media (orientation: portrait), (max-width: 560px) {
+  .box { --panel: 100%; grid-template: 'tray' minmax(0, 1fr) 'panel' auto / minmax(0, 1fr); }
+}
+@media (max-height: 460px) and (min-width: 561px) {
+  /* Seven dice side by side, each as wide as a finger, and beside them what the edge of the phone takes. */
+  .box { --panel: calc(clamp(268px, 40vw, 342px) + env(safe-area-inset-left, 0px)); --rim: 11px; }
+}

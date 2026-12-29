@@ -1,0 +1,11 @@
+{
+  "name": "ui",
+  "projectType": "library",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "test": {
+      "command": "node --import tsx --test \"packages/ui/src/**/*.test.ts\""
+    }
+  }
+}

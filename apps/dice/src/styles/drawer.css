@@ -1,0 +1,55 @@
+/* A drawer covers the panel and nothing else: the dice show each choice as it is made. */
+.drawer[data-side] { width: var(--panel); box-shadow: 4px 0 22px #0009; }
+.window-head { min-height: 56px; padding: 0 7px 0 max(18px, env(safe-area-inset-left)); }
+.drawer-body { gap: 18px; padding: 16px 18px max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); overscroll-behavior: contain; }
+.drawer legend, .size label { margin-bottom: 8px; font-size: 15px; font-weight: 700; }
+/* The drawer has the title already. */
+.drawer-body h2 { display: none; }
+.drawer :is(.favorites, .history) { padding: 0; border: 0; }
+.drawer :is(.favorites, .history) header { justify-content: flex-end; min-height: 0; }
+.drawer .favorites ul { max-height: none; }
+
+/* Each theme shows its own colours: its bar, its metal, its parchment and its accent. */
+.themes i { position: relative; flex: none; display: block; width: 52px; height: 34px; overflow: hidden; border-radius: clamp(0px, calc(var(--corner) * .5), 11px); background: linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end)) 0 0 / 100% 13px no-repeat, linear-gradient(var(--gold), var(--gold)) 0 13px / 100% 1.5px no-repeat, linear-gradient(var(--parch), var(--section-bg)); box-shadow: 0 0 0 1px #0003; }
+.themes i::after { content: ''; position: absolute; right: 6px; bottom: 5px; width: 20px; height: 9px; border-radius: 3px; background: var(--accent); }
+.themes summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px 6px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); cursor: pointer; list-style: none; }
+.themes summary::-webkit-details-marker { display: none; }
+.themes summary:hover { border-color: var(--accent); }
+.themes summary strong { flex: 1; font-size: 15px; }
+.themes div { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 6px; padding-top: 12px; }
+.themes button { flex-direction: column; gap: 5px; padding: 6px 2px; border-radius: 9px; font-size: 13.5px; font-weight: 500; }
+.themes button:hover { background: var(--tint); }
+.themes button i { width: 100%; max-width: 84px; height: 38px; }
+.themes [aria-pressed='true'] { background: var(--tint); box-shadow: 0 0 0 2px var(--accent); color: var(--accent); font-weight: 700; }
+
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatches:disabled { opacity: .45; }
+.swatches button { width: max(38px, var(--finger)); height: max(38px, var(--finger)); border-radius: 50%; }
+.swatches i { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 2px 5px #0006, 0 0 0 1px #2e1d1230; }
+/* A set of several colours has none to show. */
+.swatches i[data-own] { background: conic-gradient(var(--d10), var(--d8), var(--d6), var(--d12), var(--d4), var(--d10)); }
+.swatches [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent); }
+
+.size { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.size label { margin: 0; }
+.size button { min-width: 58px; min-height: max(34px, var(--finger)); border-radius: 6px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.size button:hover:enabled { background: var(--tint); }
+.size button:disabled { color: var(--ink); }
+.size input { grid-column: 1 / -1; width: 100%; height: max(34px, var(--finger)); margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.sets legend { grid-column: 1 / -1; }
+.sets button { flex-direction: column; gap: 4px; padding: 9px 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); font-size: 14px; line-height: 1.2; }
+.sets button:hover { border-color: var(--accent); }
+.sets [aria-pressed='true'] { border-color: var(--accent); background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.photo { width: min(118px, 100%); aspect-ratio: 210 / 76; background: var(--dice-photos) 0 var(--row) / 100% auto no-repeat; }
+
+.options { display: grid; gap: 14px; }
+.options .switch { padding-top: 12px; border-top: 1px solid var(--border); }
+
+@media (orientation: portrait), (max-width: 560px) {
+  .drawer[data-side] { inset: auto 0 0; width: 100%; height: min(58svh, 640px); border-radius: 0; box-shadow: 0 -4px 26px #0009; animation-name: drawer-rises; }
+  @keyframes drawer-rises { from { transform: translateY(60px); } }
+  .window-head { min-height: 52px; }
+  .sets { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "common",
+  "projectType": "library",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "test": {
+      "command": "node --import tsx --test \"packages/common/src/**/*.test.ts\""
+    }
+  }
+}
