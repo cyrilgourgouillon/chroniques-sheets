@@ -241,9 +241,12 @@ test('lists a mixed roll in full and preserves history entries saved without a b
   await page.goto('./');
   const expression = '4d20 + 3d12 + 3d10 + d8 + d6';
   await page.getByLabel('Formule').fill(expression);
+  const tray = page.locator('.box');
+  const before = await tray.boundingBox();
   await page.locator('.launch').click();
   const card = page.locator('.status .result-card');
   await expect(card.locator('header')).toHaveText(expression);
+  expect(await tray.boundingBox()).toEqual(before);
   await expect(card.locator('button.fallen-die .shape')).toHaveCount(12);
   await expect(card.locator('[data-sides="12"]')).toHaveCount(3);
   const faces = await card.locator('.fallen-die b').allTextContents();
@@ -258,6 +261,45 @@ test('lists a mixed roll in full and preserves history entries saved without a b
   await expect(rows.nth(1).locator('.fallen-die')).toHaveText(faces);
   await expect(rows.last().locator('strong')).toHaveText('9');
   await expect(rows.last().locator('.fallen-die')).toHaveCount(0);
+});
+
+test('keeps the portrait tray still through a throw, a long result and a reroll', async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 393, height: 659 } : { width: 768, height: 1024 });
+  await page.goto('./');
+  const tray = page.locator('.box');
+  await expect(tray.locator('.preview canvas')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await tray.boundingBox();
+  // A resize during the animation can be invisible by the time the dice land.
+  const monitor = await tray.evaluateHandle((node) => {
+    const sizes = new Set();
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      sizes.add([contentRect.width, contentRect.height].join('x'));
+    });
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      return Array.from(sizes);
+    };
+  });
+  await showAppearance(page);
+  await page.getByLabel('Formule').fill('4d');
+  await expect(page.getByRole('alert')).toBeInViewport();
+  expect(await tray.boundingBox()).toEqual(before);
+  await page.getByLabel('Formule').fill('4d20 + 3d12 + 3d10 + d8 + d6');
+  await page.locator('.launch').click();
+  const card = page.locator('.status .result-card');
+  await expect(card.locator('button.fallen-die')).toHaveCount(12);
+  expect(await tray.boundingBox()).toEqual(before);
+  await expect(card).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.launch')).toBeInViewport({ ratio: 1 });
+  await card.locator('button.fallen-die').last().click();
+  await expect(card.locator('[data-dropped]')).toHaveCount(1);
+  expect(await tray.boundingBox()).toEqual(before);
+  await page.getByRole('button', { name: 'Effacer', exact: true }).click();
+  await expect(card).toHaveCount(0);
+  expect(await tray.boundingBox()).toEqual(before);
+  expect(await monitor.evaluate((read) => read())).toHaveLength(1);
 });
 
 test('keeps a square tray across a resize, with the whole right side reserved in landscape', async ({ page, isMobile }) => {
