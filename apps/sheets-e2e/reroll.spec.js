@@ -33,12 +33,19 @@ test('throws again the die that is clicked, among the others, and counts a singl
   await expect(flash(page).locator('.fallen-die[data-dropped]')).toHaveText('1');
   await expect(flash(page).locator('canvas')).toHaveAttribute('data-dice-count', '2');
   await expect(die(page, 'd20 (12)')).toBeVisible();
+  const result = flash(page).locator('.result-card');
+  const title = await result.locator('header').innerText();
+  const totals = await result.locator('.dice-flash-total').allTextContents();
   await page.keyboard.press('Enter');
   await expect(flash(page)).toHaveCount(0);
 
   const tray = await openDice(page);
   await expect(tray.locator('.tray-log summary b')).toHaveText('1');
-  await expect(tray.locator('.tray-last')).toContainText('10');
+  const latest = tray.locator('.tray-last .result-card');
+  await expect(latest.locator('header')).toHaveText(title);
+  await expect(latest.locator('.dice-flash-total')).toHaveText(totals);
+  await expect(latest.locator('.fallen-die')).toHaveText(['12', '1', '7']);
+  await expect(latest.locator('.fallen-die[data-dropped]')).toHaveText('1');
 });
 
 test('a natural 1 that is thrown again takes its storm away, and a 20 brings its own', ANY_SCREEN, async ({ page }) => {

@@ -39,8 +39,8 @@ button:disabled, select:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 button:hover:enabled { background-color: var(--tint); }
 .icon { width: 19px; height: 19px; flex: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-header, h1, .heading, .controls-heading, .switch, .modifier, .modifier > div, .choices, .size, .options label, .expression { display: flex; align-items: center; }
-header {
+.app-header, h1, .heading, .controls-heading, .switch, .modifier, .modifier > div, .choices, .size, .options label, .expression { display: flex; align-items: center; }
+.app-header {
   height: 57px;
   padding: 0 max(28px, (100% - var(--page-width)) / 2 + 28px);
   gap: 2px;
@@ -50,9 +50,9 @@ header {
 }
 h1 { gap: 10px; font: 400 20px var(--display-font); margin-right: auto; }
 h1 svg { width: 32px; height: 32px; }
-header button { height: 38px; font-size: 14px; }
-header button:hover:enabled, .heading button:hover:enabled, .switch button:hover:enabled { background: #fff2; }
-header :focus-visible, .heading :focus-visible, .controls-heading :focus-visible { outline-color: var(--on-band); }
+.app-header button { height: 38px; font-size: 14px; }
+.app-header button:hover:enabled, .heading button:hover:enabled, .switch button:hover:enabled { background: #fff2; }
+.app-header :focus-visible, .heading :focus-visible, .controls-heading :focus-visible { outline-color: var(--on-band); }
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(410px, 31vw, 480px);
@@ -104,33 +104,15 @@ canvas { display: block; }
 .throw:has(.dice-manual-die[data-grabbed]) .dice-manual-die--numbered { color: transparent; text-shadow: none; }
 .dice-again:enabled:hover, .dice-manual-die:enabled:hover { background: transparent; }
 .status { display: flex; justify-content: center; align-items: center; min-width: 0; height: 86px; margin-top: 12px; color: var(--parch-dark); }
-.status button:hover:enabled { color: var(--red); }
-.result {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 9px 18px;
-  max-width: min(100%, 540px);
-  border-radius: var(--corner);
-  border: 1px solid var(--gold);
-  color: var(--ink);
-  background: linear-gradient(165deg, var(--parch), var(--section-bg));
-  box-shadow: 0 7px 20px #0003;
-}
-.result strong { flex: none; font: 46px/1.3 var(--display-font); color: var(--red); max-width: 50%; overflow: auto hidden; }
-.result > div { min-width: 0; }
-.result > div > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.values { display: flex; align-items: center; gap: 5px; margin-top: 4px; overflow-x: auto; }
-.values button { height: 30px; flex: none; padding: 0 8px; background: var(--paper); border: 1px solid var(--border); border-radius: 6px; }
-.values [data-dropped=true] { text-decoration: line-through; opacity: .6; }
-.table:not(:has(.throw canvas)) .status:has(.result) {
-  position: absolute;
-  inset: 0 0 98px;
-  margin: auto;
-  width: 58%;
-  min-width: min(240px, 100%);
-}
-.table:not(:has(.throw canvas)):has(.result) .stage { margin-bottom: 98px; }
+.status > button:hover:enabled { color: var(--red); }
+.status:has(.result-card) { height: auto; flex: none; }
+.table:has(.throw canvas) .stage { min-height: 180px; }
+/* An instant result sits on the velvet. Its height still contributes to the grid on narrow screens. */
+.table:has(.result-card):not(:has(.throw canvas)) { display: grid; grid-template-columns: minmax(0, 1fr); }
+.table:has(.result-card):not(:has(.throw canvas)) > * { grid-area: 1 / 1; }
+.table:has(.result-card):not(:has(.throw canvas)) .status { margin: auto; width: min(94%, 440px); }
+.table:has(.throw canvas) .status { min-height: 165px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .panel, dialog {
   min-width: 0;
   background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg));
@@ -227,7 +209,8 @@ dialog [aria-pressed=true] { border-color: var(--red); background: var(--tint); 
 .log button, .options label { justify-content: space-between; width: 100%; padding: 14px 8px; overflow-wrap: anywhere; }
 .log button + button, .options label + label { border-top: 1px solid var(--border); }
 .log time { color: var(--ink-light); font-size: 13px; }
-.log strong { color: var(--red); margin-left: auto; font-size: 21px; }
+.log .roll-line { flex: 1; min-width: 0; text-align: left; }
+.log .icon { color: var(--ink-light); }
 .log button:last-child { color: var(--red); justify-content: center; }
 .options input { width: 20px; height: 20px; accent-color: var(--red); }
 .options select { padding: 0 8px; }
@@ -251,12 +234,8 @@ dialog [aria-pressed=true] { border-color: var(--red); background: var(--tint); 
   .box { height: min(98cqh, 94cqw); }
   .well { inset: min(6cqw, 7cqh); }
   .status { font-size: 14px; height: 58px; margin-top: 8px; }
-  .result { gap: 12px; padding: 5px 12px; }
-  .result strong { font-size: 32px; }
-  .values { margin-top: 1px; }
-  .values button { height: 26px; }
-  .table:not(:has(.throw canvas)) .status:has(.result) { inset: 0 0 66px; }
-  .table:not(:has(.throw canvas)):has(.result) .stage { margin-bottom: 66px; }
+  .table:has(.throw canvas) .stage { min-height: 120px; }
+  .table:has(.throw canvas) .status { min-height: 128px; }
   fieldset { padding: 13px 12px 12px; }
   .controls-heading { min-height: 44px; padding: 5px 12px; }
   h2 { font-size: 21px; }
@@ -266,9 +245,9 @@ dialog [aria-pressed=true] { border-color: var(--red); background: var(--tint); 
   .launch { min-height: 42px; }
 }
 @media (max-width: 760px) {
-  header { padding: 0 14px; }
-  header button { padding: 0 8px; }
-  header button span, kbd { display: none; }
+  .app-header { padding: 0 14px; }
+  .app-header button { padding: 0 8px; }
+  .app-header button span, kbd { display: none; }
   .tools { display: block; }
   .choices { gap: 8px; }
   .size { margin-top: 6px; }
@@ -299,7 +278,7 @@ dialog [aria-pressed=true] { border-color: var(--red); background: var(--tint); 
   .face b { font-size: 11px; }
 }
 @media (max-width: 930px) and (max-height: 745px) {
-  header { height: 49px; }
+  .app-header { height: 49px; }
   main { padding-block: 6px; gap: 6px; min-height: calc(100dvh - 49px); grid-template-rows: auto minmax(175px, 1fr) auto; }
   .tools { padding-block: 5px; }
   .size { margin-top: 2px; }

@@ -76,7 +76,7 @@ export function Preview({
 }
 
 type Translate = Parameters<typeof useThrowAnimation>[2]['translate'];
-const labels: Record<Language, Translate> = {
+export const dieLabels: Record<Language, Translate> = {
   fr: (key, values) => ({
     rollDie: `Lancer le d${values?.sides}`,
     rollPercentileTens: 'Lancer les dizaines',
@@ -113,7 +113,7 @@ export function Throw({
     isAnimated: !instant,
     reducedMotion: instant,
     manual: manual && !roll.completes?.again,
-    translate: labels[language],
+    translate: dieLabels[language],
     power: 1,
     spin: 1,
     size: settings.size / 100,

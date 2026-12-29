@@ -294,7 +294,11 @@ test.describe('results', () => {
     await nextRolls(page, [[1, 6], [6, 6], [3, 6], [5, 6]]);
     await expression.press('Enter');
     await expect(tray.getByRole('status')).toHaveText('4d6kh3+2 : 16');
-    await expect(tray.locator('.tray-last [data-dropped]')).toHaveText('1');
+    const latest = tray.locator('.tray-last .result-card');
+    await expect(latest.locator('header')).toHaveText('4d6kh3 + 2');
+    await expect(latest.locator('.dice-flash-total')).toHaveText('16');
+    await expect(latest.locator('.fallen-die[data-dropped]')).toHaveText('1');
+    await expect(latest.locator('.fallen-die[data-sides="6"]')).toHaveCount(4);
 
     await tray.getByRole('button', { name: 'Épingler ce jet' }).click();
     await tray.getByRole('textbox', { name: 'Nom du jet favori' }).fill('Caractéristique');
@@ -362,7 +366,8 @@ test('shows the result at once, without the dice, for who would rather not wait'
   await nextRolls(page, [[4, 6]]);
   await tray.getByRole('textbox', { name: 'Jet personnalisé' }).fill('1d6');
   await tray.getByRole('button', { name: 'Lancer', exact: true }).click();
-  await expect(tray.locator('.tray-last strong')).toHaveText('4');
+  await expect(tray.locator('.tray-last .result-card strong')).toHaveText('4');
+  await expect(flash(page)).toHaveCount(0);
 });
 
 test('gathers the dice in the hand, throws them in one gesture, and remembers the setting', async ({ page, isMobile }) => {

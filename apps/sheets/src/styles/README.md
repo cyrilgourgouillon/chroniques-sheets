@@ -15,8 +15,9 @@ Paths starting with `src/` are relative to this application.
 - `--band` is the dark strip of the theme: the top bar, the dice, the titles of the blocks and of the windows wear it.
 - `src/app/` contains the page and the top bar; `src/features/` groups components and their styles by domain (`character`,
   `editing`, `inventory`, `search`, and others).
-- `src/features/dice/components/` has four: `Rolls.css` for everything that rolls, `Dock.css` for the bar at the bottom,
-  `Flash.css` for the dice that fall over the page, and `ThrowResultCard.css` for what each dice set makes of their result.
+- `src/features/dice/components/` keeps the sheet controls in `Rolls.css`, the dock and tray in `Dock.css`, and the overlay,
+  strikes and follow-up actions in `Flash.css`. The shared result card, history lines and dice set styles come from
+  `@chroniques/dice-react/results.css`. Change those components in `packages/dice-react/src/` to keep all three surfaces in sync.
 
 When a stylesheet maps to one React component, use the exact component basename and casing (for
 example, `Toolbar.tsx` uses `Toolbar.css`). Keep intentionally shared stylesheet names

@@ -45,7 +45,7 @@
 .last-roll-follow-up:hover { background: #fff1be; }
 
 /* The panel of the dice, above the bar. */
-.dice-tray { position: absolute; right: max(20px, calc((100vw - var(--page-width)) / 2 + 28px)); bottom: calc(100% + 10px); display: grid; width: 410px; max-height: min(640px, calc(100dvh - 140px)); align-content: start; gap: 14px; padding: 16px 18px 18px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 16px; background: var(--parch); box-shadow: 0 18px 60px rgba(20, 8, 18, .42); color: var(--ink); animation: tray-rise 180ms ease-out; }
+.dice-tray { position: absolute; right: max(20px, calc((100vw - var(--page-width)) / 2 + 28px)); bottom: calc(100% + 10px); display: grid; width: 410px; max-height: min(740px, calc(100dvh - 110px)); align-content: start; gap: 14px; padding: 16px 18px 18px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 16px; background: var(--parch); box-shadow: 0 18px 60px rgba(20, 8, 18, .42); color: var(--ink); animation: tray-rise 180ms ease-out; }
 @keyframes tray-rise { from { opacity: 0; transform: translateY(12px); } }
 .dice-tray > header { display: flex; align-items: center; gap: 4px; }
 .dice-tray h2 { margin-right: auto; font: 400 23px/1.2 var(--display-font); }
@@ -57,11 +57,12 @@
 .tray-favorites header { display: flex; align-items: center; justify-content: space-between; }
 .tray-favorites ul { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; }
 .tray-favorites li { display: flex; align-items: center; }
-.roll-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 6px 0; }
-.roll-line .fallen-dice { grid-column: 1 / -1; }
-.roll-line strong { grid-column: 2; color: var(--red); font: 400 27px/1.1 var(--display-font); }
-.roll-label { overflow-wrap: anywhere; font-weight: 600; }
-.roll-label small { margin-left: 8px; color: var(--ink-light); font-size: 13px; font-weight: 400; }
+.tray-last, .tray-log { min-width: 0; }
+.dice-tray:has(.tray-log[open]) > .tray-last { display: none; }
+.tray-last .dice-flash-result { margin: 6px auto 0; width: 100%; }
+.tray-last .tray-repeat { margin: 0 12px 10px; color: var(--ink); }
+.tray-last .dice-critical-title { color: var(--ink); filter: none; font-size: 18px; }
+.tray-last .dice-critical-title span { color: inherit; background: none; }
 .tray-log summary { cursor: pointer; }
 .tray-log summary b { margin-left: 8px; color: var(--ink-light); font-weight: 400; }
 .tray-log li + li { border-top: 1px solid color-mix(in oklab, var(--border) 65%, transparent); }
@@ -90,7 +91,7 @@
   .tray-favorites .step { min-width: 34px; }
   .tray-last > h3 { display: none; }
   /* The history takes the place of the rest while it is read. */
-  .dice-tray:has(.tray-log[open]) > :is(form, .tray-favorites, .tray-last) { display: none; }
+  .dice-tray:has(.tray-log[open]) > :is(form, .tray-favorites) { display: none; }
   .tray-log summary { min-height: 32px; align-content: center; }
   .tray-log ol { max-height: calc(100dvh - var(--above-foot) - 290px); overflow-y: auto; overscroll-behavior: contain; }
   .tray-quick .modes { background: var(--section-bg); }

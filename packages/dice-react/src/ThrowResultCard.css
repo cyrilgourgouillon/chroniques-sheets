@@ -20,22 +20,22 @@
 .dice-flash-result:not([data-set='gems']) .result-card { border: var(--card-edge); border-radius: var(--card-round); background: var(--card-paper); }
 .dice-flash-result:not([data-set='gems']) .result-card > header { position: relative; padding-inline: 46px; border-bottom: 1px solid var(--card-line); background: var(--card-band); color: var(--card-title); }
 .dice-flash-result:not([data-set='gems']) .dice-flash-total { color: var(--card-total, var(--ink)); font-family: var(--card-font); letter-spacing: 0; }
-.dice-flash[data-critique='echec'] .dice-flash-result:not([data-set='gems']) .dice-flash-total { color: var(--card-wound); }
+.dice-flash-result[data-critique='echec']:not([data-set='gems']) .dice-flash-total { color: var(--card-wound); }
 .dice-flash-result:not([data-set='gems'], [data-set='billiards'], [data-set='pixels'], [data-set='eclipse']) .fallen-die { --die: var(--card-die); }
 /* On a dark ground, a dark die has a line around it. */
 .dice-flash-result:is([data-set='ember'], [data-set='obsidian'], [data-set='night'], [data-set='code'], [data-set='billiards'], [data-set='phylactery'], [data-set='eclipse']) .fallen-die .shape { stroke: rgb(255 255 255 / .5); stroke-width: 1.7; }
 .set-emblem { position: absolute; top: 50%; left: 14px; width: 21px; height: 21px; overflow: visible; opacity: .92; translate: 0 -50%; }
 
 /* The card and the title take the light of the 20 of the set, instead of the gold of the sheet. */
-.dice-flash[data-critique='reussite'] .dice-flash-result:not([data-set='gems']) .result-card { border-color: var(--card-lit); box-shadow: var(--card-glow, 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 1px rgb(var(--triumph)), 0 0 60px rgb(var(--triumph) / .55)); }
-.dice-flash[data-critique='reussite'] .dice-flash-result:not([data-set='gems']) .dice-critical-title {
+.dice-flash-result[data-critique='reussite']:not([data-set='gems']) .result-card { border-color: var(--card-lit); box-shadow: var(--card-glow, 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 1px rgb(var(--triumph)), 0 0 60px rgb(var(--triumph) / .55)); }
+.dice-flash-result[data-critique='reussite']:not([data-set='gems']) .dice-critical-title {
   --critical-edge: rgb(var(--triumph));
   --critical-tone: color-mix(in oklab, rgb(var(--triumph)) 62%, #fff);
   --critical-ink: linear-gradient(100deg, var(--critical-tone) 0 38%, #fff 50%, var(--critical-tone) 62% 100%);
 }
 
 /* The other half of the evening: the same card, with less light on it. */
-.dice-flash[data-critique='echec'] .dice-flash-result:not([data-set='gems']) .result-card { border-color: var(--card-line); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+.dice-flash-result[data-critique='echec']:not([data-set='gems']) .result-card { border-color: var(--card-line); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
 
 /* Cinders, still warm at the foot. */
 .dice-flash-result[data-set='ember'] {
@@ -180,8 +180,8 @@
   --card-note: #463a52; --card-total: var(--stone);
 }
 .dice-flash-result[data-set='pixels'] .result-card { margin: 4px; overflow: visible; box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line), 0 12px 0 rgb(0 0 0 / .4); }
-.dice-flash[data-critique='reussite'] .dice-flash-result[data-set='pixels'] .result-card { box-shadow: 0 -4px 0 rgb(var(--triumph)), 0 4px 0 rgb(var(--triumph)), -4px 0 0 rgb(var(--triumph)), 4px 0 0 rgb(var(--triumph)), 0 12px 0 rgb(0 0 0 / .4), 0 0 60px rgb(var(--triumph) / .6); }
-.dice-flash[data-critique='echec'] .dice-flash-result[data-set='pixels'] .result-card { box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line), 0 12px 0 rgb(0 0 0 / .4); }
+.dice-flash-result[data-critique='reussite'][data-set='pixels'] .result-card { box-shadow: 0 -4px 0 rgb(var(--triumph)), 0 4px 0 rgb(var(--triumph)), -4px 0 0 rgb(var(--triumph)), 4px 0 0 rgb(var(--triumph)), 0 12px 0 rgb(0 0 0 / .4), 0 0 60px rgb(var(--triumph) / .6); }
+.dice-flash-result[data-critique='echec'][data-set='pixels'] .result-card { box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line), 0 12px 0 rgb(0 0 0 / .4); }
 .dice-flash-result[data-set='pixels'] .result-card > header { border-bottom: 4px solid var(--line); font: 700 17px/1.3 Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace; }
 .dice-flash-result[data-set='pixels'] .set-number { filter: drop-shadow(4px 4px 0 rgb(27 21 34 / .22)); }
 
@@ -264,7 +264,7 @@
 /* A series needs all of the room. */
 .dice-flash-result[data-set='forgotten']:has(.strikes) { --card-paper: var(--skin); }
 /* It is read over the ivy, and over a pale page. */
-.dice-flash .dice-flash-result[data-set='forgotten'] .dice-critical-title { filter: drop-shadow(0 0 2px #1d0d12) drop-shadow(0 0 4px rgb(29 13 18 / .95)) drop-shadow(0 0 12px rgb(29 13 18 / .85)); }
+.dice-flash-result[data-set='forgotten'] .dice-critical-title { filter: drop-shadow(0 0 2px #1d0d12) drop-shadow(0 0 4px rgb(29 13 18 / .95)) drop-shadow(0 0 12px rgb(29 13 18 / .85)); }
 
 /* The moon is in front of the sun: black, and all of the light comes from behind. No colour is left. */
 .dice-flash-result[data-set='eclipse'] {
@@ -303,15 +303,18 @@
   content: '';
 }
 .dice-flash-result[data-set='eclipse'] .result-card { position: relative; }
+/* Keep the rays on the overlay. They would extend beyond the tray and cover its controls. */
+.dice-flash-result[data-side='inline'][data-set='eclipse']::before,
+.dice-flash-result[data-side='inline'][data-set='eclipse'] .result-card::after { display: none; }
 /* Under the title, which has to be read: they leave from the card, not from the two of them. */
-.dice-flash[data-critique='reussite'] .dice-flash-result[data-set='eclipse']::before { inset: -34px -110px -96px; }
-.dice-flash[data-critique='reussite'] .dice-flash-result[data-set='eclipse'] .dice-critical-title { --critical-tone: #e6ebf8; filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 9px rgb(0 0 0 / .9)); }
+.dice-flash-result[data-critique='reussite'][data-set='eclipse']::before { inset: -34px -110px -96px; }
+.dice-flash-result[data-critique='reussite'][data-set='eclipse'] .dice-critical-title { --critical-tone: #e6ebf8; filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 9px rgb(0 0 0 / .9)); }
 /* On a 1, the sun is out: the same card, and nothing behind it. */
-.dice-flash[data-critique='echec'] .dice-flash-result[data-set='eclipse'] { --card-line: #7d818e; --card-glow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 26px rgb(200 208 230 / .2); }
-.dice-flash[data-critique='echec'] .dice-flash-result[data-set='eclipse']::before, .dice-flash[data-critique='echec'] .dice-flash-result[data-set='eclipse'] .result-card::after { display: none; }
-.dice-flash[data-critique='echec'] .dice-flash-result[data-set='eclipse'] .dice-flash-total { filter: none; }
+.dice-flash-result[data-critique='echec'][data-set='eclipse'] { --card-line: #7d818e; --card-glow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 26px rgb(200 208 230 / .2); }
+.dice-flash-result[data-critique='echec'][data-set='eclipse']::before, .dice-flash-result[data-critique='echec'][data-set='eclipse'] .result-card::after { display: none; }
+.dice-flash-result[data-critique='echec'][data-set='eclipse'] .dice-flash-total { filter: none; }
 
-.dice-flash[data-still] .dice-flash-result::before, .dice-flash[data-still] .dice-flash-result .result-card, .dice-flash[data-still] .dice-flash-result .result-card > header::after { animation: none; }
+:is(.dice-flash[data-still] .dice-flash-result, .dice-flash-result[data-still])::before, :is(.dice-flash[data-still] .dice-flash-result, .dice-flash-result[data-still]) .result-card, :is(.dice-flash[data-still] .dice-flash-result, .dice-flash-result[data-still]) .result-card > header::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .dice-flash-result::before, .dice-flash-result .result-card, .dice-flash-result .result-card > header::after { animation: none !important; } }
 html[data-reduce-motion='true'] .dice-flash-result::before, html[data-reduce-motion='true'] .dice-flash-result .result-card, html[data-reduce-motion='true'] .dice-flash-result .result-card > header::after { animation: none !important; }
 

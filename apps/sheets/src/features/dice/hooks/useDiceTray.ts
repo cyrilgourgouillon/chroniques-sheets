@@ -1,6 +1,7 @@
 import {
   useCallback, useMemo, useRef, useState,
 } from 'react';
+import { DEFAULT_DICE_SET, type DiceSetId } from '@chroniques/dice-3d';
 import {
   checkRequest, expressionRequest, performRoll, type ExpressionOptions, type Roll, type RollMode, type RollRequest, withSecondD20, type ForgottenMode, withReroll,
 } from '@chroniques/dice-core';
@@ -33,6 +34,8 @@ interface AwaitedRoll {
 
 interface TrayHistory {
   log: LoggedRoll[];
+  /** Keep the material of the most recent result, including a randomly chosen set. */
+  lastSet: DiceSetId;
   /** The roll in the air, hidden from the history until it lands. */
   pendingId: number | null;
   displayId: number | null;
@@ -41,7 +44,7 @@ interface TrayHistory {
 }
 
 const EMPTY_HISTORY: TrayHistory = {
-  log: [], pendingId: null, displayId: null, thrownByHand: null,
+  log: [], lastSet: DEFAULT_DICE_SET, pendingId: null, displayId: null, thrownByHand: null,
 };
 
 /**
@@ -52,7 +55,7 @@ const EMPTY_HISTORY: TrayHistory = {
  */
 export function useDiceTray() {
   const [{
-    log, pendingId, displayId, thrownByHand,
+    log, lastSet, pendingId, displayId, thrownByHand,
   }, setHistory] = useState(EMPTY_HISTORY);
   const sequence = useRef(0);
   const awaited = useRef<AwaitedRoll | null>(null);
@@ -108,9 +111,10 @@ export function useDiceTray() {
     if (request) roll(request, { inTray, isFinal, onReveal });
   }, [roll]);
 
-  const reveal = useCallback((id: number, isByHand = false) => {
+  const reveal = useCallback((id: number, set: DiceSetId, isByHand = false) => {
     setHistory((current) => (current.pendingId === id ? {
       ...current,
+      lastSet: set,
       // Not before: giving up the throw brings the first roll back.
       log: current.log.filter(({ id: known }) => current.log.every(({ replaces }) => replaces !== known)).slice(0, LOG_LENGTH),
       pendingId: null,
@@ -135,6 +139,7 @@ export function useDiceTray() {
   return useMemo(
     () => ({
       log: pendingId === null ? log : log.slice(1),
+      lastSet,
       lastRoll: displayId !== null && displayId === log[0]?.id ? log[0] : null,
       rolling: pendingId !== null,
       thrownByHand,
@@ -147,6 +152,6 @@ export function useDiceTray() {
       rerollDie,
       clear,
     }),
-    [log, pendingId, displayId, thrownByHand, reveal, cancel, roll, rollCheck, rollExpression, addD20, rerollDie, clear],
+    [log, lastSet, pendingId, displayId, thrownByHand, reveal, cancel, roll, rollCheck, rollExpression, addD20, rerollDie, clear],
   );
 }

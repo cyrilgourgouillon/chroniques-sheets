@@ -28,7 +28,7 @@
 @import './src/features/dice/components/Dock.css';
 @import './src/features/combat/Turn.css';
 @import './src/features/dice/components/Flash.css';
-@import './src/features/dice/components/ThrowResultCard.css';
+@import '@chroniques/dice-react/results.css';
 @import './src/features/navigation/Chapters.css';
 @import './src/features/editing/Drawer.css';
 @import './src/shared/ui/lists/SortableList.css';

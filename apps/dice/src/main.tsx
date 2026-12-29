@@ -3,15 +3,17 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  performRoll, withReroll, type Roll, type RollMode,
+  performRoll, withReroll, type Roll, type RolledDice, type RolledDie, type RollMode,
 } from '@chroniques/dice-core';
 import { DICE_SETS, diceSetNamed } from '@chroniques/dice-3d';
 import { setNames } from '@chroniques/dice-3d/names';
+import { RollCard, RollLine } from '@chroniques/dice-react';
 import Logo from '@chroniques/dice-react/logo';
 import '@chroniques/dice-react/tokens.css';
 import '@chroniques/dice-react/shapes.css';
 import '@fontsource/dm-sans/latin-400.css';
 import '@fontsource/dm-sans/latin-600.css';
+import '@fontsource/dm-sans/latin-700.css';
 import '@fontsource/marcellus/latin-400.css';
 import {
   Box, Picker, Swatch, VELVETS,
@@ -20,16 +22,22 @@ import {
   Controls, Icon, modes, type Translate,
 } from './Controls';
 import {
-  Preview, Sample, Throw, type Settings,
+  dieLabels, Preview, Sample, Throw, type Settings,
 } from './Table';
 import {
   prepare, readSize, selection, SIZE,
 } from './tray';
 import './style.css';
+import '@chroniques/dice-react/results.css';
 
 type Panel = 'box' | 'history' | 'settings' | 'sets';
 interface Formula { text: string; mode: RollMode }
-interface Entry extends Formula { time: number; total: number }
+type Detail = Pick<RolledDice, 'dice' | 'modifier'>;
+interface Entry extends Formula {
+  time: number;
+  total: number;
+  detail?: Detail;
+}
 interface Shot extends Formula {
   roll: Roll;
   settings: Settings;
@@ -57,11 +65,20 @@ function preferences(): Settings {
     effects: saved?.effects !== false,
   };
 }
+
+// The first history format stored only the formula and total. Never roll again to fill in a gap.
+function readDetail(detail?: Detail) {
+  if (!detail || !Number.isFinite(detail.modifier) || !Array.isArray(detail.dice)) return undefined;
+  const valid = detail.dice.every((die: RolledDie) => Number.isInteger(die?.sides) && Number.isInteger(die.value)
+    && typeof die.dropped === 'boolean' && (die.former === undefined || (Array.isArray(die.former) && die.former.every(Number.isInteger))));
+  return valid ? detail : undefined;
+}
+
 function recent(): Entry[] {
   const list = load('history');
   return Array.isArray(list) ? list.filter((item) => Number.isFinite(item?.time) && Number.isFinite(item.total)
     && typeof item.text === 'string' && ['normal', 'avantage', 'desavantage'].includes(item.mode)
-    && prepare(item.text, item.mode)).slice(0, 30) : [];
+    && prepare(item.text, item.mode)).slice(0, 30).map((item: Entry) => ({ ...item, detail: readDetail(item.detail) })) : [];
 }
 
 function App() {
@@ -91,7 +108,11 @@ function App() {
   useEffect(() => {
     if (shot?.phase !== 'landed') return;
     const entry = {
-      text: shot.text, mode: shot.mode, total: shot.roll.total, time: Date.now(),
+      text: shot.text,
+      mode: shot.mode,
+      total: shot.roll.total,
+      time: Date.now(),
+      detail: { dice: shot.roll.dice, modifier: shot.roll.modifier },
     };
     remember((items) => [entry, ...items].slice(0, 30));
   }, [shot]);
@@ -120,7 +141,7 @@ function App() {
 
   return (
     <>
-      <header>
+      <header className="app-header">
         <h1>
           <Logo />
           Chroniques Dice
@@ -191,26 +212,16 @@ function App() {
             )}
             {shot?.phase === 'rolling' && <span>{t('Lancer en cours…', 'Rolling…')}</span>}
             {shot?.phase === 'landed' && (
-              <div className="result">
-                <strong>{shot.roll.total}</strong>
-                <div>
-                  <span>
-                    {shot.text}
-                    {shot.mode !== 'normal' && ` · ${modes(t)[shot.mode]}`}
-                  </span>
-                  <div className="values">
-                    {shot.roll.dice.map(({ value, dropped, sides }, index) => (
-                      <button type="button" key={index} title={`${t('Relancer', 'Reroll')} d${sides}`} data-dropped={dropped} onClick={() => reroll(index)}>{value}</button>
-                    ))}
-                    {!!shot.roll.modifier && (
-                      <span>
-                        {shot.roll.modifier > 0 && '+'}
-                        {shot.roll.modifier}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <RollCard
+                roll={shot.roll}
+                set={shot.settings.set}
+                note={shot.mode !== 'normal' ? modes(t)[shot.mode] : undefined}
+                criticalTitle={shot.roll.critical === 'reussite' ? t('Coup critique', 'Critical hit') : t('Échec critique', 'Critical failure')}
+                pick={{
+                  onReroll: reroll,
+                  label: (sides, value) => dieLabels[language]('rerollThisDie', { sides, value }),
+                }}
+              />
             )}
           </div>
         </section>
@@ -250,9 +261,12 @@ function App() {
             {history.map((entry) => (
               <button type="button" key={entry.time} title={t('Relancer cette formule', 'Roll again')} disabled={busy} onClick={() => { dialog.current?.close(); launch(entry); }}>
                 <time>{new Date(entry.time).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}</time>
-                {entry.text}
-                {entry.mode !== 'normal' && ` · ${modes(t)[entry.mode]}`}
-                <strong>{entry.total}</strong>
+                <RollLine
+                  label={entry.text}
+                  note={entry.mode !== 'normal' ? modes(t)[entry.mode] : undefined}
+                  total={entry.total}
+                  detail={entry.detail}
+                />
                 <Icon name="replay" />
               </button>
             ))}

@@ -11,22 +11,24 @@ test('builds a roll, drops the lower d20 and remembers the original request', as
   await expect(formula).toHaveValue('d20 + 1');
   await page.getByLabel('Type de jet').selectOption('avantage');
   await page.locator('.launch').click();
-  await expect(page.locator('.values button')).toHaveCount(2);
-  await expect(page.locator('[data-dropped=true]')).toHaveCount(1);
-  const kept = await page.locator('[data-dropped=false]').innerText();
-  await expect(page.locator('.result strong')).toHaveText(String(Number(kept) + 1));
+  await expect(page.locator('.status button.fallen-die')).toHaveCount(2);
+  await expect(page.locator('.status [data-dropped]')).toHaveCount(1);
+  const kept = await page.locator('.status .fallen-die:not([data-dropped])').innerText();
+  await expect(page.locator('.status .dice-flash-total')).toHaveText(String(Number(kept) + 1));
   await page.reload();
   await button('Historique').click();
-  await page.getByRole('button', { name: /d20 \+ 1 · Avantage/ }).click();
-  await expect(page.locator('.values button')).toHaveCount(2);
+  await expect(page.locator('.log .roll-line .fallen-die')).toHaveCount(2);
+  await expect(page.locator('.log .roll-line [data-dropped]')).toHaveCount(1);
+  await page.getByRole('button', { name: /d20 \+ 1.*Avantage/ }).click();
+  await expect(page.locator('.status button.fallen-die')).toHaveCount(2);
   await expect(formula).toHaveValue('d20 + 1');
   await formula.fill('2d6+{{dex}}');
   await expect(page.locator('.launch')).toBeDisabled();
   await expect(page.getByRole('alert')).toBeVisible();
   await formula.fill('4d6kh3-2');
   await formula.press('Enter');
-  await expect(page.locator('.values button')).toHaveCount(4);
-  await expect(page.locator('[data-dropped=true]')).toHaveCount(1);
+  await expect(page.locator('.status button.fallen-die')).toHaveCount(4);
+  await expect(page.locator('.status [data-dropped]')).toHaveCount(1);
   await button('Historique').click();
   await expect(page.locator('.log time')).toHaveCount(3);
   await button('Vider l’historique').click();
@@ -41,11 +43,12 @@ test('switches sets and rolls in the hexagonal box, including an individual rero
   await page.getByLabel('Formule').fill('2d6');
   await page.locator('.launch').click();
   await expect(page.locator('.dice-again')).toHaveCount(2);
-  await expect(page.locator('.result')).toBeVisible();
-  const second = await page.locator('.values button').last().innerText();
+  await expect(page.locator('.status .result-card')).toBeVisible();
+  const second = await page.locator('.status button.fallen-die').last().innerText();
   await page.locator('.dice-again').first().click();
-  await expect(page.locator('.result')).toBeVisible();
-  await expect(page.locator('.values button').last()).toHaveText(second);
+  await expect(page.locator('.status .result-card')).toBeVisible();
+  await expect(page.locator('.status button.fallen-die').last()).toHaveText(second);
+  await expect(page.locator('.result-card .fallen-die[data-dropped]')).toHaveCount(1);
   await page.getByRole('button', { name: 'Historique' }).click();
   await expect(page.locator('.log time')).toHaveCount(2);
   await page.reload();
@@ -64,7 +67,7 @@ test('manual launch waits for a gesture and hides the captions in hand', async (
   const other = page.getByRole('button', { name: 'Lancer le d4', exact: true });
   const transparent = 'rgba(0, 0, 0, 0)';
   await expect(die).toBeVisible();
-  await expect(page.locator('.result')).toHaveCount(0);
+  await expect(page.locator('.status .result-card')).toHaveCount(0);
   const box = await die.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   if (!isMobile) await expect(die).toHaveCSS('color', transparent);
@@ -74,7 +77,7 @@ test('manual launch waits for a gesture and hides the captions in hand', async (
   await expect(other).toHaveCSS('text-shadow', 'none');
   await page.mouse.move(box.x + 70, box.y - 70, { steps: 6 });
   await page.mouse.up();
-  await expect(page.locator('.result')).toBeVisible();
+  await expect(page.locator('.status .result-card')).toBeVisible();
   await expect(page.locator('.launch')).toBeInViewport();
 });
 
@@ -92,8 +95,9 @@ test('supports English and stays usable without WebGL', async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel('Formula')).toBeVisible();
   await page.keyboard.press('Space');
-  await expect(page.locator('.result')).toBeVisible();
+  await expect(page.locator('.status .result-card')).toBeVisible();
   await expect(page.locator('.throw canvas')).toHaveCount(0);
+  await expect(page.locator('.result-card button.fallen-die')).toHaveAccessibleName(/^Reroll d20/);
 });
 
 test('chooses the shape and velvet independently, keeps the choice and rolls inside the box', async ({ page }) => {
@@ -147,7 +151,7 @@ test('previews only the selected dice, launches on click or Space and keeps the 
   await expect(preview).toHaveAttribute('data-dice-count', '3');
   await expect(page.locator('.preview .face')).toHaveText(['20', '20', '20']);
   await preview.click();
-  await expect(page.locator('.values button')).toHaveCount(3);
+  await expect(page.locator('.status button.fallen-die')).toHaveCount(3);
   await button('Effacer').click();
   await expect(page.locator('.well canvas')).toHaveCount(0);
   await expect(page.locator('.preview')).toHaveCount(0);
@@ -157,7 +161,7 @@ test('previews only the selected dice, launches on click or Space and keeps the 
   await expect(preview).toHaveAttribute('data-dice-count', '2');
   await expect(page.locator('.preview .face')).toHaveText(['6', '8']);
   await page.keyboard.press('Space');
-  await expect(page.locator('.values button')).toHaveCount(2);
+  await expect(page.locator('.status button.fallen-die')).toHaveCount(2);
   await button('Historique').click();
   await expect(page.locator('.log time')).toHaveCount(2);
 });
@@ -190,11 +194,12 @@ test('keeps the canvas intact when building 4d20 and fits the total without vert
   await expect(preview).toHaveAttribute('data-dice-count', '4');
   expect(await monitor.evaluate((read) => read())).toEqual([]);
   await preview.click();
-  await expect(page.locator('.values button')).toHaveCount(4);
+  await expect(page.locator('.status button.fallen-die')).toHaveCount(4);
   await page.evaluate(() => document.fonts.ready);
-  const total = page.locator('.result strong');
-  await expect(total).toHaveCSS('overflow-y', 'hidden');
-  expect(await total.evaluate((node) => node.scrollHeight <= node.clientHeight)).toBe(true);
+  const total = page.locator('.status .dice-flash-total');
+  await expect(page.locator('.result-card > header')).toHaveText('4d20');
+  await expect(page.locator('.result-card .fallen-die[data-sides="20"]')).toHaveCount(4);
+  await expect(total).toHaveCSS('overflow-y', 'visible');
   await page.setViewportSize({ width: 320, height: 568 });
   expect(await total.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
@@ -212,4 +217,33 @@ test('the preview follows advantage, keep rules and percentiles before any throw
   await expect(page.locator('.preview')).toHaveCount(0);
   await page.getByRole('button', { name: 'Historique' }).click();
   await expect(page.locator('.log time')).toHaveCount(0);
+});
+
+test('lists a mixed roll in full and preserves history entries saved without a breakdown', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    localStorage.setItem('chroniques-dice.history', JSON.stringify([{
+      time: 123, text: '2d6', mode: 'normal', total: 9,
+    }]));
+  });
+  await page.goto('./');
+  const expression = '4d20 + 3d12 + 3d10 + d8 + d6';
+  await page.getByLabel('Formule').fill(expression);
+  await page.locator('.launch').click();
+  const card = page.locator('.status .result-card');
+  await expect(card.locator('header')).toHaveText(expression);
+  await expect(card.locator('button.fallen-die .shape')).toHaveCount(12);
+  await expect(card.locator('[data-sides="12"]')).toHaveCount(3);
+  const faces = await card.locator('.fallen-die b').allTextContents();
+  await expect(card.locator('.dice-flash-total')).toHaveText(String(faces.reduce((sum, value) => sum + Number(value), 0)));
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(await card.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await card.locator('.fallen-die').last().click();
+  await expect(card.locator('.fallen-die[data-dropped]')).toHaveText(faces[11]);
+  await page.getByRole('button', { name: 'Historique' }).click();
+  const rows = page.locator('.log .roll-line');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1).locator('.fallen-die')).toHaveText(faces);
+  await expect(rows.last().locator('strong')).toHaveText('9');
+  await expect(rows.last().locator('.fallen-die')).toHaveCount(0);
 });

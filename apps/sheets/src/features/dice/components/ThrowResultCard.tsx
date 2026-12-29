@@ -1,34 +1,18 @@
 import type { ReactNode } from 'react';
 import { t } from '@/shared/i18n';
 import {
-  type Roll, type RolledDice, type RollTarget, type Strike, allowsAdvantage, placeOfStrike,
+  type Roll, type RollTarget, type Strike, allowsAdvantage, placeOfStrike,
 } from '@chroniques/dice-core';
-import { DEFAULT_DICE_SET, type DiceSetId } from '@chroniques/dice-3d';
+import type { DiceSetId } from '@chroniques/dice-3d';
 import type { CardSide } from '@chroniques/dice-3d/throw';
-import { DieShape, SetEmblem, SetNumber } from '@chroniques/dice-react';
+import {
+  DieShape, FallenDice, RollCard, type DicePicker,
+} from '@chroniques/dice-react';
 import { followUpLabel, successText, targetText } from '../model/rollText';
 import { ROLL_MODES } from '../model/diceTypes';
-import { FallenDice, type DicePicker } from './RollResult';
 
 /** More dice than this are on the table already: their formula says enough. */
 const MOST_LISTED_DICE = 10;
-
-/** A total, and what makes it up when it is not the die itself. */
-function Total({
-  label, result, formula, set, pick, first,
-}: { label?: string; result: RolledDice; formula?: string; set: DiceSetId; pick?: DicePicker; first?: number }) {
-  const { total, dice, modifier } = result;
-  // Without dice on the table, those of the card are the only ones to pick.
-  const isOnlyWay = pick && !pick.isDouble;
-  const speaksForItself = dice.length === 1 && !modifier && !dice[0].former && !isOnlyWay;
-  return (
-    <div>
-      {label && <span>{label}</span>}
-      <strong className="dice-flash-total" data-long={String(total).length > 3 || undefined}><SetNumber set={set} value={total} /></strong>
-      {!speaksForItself && (dice.length > MOST_LISTED_DICE && !isOnlyWay ? formula && <small>{formula}</small> : <FallenDice dice={dice} modifier={modifier} pick={pick} first={first} />)}
-    </div>
-  );
-}
 
 /**
  * A series, one roll to a line. What is said out loud is at both ends, one column for the attacks and one for what they
@@ -74,67 +58,59 @@ function SeriesTotal({ label, total }: { label: string; total: number }) {
   );
 }
 
-/** The name of what was thrown. The Gems have the band of the sheet; the other sets sign theirs. */
-export function CardTitle({ set, children }: { set: DiceSetId; children: ReactNode }) {
-  return (
-    <header aria-hidden="true">
-      {set !== DEFAULT_DICE_SET && <SetEmblem set={set} />}
-      {children}
-    </header>
-  );
+interface ThrowResultProps {
+  roll: Roll;
+  side?: CardSide;
+  set: DiceSetId;
+  pick?: Omit<DicePicker, 'label'>;
+  onFollowUp: () => void;
+  children?: ReactNode;
 }
 
-/** The result, as a small block of the sheet, in the matter of the dice. Screen readers get it from the announcement instead. */
 export default function ThrowResultCard({
-  roll, side, set, pick, onDress, onFollowUp, children,
-}: { roll: Roll; side: CardSide; set: DiceSetId; pick?: DicePicker; onDress?: (card: HTMLElement | null) => void; onFollowUp: () => void; children?: ReactNode }) {
+  roll, side, set, pick, onFollowUp, children,
+}: ThrowResultProps) {
   const {
     request, critical, damage, followUp, strikes, success,
   } = roll;
   const { target } = request;
   const mode = ROLL_MODES.find(({ value }) => value === request.mode && value !== 'normal');
-  const isHidden = !pick || pick.isDouble;
-  return (
-    <div ref={onDress} className="dice-flash-result" data-side={side} data-set={set}>
-      {critical && (
-        <div className="dice-critical-title" aria-hidden="true">
-          <span>{t(critical === 'reussite' ? 'criticalHitTitle' : 'criticalFailureTitle')}</span>
+  const picker: DicePicker | undefined = pick && { ...pick, label: (sides, value) => t('rerollThisDie', { sides, value }) };
+  const series = strikes && (
+    <>
+      {damage && (
+        <div className="strikes-heads">
+          <span>{t('attack')}</span>
+          <span>{t('damage')}</span>
         </div>
       )}
-      <div className="result-card">
-        <CardTitle set={set}>
-          {request.name || request.formula}
-          {(mode || target) && <small>{[mode && t(mode.labelKey), target && targetText(target)].filter(Boolean).join(', ')}</small>}
-        </CardTitle>
-        {strikes ? (
-          <div aria-hidden={isHidden || undefined}>
-            {damage && (
-              <div className="strikes-heads">
-                <span>{t('attack')}</span>
-                <span>{t('damage')}</span>
-              </div>
-            )}
-            <Strikes strikes={strikes} target={target} pick={pick} />
-            {/* Without an armor class, only the table knows which ones hit. */}
-            {damage && <SeriesTotal label={t(target ? 'strikesTotal' : 'strikesIfAllHit')} total={damage.total} />}
-            {/* Dice that are not checks add up. */}
-            {!damage && !target && !allowsAdvantage(request.expression) && <SeriesTotal label={t('strikesSum')} total={roll.total} />}
-          </div>
-        ) : (
-          <div className="result-totals" aria-hidden={isHidden || undefined}>
-            <Total label={damage && t('attack')} result={roll} formula={request.name && request.formula} set={set} pick={pick} />
-            {damage && <Total label={t('damage')} result={damage} formula={request.damage?.normal.formula} set={set} pick={pick} first={roll.dice.length} />}
-          </div>
-        )}
-        {target && success !== undefined && <p className="result-verdict" data-success={success || undefined} aria-hidden="true">{successText(success, target)}</p>}
-        {followUp && (
-          <button type="button" className="primary dice-follow-up" onClick={onFollowUp}>
-            <DieShape sides={20} facets />
-            {followUpLabel(roll)}
-          </button>
-        )}
-        {children}
-      </div>
-    </div>
+      <Strikes strikes={strikes} target={target} pick={picker} />
+      {/* Without an armor class, only the table knows which ones hit. */}
+      {damage && <SeriesTotal label={t(target ? 'strikesTotal' : 'strikesIfAllHit')} total={damage.total} />}
+      {/* Dice that are not checks add up. */}
+      {!damage && !target && !allowsAdvantage(request.expression) && <SeriesTotal label={t('strikesSum')} total={roll.total} />}
+    </>
+  );
+  return (
+    <RollCard
+      roll={roll}
+      side={side}
+      set={set}
+      pick={picker}
+      note={[mode && t(mode.labelKey), target && targetText(target)].filter(Boolean).join(', ')}
+      criticalTitle={t(critical === 'reussite' ? 'criticalHitTitle' : 'criticalFailureTitle')}
+      attackLabel={t('attack')}
+      damageLabel={t('damage')}
+      series={series}
+    >
+      {target && success !== undefined && <p className="result-verdict" data-success={success || undefined} aria-hidden={side ? true : undefined}>{successText(success, target)}</p>}
+      {followUp && (
+        <button type="button" className="primary dice-follow-up" onClick={onFollowUp}>
+          <DieShape sides={20} facets />
+          {followUpLabel(roll)}
+        </button>
+      )}
+      {children}
+    </RollCard>
   );
 }

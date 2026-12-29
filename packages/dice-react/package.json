@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./logo": "./src/Logo.tsx",
     "./tokens.css": "./src/tokens.css",
+    "./results.css": "./src/results.css",
     "./shapes.css": "./src/shapes.css"
   },
   "dependencies": {

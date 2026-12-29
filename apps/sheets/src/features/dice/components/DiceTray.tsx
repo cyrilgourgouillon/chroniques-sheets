@@ -11,11 +11,12 @@ import {
 import { useNextRoll } from '../context/NextRollContext';
 import { useDice } from '../context/DiceContext';
 import { withSheetValues } from '../model/sheetReferences';
-import { announceRoll, expressionErrorText, followUpLabel } from '../model/rollText';
+import { announceRoll, expressionErrorText } from '../model/rollText';
 import BareDice from './BareDice';
 import DiceFavorites from './DiceFavorites';
 import NextRollPicker from './NextRollPicker';
 import RollResult from './RollResult';
+import ThrowResultCard from './ThrowResultCard';
 import SecondD20 from './SecondD20';
 
 interface DiceTrayProps {
@@ -27,7 +28,7 @@ interface DiceTrayProps {
 /** Everything about the dice that does not fit in the bar: typed rolls, favorites and the history. */
 export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayProps) {
   const {
-    log, rolling, roll, rollExpression, rerollDie, clear,
+    log, lastSet, rolling, roll, rollExpression, rerollDie, clear,
   } = useDice();
   const { data } = useSheet();
   const { plainSheet } = usePreferences();
@@ -59,6 +60,7 @@ export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayPr
   const submitExpression = (event: React.FormEvent) => {
     event.preventDefault();
     if (!validExpression) return;
+    if (history.current) history.current.open = false;
     const isCheck = allowsAdvantage(parsed.expression);
     rollExpression(formula, { inTray: true, mode: isCheck ? mode : 'normal' });
     if (isCheck) setMode('normal');
@@ -118,16 +120,16 @@ export default function DiceTray({ isOpen, onClose, onOpenSettings }: DiceTrayPr
       <div className="tray-last" data-empty={!lastRoll || undefined}>
         <h3>{t('diceLatestRoll')}</h3>
         {lastRoll ? (
-          <div key={lastRoll.id}>
-            <RollResult roll={lastRoll} pick={lastRoll.isFinal ? undefined : { onReroll: (place) => rerollDie(lastRoll, place) }} />
-            <div className="tray-actions">
-              <button type="button" className="quiet" onClick={() => roll(lastRoll.request, { inTray: true })}>{t('diceReroll')}</button>
-              {lastRoll.followUp && (
-                <button type="button" className="quiet" onClick={() => { if (lastRoll.followUp) roll(lastRoll.followUp, { inTray: true }); }}>{followUpLabel(lastRoll)}</button>
-              )}
-            </div>
+          <ThrowResultCard
+            key={lastRoll.id}
+            roll={lastRoll}
+            set={lastSet}
+            pick={lastRoll.isFinal ? undefined : { onReroll: (place) => rerollDie(lastRoll, place) }}
+            onFollowUp={() => { if (lastRoll.followUp) roll(lastRoll.followUp, { inTray: true }); }}
+          >
             <SecondD20 roll={lastRoll} />
-          </div>
+            <button type="button" className="quiet tray-repeat" onClick={() => roll(lastRoll.request, { inTray: true })}>{t('diceReroll')}</button>
+          </ThrowResultCard>
         ) : <p className="hint">{t(rolling ? 'diceRolling' : 'diceEmpty')}</p>}
         <div className="visually-hidden" role="status" aria-atomic="true">
           {lastRoll?.inTray && <span key={lastRoll.id}>{announceRoll(lastRoll)}</span>}
