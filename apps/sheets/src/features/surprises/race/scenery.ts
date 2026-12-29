@@ -1,4 +1,4 @@
-import { PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { PixelGrid, drawRows } from '@chroniques/common/pixels';
 import type { Pair } from './pictures';
 
 export const VIEW_HEIGHT = 108;

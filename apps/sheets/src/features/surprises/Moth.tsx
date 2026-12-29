@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MovingPicture } from '@/features/appearance';
 import { INK } from '@/features/appearance/pixels/layers';
-import { PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { PixelGrid, drawRows } from '@chroniques/common/pixels';
 import { remember } from '@/features/collection';
 import { t } from '@/shared/i18n';
 import './Secrets.css';

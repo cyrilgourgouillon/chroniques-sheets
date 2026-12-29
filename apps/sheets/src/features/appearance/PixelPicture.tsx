@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { PixelGrid } from '@chroniques/dice-3d/pixels';
+import type { PixelGrid } from '@chroniques/common/pixels';
 import { showPixels } from './showPixels';
 
 /** One picture that does not move. Its styles give it its size. */

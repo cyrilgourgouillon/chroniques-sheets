@@ -1,9 +1,9 @@
 import type { ConditionName } from '@/features/character/model';
-import { isWoven } from '@chroniques/dice-3d/graphics';
+import { isWoven } from '@chroniques/common';
 import {
   inLab, mix, rgb, tinted,
   PixelGrid, drawRows,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { beardLayers } from './beard';
 import { drawCandles, type DeathSaves } from './candles';
 import {

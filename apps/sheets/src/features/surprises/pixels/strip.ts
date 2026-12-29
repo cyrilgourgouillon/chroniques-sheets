@@ -1,4 +1,4 @@
-import { PixelGrid } from '@chroniques/dice-3d/pixels';
+import { PixelGrid } from '@chroniques/common/pixels';
 
 /** A small stage, as wide as the list of the search. */
 export const STRIP = { width: 140, height: 44 };

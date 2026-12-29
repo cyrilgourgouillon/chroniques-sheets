@@ -8,7 +8,7 @@ import {
 import { DieShape, diceSetOf, ShownThrow } from '@/features/dice';
 import { t, useLanguage } from '@/shared/i18n';
 import { useSheet } from '@/shared/sheet/SheetContext';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import {
   insultFor, RITUAL, RUMOURS, tellsRitual,
 } from './model';

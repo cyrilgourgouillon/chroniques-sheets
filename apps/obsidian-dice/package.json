@@ -7,6 +7,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@chroniques/common": "*",
     "@chroniques/dice-3d": "*"
   }
 }

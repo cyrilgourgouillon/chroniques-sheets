@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FROG_LASTS, PACE_MS } from '@/features/appearance';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import { useMagic } from './magic';
 
 /** For who asked for fewer animations: the frog, sitting. */

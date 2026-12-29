@@ -1,5 +1,5 @@
 import { INK } from '@/features/appearance/pixels/layers';
-import { mix, rgb, drawRows } from '@chroniques/dice-3d/pixels';
+import { mix, rgb, drawRows } from '@chroniques/common/pixels';
 import { painted, STRIP } from './strip';
 
 const COLORS = {

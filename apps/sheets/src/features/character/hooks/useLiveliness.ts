@@ -5,7 +5,7 @@ import {
 import { isDying, momentOf } from '@/features/character/model';
 import { useDice } from '@/features/dice';
 import { useSheet } from '@/shared/sheet/SheetContext';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 
 const BLINK_MS = 130;
 /** Uneven, so that it does not tick like a clock. The dice alone draw random numbers. */

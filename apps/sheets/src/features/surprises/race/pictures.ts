@@ -1,4 +1,4 @@
-import { PixelGrid } from '@chroniques/dice-3d/pixels';
+import { PixelGrid } from '@chroniques/common/pixels';
 
 export const INK = '#1d1328';
 

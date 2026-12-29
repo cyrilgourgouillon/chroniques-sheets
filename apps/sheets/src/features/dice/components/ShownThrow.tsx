@@ -4,7 +4,7 @@ import {
 import { createPortal } from 'react-dom';
 import { t } from '@/shared/i18n';
 import { getPreferences } from '@/shared/preferences';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import {
   useSetColors, useVisibleViewport, SetNumber, CardTitle,
 } from '@chroniques/dice-react';

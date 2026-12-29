@@ -62,9 +62,13 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 
 ## Les applications et les dés
 
-- Les trois applications et les trois paquets partagent un dépôt Nx et des versions indépendantes. Les paquets privés sont consommés directement par les applications. Chaque build Vite contient ses dépendances.
+- Les trois applications et les quatre paquets partagent un dépôt Nx et des versions indépendantes. Les paquets privés sont consommés directement par les applications. Chaque build Vite contient ses dépendances.
+- `packages/common/` porte ce qui ne parle pas de dés : le pixel art des portraits et des scènes, la trame, les pauses, la préférence de mouvement et le tracé du logo. Une application sans dés n’a pas à dépendre du moteur 3D. Les couleurs, les thèmes et le composant du logo restent dans `packages/dice-react/` tant que le système de design commun n’est pas décidé.
+- Sur une demande de fusion, la CI ne contrôle que les projets touchés, directement ou par un paquet. Avant une mise en ligne, elle contrôle tout.
 - Les suites Playwright sont des projets Nx distincts dans `apps/`. Chacune dépend uniquement de l’application web qu’elle teste.
-- Chroniques Dice utilise les mêmes trois paquets que Sheets. Dice utilise un plateau carré avec un velours personnalisable et les parois rectangulaires par défaut du moteur. L’ancienne préférence de forme est ignorée à la lecture.
+- Chroniques Dice utilise les mêmes trois paquets que Sheets. La boîte à dés occupe tout un côté de l’écran, bord à bord, et l’autre côté porte les réglages : à gauche sur ordinateur et tablette couchée, en bas sur ce qui se tient debout. Ce panneau reprend le style de Sheets (barre, parchemin, sélecteur de mode, puces), pour que les deux applications aient un air de famille. Le résultat se pose sur le velours, et rien ne s’ouvre par-dessus les dés. L’ancienne préférence de forme est ignorée à la lecture.
+- Dice est un outil, pas une collection : tous les jeux de dés y sont dès le départ, et rien ne s’y gagne. La documentation et les images ne montrent pas ceux que Sheets fait découvrir.
 - Chaque application possède ses données. Le calcul des expressions reste indépendant du navigateur. Le rendu accepte un résultat déjà tiré afin que Dice Roller garde la maîtrise des nombres.
 - Le chemin de GitHub Pages, les clés de stockage, le format JSON et la portée du service worker restent stables pendant la migration. Seule la version de Sheets accompagne les exports.
+- Une application publiée dans un sous-dossier de Sheets, comme `/chroniques-sheets/dice/`, est dans la portée de son service worker. Il la laisse passer : sans cela, il servirait la fiche à sa place hors ligne. La liste est dans `apps/sheets/vite.config.ts`. Les deux applications partagent le même service worker, `packages/common/offline/worker.js`, chacune avec son cache.
 - Le cache reste local. Pour revenir en arrière après fusion, annuler la migration par un commit de réversion et laisser le workflow Pages republier la version précédente. Conserver les données du navigateur.

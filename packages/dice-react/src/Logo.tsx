@@ -1,7 +1,7 @@
 import { useId, type SVGProps } from 'react';
 import {
   HEXAGON, LIT_FACETS, LOGO_COLORS, STAR, STAR_SCALE,
-} from '@chroniques/dice-3d/graphics';
+} from '@chroniques/common';
 
 interface LogoProps extends SVGProps<SVGSVGElement> {
   /** Too small for its facets: the star is larger, and of a single white. */

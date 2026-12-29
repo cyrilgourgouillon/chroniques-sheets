@@ -1,6 +1,6 @@
 import {
   mix, rgb, shaded, type PixelGrid,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { INK } from '../layers';
 import type { Look } from '../portrait';
 import { MUG } from './tableware';

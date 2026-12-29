@@ -32,6 +32,7 @@
     "apps/*/src",
     "packages/*/src",
     "apps/sheets/scripts",
-    "apps/*/vite.config.ts"
+    "apps/*/vite.config.ts",
+    "scripts"
   ]
 }

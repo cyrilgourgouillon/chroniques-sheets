@@ -4,7 +4,7 @@ import {
 } from '@/features/appearance/pixels/cat';
 import {
   mix, rgb, drawRows, type PixelGrid,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { dragonIn } from '@/features/appearance/pixels/dragon';
 import { BUTTERFLY, CROW_PERCHED, drawCube } from '@/features/appearance/pixels/halt';
 import { drawFullMoon } from '@/features/appearance/pixels/nightSky';

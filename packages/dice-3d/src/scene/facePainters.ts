@@ -1,4 +1,4 @@
-import { isWoven } from '../utils/weave';
+import { isWoven } from '@chroniques/common';
 import {
   add, dot, scale, subtract, unit, type DieFace, type Vector,
 } from '../model/dieMesh';

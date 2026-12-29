@@ -4,7 +4,7 @@ import {
 } from '@chroniques/dice-3d';
 import { createDiceThrow } from '@chroniques/dice-3d/throw';
 import { warmUpDice } from '@chroniques/dice-3d/warm-up';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import { dyeFor, type Choice } from './choice';
 import type { AskedDie } from './diceRoller';
 import { language } from './words';

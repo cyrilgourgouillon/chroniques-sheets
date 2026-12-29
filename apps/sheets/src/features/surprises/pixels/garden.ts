@@ -1,6 +1,6 @@
 import {
   drawBush, drawDog, drawRows, type PixelGrid,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { INK } from '@/features/appearance/pixels/layers';
 import { heart } from '@/features/appearance/pixels/portrait';
 import { painted, STRIP } from './strip';

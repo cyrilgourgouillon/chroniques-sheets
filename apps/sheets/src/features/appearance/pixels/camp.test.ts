@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PixelGrid } from '@chroniques/dice-3d/pixels';
+import type { PixelGrid } from '@chroniques/common/pixels';
 import { AVATAR_RACES, readLook } from '../avatarLook';
 import { drawNap, POKES, setUpCamp } from './camp';
 import { CURLS_UP, STRAY } from './cat';

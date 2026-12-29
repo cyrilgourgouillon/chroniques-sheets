@@ -1,5 +1,5 @@
-import { mix, rgb, PixelGrid } from '@chroniques/dice-3d/pixels';
-import { isWoven } from '@chroniques/dice-3d/graphics';
+import { mix, rgb, PixelGrid } from '@chroniques/common/pixels';
+import { isWoven } from '@chroniques/common';
 
 export const EMPTINESS = { width: 150, height: 74 };
 const [MIDDLE, TABLE] = [75, 55];

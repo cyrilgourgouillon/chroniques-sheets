@@ -1,5 +1,5 @@
 /**
- * Draws the icons of the app from its logo: the tab of the browser, the iPhone, Android and the desktop.
+ * Draws the icons of the web applications from their logo: the tab of the browser, the iPhone, Android and the desktop.
  *
  *   npm run icons
  *
@@ -9,9 +9,22 @@ import { writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Logo from '@chroniques/dice-react/logo';
-import { LOGO_COLORS } from '@chroniques/dice-3d/graphics';
+import { LOGO_COLORS } from '@chroniques/common';
 
-const FOLDER = new URL('../public/', import.meta.url);
+interface App {
+  /** Where its icons go, and the one of the tab. */
+  folder: string;
+  favicon: string;
+  /** What the logo lies on: it tells the applications apart once they are installed. */
+  ground: string;
+}
+
+const APPS: readonly App[] = [
+  { folder: 'apps/sheets/public/', favicon: 'apps/sheets/src/shared/ui/common/favicon.svg', ground: LOGO_COLORS.ground },
+  // The velvet of its box.
+  { folder: 'apps/dice/public/', favicon: 'apps/dice/public/favicon.svg', ground: '#0f4637' },
+];
+const pathOf = (path: string) => new URL(`../${path}`, import.meta.url);
 
 /** The continuous corners of an iPhone icon, on a grid of 100. */
 const squircle = () => {
@@ -41,22 +54,24 @@ const TILES: readonly Tile[] = [
   { file: 'icon-maskable-512.png', size: 512, logo: 72 },
 ];
 
-const drawTile = ({ size, logo, isCut }: Tile) => renderToStaticMarkup(
+const drawTile = ({ size, logo, isCut }: Tile, ground: string) => renderToStaticMarkup(
   <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 100 100" style={{ display: 'block' }}>
-    <path d={isCut ? squircle() : 'M0 0H100V100H0Z'} fill={LOGO_COLORS.ground} />
+    <path d={isCut ? squircle() : 'M0 0H100V100H0Z'} fill={ground} />
     <Logo x={50 - logo / 2} y={50 - logo / 2} width={logo} height={logo} />
   </svg>,
 );
 
-await writeFile(new URL('../src/shared/ui/common/favicon.svg', import.meta.url), `${renderToStaticMarkup(<Logo xmlns="http://www.w3.org/2000/svg" isTiny gradientId="resin" />)}\n`);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE });
 try {
   const page = await browser.newPage();
-  for (const tile of TILES) {
-    await page.setViewportSize({ width: tile.size, height: tile.size });
-    await page.setContent(`<style>body { margin: 0 }</style>${drawTile(tile)}`);
-    await writeFile(new URL(tile.file, FOLDER), await page.screenshot({ omitBackground: true }));
-    console.log(tile.file);
+  for (const { folder, favicon, ground } of APPS) {
+    await writeFile(pathOf(favicon), `${renderToStaticMarkup(<Logo xmlns="http://www.w3.org/2000/svg" isTiny gradientId="resin" />)}\n`);
+    for (const tile of TILES) {
+      await page.setViewportSize({ width: tile.size, height: tile.size });
+      await page.setContent(`<style>body { margin: 0 }</style>${drawTile(tile, ground)}`);
+      await writeFile(pathOf(folder + tile.file), await page.screenshot({ omitBackground: true }));
+      console.log(folder + tile.file);
+    }
   }
 } finally {
   await browser.close();

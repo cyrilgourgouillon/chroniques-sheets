@@ -2,10 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createHashRouter, useRouteError } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import { registerServiceWorker } from '@chroniques/common';
 import App from './app/App';
 import ErrorBoundary from './app/error/ErrorBoundary';
 import ErrorScreen from './app/error/ErrorScreen';
-import { registerServiceWorker } from './app/lib/offline';
 import { CHARACTER_ROUTE } from './app/characterRoutes';
 import '../style.css';
 
@@ -39,4 +39,4 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-registerServiceWorker();
+if (import.meta.env.PROD) registerServiceWorker(import.meta.env.BASE_URL);

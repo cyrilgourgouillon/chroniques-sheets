@@ -1,8 +1,8 @@
 import { INK } from '@/features/appearance/pixels/layers';
 import {
   mix, rgb, drawRows, type PixelGrid,
-} from '@chroniques/dice-3d/pixels';
-import { isWoven } from '@chroniques/dice-3d/graphics';
+} from '@chroniques/common/pixels';
+import { isWoven } from '@chroniques/common';
 import { painted, STRIP } from './strip';
 
 const PAINTS = {

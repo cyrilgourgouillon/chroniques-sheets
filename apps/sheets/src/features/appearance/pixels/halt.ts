@@ -1,7 +1,7 @@
-import { isWoven } from '@chroniques/dice-3d/graphics';
+import { isWoven } from '@chroniques/common';
 import {
   mix, rgb, shaded, PixelGrid, drawRows,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { sittingCat, type CatLook } from './cat';
 import { DRAGON } from './dragon';
 import { INK } from './layers';

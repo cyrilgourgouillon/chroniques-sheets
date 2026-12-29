@@ -1,4 +1,4 @@
-import { rgb, PixelGrid } from '@chroniques/dice-3d/pixels';
+import { rgb, PixelGrid } from '@chroniques/common/pixels';
 import { lightSprite } from '@/features/appearance/pixels/light';
 import { weaponLayers } from '@/features/appearance/pixels/outfit';
 import { AT_REST, drawCharacter, type Look } from '@/features/appearance/pixels/portrait';

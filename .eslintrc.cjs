@@ -1,3 +1,9 @@
+const { existsSync, readdirSync } = require('node:fs');
+
+const projectsOf = (folder) => readdirSync(`${__dirname}/${folder}`).map((name) => `${folder}/${name}`);
+const APPS = projectsOf('apps');
+const WITH_PACKAGE = [...APPS, ...projectsOf('packages')].filter((project) => existsSync(`${__dirname}/${project}/package.json`));
+
 module.exports = {
   root: true,
   // Ambient class signatures have no bodies for ESLint 8 to walk. Checked by tsc.
@@ -43,9 +49,10 @@ module.exports = {
     'import/no-restricted-paths': ['error', {
       zones: [
         { target: './packages', from: './apps' },
-        { target: './apps/sheets', from: ['./apps/dice', './apps/obsidian-dice', './apps/sheets-e2e', './apps/dice-e2e'] },
-        { target: './apps/dice', from: ['./apps/sheets', './apps/obsidian-dice', './apps/sheets-e2e', './apps/dice-e2e'] },
-        { target: './apps/obsidian-dice', from: ['./apps/sheets', './apps/dice', './apps/sheets-e2e', './apps/dice-e2e', './packages/dice-react'] },
+        // Read from the folder: a new application is kept apart from the others at once.
+        ...APPS.map((app) => ({ target: `./${app}`, from: APPS.filter((other) => other !== app).map((other) => `./${other}`) })),
+        { target: './apps/obsidian-dice', from: './packages/dice-react' },
+        { target: './packages/common', from: ['./packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
         { target: './packages/dice-core', from: ['./packages/dice-3d', './packages/dice-react'] },
         { target: './packages/dice-3d', from: './packages/dice-react' },
       ],
@@ -90,7 +97,7 @@ module.exports = {
       rules: {
         'import/no-extraneous-dependencies': ['error', {
           devDependencies: true,
-          packageDir: [__dirname, 'apps/sheets', 'apps/dice', 'apps/obsidian-dice', 'packages/dice-core', 'packages/dice-3d', 'packages/dice-react'],
+          packageDir: [__dirname, ...WITH_PACKAGE],
         }],
       },
     },

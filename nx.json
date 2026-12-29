@@ -12,6 +12,7 @@
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/package-lock.json",
       "{workspaceRoot}/.nvmrc",
+      "{workspaceRoot}/.github/workflows/*",
       {
         "runtime": "node --version"
       }
@@ -29,11 +30,7 @@
       "cache": true,
       "inputs": [
         "default",
-        "^default",
-        "{workspaceRoot}/docs/**/*",
-        "{workspaceRoot}/AGENTS.md",
-        "{workspaceRoot}/.agents/**/*",
-        "{workspaceRoot}/.claude/**/*"
+        "^default"
       ]
     },
     "lint": {
@@ -62,5 +59,6 @@
   },
   "release": {
     "projectsRelationship": "independent"
-  }
+  },
+  "analytics": false
 }

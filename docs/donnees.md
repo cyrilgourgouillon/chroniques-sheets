@@ -1,0 +1,79 @@
+# Ce que garde Chroniques Sheets
+
+Où vont les fiches, comment elles s’exportent, et ce qui se passe avec plusieurs onglets. Les clés du navigateur sont dans la [carte du code](carte-du-code.md#ce-que-garde-le-navigateur).
+
+## Les fiches et les fichiers
+
+Au premier lancement de la 4.0.0, l’application migre automatiquement la fiche de `perso_sheet` et la
+sélectionne. La valeur d’origine est conservée. La sauvegarde se poursuit dans `perso_characters`,
+qui contient `schemaVersion`, `activeCharacterId` et `characters`. Chaque entrée est identifiée par
+un UUID et contient `id`, `createdAt`, `updatedAt` et `data` (les champs de la fiche et ses
+réglages). Une collection vide est conservée après la suppression de la dernière fiche.
+
+Le menu **Fichier** permet de choisir une fiche individuelle ou la collection complète dans les
+menus **Charger** et **Sauvegarder**. L’import individuel ajoute une fiche et la sélectionne.
+L’import de collection propose la fusion par défaut. Une collision d’UUID entre deux fiches
+différentes crée un nouvel UUID. Le remplacement demande une confirmation et restaure le
+personnage actif de la sauvegarde.
+
+Le JSON individuel conserve la structure groupée historique. Le
+[guide de création d’un personnage en JSON](structure-json-personnage.md) fournit un
+exemple à copier, décrit chaque champ et détaille les valeurs calculées par la fiche. Pour essayer
+l’application avec une fiche remplie, importez
+[exemple-personnage.json](exemple-personnage.json).
+
+```json
+{
+  "metadata": { "version": "6.3.1", "formatVersion": "2.0" },
+  "character": {
+    "identity": { "characterName": "Kresk", "class": "Guerrier" },
+    "traits": ["Endurance implacable"]
+  },
+  "life": { "level": "5", "hitPoints": { "maximum": "49", "current": "36" } },
+  "characteristics": {
+    "abilities": { "force": "20" },
+    "savingThrows": { "force": "true" },
+    "skills": { "perception": { "proficient": "true" } }
+  },
+  "spells": {
+    "casting": { "ability": "intelligence" },
+    "known": [{ "nom": "Bouclier", "niveau": "1" }]
+  },
+  "spellSlots": {
+    "levels": [{ "level": 1, "slots": [{ "number": 1, "used": "true" }] }]
+  },
+  "weapons": [{ "nom": "Pique", "degats": "1d10 perforant" }],
+  "equipment": {
+    "currency": { "gold": "238" },
+    "inventory": [{ "nom": "Potion", "quantite": "2" }],
+    "magicItems": ["Hache en argent"]
+  },
+  "quests": [{ "titre": "Gnomes en garde", "statut": "terminee" }],
+  "companions": [{ "nom": "Brok", "classe": "Guerrier", "niveau": "5", "espece": "Nain", "avatar_weapon": "axe" }]
+}
+```
+
+Les cases à cocher restent enregistrées sous forme de chaînes `'true'` et `'false'`.
+Les exports utilisent la version définie dans `apps/sheets/package.json` pour `metadata.version` et ajoutent
+`metadata.generatedAt`. Le format individuel et le format de collection ont leur propre
+`metadata.formatVersion`. Les exports 3.3.0, dont `metadata.version` vaut `"2.0"`, restent
+importables, tout comme les anciens formats `{ metadata, data }` et `{ metadata, character, lists }`.
+
+## Plusieurs onglets
+
+La sauvegarde locale relit la collection sous un verrou Web Locks et vérifie la dernière version du
+personnage. Chaque onglet conserve son personnage ouvert tant qu’il existe. Le dernier personnage
+sélectionné dans le navigateur s’ouvre au rechargement. Une modification concurrente sur la même
+fiche laisse le brouillon disponible au téléchargement. À la fermeture, un brouillon en attente
+peut être conservé temporairement puis récupéré au prochain démarrage. En cas de conflit, il peut
+être récupéré comme nouveau personnage.
+
+Sans Web Locks, la vérification et l’écriture suivent immédiatement la relecture. Deux écritures
+exactement simultanées gardent une fenêtre de concurrence sur ces navigateurs. Quand les deux
+stockages du navigateur sont indisponibles ou pleins, le brouillon reste en mémoire tant que
+l’onglet est ouvert.
+
+Sur les navigateurs de bureau compatibles avec la File System Access API, le lien vers un fichier
+JSON reste associé au personnage. Le lien 3.3.0 est conservé pour le personnage migré. Les liens
+vers des fichiers restent dans le navigateur. Au retour sur une fiche liée, une divergence avec le
+fichier demande de choisir la version à conserver.

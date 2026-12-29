@@ -1,4 +1,4 @@
-import { mix, rgb, type PixelGrid } from '@chroniques/dice-3d/pixels';
+import { mix, rgb, type PixelGrid } from '@chroniques/common/pixels';
 
 /** From the outer edge to the light it catches, with the gem set at the foot. */
 const METALS = {

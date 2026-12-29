@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { STRAY } from '@/features/appearance/pixels/cat';
-import { PixelGrid } from '@chroniques/dice-3d/pixels';
+import { PixelGrid } from '@chroniques/common/pixels';
 import { readLook } from '@/features/appearance/avatarLook';
 import { drawBard } from './bard';
 import { DOOR_OPEN, drawDoor } from './door';

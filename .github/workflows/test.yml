@@ -11,12 +11,21 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 
+# Only what the pull request touches, directly or through a package. A change of the workflows or of the
+# dependencies touches everything: see `sharedGlobals` in nx.json. The deployment checks it all again.
+env:
+  NX_BASE: HEAD^1
+  NX_HEAD: HEAD
+
 jobs:
   lint:
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The merge commit, and what it is merged into: enough to compare them.
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -25,15 +34,16 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run lint
-
-      - run: npm run typecheck
+      - run: npx nx affected -t lint typecheck
 
   test:
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The merge commit, and what it is merged into: enough to compare them.
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -42,13 +52,37 @@ jobs:
 
       - run: npm ci
 
-      - run: npm test
+      - run: npx nx affected -t test build
 
-      - run: npm run build
+  browser-suites:
+    name: Which browser suites
 
-      - run: npm run build:dice
+    runs-on: ubuntu-latest
 
-      - run: npm run build:obsidian
+    outputs:
+      projects: ${{ steps.affected.outputs.projects }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit, and what it is merged into: enough to compare them.
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - id: affected
+        run: echo "projects=$(npx nx show projects --affected --with-target e2e --json)" | tee -a "$GITHUB_OUTPUT"
 
   e2e:
+    needs: browser-suites
+
+    if: needs.browser-suites.outputs.projects != '[]'
+
     uses: ./.github/workflows/e2e.yml
+    with:
+      projects: ${{ needs.browser-suites.outputs.projects }}

@@ -1,4 +1,4 @@
-import { type PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { type PixelGrid, drawRows } from '@chroniques/common/pixels';
 import type { EventKeepsake, WordKeepsake } from '../model/keepsakes';
 
 /** The same few colours for all of them, as if they came out of one box of paint. */

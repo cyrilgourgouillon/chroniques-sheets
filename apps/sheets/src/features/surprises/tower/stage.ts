@@ -3,7 +3,7 @@ import type { DiceSetId } from '@/features/dice/model';
 import {
   CAMERA_HEIGHT, createDiceStage, createDieMaterials, createGlow, setSceneTint, createDieFigure, type DieFigure,
 } from '@chroniques/dice-3d/studio';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import type { Tower, TowerDie } from './engine';
 import { RADIUS, SHAPES, type Sides } from './shapes';
 import { addSparks, specksOf } from './sparks';

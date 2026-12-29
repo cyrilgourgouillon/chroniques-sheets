@@ -1,4 +1,4 @@
-import { rgb, PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { rgb, PixelGrid, drawRows } from '@chroniques/common/pixels';
 import { INK } from './layers';
 
 export const COATS = ['grey', 'black', 'ginger', 'tabby', 'white', 'tortoiseshell'] as const;

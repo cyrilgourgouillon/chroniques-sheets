@@ -15,7 +15,7 @@
     "test": "nx run-many -t test",
     "test:e2e": "playwright test -c apps/sheets-e2e/playwright.config.ts",
     "photos": "npm run photos -w apps/sheets --",
-    "icons": "npm run icons -w apps/sheets --",
+    "icons": "node --import tsx scripts/drawIcons.tsx",
     "opening": "npm run opening -w apps/sheets --",
     "test:coverage": "node --import tsx --test --experimental-test-coverage \"apps/**/*.test.ts\" \"apps/**/*.test.tsx\" \"packages/**/*.test.ts\" \"packages/**/*.test.tsx\"",
     "dev:dice": "npm run dev -w apps/dice --",

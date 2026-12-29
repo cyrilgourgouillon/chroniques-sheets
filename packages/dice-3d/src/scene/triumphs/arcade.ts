@@ -1,8 +1,7 @@
 import {
   BufferGeometry, Color, Float32BufferAttribute, NearestFilter,
 } from 'three';
-import { drawRows } from '../../pixels/rows';
-import type { PixelGrid } from '../../pixels/PixelGrid';
+import { drawRows, type PixelGrid } from '@chroniques/common/pixels';
 import { paintTexture } from '../textures';
 
 /** Pictures of the same size, side by side in one texture that keeps its squares sharp. */

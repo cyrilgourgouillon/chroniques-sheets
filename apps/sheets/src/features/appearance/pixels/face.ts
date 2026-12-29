@@ -1,4 +1,4 @@
-import { isDark } from '@chroniques/dice-3d/pixels';
+import { isDark } from '@chroniques/common/pixels';
 import { INK, LIGHT, type Layer } from './layers';
 
 export type FaceShape = 'human' | 'elf' | 'dwarf' | 'gnome' | 'halfling' | 'orc' | 'tiefling' | 'dragonborn';

@@ -9,7 +9,7 @@ const GUIDE = 'docs/structure-json-personnage.md';
 const examplesOf = (file: string) => [...readFileSync(file, 'utf8').matchAll(/```json\r?\n([\s\S]*?)```/g)].map(([, json]) => json);
 
 test('every example of the documentation is valid, and nothing in it is lost', () => {
-  for (const file of [GUIDE, 'README.md']) {
+  for (const file of [GUIDE, 'docs/donnees.md']) {
     const sheets = examplesOf(file).filter((json) => json.includes('"characterName"'));
     assert.ok(sheets.length > 0, file);
     for (const json of sheets) {

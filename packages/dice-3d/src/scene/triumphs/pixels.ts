@@ -1,6 +1,5 @@
 import { Mesh, MeshBasicMaterial } from 'three';
-import { drawBush } from '../../pixels/bush';
-import { drawDog } from '../../pixels/dog';
+import { drawBush, drawDog } from '@chroniques/common/pixels';
 import {
   between, clamp01, easeOut, TAU,
 } from '../criticalEffect';

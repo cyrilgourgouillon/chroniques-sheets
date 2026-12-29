@@ -1,12 +1,15 @@
 /*
- * Offline support for the character sheet.
+ * Offline support for the web applications. The build writes it next to each of them: see `../src/offline.ts`.
  *
- * The sheet itself lives in localStorage, so all the service worker has to do is
+ * What the player writes lives in localStorage, so all the service worker has to do is
  * keep the app shell reachable, with no network or with a bad one:
  *  - navigations: network first, but no longer than PATIENCE_MS: past that, or without
  *    a network, the cached page;
  *  - hashed build files (`assets/`, fonts included): cache first, a hashed file never changes;
  *  - other same-origin files (manifest, icons): network first, so an update is picked up.
+ *
+ * The applications published in a folder of this one are left alone: their pages are not ours to replace,
+ * and their files are not ours to keep.
  *
  * A page only goes with the files of its own build. Each page load that reaches the network
  * brings the build that it finds: all of its files first (lazy chunks included), then its page.
@@ -14,12 +17,16 @@
  * by one page load, for whoever still has it open; anything older is dropped, so the cache does
  * not grow with every deploy. Bump CACHE to retire everything.
  */
-const CACHE_PREFIX = 'chroniques-sheets-';
+/** Written by the build: the name of the application, and its neighbours. */
+const APP = __APP__;
+const CACHE_PREFIX = `${APP.name}-`;
 const CACHE = `${CACHE_PREFIX}v1`;
 /** Every address of the app is this one page. */
 const PAGE = new URL('./', self.location).href;
 const ASSETS_URL = new URL('./assets/', self.location).href;
 const MANIFEST_URL = new URL('./asset-manifest.json', self.location).href;
+/** The other applications of the site, inside the scope of this worker. */
+const NEIGHBOURS = APP.neighbours.map((folder) => new URL(folder, self.location).href);
 /** How long a page that is already there waits for a newer one. */
 const PATIENCE_MS = 1000;
 
@@ -50,7 +57,7 @@ const cacheCopy = async (request, response) => {
   return response;
 };
 
-/** Every file of a build, from the manifest Vite writes (see vite.config.ts). */
+/** Every file of a build, from the manifest Vite writes. */
 const filesOf = async (manifest) => {
   const files = new Set();
   Object.values(await manifest.json()).forEach((chunk) => {
@@ -118,7 +125,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || NEIGHBOURS.some((folder) => url.href.startsWith(folder))) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigation(event));

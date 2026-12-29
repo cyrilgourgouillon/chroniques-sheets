@@ -1,5 +1,5 @@
 import { dragonIn } from '@/features/appearance/pixels/dragon';
-import { mix, rgb, type PixelGrid } from '@chroniques/dice-3d/pixels';
+import { mix, rgb, type PixelGrid } from '@chroniques/common/pixels';
 import { painted, STRIP } from './strip';
 
 const GROUND = 37;

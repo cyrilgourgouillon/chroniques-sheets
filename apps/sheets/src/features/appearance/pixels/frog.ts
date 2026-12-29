@@ -1,4 +1,4 @@
-import { PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { PixelGrid, drawRows } from '@chroniques/common/pixels';
 import { INK } from './layers';
 
 const COLORS = {

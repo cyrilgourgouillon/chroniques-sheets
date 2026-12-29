@@ -1,6 +1,6 @@
 import {
   mix, rgb, PixelGrid, drawRows,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { INK } from './pictures';
 
 /** Picked up on the way. Three of them, and a bad roll may be thrown again. */

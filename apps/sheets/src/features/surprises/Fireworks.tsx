@@ -2,7 +2,7 @@ import {
   useCallback, useEffect, useRef, useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import { useMagic } from './magic';
 
 /** A pixel of the drawing, on the screen. */

@@ -7,8 +7,9 @@ Où se trouve quoi, pour qui arrive dans le projet, humain ou assistant. Le [rea
 ## Les projets du dépôt
 
 - `apps/sheets/` conserve les fiches, les préférences, les textes et la résolution des références comme `{{dex}}`.
-- `apps/dice/src/` contient le lanceur autonome. `Box.tsx` dessine la boîte et propose les velours, `Table.tsx` branche le moteur partagé et `tray.ts` prépare les jets. Les réglages et l’historique utilisent les clés locales `chroniques-dice.settings` et `chroniques-dice.history`.
+- `apps/dice/src/` contient le lanceur autonome : la boîte à dés d’un côté de l’écran (`Table.tsx`, branché sur le moteur partagé), le panneau de l’autre (`Controls.tsx` pour composer un jet, `Lists.tsx` pour les favoris et les derniers jets). `Drawer.tsx` ouvre l’apparence et les réglages par-dessus le panneau, jamais par-dessus les dés. `tray.ts` prépare les jets et `storage.ts` lit ce que garde le navigateur : `chroniques-dice.settings`, `chroniques-dice.history`, `chroniques-dice.favorites` et `chroniques-dice.formula`.
 - `apps/dice-e2e/` et `apps/sheets-e2e/` vérifient les deux applications web avec Playwright.
+- `packages/common/src/` contient ce qui sert à toutes les applications sans parler de dés. L’entrée `@chroniques/common/pixels` dessine en pixels, `@chroniques/common` donne la trame, les pauses, la préférence de mouvement et le tracé du logo, et `@chroniques/common/offline` ajoute le mode hors ligne à un build. `scripts/drawIcons.tsx` dessine les icônes des deux applications web.
 - `packages/dice-core/src/` calcule les résultats. Son point d’entrée est `@chroniques/dice-core`.
 - `packages/dice-3d/src/` fournit les modèles visuels, les photos et les scènes. L’entrée `@chroniques/dice-3d/throw` anime un résultat connu. L’entrée `@chroniques/dice-3d/interactive` ajoute le lancer manuel.
 - `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Les deux applications web y partagent leur logo, les couleurs, les polices, les formes et les composants de résultat. Sheets et Dice lui fournissent les traductions des contrôles.
@@ -38,7 +39,7 @@ En mémoire, une fiche est un objet plat dont les valeurs sont des chaînes (`po
 ## L’ouverture
 
 1. `apps/sheets/index.html` montre d’abord un dé qui roule, seul : à ce moment, rien de l’application n’est arrivé. Il ne paraît que si l’attente se voit.
-2. `apps/sheets/public/sw.js` sert la page déjà gardée si le réseau tarde plus d’une seconde, et garde la nouvelle version pour l’ouverture suivante.
+2. `packages/common/offline/worker.js` sert la page déjà gardée si le réseau tarde plus d’une seconde, et garde la nouvelle version pour l’ouverture suivante.
 3. `apps/sheets/src/app/lib/opening.ts` retire le dé quand la fiche est là, et retient les couleurs du thème pour la prochaine fois.
 
 Le dé est dessiné par `apps/sheets/scripts/drawOpening.mjs` : `npm run opening` l’écrit dans `apps/sheets/index.html`.
@@ -89,6 +90,7 @@ Le code commun est dans `apps/sheets/src/shared/` : `apps/sheets/src/shared/shee
 | Une surprise | Comme une trouvaille, et elle se tait quand `plainSheet` est actif : `apps/sheets-e2e/plain.spec.js` en provoque la plupart, à compléter avec la nouvelle. |
 | Un lieu pour la tablée | `apps/sheets/src/features/appearance/pixels/party/`, `apps/sheets/src/features/appearance/pixels/sights.ts` et `apps/sheets/src/features/companions/model/whereabouts.ts`, puis comme pour une trouvaille. |
 | Une étape de guide | `apps/sheets/src/features/navigation/tours.ts`. |
+| Une application | Un dossier dans `apps/`, avec son `project.json` et `"paths": {}` dans son `tsconfig.json`, puis sa ligne en haut de cette page. ESLint la sépare des autres sans rien ajouter. Hors ligne, elle prend `offline` de `@chroniques/common/offline` dans son `vite.config.ts`. Publiée sous Sheets, elle s’ajoute aux `neighbours` de `apps/sheets/vite.config.ts`. |
 
 ## Ce que garde le navigateur
 

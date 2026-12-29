@@ -1,5 +1,5 @@
 import { catWalking, satCat, type CatLook } from '@/features/appearance/pixels/cat';
-import { rgb, PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { rgb, PixelGrid, drawRows } from '@chroniques/common/pixels';
 import { drawFrame, drawGem } from '@/features/appearance/pixels/frame';
 import type { Look } from '@/features/appearance/pixels/portrait';
 import {

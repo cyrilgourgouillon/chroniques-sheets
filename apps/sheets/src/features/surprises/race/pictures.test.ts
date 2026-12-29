@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PixelGrid } from '@chroniques/dice-3d/pixels';
+import type { PixelGrid } from '@chroniques/common/pixels';
 import { readLook } from '@/features/appearance/avatarLook';
 import { FOE_PICTURES } from './cast';
 import { CHALLENGES, outcomeOf, testOf } from './challenges';

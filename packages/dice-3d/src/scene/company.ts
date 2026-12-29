@@ -1,4 +1,4 @@
-import { pause } from '../utils/idle';
+import { pause } from '@chroniques/common';
 import type { DiceSetId } from '../model/diceSets';
 import { createDiceStage } from './diceStage';
 import { createDieFigure } from './dieFigure';

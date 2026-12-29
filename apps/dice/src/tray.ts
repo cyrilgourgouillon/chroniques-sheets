@@ -10,6 +10,13 @@ export function readTray(text: string) {
   return expression?.groups.length ? expression : null;
 }
 
+/** What a roll is recognized by: a percentile is thrown with d10s, and anything that is not in the set passes for a d20. */
+export function biggestDie(text: string) {
+  const sides = Math.max(0, ...(readTray(text)?.groups.map((group) => group.sides) ?? []));
+  if (sides === 100) return 10;
+  return SIDES.includes(sides) ? sides : 20;
+}
+
 export function prepare(text: string, mode: RollMode) {
   const expression = readTray(text);
   if (!expression) return null;

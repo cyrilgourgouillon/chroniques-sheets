@@ -13,11 +13,10 @@
     "./symbols": "./src/symbols.ts",
     "./studio": "./src/studio.ts",
     "./names": "./src/names.ts",
-    "./graphics": "./src/graphics.ts",
-    "./pixels": "./src/pixels/index.ts",
     "./photos/*.webp": "./src/photos/*.webp"
   },
   "dependencies": {
+    "@chroniques/common": "*",
     "@chroniques/dice-core": "*",
     "cannon-es": "^0.20.0",
     "three": "^0.188.0"

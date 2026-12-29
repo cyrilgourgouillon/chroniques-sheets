@@ -4,7 +4,7 @@ import {
 import { t } from '@/shared/i18n';
 import { nameOf } from '@/shared/sheet/companions';
 import type { SheetData } from '@/shared/sheet/types';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import { readLook } from './avatarLook';
 import MovingPicture from './MovingPicture';
 import { setUpHalt } from './pixels/halt';

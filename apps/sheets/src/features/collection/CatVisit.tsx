@@ -5,7 +5,7 @@ import {
 import { t } from '@/shared/i18n';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import { remember, useCat, type Cat } from './model';
 
 /** Nobody has touched anything for that long: the players are talking. */

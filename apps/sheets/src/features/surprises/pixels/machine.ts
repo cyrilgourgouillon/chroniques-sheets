@@ -1,6 +1,6 @@
 import {
   mix, rgb, PixelGrid, drawRows,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { painted, STRIP } from './strip';
 
 const FLOOR = 38;

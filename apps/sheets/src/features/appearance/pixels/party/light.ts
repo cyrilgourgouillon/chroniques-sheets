@@ -1,5 +1,5 @@
-import { isWoven } from '@chroniques/dice-3d/graphics';
-import { mix, rgb, type PixelGrid } from '@chroniques/dice-3d/pixels';
+import { isWoven } from '@chroniques/common';
+import { mix, rgb, type PixelGrid } from '@chroniques/common/pixels';
 
 /** Light in rings that melt into each other. The further, the less of it. */
 export function shine(picture: PixelGrid, { x: centerX, y: centerY }: { x: number; y: number }, reach: number, color: string, strength = 0.3) {

@@ -1,4 +1,4 @@
-import type { PixelGrid } from '@chroniques/dice-3d/pixels';
+import type { PixelGrid } from '@chroniques/common/pixels';
 import type { Look } from '../portrait';
 
 export const PARTY = { width: 200, height: 96 };

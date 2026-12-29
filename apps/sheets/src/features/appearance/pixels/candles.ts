@@ -1,4 +1,4 @@
-import { mix, rgb, type PixelGrid } from '@chroniques/dice-3d/pixels';
+import { mix, rgb, type PixelGrid } from '@chroniques/common/pixels';
 import { INK } from './layers';
 
 export interface DeathSaves {

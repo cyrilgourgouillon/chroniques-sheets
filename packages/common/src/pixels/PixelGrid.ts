@@ -1,4 +1,4 @@
-import { isWoven } from '../utils/weave';
+import { isWoven } from '../weave';
 import { mix, rgb, type Rgb } from './color';
 
 type Paint = Rgb | string;

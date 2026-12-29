@@ -1,4 +1,4 @@
-import { PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { PixelGrid, drawRows } from '@chroniques/common/pixels';
 
 /** Its scales, then the skin of the near wing and of the far one, which let the light through. */
 interface Hide { o: string; m: string; f: string }

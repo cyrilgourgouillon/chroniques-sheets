@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawDog, type PixelGrid } from '@chroniques/dice-3d/pixels';
+import { drawDog, type PixelGrid } from '@chroniques/common/pixels';
 
 const columnsThatDiffer = (one: PixelGrid, other: PixelGrid) => [...new Set(one.pixels.flatMap((pixel, place) => (String(pixel) === String(other.pixels[place]) ? [] : [place % one.width])))];
 

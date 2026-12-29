@@ -26,3 +26,13 @@ test('serves the app shell and lazy markdown preview offline', ANY_SCREEN, async
   await finishPanel(page);
   await expect(page.locator('#section-notes .prose strong')).toHaveText('Modifiée hors ligne');
 });
+
+test('leaves the other applications of the site alone', ANY_SCREEN, async ({ page, context }) => {
+  await openApp(page);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await page.evaluate(() => fetch('./dice/assets/anything.js'));
+  expect(await page.evaluate(async () => (await caches.match(new URL('./dice/assets/anything.js', window.location.href).href)) ?? null)).toBeNull();
+  await context.setOffline(true);
+  // The sheet in its place would be worse than no page at all.
+  await expect(page.goto('./dice/')).rejects.toThrow(/ERR_INTERNET_DISCONNECTED/);
+});

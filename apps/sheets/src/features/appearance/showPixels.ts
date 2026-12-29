@@ -1,4 +1,4 @@
-import type { PixelGrid } from '@chroniques/dice-3d/pixels';
+import type { PixelGrid } from '@chroniques/common/pixels';
 
 /**
  * Where a picture is first laid, a pixel for a pixel, before it is made larger. Each canvas has its own: a browser

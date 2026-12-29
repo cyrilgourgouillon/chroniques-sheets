@@ -1,5 +1,5 @@
 import type { Scene } from 'three';
-import { pause, whenIdle } from '../utils/idle';
+import { pause, whenIdle } from '@chroniques/common';
 import { diceSetNamed, type DiceSetId } from '../model/diceSets';
 import { simulateThrow } from '../model/throwPhysics';
 import { createEffectKit, type CriticalEffect } from './criticalEffect';

@@ -1,4 +1,4 @@
-import { mix, rgb } from '@chroniques/dice-3d/pixels';
+import { mix, rgb } from '@chroniques/common/pixels';
 import { STAR_ROWS } from './star';
 import { painted, STRIP } from './strip';
 

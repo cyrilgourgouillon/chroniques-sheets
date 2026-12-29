@@ -1,6 +1,6 @@
 import {
   average, inLab, mix, rgb, type Rgb, PixelGrid,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import type { Sprite } from './sprite';
 
 const OUTER_LINE = rgb('#1d1328');

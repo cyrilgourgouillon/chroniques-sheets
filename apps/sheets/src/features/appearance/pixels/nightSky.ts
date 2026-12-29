@@ -1,7 +1,7 @@
-import { isWoven } from '@chroniques/dice-3d/graphics';
+import { isWoven } from '@chroniques/common';
 import {
   mix, rgb, drawRows, type PixelGrid,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 
 /** When and where each star starts to fall. */
 const FALLS = [[4, 58, 2], [13, 122, 1], [17, 92, 6], [30, 76, 1], [34, 128, 9], [41, 104, 2], [57, 46, 4]] as const;

@@ -1,4 +1,4 @@
-import { mix, rgb, type PixelGrid } from '@chroniques/dice-3d/pixels';
+import { mix, rgb, type PixelGrid } from '@chroniques/common/pixels';
 import { sleepingCat, type CatLook } from '../cat';
 import { AT_REST, drawCharacter, type Look } from '../portrait';
 import { baths } from './baths';

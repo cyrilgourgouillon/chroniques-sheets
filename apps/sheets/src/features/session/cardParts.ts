@@ -1,10 +1,10 @@
-import type { PixelGrid } from '@chroniques/dice-3d/pixels';
+import type { PixelGrid } from '@chroniques/common/pixels';
 import { paintResin } from '@/features/character/model/resin';
 import { t } from '@/shared/i18n';
 import type { SheetData } from '@/shared/sheet/types';
 import {
   HEXAGON, LIT_FACETS, LOGO_COLORS, STAR, STAR_SCALE,
-} from '@chroniques/dice-3d/graphics';
+} from '@chroniques/common';
 
 /** What every card made to be sent to the table has in common: its ground, its words and its signature. */
 export interface CardSize { width: number; height: number }

@@ -1,4 +1,4 @@
-import { INK } from '@chroniques/dice-3d/pixels';
+import { INK } from '@chroniques/common/pixels';
 
 /** One flat shape of the drawing: its colour, its contour along the pixel grid, and its strength. */
 export type Layer = readonly [fill: string, contour: string, opacity?: number];

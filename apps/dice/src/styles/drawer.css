@@ -1,0 +1,70 @@
+/* A drawer covers the panel and nothing else: the dice show each choice as it is made. */
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--panel);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg));
+  color: var(--ink);
+  box-shadow: 4px 0 22px #0009;
+  overflow: hidden;
+}
+.drawer[open] { display: flex; flex-direction: column; }
+.drawer::backdrop { background: none; }
+.drawer-head { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 7px 0 max(18px, env(safe-area-inset-left)); border-bottom: 1px solid var(--band-line); background: var(--band); color: var(--on-band); }
+.drawer-head strong { font: 400 24px/1.2 var(--display-font); }
+.drawer-head button { width: 44px; height: 44px; border-radius: 9px; }
+.drawer-head button:hover { background: color-mix(in srgb, var(--on-band) 16%, transparent); }
+.drawer-head :focus-visible { outline-color: var(--on-band); }
+.drawer-body { display: flex; flex: 1; flex-direction: column; gap: 18px; min-height: 0; padding: 16px 18px max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); overflow: auto; overscroll-behavior: contain; }
+.drawer legend, .size label { margin-bottom: 8px; font-size: 15px; font-weight: 700; }
+/* The drawer has the title already. */
+.drawer h2 { display: none; }
+.drawer :is(.favorites, .history) { padding: 0; border: 0; }
+.drawer :is(.favorites, .history) header { justify-content: flex-end; min-height: 0; }
+.drawer .favorites ul { max-height: none; }
+
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatches:disabled { opacity: .45; }
+.swatches button { width: 38px; height: 38px; border-radius: 50%; }
+.swatches i { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 2px 5px #0006, 0 0 0 1px #2e1d1230; }
+/* A set of several colours has none to show. */
+.swatches i[data-own] { background: conic-gradient(var(--d10), var(--d8), var(--d6), var(--d12), var(--d4), var(--d10)); }
+.swatches [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--red); }
+
+.size { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.size label { margin: 0; }
+.size button { min-width: 58px; min-height: 34px; border-radius: 6px; color: var(--red); font-variant-numeric: tabular-nums; }
+.size button:hover:enabled { background: var(--tint); }
+.size button:disabled { color: var(--ink); }
+.size input { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; accent-color: var(--red); cursor: pointer; }
+
+.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.sets legend { grid-column: 1 / -1; }
+.sets button { flex-direction: column; gap: 4px; padding: 9px 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); font-size: 14px; line-height: 1.2; }
+.sets button:hover { border-color: var(--red); }
+.sets [aria-pressed='true'] { border-color: var(--red); background: var(--tint); box-shadow: inset 0 0 0 1px var(--red); color: var(--red); }
+.photo { width: min(118px, 100%); aspect-ratio: 210 / 76; background: var(--dice-photos) 0 var(--row) / 100% auto no-repeat; }
+
+.options label { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; font-weight: 600; }
+.options label + label { border-top: 1px solid var(--border); }
+.options small { display: block; color: var(--ink-light); font-size: 14px; font-weight: 400; }
+.options input { flex: none; width: 22px; height: 22px; accent-color: var(--red); }
+.options select, .options > button { min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--parch); font-weight: 600; }
+.options > button { width: 100%; margin-top: 12px; }
+.options > button:hover { border-color: var(--red); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer { animation: slides 190ms cubic-bezier(.2, .8, .3, 1); }
+  @keyframes slides { from { translate: var(--from, -30px 0); } }
+}
+@media (orientation: portrait), (max-width: 560px) {
+  .drawer { --from: 0 60px; inset: auto 0 0; width: 100%; height: min(58svh, 640px); box-shadow: 0 -4px 26px #0009; }
+  .drawer-head { min-height: 52px; }
+  .sets { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+}

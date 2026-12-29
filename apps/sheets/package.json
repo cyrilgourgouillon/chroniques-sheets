@@ -8,10 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "photos": "node scripts/photographDice.mjs",
-    "icons": "node --import tsx scripts/drawIcons.tsx",
     "opening": "node scripts/drawOpening.mjs"
   },
   "dependencies": {
+    "@chroniques/common": "*",
     "@chroniques/dice-core": "*",
     "@chroniques/dice-3d": "*",
     "@chroniques/dice-react": "*",

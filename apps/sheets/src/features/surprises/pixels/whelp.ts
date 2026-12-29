@@ -1,4 +1,4 @@
-import { PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { PixelGrid, drawRows } from '@chroniques/common/pixels';
 
 const PAINTS = {
   o: '#3a1220', r: '#c8323c', R: '#f0604e', d: '#8a1f34', y: '#ffd45e', Y: '#fff0a8', a: '#d98f1c', w: '#fff6e0', g: '#ffe04a', k: '#1a0a10', b: '#ffb27a', m: '#e8843c',

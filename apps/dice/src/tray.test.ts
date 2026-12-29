@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  changeDie, prepare, readTray, readSize, selection,
+  biggestDie, changeDie, prepare, readTray, readSize, selection,
 } from './tray';
 
 test('changing the tray preserves modifiers and keeps valid groups', () => {
@@ -27,6 +27,10 @@ test('the preview includes the actual pool, even the dice to discard, and no dec
   assert.deepEqual(selection('d100', 'normal'), [100]);
   assert.deepEqual(selection('', 'normal'), []);
   assert.deepEqual(selection('41d6', 'normal'), []);
+});
+
+test('a roll has the colour of its largest die', () => {
+  assert.deepEqual(['2d6 + d8', 'd20 + d4', 'd100', '3d7', ''].map(biggestDie), [8, 20, 10, 20, 20]);
 });
 
 test('the size uses the same scale as Sheets and handles old or invalid settings', () => {

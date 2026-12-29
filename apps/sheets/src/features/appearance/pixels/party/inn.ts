@@ -1,5 +1,5 @@
-import { isWoven } from '@chroniques/dice-3d/graphics';
-import { PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { isWoven } from '@chroniques/common';
+import { PixelGrid, drawRows } from '@chroniques/common/pixels';
 import { drawFlames } from '../camp';
 import { INK } from '../layers';
 import { shine } from './light';

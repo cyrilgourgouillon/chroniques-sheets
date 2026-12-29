@@ -1,4 +1,4 @@
-import { mix, rgb, PixelGrid } from '@chroniques/dice-3d/pixels';
+import { mix, rgb, PixelGrid } from '@chroniques/common/pixels';
 import { INK, type Layer } from './layers';
 
 export const SPRITE = { width: 48, height: 56 };

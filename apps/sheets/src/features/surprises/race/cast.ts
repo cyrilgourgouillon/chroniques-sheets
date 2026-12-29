@@ -1,4 +1,4 @@
-import { PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { PixelGrid, drawRows } from '@chroniques/common/pixels';
 import { breathing, INK, type Pair } from './pictures';
 import {
   CABBAGES, CRAB, GULL, HEN, SIREN, TOMATO,

@@ -1,4 +1,4 @@
-import { STAR } from '../utils/logoShapes';
+import { STAR } from '@chroniques/common';
 import type { DiceSetId } from '../model/diceSets';
 
 /** Drawn on a grid of 48, in the ink of the numerals. */

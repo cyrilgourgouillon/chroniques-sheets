@@ -1,6 +1,6 @@
 import {
   mix, rgb, PixelGrid, drawRows,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { INK } from '../layers';
 import { drawFlames } from '../camp';
 import { pine } from '../scenes';

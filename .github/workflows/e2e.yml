@@ -3,13 +3,20 @@ name: Browser tests
 # Both the pull requests and the deployment call it.
 on:
   workflow_call:
+    inputs:
+      projects:
+        description: The suites to run, as a JSON list of Nx projects.
+        type: string
+        default: '["sheets-e2e", "dice-e2e"]'
 
 permissions:
   contents: read
 
 jobs:
-  part:
-    name: ${{ matrix.part }} of 4
+  sheets:
+    name: Sheets, ${{ matrix.part }} of 4
+
+    if: contains(fromJSON(inputs.projects), 'sheets-e2e')
 
     runs-on: ubuntu-latest
 
@@ -34,14 +41,37 @@ jobs:
       # Playwright builds the Sheets workspace and serves its production base path.
       - run: npm run test:e2e -- --shard=${{ matrix.part }}/4
 
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-sheets-${{ matrix.part }}
+          path: playwright-report/
+          retention-days: 7
+
+  dice:
+    name: Dice
+
+    if: contains(fromJSON(inputs.projects), 'dice-e2e')
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps --only-shell chromium
+
       - run: npm run test:e2e:dice
-        if: matrix.part == 1
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-${{ matrix.part }}
-          path: |
-            playwright-report/
-            apps/dice-e2e/playwright-report/
+          name: playwright-report-dice
+          path: apps/dice-e2e/playwright-report/
           retention-days: 7

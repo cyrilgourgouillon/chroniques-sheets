@@ -5,7 +5,7 @@ import { getPreferences } from '@/shared/preferences';
 import { fieldText } from '@/shared/sheet/fieldText';
 import { concentrationSpell, readHitPoints } from '@/shared/sheet/model';
 import type { SheetData } from '@/shared/sheet/types';
-import { shaded } from '@chroniques/dice-3d/pixels';
+import { shaded } from '@chroniques/common/pixels';
 import { CLOTHING_COLORS, clothingColorKey } from './avatarColors';
 import { metalOf } from './pixels/frame';
 import type { Look } from './pixels/portrait';

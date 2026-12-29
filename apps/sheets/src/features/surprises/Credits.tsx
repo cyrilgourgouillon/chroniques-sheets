@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import {
   Campfire, MovingPicture, PACE_MS, readLook,
 } from '@/features/appearance';
-import { PixelGrid } from '@chroniques/dice-3d/pixels';
+import { PixelGrid } from '@chroniques/common/pixels';
 import { characterLevel } from '@/features/character/model';
 import {
   hasFoundAll, RAREST_SET, remember, usedCode, useCat, useCollection,
@@ -20,7 +20,7 @@ import { useSheet } from '@/shared/sheet/SheetContext';
 import type { SheetData } from '@/shared/sheet/types';
 import Icon from '@/shared/ui/common/Icon';
 import Logo from '@chroniques/dice-react/logo';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import { everyoneBy, setUpFamily } from './pixels/family';
 import { drawTheft, THEFT, THEFT_ENDS } from './pixels/wall';
 import './Secrets.css';

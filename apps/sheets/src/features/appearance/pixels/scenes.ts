@@ -1,4 +1,4 @@
-import { inLab, PixelGrid } from '@chroniques/dice-3d/pixels';
+import { inLab, PixelGrid } from '@chroniques/common/pixels';
 import { SPRITE } from './sprite';
 
 const { width: WIDTH, height: HEIGHT } = SPRITE;

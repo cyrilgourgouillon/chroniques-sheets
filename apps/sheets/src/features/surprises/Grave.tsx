@@ -9,7 +9,7 @@ import { fieldText } from '@/shared/sheet/fieldText';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import type { NotifyStatus } from '@/shared/types/status';
 import Icon from '@/shared/ui/common/Icon';
-import { prefersStillness } from '@chroniques/dice-3d/graphics';
+import { prefersStillness } from '@chroniques/common';
 import { setMourning, useMagic } from './magic';
 import { epitaphOf } from './model';
 import './Grave.css';

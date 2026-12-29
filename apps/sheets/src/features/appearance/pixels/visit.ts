@@ -1,4 +1,4 @@
-import { PixelGrid } from '@chroniques/dice-3d/pixels';
+import { PixelGrid } from '@chroniques/common/pixels';
 import {
   catWalking, curledCat, purringCat, satCat, type CatLook,
 } from './cat';

@@ -1,4 +1,4 @@
-import { PixelGrid, drawRows } from '@chroniques/dice-3d/pixels';
+import { PixelGrid, drawRows } from '@chroniques/common/pixels';
 import { breathing, INK, type Pair } from './pictures';
 
 /** Rows drawn up to their last mark, and completed with nothing. */

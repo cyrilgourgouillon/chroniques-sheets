@@ -1,7 +1,7 @@
 import {
   DirectionalLight, MathUtils, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer, type Texture, type Vector3,
 } from 'three';
-import { pause } from '../utils/idle';
+import { pause } from '@chroniques/common';
 import { CLOCK } from './depths';
 import { createStudioLight } from './studioLight';
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { hasInspiration, withInspiration } from '@/features/character/model';
 import { t } from '@/shared/i18n';
 import { useSheet } from '@/shared/sheet/SheetContext';
-import { LIT_FACETS, STAR } from '@chroniques/dice-3d/graphics';
+import { LIT_FACETS, STAR } from '@chroniques/common';
 
 /** Empty until it is given, it lights up in gold. The search and the keyboard light it too. */
 export default function Inspiration() {

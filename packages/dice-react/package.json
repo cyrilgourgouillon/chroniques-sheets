@@ -11,6 +11,7 @@
     "./shapes.css": "./src/shapes.css"
   },
   "dependencies": {
+    "@chroniques/common": "*",
     "@chroniques/dice-core": "*",
     "@chroniques/dice-3d": "*"
   },

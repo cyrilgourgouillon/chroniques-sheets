@@ -1,7 +1,7 @@
-import { isWoven } from '@chroniques/dice-3d/graphics';
+import { isWoven } from '@chroniques/common';
 import {
   mix, rgb, PixelGrid, drawRows,
-} from '@chroniques/dice-3d/pixels';
+} from '@chroniques/common/pixels';
 import { INK } from '../layers';
 import { pine } from '../scenes';
 import { shine } from './light';
