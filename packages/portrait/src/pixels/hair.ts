@@ -79,12 +79,12 @@ const HAIRSTYLES = {
   shaved: () => ({ front: [[LIGHT, 'M18 10h5v1h-5ZM17 11h2v1h-2Z', 0.42]] }),
 } satisfies Record<string, (hair: string, hairline: string) => Hair>;
 
-export type HairstyleName = keyof typeof HAIRSTYLES;
+type HairstyleName = keyof typeof HAIRSTYLES;
 export const HAIRSTYLE_NAMES = Object.keys(HAIRSTYLES) as HairstyleName[];
 const isHairstyleName = (value: string): value is HairstyleName => Object.hasOwn(HAIRSTYLES, value);
 
 /** Hats that leave no room above the head. */
-const TIGHT_HATS = ['cap', 'hood', 'wizard', 'beret', 'helmet'];
+const TIGHT_HATS = ['cap', 'hood', 'wizard', 'beret', 'helmet', 'straw', 'kerchief', 'feather', 'skullcap'];
 
 /** Scales do not grow hair. Everyone else has the cut of their model, long for a feminine one. */
 export function hairLayers({

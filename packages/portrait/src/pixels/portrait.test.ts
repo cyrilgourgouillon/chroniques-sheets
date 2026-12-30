@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { updatePreferences } from '@/shared/preferences';
-import { readLook } from '../avatarLook';
+import { PixelGrid } from '@chroniques/common/pixels';
+import { appearanceOf } from '../appearance';
 import { BEARD_NAMES } from './beard';
-import { FROG_LASTS } from './frog';
 import { HAIRSTYLE_NAMES } from './hair';
 import { INK } from './layers';
 import { AT_REST, drawPortrait, type Look } from './portrait';
@@ -11,7 +10,7 @@ import { SCENE_NAMES } from './scenes';
 import { contourPixels, drawSprite, SPRITE } from './sprite';
 
 const places = (contour: string) => contourPixels(contour).map((index) => [index % SPRITE.width, Math.floor(index / SPRITE.width)]);
-const picture = (look?: Partial<Look>, options?: Parameters<typeof drawPortrait>[1]) => drawPortrait({ ...readLook({ classe: 'Barde' }), ...look }, options);
+const picture = (look?: Partial<Look>, options?: Parameters<typeof drawPortrait>[1]) => drawPortrait({ ...appearanceOf({ classe: 'Barde' }), ...look }, options);
 /** How many pixels two pictures of the same size do not share. */
 const difference = (one: ReturnType<typeof picture>, other: ReturnType<typeof picture>) => one.pixels.filter((pixel, index) => String(pixel) !== String(other.pixels[index])).length;
 
@@ -115,29 +114,24 @@ test('clear glasses show the eyes and sunglasses cover them, even with a hat', (
     assert.ok(difference(clear, bust('clear', 'shut')) > 0, shape);
     assert.equal(difference(sun, bust('sun', 'shut')), 0, shape);
   }
-  assert.equal(readLook({ avatar_glasses: 'unknown' }).glasses, 'none');
+  assert.equal(appearanceOf({ avatar_glasses: 'unknown' }).glasses, 'none');
 });
 
 test('a code from a damaged file draws nothing more', () => {
   const garment = { style: 'constructor', color: '#ffffff' };
   assert.equal(difference(picture({
-    weapon: 'toString', hat: garment, hairStyle: 'valueOf', beardStyle: 'toString',
-  }), picture({ weapon: 'none' })), 0);
+    held: { main: 'toString', second: 'valueOf' }, over: { style: 'constructor' }, hat: garment, hairStyle: 'valueOf', beardStyle: 'toString',
+  }), picture({ held: { main: 'none', second: 'none' } })), 0);
 });
 
-test('a spell gone wrong leaves a frog in the place of the character, who then comes back', () => {
-  const look = readLook({ avatar_race: 'elf' });
-  const at = (frog?: number) => drawPortrait(look, { pose: { ...AT_REST, frog } });
-  const [plain, frog, back] = [at(), at(20), at(FROG_LASTS)];
-  assert.ok(frog.pixels.filter((pixel, index) => String(pixel) !== String(plain.pixels[index])).length > 400);
-  assert.deepEqual(back.pixels, plain.pixels);
-});
-
-test('two famous names have something of their legend, and only as whole words', () => {
-  assert.deepEqual(['Minsc', 'Vecna l’Archiliche', 'Minscarade', ''].map((name) => readLook({ nom_personnage: name }).fame), ['hamster', 'lostEye', null, null]);
-  updatePreferences({ plainSheet: true });
-  assert.equal(readLook({ nom_personnage: 'Minsc' }).fame, null);
-  updatePreferences({ plainSheet: false });
-  const drawn = (name: string) => drawPortrait(readLook({ nom_personnage: name })).pixels.map(String).join();
-  assert.equal(new Set(['Minsc', 'Vecna', 'Isolde'].map(drawn)).size, 3);
+test('something else can stand in the place of the character, and what belongs to them goes with them', () => {
+  const [stone, cat] = [new PixelGrid(48, 56), new PixelGrid(4, 4)];
+  stone.rect(10, 10, 20, 30, '#808080');
+  cat.rect(0, 0, 4, 4, '#ff00ff');
+  const at = (picture_: ReturnType<typeof picture>) => String(picture_.at(37, 23));
+  const beside = { beside: { picture: cat, x: 36, y: 22 } };
+  assert.equal(at(picture({ keepsake: beside })), '255,0,255');
+  assert.notEqual(at(picture({ keepsake: beside }, { pose: { ...AT_REST, disguise: { instead: stone } } })), '255,0,255');
+  assert.ok(difference(picture(), picture({}, { pose: { ...AT_REST, disguise: { instead: stone } } })) > 400);
+  assert.equal(difference(picture(), picture({}, { pose: { ...AT_REST, disguise: { instead: null } } })), 0);
 });

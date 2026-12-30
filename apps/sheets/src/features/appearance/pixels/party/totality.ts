@@ -1,8 +1,8 @@
 import { isWoven } from '@chroniques/common';
 import {
   mix, rgb, PixelGrid, drawRows,
+  INK,
 } from '@chroniques/common/pixels';
-import { INK } from '../layers';
 import { PARTY, WAIST, type Place } from './place';
 
 const RADIUS = 9;

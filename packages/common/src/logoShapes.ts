@@ -15,5 +15,10 @@ export const VELVET_LOGO_COLORS = {
   from: '#2fa07d', to: '#0c4b3a', shade: '#d3ece3', light: '#ffffff', ground: '#0a2a22',
 } as const;
 
+/** That of Portraits: an amethyst, as the pixels of a frame of legend. */
+export const PORTRAIT_LOGO_COLORS = {
+  from: '#a86bd8', to: '#4a2379', shade: '#e6d8f5', light: '#ffffff', ground: '#1f1430',
+} as const;
+
 /** How much smaller the star is than on its own grid, once in the hexagon. */
 export const STAR_SCALE = 0.48;

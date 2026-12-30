@@ -4,7 +4,7 @@ Ce que chaque application Chroniques respecte, pour qu’on passe de l’une à 
 
 ## L’écran
 
-- **L’essentiel prend la place.** La fiche ou la boîte à dés occupe la page. Ce qui la modifie s’ouvre sur un côté (`.drawer`), et on voit le résultat pendant qu’on choisit. Une fenêtre (`.app-modal`) arrête tout : elle sert à ce qui se consulte à part, comme les paramètres ou un bilan, et aux décisions.
+- **L’essentiel prend la place.** La fiche, la boîte à dés ou le mur de portraits occupe la page. Ce qui la modifie s’ouvre sur un côté (`.drawer`), et on voit le résultat pendant qu’on choisit. Une fenêtre (`.app-modal`) arrête tout : elle sert à ce qui se consulte à part, comme les paramètres ou un bilan, et aux décisions.
 - **Bandeau sombre pour la structure, parchemin pour le contenu.** La barre, les onglets et les titres sont taillés dans `--band`. Ce qu’on lit est sur `--parch` ou `--section-bg`, et ce qu’on remplit sur `--paper`.
 - **Sur téléphone, la navigation est en bas** (`.tabs`), sous le pouce, et ce qui s’ouvre monte du bas. À partir de 320 px de large, rien ne dépasse.
 - **On peut toujours sortir.** Échap ferme ce qui est ouvert. Une fenêtre a aussi une croix et se ferme d’un clic à côté, sauf quand une réponse est indispensable.
@@ -12,7 +12,7 @@ Ce que chaque application Chroniques respecte, pour qu’on passe de l’une à 
 ## Les actions
 
 - **Un seul bouton plein à la fois** (`.primary`), pour ce qu’on est venu faire. Les autres sont encadrés (`.framed`), nus (`.secondary`) ou discrets (`.quiet`).
-- **Un choix se fait en un clic.** Les réponses sont toutes en vue : `Segments` pour quelques mots que tout le monde connaît, `Choice` pour le reste, `Switch` pour oui ou non. Une liste déroulante ne sert que si les réponses sont trop nombreuses.
+- **Un choix se fait en un clic.** Les réponses sont toutes en vue : `Segments` pour quelques mots que tout le monde connaît, `Choice` pour le reste, `Switch` pour oui ou non. Une liste déroulante ne sert que si les réponses sont trop nombreuses. Quand une réponse se dessine, on la montre au lieu de la nommer, et une seule question reste ouverte à la fois.
 - **Annuler plutôt que confirmer.** Ce qui peut revenir se fait tout de suite, et « Annuler » reste à portée. On ne demande confirmation que pour ce qui serait perdu pour de bon, comme un personnage supprimé.
 
 ## Les couleurs et les lettres

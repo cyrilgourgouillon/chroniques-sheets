@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PixelGrid } from '@chroniques/common/pixels';
-import { AVATAR_RACES, readLook } from '../../avatarLook';
+import { RACES } from '@chroniques/portrait';
+import { readLook } from '../../avatarLook';
 import { STRAY } from '../cat';
 import { TOAST_FOR } from './cheers';
 import { headAt, setUpParty, type PlaceName } from './party';
 import { PARTY, SEATS } from './place';
 
 const difference = (one: PixelGrid, other: PixelGrid) => one.pixels.filter((pixel, index) => String(pixel) !== String(other.pixels[index])).length;
-const party = Array.from({ length: SEATS.length }, (_, index) => readLook({ avatar_race: AVATAR_RACES[index % AVATAR_RACES.length].value }));
+const party = Array.from({ length: SEATS.length }, (_, index) => readLook({ avatar_race: RACES[index % RACES.length].value }));
 const headOf = (picture: PixelGrid, seat: number) => {
   const {
     left, top, width, height,

@@ -5,7 +5,7 @@ import {
 const STEEL = '#aebdc4';
 
 /** The codes come from a file anyone can edit. */
-const known = <T>(drawings: Record<string, T>, style: string) => (Object.hasOwn(drawings, style) ? drawings[style] : undefined);
+export const known = <T>(drawings: Record<string, T>, style: string) => (Object.hasOwn(drawings, style) ? drawings[style] : undefined);
 
 const HATS: Record<string, (color: string) => Layer[]> = {
   cap: (color) => [
@@ -52,6 +52,34 @@ const HATS: Record<string, (color: string) => Layer[]> = {
     [color, 'M14 11h6v1h3v-2h2v2h3v-1h6v2h-8v2h-4v-2h-8Z'],
     [LIGHT, 'M14 11h6v1h-6ZM28 11h6v1h-6Z', 0.65],
     ['#eee1bc', 'M23 12h2v2h-2Z'],
+  ],
+  straw: (color) => [
+    [INK, 'M18 2h12v2h2v5h8v4H8V9h8V4h2Z'],
+    [color, 'M18 3h12v2h1v5h8v2H9v-2h8V5h1Z'],
+    ['#a9364c', 'M17 8h14v2H17Z'],
+    [LIGHT, 'M19 3h9v1h-9ZM18 5h1v2h-1ZM22 5h1v2h-1ZM26 5h1v2h-1ZM10 10h6v1h-6ZM33 10h5v1h-5Z', 0.45],
+    [SHADOW, 'M9 11h30v1H9ZM29 5h2v3h-2Z', 0.32],
+  ],
+  kerchief: (color) => [
+    [INK, 'M18 4h12v2h4v3h2v3h3v4h-2v1h-3v-4H14v5h-3v-6h1V9h2V6h4Z'],
+    [color, 'M18 5h12v2h3v3h2v2H15v4h-2v-4h1v-2h1V7h3ZM36 13h2v2h-2Z'],
+    [LIGHT, 'M18 5h10v1H18ZM18 8h1v1h-1ZM22 9h1v1h-1ZM26 8h1v1h-1ZM30 9h1v1h-1ZM20 6h1v1h-1ZM28 6h1v1h-1Z', 0.65],
+    [SHADOW, 'M15 11h20v1H15Z', 0.35],
+  ],
+  feather: (color) => [
+    [INK, 'M29 0h7v1h3v5h-3v1h2v4h3v4H7v-4h8V7h2V4h12Z'],
+    [color, 'M18 5h13v2h2v5h7v1H8v-1h8V8h2Z'],
+    [LIGHT, 'M19 5h9v1h-9ZM10 12h9v1h-9Z', 0.42],
+    [SHADOW, 'M16 10h17v2H16Z', 0.5],
+    ['#f3f1e9', 'M30 1h5v1h3v3h-3v1h-2v3h-1v2h-2V6h-1V3h1Z'],
+    ['#c9c2b2', 'M31 3h1v7h-1ZM34 4h3v1h-3Z'],
+  ],
+  skullcap: (color) => [
+    [INK, 'M19 4h10v2h4v5H15V6h4Z'],
+    [color, 'M19 5h10v2h3v3H16V7h3Z'],
+    [LIGHT, 'M20 5h8v1h-8ZM17 7h2v1h-2Z', 0.42],
+    [SHADOW, 'M16 9h16v1H16ZM29 7h3v2h-3Z', 0.35],
+    [GOLD, 'M23 4h2v1h-2Z'],
   ],
 };
 
@@ -121,6 +149,12 @@ const TROUSERS: Record<string, (color: string, skin: string) => Layer[]> = {
     [color, 'M13 45h9v2h-9ZM26 45h9v2h-9Z'],
     ['#aa7860', 'M14 48h2v4h-2ZM27 48h2v4h-2Z'],
     [GOLD, 'M19 46h2v2h-2ZM32 46h2v2h-2Z'],
+  ],
+  longskirt: (color) => [
+    [INK, 'M14 41h20v3h2v5h2v3H10v-3h2v-5h2Z'],
+    [color, 'M15 41h18v4h2v5h2v1H11v-1h2v-5h2Z'],
+    [LIGHT, 'M17 42h1v4h-1v4h-2v-4h1v-3h1ZM23 42h2v9h-2Z', 0.35],
+    [SHADOW, 'M20 43h1v8h-1ZM29 42h1v3h1v6h-2ZM11 50h26v1H11Z', 0.35],
   ],
 };
 
@@ -203,12 +237,70 @@ const TOPS: Record<string, (color: string, skin: string) => Layer[]> = {
     [color, 'M13 38h22v3H13Z'],
     [GOLD, 'M22 38h4v3h-4Z'],
   ],
+  cassock: (color) => [
+    [INK, 'M13 38h22v4h2v8H11v-8h2Z'],
+    [color, 'M14 38h20v5h2v6H12v-6h2Z'],
+    [SHADOW, 'M30 39h3v10h-3ZM18 42h2v7h-2ZM24 29h1v20h-1Z', 0.35],
+    [LIGHT, 'M23 31h1v1h-1ZM23 34h1v1h-1ZM23 37h1v1h-1ZM23 40h1v1h-1ZM23 43h1v1h-1ZM23 46h1v1h-1Z', 0.85],
+    ['#f3ead2', 'M20 27h8v2h-8Z'],
+  ],
+  corset: (_, skin) => [
+    ['#efe6d2', 'M11 29h7v4h-3v5h-3v-1H8v-6h3ZM30 29h7v2h3v6h-4v1h-3v-5h-3Z'],
+    [SHADOW, 'M8 36h4v1H8ZM36 36h4v1h-4ZM15 33h1v4h-1ZM32 33h1v4h-1Z', 0.28],
+    [INK, 'M18 28h12v3h-2v2h-8v-2h-2Z'],
+    [skin, 'M19 27h10v3h-2v1h-6v-1h-2Z'],
+    ['#efe6d2', 'M20 31h8v1h-8Z'],
+    [INK, 'M23 33h2v8h-2Z', 0.55],
+    [LIGHT, 'M22 33h1v1h-1ZM25 33h1v1h-1ZM23 34h2v1h-2ZM22 36h1v1h-1ZM25 36h1v1h-1ZM23 37h2v1h-2ZM22 39h1v1h-1ZM25 39h1v1h-1Z', 0.95],
+  ],
+  gambeson: (color) => [
+    [INK, 'M14 41h20v5h-20Z'],
+    [color, 'M15 40h18v5h-18Z'],
+    [SHADOW, 'M17 29h1v16h-1ZM20 31h1v14h-1ZM24 31h1v14h-1ZM28 31h1v14h-1ZM31 29h1v16h-1ZM10 33h1v5h-1ZM37 33h1v5h-1Z', 0.4],
+    [LIGHT, 'M18 32h1v1h-1ZM22 34h1v1h-1ZM26 32h1v1h-1ZM18 38h1v1h-1ZM22 40h1v1h-1ZM26 38h1v1h-1ZM30 35h1v1h-1Z', 0.6],
+    ['#593a36', 'M14 36h20v2H14Z'],
+    [GOLD, 'M22 36h4v2h-4Z'],
+  ],
 };
 
 export const topLayers = (style: string, color: string, skin: string): Layer[] => [
   ...bodice(color, skin),
   ...(known(TOPS, style)?.(color, skin) ?? []),
 ];
+
+/** Over the clothes, under the hair and the beard. */
+const OVERS: Record<string, { color: string; draw: (color: string) => Layer[] }> = {
+  apron: {
+    color: '#efe6d2',
+    draw: (color) => [[color, 'M20 28h1v5h-1ZM27 28h1v5h-1ZM18 33h12v13h-12ZM13 38h5v1h-5ZM30 38h5v1h-5Z'], [SHADOW, 'M28 34h2v12h-2ZM13 38h5v1h-5ZM30 38h5v1h-5ZM21 39h6v3h-6Z', 0.2], [LIGHT, 'M18 33h10v1h-10Z', 0.5]],
+  },
+  stole: {
+    color: '#c0453f',
+    draw: (color) => [[INK, 'M17 27h5v18h-5ZM26 27h5v18h-5Z'], [color, 'M18 27h3v17h-3ZM27 27h3v17h-3Z'], [LIGHT, 'M18 28h1v12h-1ZM27 28h1v12h-1Z', 0.35], [GOLD, 'M18 41h3v1h-3ZM27 41h3v1h-3ZM18 43h3v1h-3ZM27 43h3v1h-3ZM19 34h1v3h-1ZM28 34h1v3h-1Z']],
+  },
+  pendant: {
+    color: '#3fa9d8',
+    draw: (color) => [[GOLD, 'M18 28h1v2h1v2h1v1h-1v-1h-1v-2h-1ZM29 28h1v2h-1v2h-1v1h-1v-1h1v-2h1Z'], [INK, 'M22 31h4v2h2v4h-2v2h-4v-2h-2v-4h2Z'], [GOLD, 'M23 32h2v2h2v2h-2v2h-2v-2h-2v-2h2Z'], [color, 'M23 34h2v2h-2Z']],
+  },
+  scarf: {
+    color: '#b84f48',
+    draw: (color) => [[INK, 'M16 25h16v5h-1v9h-6v-9h-9Z'], [color, 'M17 26h14v3h-1v9h-4v-9h-9Z'], [LIGHT, 'M18 26h11v1h-11ZM26 32h4v1h-4ZM26 35h4v1h-4Z', 0.4], [SHADOW, 'M17 28h9v1h-9ZM29 29h1v9h-1Z', 0.35]],
+  },
+  bandolier: {
+    color: '#78513a',
+    draw: (color) => [[INK, 'M15 28h5v2h2v2h2v2h2v2h2v2h2v2h2v2h-5v-2h-2v-2h-2v-2h-2v-2h-2v-2h-2v-2h-2Z'], [color, 'M16 28h3v2h2v2h2v2h2v2h2v2h2v2h2v1h-3v-1h-2v-2h-2v-2h-2v-2h-2v-2h-2v-2h-2Z'], [LIGHT, 'M17 28h2v1h-2ZM19 30h2v1h-2ZM21 32h2v1h-2ZM25 36h2v1h-2ZM27 38h2v1h-2Z', 0.3], [GOLD, 'M22 33h3v3h-3Z'], [color, 'M23 34h1v1h-1Z']],
+  },
+  satchel: {
+    color: '#9c6d43',
+    draw: (color) => [['#5f3d2c', 'M17 28h2v2h2v2h2v2h2v2h2v2h2v2h-2v-2h-2v-2h-2v-2h-2v-2h-2v-2h-2Z'], [INK, 'M24 37h11v10h-11Z'], [color, 'M25 38h9v8h-9Z'], [LIGHT, 'M25 38h9v1h-9Z', 0.4], [SHADOW, 'M25 42h9v1h-9ZM33 39h1v7h-1Z', 0.4], [GOLD, 'M28 42h2v2h-2Z']],
+  },
+};
+/** The colour of its making. */
+export const overColor = (style: string) => known(OVERS, style)?.color;
+export const overLayers = (style: string, color?: string): Layer[] => {
+  const over = known(OVERS, style);
+  return over?.draw(color ?? over.color) ?? [];
+};
 
 const WEAPONS: Record<string, (color: string) => Layer[]> = {
   axe: () => [

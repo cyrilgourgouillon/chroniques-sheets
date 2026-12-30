@@ -1,5 +1,6 @@
-import { rgb, PixelGrid, drawRows } from '@chroniques/common/pixels';
-import { INK } from './layers';
+import {
+  rgb, PixelGrid, drawRows, INK,
+} from '@chroniques/common/pixels';
 
 export const COATS = ['grey', 'black', 'ginger', 'tabby', 'white', 'tortoiseshell'] as const;
 export const COLLARS = ['none', 'red', 'gold', 'green', 'blue', 'violet'] as const;

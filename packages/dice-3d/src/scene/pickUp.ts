@@ -14,7 +14,8 @@ import { throwMotion } from './manualThrow';
 const LEAST_SIZE = 30;
 /** Moved by less, a die is only touched. In pixels. */
 const TAKEN_FROM = 7;
-const HALO = { size: 2.7, light: 0.5, held: 0.3 };
+/** Under the die that a mouse or the keyboard aims at. Once it is in the hand, there is no doubt left about which one it is. */
+const HALO = { size: 2.7, light: 0.5 };
 const HALO_LAG = 0.07;
 /** After a slow frame, the held dice carry on from where they were. */
 const LONGEST_STEP_SECONDS = 0.05;
@@ -160,8 +161,7 @@ export function createPickUp(dice: readonly LooseDie[], {
         Object.assign(controls[index].style, {
           left: `${left}px`, top: `${top}px`, width: size, height: size,
         });
-        let light = dice[index].place === lit ? HALO.light : 0;
-        if (hand) light = hand.held === index ? HALO.held : 0;
+        const light = !hand && dice[index].place === lit ? HALO.light : 0;
         const { material } = halos[index];
         material.opacity += (light - material.opacity) * approach(seconds, HALO_LAG);
         const isDone = Math.abs(light - material.opacity) < 0.01;

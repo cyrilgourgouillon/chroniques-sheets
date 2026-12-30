@@ -1,0 +1,11 @@
+{
+  "name": "portrait",
+  "projectType": "library",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "test": {
+      "command": "node --import tsx --test \"packages/portrait/src/**/*.test.ts\""
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { rowTitleField, ROW_LISTS, type RowListKey } from '@/shared/sheet/rowLists';
 import { sectionAnchor } from '@/shared/sheet/sections';
+import { ADDED_FIELDS } from '@chroniques/portrait';
 import type { JsonPath } from './tree';
 
 const block = (id: string) => `#${sectionAnchor(id)}`;
@@ -48,6 +49,7 @@ const PLACES: readonly (readonly [name: string, ...places: string[]])[] = [
   ['equipment', block('equipement')],
   ['notes', block('notes')],
   ['companions', inBand('.companion-faces')],
+  ...ADDED_FIELDS.map((name) => [`other.${name}`, inBand('.who-portrait')] as const),
 ];
 
 /** What to look for on the page for a value of the JSON, the most precise first. */

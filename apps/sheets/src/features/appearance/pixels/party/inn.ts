@@ -1,7 +1,6 @@
 import { isWoven } from '@chroniques/common';
-import { PixelGrid, drawRows } from '@chroniques/common/pixels';
+import { PixelGrid, drawRows, INK } from '@chroniques/common/pixels';
 import { drawFlames } from '../camp';
-import { INK } from '../layers';
 import { shine } from './light';
 import { PARTY, WAIST, type Place } from './place';
 import { TABLEWARE } from './tableware';

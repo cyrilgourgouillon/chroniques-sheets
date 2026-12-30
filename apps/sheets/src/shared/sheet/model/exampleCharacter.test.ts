@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { readRollExpressions, readyRollExpressions } from '@/features/dice/model';
+import { ADDED_FIELDS } from '@chroniques/portrait';
 import { parseSheet, serializeSheet } from './sheetSerializer';
 
 const file = readFileSync('docs/exemple-personnage.json', 'utf8');
@@ -19,7 +20,8 @@ test('the example character of the docs is fully understood', () => {
   // Whatever is written in the file comes back in an export: no key is misspelt or dropped.
   const exported = new Set(paths(JSON.parse(serializeSheet(sheet))));
   assert.deepEqual([...new Set(paths(JSON.parse(file)))].filter((path) => !exported.has(path)), []);
-  assert.equal(Object.keys(JSON.parse(serializeSheet(sheet)).other ?? {}).length, 0);
+  // The fields of the portrait that came later are there, and nothing else is.
+  assert.deepEqual(Object.keys(JSON.parse(serializeSheet(sheet)).other ?? {}).sort(), [...ADDED_FIELDS].sort());
 });
 
 test('every roll of the example character can be thrown', () => {

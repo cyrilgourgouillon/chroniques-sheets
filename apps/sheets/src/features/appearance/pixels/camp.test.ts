@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PixelGrid } from '@chroniques/common/pixels';
-import { AVATAR_RACES, readLook } from '../avatarLook';
+import { RACES } from '@chroniques/portrait';
+import { readLook } from '../avatarLook';
 import { drawNap, POKES, setUpCamp } from './camp';
 import { CURLS_UP, STRAY } from './cat';
 
 const difference = (one: PixelGrid, other: PixelGrid) => one.pixels.filter((pixel, index) => String(pixel) !== String(other.pixels[index])).length;
 
 test('every species sleeps by the fire, without a hole in the night', () => {
-  for (const { value } of AVATAR_RACES) {
+  for (const { value } of RACES) {
     const camp = setUpCamp(readLook({ avatar_race: value }));
     const picture = camp({ tick: 7, asleep: true });
     assert.deepEqual([picture.width, picture.height], [132, 64]);

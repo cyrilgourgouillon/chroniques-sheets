@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Logo from '@chroniques/ui/logo';
-import { LOGO_COLORS, VELVET_LOGO_COLORS } from '@chroniques/common';
+import { LOGO_COLORS, PORTRAIT_LOGO_COLORS, VELVET_LOGO_COLORS } from '@chroniques/common';
 
 interface App {
   /** Where its icons go, and the one of the tab. */
@@ -22,6 +22,7 @@ interface App {
 const APPS: readonly App[] = [
   { folder: 'apps/sheets/public/', favicon: 'apps/sheets/src/shared/ui/common/favicon.svg', colors: LOGO_COLORS },
   { folder: 'apps/dice/public/', favicon: 'apps/dice/public/favicon.svg', colors: VELVET_LOGO_COLORS },
+  { folder: 'apps/portraits/public/', favicon: 'apps/portraits/public/favicon.svg', colors: PORTRAIT_LOGO_COLORS },
 ];
 const pathOf = (path: string) => new URL(`../${path}`, import.meta.url);
 

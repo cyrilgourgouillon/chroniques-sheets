@@ -35,6 +35,7 @@
 @import './src/features/editing/Drawer.css';
 @import './src/shared/ui/lists/SortableList.css';
 @import './src/features/appearance/Avatar.css';
+@import '@chroniques/portrait/editor.css';
 
 /* the windows: each of the others comes with its component */
 @import './src/features/shortcuts/ShortcutsHelp.css';

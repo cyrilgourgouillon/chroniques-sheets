@@ -1,11 +1,11 @@
 import { isWoven } from '@chroniques/common';
 import {
   mix, rgb, shaded, PixelGrid, drawRows,
+  INK,
 } from '@chroniques/common/pixels';
+import { AT_REST, drawCharacter, type Look } from '@chroniques/portrait';
 import { sittingCat, type CatLook } from './cat';
 import { DRAGON } from './dragon';
-import { INK } from './layers';
-import { AT_REST, drawCharacter, type Look } from './portrait';
 import { SHARED_REST } from './camp';
 import type { DaySight } from './sights';
 

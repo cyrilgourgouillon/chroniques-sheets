@@ -3,8 +3,7 @@ import {
   DICE_SETS, hasOneColor, keepsItsD20, swatchOf,
 } from '@chroniques/dice-3d';
 import { gemNames, setNames } from '@chroniques/dice-3d/names';
-import { CLASSIC_THEMES, themeNames } from '@chroniques/ui';
-import { Choice, Switch } from '@chroniques/ui/controls';
+import { Choice, Switch, ThemePicker } from '@chroniques/ui/controls';
 import { DICE_COLORS, type Settings } from './storage';
 import { SIZE } from './tray';
 import { VELVET_NAMES, VELVETS } from './velvets';
@@ -23,21 +22,7 @@ export function Appearance({ t, settings, change }: PanelProps) {
   const isWhole = hasOneColor(set);
   return (
     <>
-      <details className="themes">
-        <summary>
-          <strong>{t('Thème', 'Theme')}</strong>
-          {themeNames[theme][language]}
-          <i data-theme={theme} />
-        </summary>
-        <div role="group" aria-label={t('Thème', 'Theme')}>
-          {CLASSIC_THEMES.map(({ value }) => (
-            <button type="button" key={value} aria-pressed={value === theme} onClick={() => change({ theme: value })}>
-              <i data-theme={value} />
-              {themeNames[value][language]}
-            </button>
-          ))}
-        </div>
-      </details>
+      <ThemePicker label={t('Thème', 'Theme')} language={language} value={theme} onPick={(next) => change({ theme: next })} />
       <fieldset className="swatches">
         <legend>{t('Velours', 'Velvet')}</legend>
         {VELVET_NAMES.map((name) => (

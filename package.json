@@ -9,6 +9,8 @@
     "dev": "npm run dev -w apps/sheets --",
     "build": "nx build sheets",
     "build:obsidian": "nx build obsidian-dice",
+    "build:site": "nx run-many -t build -p sheets dice portraits && node scripts/gatherSite.mjs",
+    "preview:site": "vite preview --outDir dist/site --base /chroniques-sheets/ --port 4173",
     "preview": "npm run preview -w apps/sheets --",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
@@ -22,7 +24,12 @@
     "build:dice": "nx build dice",
     "preview:dice": "npm run preview -w apps/dice --",
     "test:dice": "nx test dice",
-    "test:e2e:dice": "playwright test -c apps/dice-e2e/playwright.config.ts"
+    "test:e2e:dice": "playwright test -c apps/dice-e2e/playwright.config.ts",
+    "dev:portraits": "npm run dev -w apps/portraits --",
+    "build:portraits": "nx build portraits",
+    "preview:portraits": "npm run preview -w apps/portraits --",
+    "test:portraits": "nx test portraits",
+    "test:e2e:portraits": "playwright test -c apps/portraits-e2e/playwright.config.ts"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

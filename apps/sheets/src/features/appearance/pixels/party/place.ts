@@ -1,5 +1,5 @@
 import type { PixelGrid } from '@chroniques/common/pixels';
-import type { Look } from '../portrait';
+import type { Look } from '@chroniques/portrait';
 
 export const PARTY = { width: 200, height: 96 };
 /** The row under which nobody is seen: a table, a log or a bank of snow hides the rest. */

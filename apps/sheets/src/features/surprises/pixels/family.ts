@@ -8,7 +8,7 @@ import {
 import { dragonIn } from '@/features/appearance/pixels/dragon';
 import { BUTTERFLY, CROW_PERCHED, drawCube } from '@/features/appearance/pixels/halt';
 import { drawFullMoon } from '@/features/appearance/pixels/nightSky';
-import type { Look } from '@/features/appearance/pixels/portrait';
+import type { Look } from '@chroniques/portrait';
 import { placeBard } from './bard';
 import { CHEST, PEEKING } from './mimic';
 import { drawWhelp } from './whelp';

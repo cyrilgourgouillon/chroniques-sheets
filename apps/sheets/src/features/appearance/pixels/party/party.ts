@@ -1,6 +1,6 @@
 import { mix, rgb, type PixelGrid } from '@chroniques/common/pixels';
+import { AT_REST, drawCharacter, type Look } from '@chroniques/portrait';
 import { sleepingCat, type CatLook } from '../cat';
-import { AT_REST, drawCharacter, type Look } from '../portrait';
 import { baths } from './baths';
 import { bivouac } from './bivouac';
 import {

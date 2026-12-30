@@ -41,7 +41,7 @@ const BEARDS = {
   braided: (hair) => ({ face: thick(hair), overClothes: plaited(hair) }),
 } satisfies Record<string, (hair: string) => Beard>;
 
-export type BeardName = keyof typeof BEARDS;
+type BeardName = keyof typeof BEARDS;
 export const BEARD_NAMES = Object.keys(BEARDS) as BeardName[];
 const isBeardName = (value: string): value is BeardName => Object.hasOwn(BEARDS, value);
 

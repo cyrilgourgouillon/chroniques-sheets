@@ -1,0 +1,12 @@
+/* Each theme shows its own colours: its bar, its metal, its parchment and its accent. */
+.themes i { position: relative; flex: none; display: block; width: 52px; height: 34px; overflow: hidden; border-radius: clamp(0px, calc(var(--corner) * .5), 11px); background: linear-gradient(90deg, var(--toolbar-start), var(--toolbar-end)) 0 0 / 100% 13px no-repeat, linear-gradient(var(--gold), var(--gold)) 0 13px / 100% 1.5px no-repeat, linear-gradient(var(--parch), var(--section-bg)); box-shadow: 0 0 0 1px #0003; }
+.themes i::after { content: ''; position: absolute; right: 6px; bottom: 5px; width: 20px; height: 9px; border-radius: 3px; background: var(--accent); }
+.themes summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px 6px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); cursor: pointer; list-style: none; }
+.themes summary::-webkit-details-marker { display: none; }
+.themes summary:hover { border-color: var(--accent); }
+.themes summary strong { flex: 1; font-size: 15px; }
+.themes div { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 6px; padding-top: 12px; }
+.themes button { flex-direction: column; gap: 5px; padding: 6px 2px; border-radius: 9px; font-size: 13.5px; font-weight: 500; }
+.themes button:hover { background: var(--tint); }
+.themes button i { width: 100%; max-width: 84px; height: 38px; }
+.themes [aria-pressed='true'] { background: var(--tint); box-shadow: 0 0 0 2px var(--accent); color: var(--accent); font-weight: 700; }

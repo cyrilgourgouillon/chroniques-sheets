@@ -1,0 +1,17 @@
+{
+  "name": "portraits",
+  "projectType": "application",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "build": {
+      "command": "vite build apps/portraits",
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
+    },
+    "test": {
+      "command": "node --import tsx --test \"apps/portraits/src/**/*.test.ts\""
+    }
+  }
+}

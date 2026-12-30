@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { PixelGrid } from '@chroniques/common/pixels';
-import { showPixels } from './showPixels';
+import { showPixels } from '@chroniques/common/pixels';
 
 /** One picture that does not move. Its styles give it its size. */
 export default function PixelPicture({ picture, label, className = '' }: { picture: PixelGrid; label?: string; className?: string }) {

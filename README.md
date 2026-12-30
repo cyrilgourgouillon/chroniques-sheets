@@ -6,6 +6,7 @@ Des outils de jeu de rôle qui vivent dans le navigateur. Ni compte, ni serveur 
 | --- | --- |
 | **[Chroniques Sheets](#chroniques-sheets)** | La fiche de personnage, avec ses jets, ses repos et sa table de compagnons. |
 | **[Chroniques Dice](#chroniques-dice)** | Une boîte à dés 3D, sans fiche, pour lancer tout de suite. |
+| **[Chroniques Portraits](#chroniques-portraits)** | Des portraits et des jetons en pixels, pour tous ceux qu’on croise en chemin. |
 | **[Le plugin Obsidian](#dans-obsidian)** | Les mêmes dés, dans les notes et avec Dice Roller. |
 
 ## Chroniques Sheets
@@ -51,7 +52,7 @@ La fiche se lit par chapitres, avec les PV et la CA toujours en vue et le d20 au
 
 ### Le personnage et ses compagnons
 
-- Le portrait, toujours en pixels, vit ce que la fiche raconte. L’atelier (`A`) a des coiffures, des barbes, des tenues et des décors.
+- Le portrait, toujours en pixels, vit ce que la fiche raconte. L’atelier (`A`) a des émotions, des coiffures, des tenues, des décors, et de quoi remplir les deux mains : une épée et une chope, par exemple.
 - Un repos long se passe au coin du feu, un repos court à l’ombre d’un chêne. Un sur cinq a quelque chose à montrer.
 - « Copier mon portrait » donne un texte à envoyer à ses amis. Coller le leur, ou leur fiche entière, les fait asseoir à sa table (`C`), à huit au plus. Rien ne se synchronise tout seul : recoller un portrait le met à jour.
 - À chaque repos, l’un d’eux dort de l’autre côté du feu ou partage le repas, et « Photo de groupe » met toute la tablée sur une image.
@@ -87,6 +88,19 @@ La boîte prend tout un côté de l’écran, et le jet se prépare de l’autre
 
 Elle s’installe comme une application et marche hors ligne. Les réglages coupent les effets des critiques ou l’animation, pour voir le résultat aussitôt.
 
+## Chroniques Portraits
+
+Un aubergiste, trois gardes et un bandit de grand chemin, avec un visage chacun.
+
+- **Tirer** : un métier, une espèce, ou rien du tout, et huit personnes s’accrochent au mur. On garde celle qui plaît, ou on retire. Un groupe passé trop vite se retrouve d’un clic.
+- **Retoucher** : l’éditeur est celui de Sheets, avec les mêmes émotions, tenues et objets.
+- **Dans le même genre** : toute une patrouille en uniforme à partir d’un seul garde.
+- **Emporter** : un portrait, ou un jeton rond pour une carte de combat, avec un anneau allié, neutre ou ennemi, un numéro et un état. Un groupe entier tient dans un seul fichier.
+- **Ranger** : ceux qu’on garde vont dans des dossiers, et une sauvegarde les ramène dans n’importe quel navigateur.
+- **D’une application à l’autre** : un personnage de Sheets s’importe pour avoir son jeton, et un portrait s’invite à la table d’une fiche.
+
+Elle s’installe comme une application et marche hors ligne.
+
 ## Dans Obsidian
 
 Un plugin local donne ces dés à [Dice Roller](https://github.com/Obsidian-TTRPG-Community/dice-roller), qui garde la main sur les formules et les résultats. Le [mode d’emploi](apps/obsidian-dice/README.md) dit comment le fabriquer et l’installer.
@@ -95,11 +109,12 @@ Un plugin local donne ces dés à [Dice Roller](https://github.com/Obsidian-TTRP
 
 ```bash
 npm ci
-npm run dev      # Sheets, sur http://localhost:5173/chroniques-sheets/
-npm run dev:dice # Dice, sur http://localhost:5174/chroniques-sheets/dice/
+npm run dev           # Sheets, sur http://localhost:5173/chroniques-sheets/
+npm run dev:dice      # Dice, sur http://localhost:5174/chroniques-sheets/dice/
+npm run dev:portraits # Portraits, sur http://localhost:5175/chroniques-sheets/portraits/
 ```
 
-Le dépôt est un espace de travail Nx : trois applications en TypeScript, et cinq paquets qu’elles partagent. Il demande Node.js 26.14.0 (voir `.nvmrc`).
+Le dépôt est un espace de travail Nx : quatre applications en TypeScript, et six paquets qu’elles partagent. Il demande Node.js 26.14.0 (voir `.nvmrc`).
 
 | Pour… | Lire |
 | --- | --- |
@@ -108,4 +123,4 @@ Le dépôt est un espace de travail Nx : trois applications en TypeScript, et ci
 | comprendre un choix | [Origine et décisions](docs/decisions.md) |
 | dessiner un écran | [Règles de l’interface](docs/regles-interface.md) |
 | écrire une fiche en JSON | [Structure du JSON](docs/structure-json-personnage.md) |
-| savoir ce que garde le navigateur | [Ce que garde Sheets](docs/donnees.md) |
+| savoir ce que garde le navigateur | [Ce que gardent les applications](docs/donnees.md) |

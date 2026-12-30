@@ -19,9 +19,8 @@ const KEYBOARD_THROW_SPEED = 25;
 const MIN_THROW_SPEED = 3;
 /** After a slow frame, the held dice carry on from where they were. */
 const LONGEST_STEP_SECONDS = 0.05;
-/** Light under a die, while it waits, once it can be grabbed, and when it follows the held one. */
-const HALO = { waiting: 0.5, active: 0.95, following: 0.2 };
-const HALO_LAG = 0.09;
+/** Light under two dice that attract each other. Dice that only wait have none: they are in sight already. */
+const HALO = { held: 0.95, following: 0.65 };
 /** A hand is never quite still, and a finger even less. */
 const TREMBLES_WITHIN_PX = 14;
 /** Two dice that attract each other take their time. Let go, they jump apart. */
@@ -74,7 +73,6 @@ export function createManualThrow({
   const motions = still ? undefined : figures.map(({ flat }) => createHeldMotion(flat));
   const homes = () => restingSpots(dice.length, getLayout());
   const handful = createHandful(figures.map(({ girth }) => girth), homes(), { stir: still ? 0 : 1 });
-  const lights = figures.map(() => HALO.waiting);
   /** The die the player holds, where it was picked up, and how far it has been carried. */
   let hand: { held: number; from: TablePoint; offset: DragOffset } | undefined;
   let lastDrawnAt: number | undefined;
@@ -120,40 +118,36 @@ export function createManualThrow({
     else handful.carry(seconds, to, handReach(getLayout()));
   };
 
-  const controls = dice.map((die, index) => {
-    const control = createManualDieControl(controlLabel(t, die), {
-      start() {
-        hand = { held: index, from: handful.spots[index], offset: { x: 0, y: 0 } };
-        handful.grab(index);
-        onGrab();
-        invalidate();
-      },
-      move(offset) {
-        if (isOver) return;
-        if (hand) hand.offset = offset;
-        invalidate();
-      },
-      reset() {
-        if (isOver) return;
-        hand = undefined;
-        invalidate();
-      },
-      throwDie(release) {
-        // From the keyboard, the dice were never picked up: they have no pose to leave from.
-        const poses = hand && motions?.map(({ rotation, turn }, position): Partial<LaunchPoint> => ({
-          rotation, turn, height: figures[position].object.position.z,
-        }));
-        handful.release(index, carriedTo(hand?.from ?? handful.spots[index], release.offset), handReach(getLayout()));
-        const origins = handful.spots.map((spot, position) => ({ ...spot, ...poses?.[position] }));
-        const gesture = throwMotion(release, origins, index, getLayout().unit);
-        figures.forEach((figure) => figure.setFinish('theme'));
-        onGrab();
-        onThrow(gesture);
-      },
-    });
-    ['pointerenter', 'pointerleave', 'focus', 'blur'].forEach((type) => control.addEventListener(type, invalidate));
-    return control;
-  });
+  const controls = dice.map((die, index) => createManualDieControl(controlLabel(t, die), {
+    start() {
+      hand = { held: index, from: handful.spots[index], offset: { x: 0, y: 0 } };
+      handful.grab(index);
+      onGrab();
+      invalidate();
+    },
+    move(offset) {
+      if (isOver) return;
+      if (hand) hand.offset = offset;
+      invalidate();
+    },
+    reset() {
+      if (isOver) return;
+      hand = undefined;
+      invalidate();
+    },
+    throwDie(release) {
+      // From the keyboard, the dice were never picked up: they have no pose to leave from.
+      const poses = hand && motions?.map(({ rotation, turn }, position): Partial<LaunchPoint> => ({
+        rotation, turn, height: figures[position].object.position.z,
+      }));
+      handful.release(index, carriedTo(hand?.from ?? handful.spots[index], release.offset), handReach(getLayout()));
+      const origins = handful.spots.map((spot, position) => ({ ...spot, ...poses?.[position] }));
+      const gesture = throwMotion(release, origins, index, getLayout().unit);
+      figures.forEach((figure) => figure.setFinish('theme'));
+      onGrab();
+      onThrow(gesture);
+    },
+  }));
 
   figures.forEach((figure, index) => {
     figure.conceal();
@@ -161,7 +155,10 @@ export function createManualThrow({
     if (!isStandardDie(dice[index].sides)) figure.setFinish('theme', false);
   });
   host.append(...controls);
-  controls[0]?.focus({ preventScroll: true });
+  // The space bar throws at once. A finger needs no die chosen for it: on an iPhone, that one would stay marked whichever
+  // is taken, since a touch does not move the focus.
+  const isTouched = window.matchMedia('(pointer: coarse)').matches;
+  (isTouched ? host : controls[0])?.focus({ preventScroll: true });
 
   return {
     /** Returns whether the dice keep moving on their own. */
@@ -188,14 +185,9 @@ export function createManualThrow({
         control.style.left = `${(x + width / 2) * unit}px`;
         control.style.top = `${(height / 2 - y) * unit}px`;
         control.style.setProperty('--dice-control-size', `${unit * 2.2}px`);
-        const active = control.matches(':hover') || document.activeElement === control;
-        let light = active ? HALO.active : HALO.waiting;
-        // The light gathers under the hand as well.
-        if (hand) light = hand.held === index ? HALO.active : HALO.following + attraction * 0.45;
-        lights[index] += (light - lights[index]) * approach(still ? Infinity : seconds, HALO_LAG);
         halos[index].position.set(x, y, 0);
         halos[index].scale.setScalar(3.3 + attraction * 2);
-        halos[index].material.opacity = lights[index] * pulse;
+        halos[index].material.opacity = attraction * (hand?.held === index ? HALO.held : HALO.following) * pulse;
       });
       return !still || rest !== undefined;
     },

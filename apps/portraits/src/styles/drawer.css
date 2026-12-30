@@ -1,0 +1,25 @@
+/* A drawer covers the panel and nothing else: whoever is on the wall stays in sight. */
+.drawer[data-side] { width: var(--panel); }
+.window-head { min-height: 56px; }
+.drawer-body { padding-bottom: max(22px, env(safe-area-inset-bottom)); }
+
+.files { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.files figure { display: grid; grid-template-rows: 172px 1fr auto; justify-items: center; gap: 8px; padding: 14px 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); text-align: center; }
+.files figure > span { display: grid; place-items: center; }
+.files img { max-width: 100%; max-height: 172px; image-rendering: pixelated; }
+.files small { display: block; color: var(--ink-light); font-size: 13px; }
+.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px 8px; }
+.many span { display: grid; align-content: start; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
+.many small { max-width: 100%; font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }
+textarea.typed { font-size: 14px; line-height: 1.4; resize: vertical; overflow-wrap: anywhere; }
+
+/* A button that opens a file. */
+.file { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+.file:hover { border-color: var(--accent); }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (orientation: portrait), (max-width: 640px) {
+  .drawer[data-side] { inset: auto 0 0; width: 100%; height: min(72svh, 680px); border-radius: 0; box-shadow: 0 -4px 26px #0009; animation-name: drawer-rises; }
+  @keyframes drawer-rises { from { transform: translateY(60px); } }
+}

@@ -1,6 +1,7 @@
 import type { SheetList } from '@/shared/sheet/sheetLists';
 import type { SheetData } from '@/shared/sheet/types';
 import { isStoredRollExpression } from '@/features/dice/model/rollExpressions';
+import { AVATAR_KEYS } from '@chroniques/portrait';
 import { isFormerSheetField, SHEET_FIELD_OF_PREFERENCE } from '../../preferences/formerSheetFields';
 import { version as APP_VERSION } from '../../../../package.json';
 import { DEFAULT_THEME } from '../defaults';
@@ -96,23 +97,7 @@ addFieldMap(['character', 'background'], {
   histoire_skill: 'historySkillNotes',
 });
 SCALAR_FIELDS.set('apparence', ['character', 'appearance', 'description']);
-addFieldMap(['character', 'appearance', 'avatar'], {
-  avatar_gender: 'gender',
-  avatar_race: 'race',
-  avatar_skin_color: 'skinColor',
-  avatar_hair_style: 'hairStyle',
-  avatar_beard_style: 'beardStyle',
-  avatar_hair_color: 'hairColor',
-  avatar_shirt_color: 'shirtColor',
-  avatar_shirt_style: 'shirtStyle',
-  avatar_trousers_color: 'trousersColor',
-  avatar_trousers_style: 'trousersStyle',
-  avatar_weapon: 'weapon',
-  avatar_hat_color: 'hatColor',
-  avatar_hat_style: 'hatStyle',
-  avatar_glasses: 'glasses',
-  avatar_scene: 'scene',
-});
+addFieldMap(['character', 'appearance', 'avatar'], AVATAR_KEYS);
 
 addFieldMap(['life'], {
   niveau: 'level',
@@ -254,8 +239,7 @@ const getPath = (target: unknown, path: Path): unknown => {
 export const groupFields = (data: SheetData, fields: readonly string[]) => {
   const modules: JsonRecord = {};
   fields.forEach((field) => {
-    const path = SCALAR_FIELDS.get(field);
-    if (path && data[field] !== undefined) setPath(modules, path, data[field]);
+    if (data[field] !== undefined) setPath(modules, SCALAR_FIELDS.get(field) ?? ['other', field], data[field]);
   });
   return modules;
 };

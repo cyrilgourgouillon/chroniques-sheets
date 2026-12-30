@@ -1,4 +1,4 @@
-import { INK } from '@/features/appearance/pixels/layers';
+import { INK } from '@chroniques/common/pixels';
 import {
   mix, rgb, drawRows, type PixelGrid,
 } from '@chroniques/common/pixels';

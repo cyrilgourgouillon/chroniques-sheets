@@ -17,6 +17,8 @@ const METALS = {
 } as const;
 
 export type Metal = keyof typeof METALS;
+/** The same metals, for a frame of another shape. */
+export const METAL_RINGS: Record<Metal, { dark: string; metal: string; shine: string }> = METALS;
 
 /** Each tier of play has its metal. */
 const TIERS: readonly [level: number, metal: Metal][] = [[17, 'legend'], [11, 'gold'], [5, 'silver']];

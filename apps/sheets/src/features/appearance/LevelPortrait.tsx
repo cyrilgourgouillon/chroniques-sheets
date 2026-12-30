@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { t } from '@/shared/i18n';
 import type { SheetData } from '@/shared/sheet/types';
+import {
+  metalOf, type Metal, AT_REST, drawPortrait, type Pose,
+} from '@chroniques/portrait';
 import { readLook } from './avatarLook';
 import MovingPicture from './MovingPicture';
-import { metalOf, type Metal } from './pixels/frame';
-import { AT_REST, drawPortrait, type Pose } from './pixels/portrait';
 
 const NEW_METAL_KEYS = { silver: 'frameInSilver', gold: 'frameInGold', legend: 'frameInViolet' } as const;
 

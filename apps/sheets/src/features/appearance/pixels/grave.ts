@@ -1,16 +1,15 @@
 import { isWoven } from '@chroniques/common';
 import {
   mix, rgb, PixelGrid, drawRows,
+  INK,
 } from '@chroniques/common/pixels';
+import {
+  lightSprite, hatLayers, heldLayers, pine, drawSprite,
+} from '@chroniques/portrait';
+import type { Look } from '@chroniques/portrait';
 import {
   catWalking, sittingCat, sleepingCat, type CatLook,
 } from './cat';
-import { INK } from './layers';
-import { lightSprite } from './light';
-import { hatLayers, weaponLayers } from './outfit';
-import type { Look } from './portrait';
-import { pine } from './scenes';
-import { drawSprite } from './sprite';
 
 /** A small hill on its own. There is no sky in the drawing: it lies on that of the page. */
 export const HILL = { width: 128, height: 84 };
@@ -156,23 +155,23 @@ const upsideDown = (picture: PixelGrid) => {
 };
 
 /** A blade goes into the ground by its point. Anything else stands on its foot. */
-const BLADES = ['sword_one', 'sword_two', 'sword_shield'];
+const BLADES = ['sword_one', 'sword_two', 'sword_shield', 'dagger'];
 const BURIED = 5;
 /** Where the weapon is in the drawing of the character, when something else is held too: the shield, the arrow. */
 const HELD_AT: Partial<Record<string, readonly [number, number]>> = { sword_shield: [24, 48], bow: [0, 15] };
 /** They go down over the stone, as over a head. */
 const ENVELOPING = ['hood', 'helmet'];
 
-/** The stone with what they leave behind: their hat on it, and their weapon beside. */
+/** The stone with what they leave behind: their hat on it, and beside it their weapon, or whatever they held. */
 function drawTomb(look: Look, light: Light) {
   const picture = new PixelGrid(HILL.width, HILL.height);
   drawStone(picture, light);
   const draw = (layers: ReturnType<typeof hatLayers>) => lightSprite(drawSprite(layers), rgb(light.rim));
   const hat = trimmed(draw(hatLayers(look.hat.style, look.hat.color)));
   if (hat) picture.stamp(hat, Math.round(CENTER + 0.5 - hat.width / 2), STONE.top + (ENVELOPING.includes(look.hat.style) ? -3 : 4 - hat.height));
-  const weapon = trimmed(draw(weaponLayers(look.weapon, look.shirt.color)), HELD_AT[look.weapon]);
+  const weapon = trimmed(draw(heldLayers({ ...look.held, second: 'none' }, look.shirt.color)), HELD_AT[look.held.main]);
   if (weapon) {
-    const isBlade = BLADES.includes(look.weapon);
+    const isBlade = BLADES.includes(look.held.main);
     const standing = (isBlade ? upsideDown(weapon) : weapon).crop(0, 0, weapon.width, weapon.height - (isBlade ? BURIED : 1));
     picture.stamp(standing, PLANTED.x - Math.floor(standing.width / 2), PLANTED.foot - standing.height);
     drawBlades(picture, light, PLANTED.x - 4, PLANTED.x + 4, PLANTED.foot - 1);

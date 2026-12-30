@@ -1,10 +1,13 @@
 import { isDark } from '@chroniques/common/pixels';
-import { INK, LIGHT, type Layer } from './layers';
+import {
+  GOLD, INK, LIGHT, SHADOW, type Layer,
+} from './layers';
+import { dragonMood, moodLayers, type Mood } from './mood';
 
 export type FaceShape = 'human' | 'elf' | 'dwarf' | 'gnome' | 'halfling' | 'orc' | 'tiefling' | 'dragonborn';
 /** Wincing, the character shuts them tight: > <. */
 export type Eyes = 'open' | 'shut' | 'happy' | 'wincing';
-export type Glasses = 'none' | 'clear' | 'sun';
+export type Glasses = 'none' | 'clear' | 'sun' | 'monocle' | 'patch' | 'mask';
 
 const EYES: Record<Eyes, (glint: string, dark: boolean) => Layer[]> = {
   open: (glint, dark) => [
@@ -41,6 +44,8 @@ interface Face {
   shade: string;
   hair: string;
   eyes: Eyes;
+  /** Without one, the usual face of the species. */
+  mood?: Mood;
 }
 
 const DRAGON_EYES: Record<Eyes, Layer[]> = {
@@ -96,17 +101,22 @@ export function headLayers(face: Face): Layer[] {
 
 /** Eyebrows, eyes, nose and mouth, always in view, and the beard around them. */
 export function featureLayers({
-  shape, skin, shade, hair, eyes,
+  shape, skin, shade, hair, eyes, mood,
 }: Face, beard: Layer[]): Layer[] {
-  if (shape === 'dragonborn') return beard;
+  if (shape === 'dragonborn') return mood ? [...dragonMood(mood, { skin, shade, eyes }), ...beard] : beard;
   const orcish = shape === 'orc';
+  const felt = mood && moodLayers(mood, {
+    shape, shade, hair, eyes, bearded: beard.length > 0,
+  });
   return [
-    [hair, orcish ? 'M17 14h4v1h1v1h-4v-1h-1ZM27 15h1v-1h4v1h-1v1h-4Z' : 'M18 14h3v1h-3ZM27 14h3v1h-3Z'],
+    ...(felt ? [] : [[hair, orcish ? 'M17 14h4v1h1v1h-4v-1h-1ZM27 15h1v-1h4v1h-1v1h-4Z' : 'M18 14h3v1h-3ZM27 14h3v1h-3Z']] as Layer[]),
     ...EYES[eyes](shape === 'tiefling' ? '#f3ba69' : LIGHT, isDark(skin)),
+    ...(felt?.brows ?? []),
     [shade, 'M23 18h2v2h-2Z', 0.58],
     [LIGHT, 'M23 18h1v1h-1Z', 0.55],
-    [shade, orcish ? 'M21 22h6v1h-6Z' : 'M21 21h1v1h4v-1h1v1h-1v1h-4v-1h-1Z'],
+    ...(felt ? [] : [[shade, orcish ? 'M21 22h6v1h-6Z' : 'M21 21h1v1h4v-1h1v1h-1v1h-4v-1h-1Z']] as Layer[]),
     ...beard,
+    ...(felt?.mouth ?? []),
     ...(orcish ? [[LIGHT, 'M18 20h1v1h1v3h-2ZM29 20h1v4h-2v-3h1Z']] as Layer[] : []),
     ...(shape === 'halfling' ? [['#a95d4d', 'M17 19h1v1h-1ZM19 20h1v1h-1ZM28 20h1v1h-1ZM30 19h1v1h-1Z', 0.72]] as Layer[] : []),
   ];
@@ -125,12 +135,6 @@ export const WOUNDS: Layer[] = [
   ['#a81f35', 'M14 34h1v1h-1ZM15 35h1v1h-1ZM16 36h1v1h-1ZM31 33h1v1h-1ZM32 34h1v1h-1ZM30 39h1v1h-1ZM31 40h1v1h-1Z'],
 ];
 
-/** Taken with a dagger, a long time ago. Something still shines in there. */
-export const LOST_EYE: Layer[] = [
-  [INK, 'M26 15h5v5h-5ZM25 13h1v2h-1ZM31 20h1v2h-1Z'],
-  ['#ff4d5e', 'M28 17h1v1h-1Z'],
-];
-
 export const GLASSES: Record<Glasses, Layer[]> = {
   none: [],
   clear: [
@@ -143,6 +147,21 @@ export const GLASSES: Record<Glasses, Layer[]> = {
     [INK, 'M14 15h20v2h-2v2h-1v1h-5v-1h-1v-2h-2v2h-1v1h-5v-1h-1v-2h-2Z'],
     ['#31435c', 'M17 16h5v3h-4v-1h-1ZM26 16h5v2h-1v1h-4Z'],
     ['#8daebd', 'M17 16h3v1h-2v1h-1ZM26 16h3v1h-2v1h-1Z'],
+  ],
+  monocle: [
+    ['#c9eaff', 'M26 15h5v5h-5Z', 0.3],
+    ['#e9b04a', 'M27 14h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1ZM27 15v1h-1v3h1v1h3v-1h1v-3h-1v-1Z'],
+    [GOLD, 'M31 20h1v2h-1ZM32 22h1v2h-1ZM33 24h1v3h-1Z'],
+  ],
+  patch: [
+    [INK, 'M14 12h3v1h4v1h4v1h7v-1h2v2h-2v3h-1v1h-4v-1h-1v-3h-1v-1h-4v-1h-4v-1h-3Z'],
+    ['#4d5364', 'M27 16h3v1h-3Z'],
+  ],
+  mask: [
+    [INK, 'M14 18h20v5h-2v2h-3v2h-10v-2h-3v-2h-2Z'],
+    ['#4a5068', 'M14 19h20v3h-2v2h-3v2h-10v-2h-3v-2h-2Z'],
+    [LIGHT, 'M15 19h17v1h-17ZM18 22h4v1h-4Z', 0.28],
+    [SHADOW, 'M23 21h1v4h-1ZM28 22h3v1h-3ZM26 24h2v1h-2Z', 0.4],
   ],
 };
 

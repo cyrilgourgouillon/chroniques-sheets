@@ -8,13 +8,15 @@ Où se trouve quoi, pour qui arrive dans le projet, humain ou assistant. Le [rea
 
 - `apps/sheets/` conserve les fiches, les préférences, les textes et la résolution des références comme `{{dex}}`.
 - `apps/dice/src/` contient le lanceur autonome : la boîte à dés d’un côté de l’écran (`Table.tsx`, branché sur le moteur partagé), le panneau de l’autre (`Controls.tsx` pour composer un jet, `Lists.tsx` pour les favoris et les derniers jets). `Panels.tsx` contient l’apparence et les réglages, dans un volet qui s’ouvre par-dessus le panneau, jamais par-dessus les dés. `tray.ts` prépare les jets et `storage.ts` lit ce que garde le navigateur : `chroniques-dice.settings`, `chroniques-dice.history`, `chroniques-dice.favorites` et `chroniques-dice.formula`.
-- `apps/dice-e2e/` et `apps/sheets-e2e/` vérifient les deux applications web avec Playwright.
-- `packages/common/src/` contient ce qui sert à toutes les applications sans parler de dés. L’entrée `@chroniques/common/pixels` dessine en pixels, `@chroniques/common` donne la trame, les pauses, la préférence de mouvement et le tracé du logo, et `@chroniques/common/offline` ajoute le mode hors ligne à un build. `scripts/drawIcons.tsx` dessine les icônes des deux applications web.
+- `apps/portraits/src/` contient l’atelier de portraits : le mur (`Wall.tsx`), et à côté le tirage et ceux qu’on garde (`Crowd.tsx`) ou la personne choisie (`Person.tsx`). `Take.tsx` emporte des images, `Bring.tsx` importe un personnage, `Options.tsx` porte les réglages et la sauvegarde. `people.ts`, `shelf.ts` et `storage.ts` calculent et lisent ce que garde le navigateur : `chroniques-portraits.settings`, `chroniques-portraits.draws` et `chroniques-portraits.shelf`. `images.ts` fait les PNG et `zip.ts` les rassemble.
+- `apps/dice-e2e/`, `apps/portraits-e2e/` et `apps/sheets-e2e/` vérifient les trois applications web avec Playwright.
+- `packages/common/src/` contient ce qui sert à toutes les applications sans parler de dés. L’entrée `@chroniques/common/pixels` dessine en pixels, `@chroniques/common` donne la trame, les pauses, la préférence de mouvement et le tracé du logo, et `@chroniques/common/offline` ajoute le mode hors ligne à un build. `scripts/drawIcons.tsx` dessine les icônes des trois applications web, et `scripts/gatherSite.mjs` rassemble leurs builds pour la mise en ligne.
 - `packages/ui/src/` porte l’apparence de toutes les applications : `tokens.css` (couleurs, rayons, polices nommées), `themes.css` (les palettes), `fonts.css`, le logo, et la liste des 24 thèmes classiques avec leurs noms. `packages/ui/src/controls/` contient les contrôles communs : icônes, sélecteur, choix, interrupteur, fenêtre et volet, avec le style de la barre, des onglets, des boutons et des champs. Ce qui accorde les dés d’une fiche à son thème reste dans `apps/sheets/src/styles/foundations/diceColors.css`.
+- `packages/portrait/src/` dessine un personnage. `packages/portrait/src/pixels/` contient le dessin (visage, coiffures, tenues, objets, décors, jeton), `packages/portrait/src/choices.ts` et `packages/portrait/src/colors.ts` les réponses de l’atelier avec leurs noms, `packages/portrait/src/appearance.ts` passe des champs d’une fiche au dessin, et `packages/portrait/src/format.ts` dit où chaque champ s’écrit. L’entrée `@chroniques/portrait/crowd` tire des gens par métier, `@chroniques/portrait/editor` est l’éditeur, seul à utiliser React.
 - `packages/dice-core/src/` calcule les résultats. Son point d’entrée est `@chroniques/dice-core`.
 - `packages/dice-3d/src/` fournit les modèles visuels, les photos et les scènes. L’entrée `@chroniques/dice-3d/throw` anime un résultat connu. L’entrée `@chroniques/dice-3d/interactive` ajoute le lancer manuel.
 - `packages/dice-react/src/` fournit les composants et hooks React, dont `useThrowAnimation`. Les deux applications web y partagent les formes, les puces de dés (`chips.css`) et les composants de résultat. Sheets et Dice lui fournissent les traductions des contrôles.
-- `apps/obsidian-dice/src/` adapte le rendu à Dice Roller. Les trois applications partagent les noms des jeux et des gemmes dans `packages/dice-3d/src/names.ts`.
+- `apps/obsidian-dice/src/` adapte le rendu à Dice Roller. Sheets, Dice et le plugin partagent les noms des jeux et des gemmes dans `packages/dice-3d/src/names.ts`.
 
 ### Système de design des jets
 
@@ -49,7 +51,7 @@ Le dé est dessiné par `apps/sheets/scripts/drawOpening.mjs` : `npm run opening
 
 | Dossier | Ce qu’on y trouve |
 | --- | --- |
-| `apps/sheets/src/features/appearance/` | Le portrait et toutes les scènes en pixels, dessinés par le code : feu de camp, halte, tablée des compagnons. |
+| `apps/sheets/src/features/appearance/` | Ce que le portrait montre de la fiche (`apps/sheets/src/features/appearance/avatarLook.ts`), et toutes les scènes en pixels, dessinées par le code : feu de camp, halte, tablée des compagnons. Le dessin et l’éditeur viennent de `packages/portrait/`. |
 | `apps/sheets/src/features/campaign/` | Les blocs Capacités, Quêtes et Notes. |
 | `apps/sheets/src/features/character/` | Le bandeau, les caractéristiques, les compétences, l’histoire du personnage, et les règles : repos, niveau, états, tour de combat. |
 | `apps/sheets/src/features/collection/` | Le carnet et ce qu’il garde : dés gagnés, rencontres, secrets, chat. |
@@ -78,6 +80,9 @@ Le code commun est dans `apps/sheets/src/shared/` : `apps/sheets/src/shared/shee
 | --- | --- |
 | Un texte | `apps/sheets/src/shared/i18n/messages/`, toujours en français et en anglais. |
 | Un champ de la fiche | `apps/sheets/src/shared/sheet/model/sheetSerializer.ts`, le nom lisible dans `apps/sheets/src/features/history/model/changeNames.ts`, puis `docs/structure-json-personnage.md` et `docs/exemple-personnage.json`. |
+| Un objet, une tenue, une coiffure du portrait | Le dessin dans `packages/portrait/src/pixels/` (`held.ts` pour les objets, `outfit.ts` pour les vêtements), son nom dans `packages/portrait/src/choices.ts`, son code dans `docs/structure-json-personnage.md`. Un test le demande. |
+| Un champ du portrait | `ADDED_FIELDS` dans `packages/portrait/src/format.ts`, `packages/portrait/src/appearance.ts`, une question dans `packages/portrait/src/editor/PortraitEditor.tsx`, puis la documentation et l’exemple. |
+| Un métier du tirage | `packages/portrait/src/crowd.ts`. |
 | Une colonne d’arme, de sort, de quête… | `apps/sheets/src/shared/sheet/sheetLists.ts`, puis comme pour un champ. |
 | Un panneau du volet | `apps/sheets/src/shared/sheet/editing.ts`, `apps/sheets/src/features/editing/EditDrawer.tsx` et `apps/sheets/src/features/editing/panels/`. |
 | Une fenêtre | `apps/sheets/src/app/hooks/useSheetTools.ts` et `apps/sheets/src/app/CharacterWorkspace.tsx`. |
@@ -93,7 +98,7 @@ Le code commun est dans `apps/sheets/src/shared/` : `apps/sheets/src/shared/shee
 | Une étape de guide | `apps/sheets/src/features/navigation/tours.ts`. |
 | Un contrôle | `packages/ui/src/controls/` s’il sert à deux applications et ne parle ni de dés ni de fiche, avec ses textes en propriétés. Sinon il reste dans son application. |
 | Un écran | Les contrôles de `packages/ui/src/controls/`, en suivant `docs/regles-interface.md`. |
-| Une application | Un dossier dans `apps/`, avec son `project.json` et `"paths": {}` dans son `tsconfig.json`, puis sa ligne en haut de cette page. Elle s’habille avec les fichiers CSS de `@chroniques/ui` et prend ses contrôles dans `@chroniques/ui/controls`. ESLint la sépare des autres sans rien ajouter. Hors ligne, elle prend `offline` de `@chroniques/common/offline` dans son `vite.config.ts`. Publiée sous Sheets, elle s’ajoute aux `neighbours` de `apps/sheets/vite.config.ts`. |
+| Une application | Un dossier dans `apps/`, avec son `project.json` et `"paths": {}` dans son `tsconfig.json`, puis sa ligne en haut de cette page. Elle s’habille avec les fichiers CSS de `@chroniques/ui` et prend ses contrôles dans `@chroniques/ui/controls`. ESLint la sépare des autres sans rien ajouter. Hors ligne, elle prend `offline` de `@chroniques/common/offline` dans son `vite.config.ts`. Publiée sous Sheets, elle s’ajoute aux `neighbours` de `apps/sheets/vite.config.ts` et à `scripts/gatherSite.mjs`. |
 
 ## Ce que garde le navigateur
 
@@ -112,4 +117,5 @@ Le code commun est dans `apps/sheets/src/shared/` : `apps/sheets/src/shared/shee
 
 - À côté de chaque module, `*.test.ts` pour ce qui se calcule. `npm test` les lance tous.
 - `apps/sheets-e2e/` pour les parcours entiers, sur ordinateur et téléphone émulé. Un test qui donnerait la même chose sur tous les écrans porte `ANY_SCREEN` : il ne tourne que sur ordinateur. `apps/sheets-e2e/fixtures.js` contient la fiche de test et les gestes communs, `apps/sheets-e2e/helpers/` les commandes et les dés truqués.
+- `packages/portrait/src/former.test.ts` compare des portraits d’avant la 6.5.0 à leur empreinte : s’il échoue, des personnages ont changé de visage.
 - Avant de livrer : `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`.

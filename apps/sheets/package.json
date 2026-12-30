@@ -1,6 +1,6 @@
 {
   "name": "chroniques-sheets",
-  "version": "6.4.4",
+  "version": "6.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
   "dependencies": {
     "@chroniques/common": "*",
     "@chroniques/ui": "*",
+    "@chroniques/portrait": "*",
     "@chroniques/dice-core": "*",
     "@chroniques/dice-3d": "*",
     "@chroniques/dice-react": "*",

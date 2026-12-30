@@ -1,23 +1,22 @@
-import type { ConditionName } from '@/features/character/model';
 import { isWoven } from '@chroniques/common';
 import {
-  inLab, mix, rgb, tinted,
-  PixelGrid, drawRows,
+  inLab, mix, rgb, tinted, type PixelGrid,
 } from '@chroniques/common/pixels';
 import { beardLayers } from './beard';
 import { drawCandles, type DeathSaves } from './candles';
 import {
-  BANDAGE, BLINDFOLD, featureLayers, GLASSES, headLayers, LOST_EYE, WOUNDS, type Eyes, type FaceShape, type Glasses,
+  BANDAGE, BLINDFOLD, featureLayers, GLASSES, headLayers, WOUNDS, type Eyes, type FaceShape, type Glasses,
 } from './face';
 import {
   drawFrame, drawGem, type Casting, type Metal,
 } from './frame';
-import { drawFrog, drawPuff, isFrog } from './frog';
 import { hairLayers } from './hair';
-import { INK, type Layer } from './layers';
+import { heldLayers, type Held } from './held';
+import type { Layer } from './layers';
 import { lightSprite } from './light';
+import type { Mood } from './mood';
 import {
-  hatLayers, topLayers, trouserLayers, weaponLayers,
+  hatLayers, overLayers, topLayers, trouserLayers,
 } from './outfit';
 import { paintScene, type SceneName } from './scenes';
 import { drawSprite } from './sprite';
@@ -36,11 +35,15 @@ export interface Look {
   hairStyle: string;
   beardStyle: string;
   feminine: boolean;
+  /** Without one, the usual face of the species. */
+  mood?: Mood;
   hat: Garment;
   glasses: Glasses;
   shirt: Garment;
   trousers: Garment;
-  weapon: string;
+  /** Over the clothes. Without a colour, that of its making. */
+  over: { style: string; color?: string };
+  held: Held;
   scene: SceneName;
   metal: Metal;
   health: 'well' | 'hurt' | 'down';
@@ -48,10 +51,11 @@ export interface Look {
   /** Holding a spell. */
   focused: boolean;
   /** The conditions of the character. Some of them can be seen. */
-  conditions: readonly ConditionName[];
-  deathSaves: DeathSaves;
-  /** What everybody knows of a famous name. */
-  fame: 'hamster' | 'lostEye' | null;
+  conditions: readonly string[];
+  /** At 0 hit points, the candles that watch over them. */
+  deathSaves?: DeathSaves;
+  /** Something of their own, that an application knows of them: on their face, or beside them. */
+  keepsake?: { face?: readonly Layer[]; beside?: { picture: PixelGrid; x: number; y: number } } | null;
 }
 
 /** Something that happens to the character, and how far it has gone. */
@@ -78,8 +82,8 @@ export interface Pose {
   happening?: Happening;
   /** The candles of a character at 0 hit points: how many have been lit since the fall, and the moment of their dance. */
   candles?: { tick: number; lit?: number };
-  /** A spell went wrong, for so many pictures. */
-  frog?: number;
+  /** For a while, something else stands there, or covers whoever does. */
+  disguise?: { instead?: PixelGrid | null; cover?: (picture: PixelGrid) => void };
 }
 
 export const AT_REST: Pose = { eyes: 'open', lift: 0 };
@@ -103,7 +107,8 @@ function complexion({ skin, shade, conditions }: Look) {
 }
 
 function layersOf(person: Look, eyes: Eyes, armed: boolean): Layer[] {
-  const look = { ...person, ...complexion(person) };
+  // Even who sulks smiles when something good happens.
+  const look = { ...person, ...complexion(person), mood: person.mood && eyes === 'happy' ? 'smile' as const : person.mood };
   const {
     hat, shirt, trousers, skin,
   } = look;
@@ -115,17 +120,18 @@ function layersOf(person: Look, eyes: Eyes, armed: boolean): Layer[] {
     ...headLayers({ ...look, eyes }),
     ...hair.front,
     ...featureLayers({ ...look, eyes }, beard.face),
-    ...(look.fame === 'lostEye' ? LOST_EYE : []),
+    ...(look.keepsake?.face ?? []),
     ...(look.conditions.includes('blinded') ? BLINDFOLD : GLASSES[look.glasses]),
     ...(hurt ? BANDAGE : []),
     ...hair.crest,
     ...hatLayers(hat.style, hat.color),
     ...trouserLayers(trousers.style, trousers.color, skin),
     ...topLayers(shirt.style, shirt.color, skin),
+    ...overLayers(look.over.style, look.over.color),
     ...hair.overClothes,
     ...beard.overClothes,
     ...(hurt ? WOUNDS : []),
-    ...(armed ? weaponLayers(look.weapon, shirt.color) : []),
+    ...(armed ? heldLayers(look.held, shirt.color) : []),
   ];
 }
 
@@ -144,8 +150,14 @@ const redden = (picture: PixelGrid) => picture.map((pixel, x, y) => {
 /** Grey all the way through, and lit like a statue. */
 const petrify = (picture: PixelGrid) => picture.map((pixel) => inLab(pixel, ([lightness, a, b]) => [0.16 + lightness * 0.72, a * 0.06, b * 0.06 - 0.006]));
 
-function backdrop(scene: PixelGrid, { health, inspired, focused }: Look, lift: number) {
-  let picture = scene.map((pixel) => pixel);
+/** What lights the character from the side: how they are doing, or else their place. */
+export const lightOn = (look: Look) => RIM_OF_HEALTH[look.health] ?? (look.focused ? RIM_OF_FOCUS : null) ?? (look.inspired ? RIM_OF_INSPIRATION : paintScene(look.scene).rim);
+
+/** Where the character stands, as they see it. */
+export function placeOf({
+  scene, health, inspired, focused,
+}: Look, lift = 0) {
+  let picture = paintScene(scene).picture.map((pixel) => pixel);
   if (health === 'down') picture = drain(picture, 0.12, '#1b1c38');
   if (health === 'hurt') picture = redden(picture);
   if (inspired && health !== 'down') picture.glow(24, 22, 26, '#ffd65c', 1.25);
@@ -210,21 +222,6 @@ export function drawCharacter(look: Look, { pose, isArmed, light }: { pose: Pose
   });
 }
 
-/** Miniature, giant, and from space. */
-const HAMSTER = drawRows([
-  '.oo....oo.',
-  'opao..oapo',
-  '.oaaooaao.',
-  'oaahaahaao',
-  'oaakaakaao',
-  'oawwppwwao',
-  'oawwwwwwao',
-  '.oapwwpao.',
-  '..oooooo..',
-], {
-  o: INK, k: INK, a: '#e79a4a', h: '#f7c98c', w: '#fff3e0', p: '#ee8f9c',
-});
-
 const withHealth = (look: Look, health: Look['health']) => (look.health === health ? look : keep(look, health, () => ({ ...look, health })));
 
 const HEALING: Glint = ['#d9ffc2', '#5fdc6e'];
@@ -248,15 +245,13 @@ function drawHappening(picture: PixelGrid, happening: Happening) {
 
 function paint(look: Look, bust: boolean, pose: Pose): PixelGrid {
   const {
-    happening, shift = 0, candles, frog,
+    happening, shift = 0, candles, disguise,
   } = pose;
   const down = look.health === 'down';
-  const { picture: scene, rim } = paintScene(look.scene);
-  const light = RIM_OF_HEALTH[look.health] ?? (look.focused ? RIM_OF_FOCUS : null) ?? (look.inspired ? RIM_OF_INSPIRATION : rim);
+  const light = lightOn(look);
   const { lift } = down || look.conditions.includes('unconscious') ? LYING : pose;
-  const hasChanged = frog !== undefined && isFrog(frog);
-  let character = hasChanged ? drawFrog(frog) : drawCharacter(look, { pose, isArmed: !bust, light });
-  let picture = backdrop(scene, look, lift);
+  let character = disguise?.instead ?? drawCharacter(look, { pose, isArmed: !bust, light });
+  let picture = placeOf(look, lift);
   if (look.conditions.includes('invisible')) character = fade(character, picture, lift);
   if (pose.isStruck) character = character.map((pixel) => mix(pixel, [255, 255, 255], 0.85));
 
@@ -269,10 +264,11 @@ function paint(look: Look, bust: boolean, pose: Pose): PixelGrid {
   } else {
     drawFrame(picture, look.metal, happening?.kind === 'rising' ? happening.casting : undefined);
     picture.stamp(character, shift, -lift);
-    if (look.fame === 'hamster' && !hasChanged) picture.stamp(HAMSTER, 34 + shift, 21 - lift);
-    if (frog !== undefined) drawPuff(picture, frog);
-    if (down) drawCandles(picture, look.deathSaves, candles);
-    else drawSigns(picture, look);
+    const beside = look.keepsake?.beside;
+    if (beside && !disguise?.instead) picture.stamp(beside.picture, beside.x + shift, beside.y - lift);
+    disguise?.cover?.(picture);
+    if (!down) drawSigns(picture, look);
+    else if (look.deathSaves) drawCandles(picture, look.deathSaves, candles);
     if (happening) drawHappening(picture, happening);
   }
   // The gem is only set once the metal has met at the foot.

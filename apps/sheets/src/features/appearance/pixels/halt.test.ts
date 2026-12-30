@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PixelGrid } from '@chroniques/common/pixels';
-import { AVATAR_RACES, readLook } from '../avatarLook';
+import { RACES } from '@chroniques/portrait';
+import { readLook } from '../avatarLook';
 import { setUpCamp } from './camp';
 import { CURLS_UP, STRAY } from './cat';
 import { BITES, setUpHalt } from './halt';
@@ -15,7 +16,7 @@ const breadOf = (picture: PixelGrid) => picture.crop(29, 47, 14, 6);
 const STILL_AT = 52;
 
 test('every species has a meal in the open air, without a hole in the day', () => {
-  for (const { value } of AVATAR_RACES) {
+  for (const { value } of RACES) {
     const halt = setUpHalt(readLook({ avatar_race: value }));
     for (const since of [0, 4, 9, 20]) {
       const picture = halt({
@@ -104,7 +105,7 @@ test('the cat most often sleeps by the fire, and hardly ever on a head', () => {
 
 test('a friend makes the rest wider, and hides nothing of what it shows', () => {
   const look = readLook({});
-  for (const { value } of AVATAR_RACES) {
+  for (const { value } of RACES) {
     const friend = readLook({ avatar_race: value });
     const [halt, camp] = [setUpHalt(look, friend), setUpCamp(look, friend)];
     const [day, night] = [halt({ tick: STILL_AT, bites: 1, cat: STRAY }), camp({ tick: CURLS_UP, asleep: true, cat: 'fire' })];

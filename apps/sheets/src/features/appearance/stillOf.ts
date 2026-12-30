@@ -1,7 +1,7 @@
+import type { Look } from '@chroniques/portrait';
 import { setUpCamp } from './pixels/camp';
 import { setUpHalt } from './pixels/halt';
 import { setUpParty } from './pixels/party/party';
-import type { Look } from './pixels/portrait';
 import {
   NIGHT_SIGHTS, PARTY_SIGHTS, type DaySight, type NightSight, type PartySight,
 } from './pixels/sights';

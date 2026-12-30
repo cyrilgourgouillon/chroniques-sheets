@@ -3,6 +3,7 @@ import {
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 import { nextRolls, rollNormally } from './helpers/dice.js';
+import { openWorkshop } from './helpers/workshop.js';
 
 const gift = (page) => page.getByRole('region', { name: 'Braise' });
 const sets = (page) => page.getByRole('radiogroup', { name: 'Jeu de dés' });
@@ -135,8 +136,9 @@ test('rewards a throw by hand, a copy of the sheet, and the care of a portrait',
   await Promise.all([page.waitForEvent('download'), runCommand(page, 'exporter ce personnage')]);
   await leave('Papier quadrillé');
 
-  await page.keyboard.press('a');
-  await page.getByRole('group', { name: 'Genre' }).getByRole('button', { name: 'Féminin' }).click();
+  const { ask, pick } = await openWorkshop(page);
+  await ask(/^Espèce/);
+  await pick('Genre', 'Féminin');
   await expect(card('Pixels')).toContainText('Vingt retouches');
   await leave('Pixels');
 });

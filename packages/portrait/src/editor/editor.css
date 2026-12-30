@@ -1,0 +1,40 @@
+/* The workshop: its parts, its questions, and the character shown with each answer. It counts on the tokens and the controls of `@chroniques/ui`. */
+.person-picture { display: block; width: 100%; aspect-ratio: 48 / 56; }
+.person-picture:is([data-kind='bust'], [data-kind='token']) { aspect-ratio: 1; }
+.person-picture canvas { display: block; width: 100%; height: 100%; }
+
+.portrait-editor-body { display: grid; gap: 10px; }
+/* What the keyboard goes to never hides under what stays in sight above. */
+.portrait-editor-body :is(input, button) { scroll-margin-top: var(--editor-top, 70px); }
+
+.question { gap: 0; padding: 0; }
+.question h3 { font: inherit; }
+.question h3 button { display: flex; width: 100%; min-height: 46px; align-items: center; gap: 10px; padding: 6px 12px 6px 15px; border-radius: 11px; text-align: start; }
+.question h3 button:hover { background: var(--tint); }
+.question h3 span { flex: none; font-size: 15.5px; font-weight: 700; }
+.question h3 small { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: flex-end; gap: 7px; color: var(--ink-light); font-size: 14px; font-weight: 400; text-align: end; }
+.question h3 i { width: 15px; height: 15px; flex: none; border-radius: 4px; box-shadow: inset 0 0 0 1px #0003; }
+.question h3 .line-icon { color: var(--ink-light); transition: rotate 160ms; }
+.question[data-open] h3 .line-icon { rotate: 180deg; }
+.question-answers { display: grid; gap: 14px; padding: 6px 15px 16px; }
+
+.answer-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 8px; }
+.answer-faces[data-few] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.answer-faces label { position: relative; display: grid; align-content: start; justify-items: center; gap: 5px; font-size: 13px; line-height: 1.2; text-align: center; cursor: pointer; }
+.answer-faces b { font-weight: 600; overflow-wrap: anywhere; }
+.answer-faces input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.answer-faces .person-picture { max-width: 84px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.answer-faces[data-few] .person-picture { max-width: 104px; }
+.answer-faces input:checked + .person-picture { outline: 3px solid var(--accent); outline-offset: 1px; }
+.answer-faces input:focus-visible + .person-picture { outline: 3px solid var(--ink); outline-offset: 1px; }
+.answer-faces input:checked ~ b { color: var(--accent); }
+@media (hover: hover) { .answer-faces label:hover b { color: var(--accent); } }
+
+.answer-colors { min-width: 0; margin: 0; padding: 0; border: 0; }
+.answer-colors legend { margin-bottom: 7px; padding: 0; font-size: 14px; font-weight: 700; }
+.answer-colors legend span { margin-left: 6px; color: var(--ink-light); font-weight: 400; }
+.answer-colors > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(30px, var(--finger)), 1fr)); gap: 6px; }
+.answer-colors button { width: max(30px, var(--finger)); height: max(30px, var(--finger)); padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); border-radius: 7px; background: var(--swatch); cursor: pointer; }
+.answer-colors [data-own] { border: 2px dashed var(--ink-light); }
+.answer-colors [aria-pressed='true'] { border-color: var(--parch); outline: 2.5px solid var(--accent); outline-offset: 1px; }
+.answer-colors button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

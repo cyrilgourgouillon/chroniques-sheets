@@ -3,6 +3,7 @@ import {
   ANY_SCREEN, characterName, expect, expectSaved, openApp, openChapter, readActiveCharacter, revealToolbarActions, test,
 } from './fixtures.js';
 import { runCommand } from './helpers/commands.js';
+import { openWorkshop } from './helpers/workshop.js';
 
 const table = (page) => page.getByRole('dialog', { name: 'Compagnons' });
 const invitation = (page) => table(page).getByRole('textbox', { name: 'Portrait ou fiche d’un ami' });
@@ -46,16 +47,25 @@ test('shares who the character is, and nothing else of the sheet', ANY_SCREEN, a
 test('copies the portrait from the workshop for a friend to paste into Companions', async ({ browser, page }) => {
   await openApp(page);
   await runCommand(page, 'note Le roi ment');
-  await page.locator('.who-portrait').click();
-  const workshop = page.getByRole('region', { name: 'Atelier d’avatar' });
-  await workshop.getByRole('button', { name: 'Accessoires' }).click();
-  await workshop.getByRole('combobox', { name: 'Lunettes' }).selectOption('sun');
+  const {
+    workshop, part, ask, pick,
+  } = await openWorkshop(page);
+  await pick('Émotion', 'Tire la tronche');
+  // Another part starts from its top, even if the one before was read further down.
+  await part('Tenue');
+  await workshop.getByRole('button', { name: /^Jambes/ }).click();
+  await workshop.getByRole('radio', { name: 'Kilt' }).scrollIntoViewIfNeeded();
+  await part('Accessoires');
+  await expect(workshop.getByRole('button', { name: /^Dans une main/ })).toBeInViewport({ ratio: 1 });
+  await ask(/^Sur le visage/);
+  await pick('Sur le visage', 'Lunettes de soleil');
   await workshop.getByRole('button', { name: 'Copier mon portrait' }).click();
   await expect(workshop.getByRole('status')).toContainText('Portrait copié.');
   const code = await page.evaluate(() => window.copied);
   expect(JSON.parse(code)).toEqual({
     character: { identity: { characterName: 'Kaela', class: 'Guerrière' }, appearance: { avatar: { glasses: 'sun' } } },
     life: { level: '5' },
+    other: { avatar_mood: 'sulk' },
   });
 
   const recipient = await browser.newPage({ viewport: page.viewportSize() });
@@ -66,7 +76,7 @@ test('copies the portrait from the workshop for a friend to paste into Companion
     await recipient.locator('#sheet-band').getByRole('button', { name: 'Compagnons', exact: true }).click();
     await invite(recipient, code, 'Faire asseoir Kaela');
     await expect(table(recipient).getByRole('listitem')).toHaveText([/^Kaela/]);
-    await expectSaved(recipient, { compagnon1_nom: 'Kaela', compagnon1_avatar_glasses: 'sun' });
+    await expectSaved(recipient, { compagnon1_nom: 'Kaela', compagnon1_avatar_glasses: 'sun', compagnon1_avatar_mood: 'sulk' });
   } finally {
     await recipient.close();
   }

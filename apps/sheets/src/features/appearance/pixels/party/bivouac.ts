@@ -1,9 +1,9 @@
 import {
   mix, rgb, PixelGrid, drawRows,
+  INK,
 } from '@chroniques/common/pixels';
-import { INK } from '../layers';
+import { pine } from '@chroniques/portrait';
 import { drawFlames } from '../camp';
-import { pine } from '../scenes';
 import { shine } from './light';
 import { PARTY, WAIST, type Place } from './place';
 

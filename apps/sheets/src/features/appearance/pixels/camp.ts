@@ -1,14 +1,13 @@
 import { isWoven } from '@chroniques/common';
 import {
   inLab, mix, rgb, PixelGrid,
+  INK,
 } from '@chroniques/common/pixels';
+import { drawFrame, drawGem, pine } from '@chroniques/portrait';
+import { AT_REST, drawCharacter, type Look } from '@chroniques/portrait';
 import {
   catAt, catLeaping, CURLS_UP, sittingCat, sleepingCat, STRAY, type CatLook,
 } from './cat';
-import { drawFrame, drawGem } from './frame';
-import { INK } from './layers';
-import { AT_REST, drawCharacter, type Look } from './portrait';
-import { pine } from './scenes';
 import {
   drawBats, drawBloodMoon, drawFullMoon, drawNorthernLights, drawRedEyes, drawShootingStars, drawWolf, FULL_MOON,
 } from './nightSky';
