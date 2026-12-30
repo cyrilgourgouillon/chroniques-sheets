@@ -397,7 +397,7 @@
   },
   "companions": [
     {
-      "nom": "Brok Three-Barrels",
+      "nom": "Brok Threebarrels",
       "classe": "Fighter",
       "niveau": "7",
       "espece": "Dwarf",
@@ -464,7 +464,7 @@
     {
       "titre": "The Distillery Rats",
       "statut": "terminee",
-      "pnj": "Brok Three-Barrels",
+      "pnj": "Brok Threebarrels",
       "lieu": "Valombre",
       "recompense": "40 gp and a keg",
       "description": "There were no rats. There was an alchemist.",
