@@ -479,7 +479,7 @@ Une espèce absente ou sans correspondance affiche le modèle `human`. Pour cons
 
 **Exemple A — Elfe aventurière**
 
-Manteau bleu nuit, tresses lavande, bottes hautes sable, béret rose et arc. Cet exemple peut être importé directement comme fiche individuelle minimale.
+Manteau bleu nuit, tresses lavande, bottes hautes sable, béret rose, besace brune et arc. Son visage reste neutre. L’arc prend les deux mains : il n’y a pas de second objet. Cet exemple peut être importé directement comme fiche individuelle minimale.
 
 ```json
 {
@@ -503,13 +503,18 @@ Manteau bleu nuit, tresses lavande, bottes hautes sable, béret rose et arc. Cet
         "scene": "forest"
       }
     }
+  },
+  "other": {
+    "avatar_mood": "neutral",
+    "avatar_over": "satchel",
+    "avatar_over_color": "brown"
   }
 }
 ```
 
 **Exemple B — Elfe combattant, inspiré des captures de l’atelier**
 
-Cheveux roses, cotte de mailles vert mousse, bottes hautes miel, béret miel et gants de boxe. Le genre du sprite est laissé à sa valeur par défaut dans cet exemple.
+Cheveux roses, cotte de mailles vert mousse, bottes hautes miel, béret miel, écharpe rouge et gants de boxe. Il tire la tronche. Le genre du sprite est laissé à sa valeur par défaut dans cet exemple.
 
 ```json
 {
@@ -532,6 +537,49 @@ Cheveux roses, cotte de mailles vert mousse, bottes hautes miel, béret miel et 
         "weapon": "boxing"
       }
     }
+  },
+  "other": {
+    "avatar_mood": "sulk",
+    "avatar_over": "scarf",
+    "avatar_over_color": "crimson"
+  }
+}
+```
+
+**Exemple C — Aubergiste naine, les deux mains prises**
+
+Les six réglages de la 6.5.0 à la fois : souriante, un tablier sable, une chope couleur miel dans une main et une bourse rouge dans l’autre.
+
+```json
+{
+  "character": {
+    "identity": { "characterName": "Maude", "species": "Naine" },
+    "appearance": {
+      "description": "Maude tient l’auberge du port, et les comptes de tout le monde.",
+      "avatar": {
+        "race": "dwarf",
+        "gender": "female",
+        "skinColor": "fair",
+        "hairStyle": "bun",
+        "hairColor": "copper",
+        "shirtStyle": "corset",
+        "shirtColor": "moss",
+        "trousersStyle": "longskirt",
+        "trousersColor": "brown",
+        "hatStyle": "kerchief",
+        "hatColor": "crimson",
+        "weapon": "mug",
+        "scene": "tavern"
+      }
+    }
+  },
+  "other": {
+    "avatar_mood": "smile",
+    "avatar_over": "apron",
+    "avatar_over_color": "sand",
+    "avatar_weapon_color": "gold",
+    "avatar_second_item": "purse",
+    "avatar_second_item_color": "crimson"
   }
 }
 ```
@@ -544,6 +592,7 @@ Pour construire un avatar cohérent à partir d’une description ou d’un ques
 2. Sélectionnez le genre, la couleur de peau, la coiffure, la barbe et la couleur des cheveux conformément aux informations fournies. N’inventez pas de choix imposé par la classe ; si une préférence n’est pas renseignée, utilisez une valeur par défaut ou proposez un choix esthétique.
 3. Composez une tenue adaptée au style du personnage, avec un haut, un bas et leurs couleurs respectives. Les vêtements peuvent refléter son historique, son environnement et sa personnalité, sans modifier ses statistiques.
 4. Choisissez l’émotion, ce qui se porte sur le visage et sur la tête, et les objets tenus, si ces accessoires correspondent au personnage. Utilisez `none` pour chaque accessoire à omettre. Pour le décor, gardez `auto` sauf si le personnage a un lieu à lui.
+   Écrivez l’émotion, la pièce portée par-dessus et sa couleur, la couleur de l’objet principal, le second objet et sa couleur dans **`other`, à la racine de la fiche**, jamais dans `avatar` : `other.avatar_mood`, et non `avatar.mood`. Pas de second objet avec `sword_shield`, `bow`, `boxing` ou `lute`, qui prennent les deux mains.
 5. Vérifiez chaque code dans les tableaux de cette section. Ne remplacez pas les codes par des libellés traduits, des couleurs hexadécimales ou des valeurs inventées. Si un détail n’est pas configurable (par exemple une cicatrice ou une couleur d’yeux), écrivez-le dans `character.appearance.description`.
 6. Conservez les valeurs existantes lors d’une modification partielle d’un avatar. Pour une fiche neuve, les clés non nécessaires peuvent être omises.
 7. Vérifiez séparément la cohérence de l’équipement réel et des statistiques de combat avec les règles de la table.
@@ -836,7 +885,10 @@ Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configure
       "avatar_trousers_color": "brown",
       "avatar_glasses": "sun",
       "avatar_weapon": "axe",
-      "avatar_scene": "steppe"
+      "avatar_scene": "steppe",
+      "avatar_mood": "smile",
+      "avatar_over": "bandolier",
+      "avatar_second_item": "mug"
     },
     { "nom": "Thalion", "classe": "Rôdeur", "espece": "Elfe" }
   ]
@@ -861,13 +913,15 @@ Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configure
         "shirtColor": "ocean",
         "trousersStyle": "cargo",
         "trousersColor": "brown",
+        "weapon": "hammer",
         "hatStyle": "beret",
         "hatColor": "crimson",
         "scene": "forge"
       }
     }
   },
-  "life": { "level": "6" }
+  "life": { "level": "6" },
+  "other": { "avatar_mood": "smile", "avatar_over": "apron" }
 }
 ```
 
@@ -875,7 +929,7 @@ Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configure
 
 1. Demandez où il va servir. Pour une fiche à importer, écrivez une ligne de `companions[]`. Pour un texte à coller dans « Inviter un compagnon », écrivez une fiche réduite, une par compagnon.
 2. Donnez toujours un nom, différent de celui des autres et de celui du personnage.
-3. Suivez les [consignes de génération d’un avatar](#7-consignes-de-génération-dun-avatar-manuelle-ou-par-ia) pour le portrait, sans mélanger les deux écritures : `hairStyle` dans une fiche, `avatar_hair_style` dans `companions[]`.
+3. Suivez les [consignes de génération d’un avatar](#7-consignes-de-génération-dun-avatar-manuelle-ou-par-ia) pour le portrait, sans mélanger les deux écritures : `hairStyle` dans une fiche, `avatar_hair_style` dans `companions[]`. Les six réglages de la 6.5.0 gardent le même nom partout. Dans `companions[]`, ils s’écrivent sur la ligne du compagnon, avec les autres. Dans une fiche réduite, ils vont dans `other`.
 4. N’ajoutez ni points de vie, ni caractéristiques, ni équipement : ils ne seraient pas gardés.
 
 ### Quêtes

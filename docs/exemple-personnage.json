@@ -410,7 +410,9 @@
       "avatar_weapon": "axe",
       "avatar_hat_color": "steel",
       "avatar_hat_style": "helmet",
-      "avatar_glasses": "sun"
+      "avatar_glasses": "sun",
+      "avatar_mood": "smile",
+      "avatar_second_item": "mug"
     },
     {
       "nom": "Dame Hesper",
@@ -425,7 +427,12 @@
       "avatar_shirt_style": "robe",
       "avatar_weapon": "staff",
       "avatar_hat_color": "navy",
-      "avatar_hat_style": "wizard"
+      "avatar_hat_style": "wizard",
+      "avatar_mood": "neutral",
+      "avatar_over": "stole",
+      "avatar_over_color": "steel",
+      "avatar_second_item": "book",
+      "avatar_second_item_color": "plum"
     },
     {
       "nom": "Sylve Rousseronce",
@@ -440,7 +447,8 @@
       "avatar_shirt_style": "cape",
       "avatar_weapon": "bow",
       "avatar_hat_color": "moss",
-      "avatar_hat_style": "hood"
+      "avatar_hat_style": "hood",
+      "avatar_over": "satchel"
     }
   ],
   "quests": [
