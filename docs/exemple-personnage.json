@@ -387,6 +387,14 @@
     "magicItems": ["Luth de la Muse : focaliseur, +1 aux DD de charme"],
     "notes": "Sac à dos, tente et lanterne chez l’aubergiste du **Chat qui boite**.\n\nCostume de comtesse dans le double fond du coffre."
   },
+  "other": {
+    "avatar_mood": "smile",
+    "avatar_over": "pendant",
+    "avatar_over_color": "teal",
+    "avatar_weapon_color": "default",
+    "avatar_second_item": "mug",
+    "avatar_second_item_color": "sand"
+  },
   "companions": [
     {
       "nom": "Brok Trois-Tonneaux",

@@ -46,6 +46,8 @@ export const search = {
   paletteEditBagNotes: { fr: 'Modifier les notes du sac', en: 'Edit the bag notes' },
   paletteThrowSettings: { fr: 'Paramètres des lancers', en: 'Throw settings' },
   paletteDisplaySettings: { fr: 'Paramètres d’affichage', en: 'Display settings' },
+  palettePortraits: { fr: 'Ouvrir Chroniques Portraits', en: 'Open Chroniques Portraits' },
+  palettePortraitsDetail: { fr: 'Des visages et des jetons pour les PNJ', en: 'Faces and tokens for the NPCs' },
   paletteRoster: { fr: 'Ouvrir les personnages', en: 'Open the characters' },
   paletteFile: { fr: 'Ouvrir le menu Fichier', en: 'Open the File menu' },
   paletteLikeOthers: { fr: 'Comme les autres dés', en: 'Like the other dice' },

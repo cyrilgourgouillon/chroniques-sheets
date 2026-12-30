@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { firstLanguage, LANGUAGE_KEY, type Language } from '@chroniques/common';
 
 import { app } from './messages/app';
 import { appearance } from './messages/appearance';
@@ -27,17 +28,24 @@ import { shortcuts } from './messages/shortcuts';
 import { statistics } from './messages/statistics';
 import { turn } from './messages/turn';
 
-export type Language = 'fr' | 'en';
+export type { Language };
 
-const LANGUAGE_KEY = 'chroniques-language';
 const listeners = new Set<() => void>();
 
+/** The sheets of this browser, today and before 4.0. */
+const SHEET_KEYS = ['perso_characters', 'perso_sheet'];
+
+/**
+ * Settled once and for all when the application first opens. Before 6.6.0, everything was in French until somebody chose:
+ * whoever has a sheet from then goes on in French, whatever their browser speaks.
+ */
 const readLanguage = (): Language => {
   try {
-    return localStorage.getItem(LANGUAGE_KEY) === 'en' ? 'en' : 'fr';
+    if (localStorage.getItem(LANGUAGE_KEY) === null) localStorage.setItem(LANGUAGE_KEY, SHEET_KEYS.some((key) => localStorage.getItem(key) !== null) ? 'fr' : firstLanguage());
   } catch {
-    return 'fr';
+    // Nothing is kept here: the browser tells each time.
   }
+  return firstLanguage();
 };
 
 let language = readLanguage();

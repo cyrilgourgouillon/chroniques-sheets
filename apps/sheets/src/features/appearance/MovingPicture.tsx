@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { prefersStillness } from '@chroniques/common';
 import type { PixelGrid } from '@chroniques/common/pixels';
-import { PACE_MS, showPixels } from './showPixels';
+import { PACE_MS, showPixels } from '@chroniques/common/pixels';
 
 interface MovingPictureProps {
   className: string;

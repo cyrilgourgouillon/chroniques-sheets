@@ -1,0 +1,501 @@
+{
+  "character": {
+    "identity": {
+      "characterName": "Isolde Brumefer",
+      "class": "Bard",
+      "subclass": "College of Lore",
+      "species": "Tiefling",
+      "background": "Charlatan",
+      "alignment": "Chaotic good"
+    },
+    "background": {
+      "personality": "I answer awkward questions with a song.\nI remember every name, except those of nobles.",
+      "ideal": "**Freedom.** Nobody should die before their story has been told.",
+      "bond": "My mother’s lute, stolen, then played again in an inn that no longer stands.",
+      "flaw": "I always bet once too often."
+    },
+    "appearance": {
+      "description": "Tall, with copper skin and two short horns ringed with gold.\nA plum coat patched with velvet, and a scar shaped like a treble clef on her left hand.",
+      "avatar": {
+        "race": "tiefling",
+        "gender": "female",
+        "skinColor": "copper",
+        "hairStyle": "curly",
+        "beardStyle": "none",
+        "hairColor": "burgundy",
+        "shirtStyle": "coat",
+        "shirtColor": "plum",
+        "trousersStyle": "riding",
+        "trousersColor": "charcoal",
+        "hatStyle": "circlet",
+        "hatColor": "gold",
+        "glasses": "clear",
+        "weapon": "sword_one",
+        "scene": "tavern"
+      }
+    }
+  },
+  "life": {
+    "level": "7",
+    "experience": "24650",
+    "inspiration": "true",
+    "hitPoints": { "maximum": "52", "current": "38", "temporary": "6" },
+    "hitDice": { "maximum": "7d8", "remaining": "5d8", "die": "8" }
+  },
+  "characteristics": {
+    "abilities": {
+      "force": "8",
+      "dexterite": "14",
+      "constitution": "14",
+      "intelligence": "11",
+      "sagesse": "12",
+      "charisme": "18"
+    },
+    "savingThrows": { "dexterite": "true", "charisme": "true" },
+    "skills": {
+      "persuasion": { "proficient": "true", "multiplier": "2" },
+      "tromperie": { "proficient": "true", "multiplier": "2" },
+      "representation": { "proficient": "true" },
+      "perception": { "proficient": "true" },
+      "escamotage": { "proficient": "true" },
+      "arcanes": { "proficient": "true" },
+      "histoire": { "proficient": "true" },
+      "intuition": { "proficient": "true" }
+    }
+  },
+  "combat": {
+    "armorClass": "14",
+    "shield": "false",
+    "initiative": "3",
+    "speed": "30 ft.",
+    "size": "M",
+    "conditions": ["charmed"],
+    "exhaustion": "1",
+    "concentration": "Faerie Fire",
+    "effects": ["Favor of the Muse"],
+    "durations": { "concentration": 8, "charmed": 2 },
+    "turn": { "round": "3", "bonusAction": "true" }
+  },
+  "weapons": [
+    {
+      "nom": "Rapier",
+      "caracteristique": "dexterite",
+      "maitrise": "true",
+      "degats_de": "1d8",
+      "type_degats": "piercing",
+      "botte": "Vex",
+      "proprietes": "Finesse",
+      "notes": "**Seven notes** on a stave are engraved on the guard."
+    },
+    {
+      "nom": "Silver Dagger +1",
+      "caracteristique": "dexterite",
+      "maitrise": "true",
+      "bonus": "1",
+      "bonus_degats": "1",
+      "degats_de": "1d4",
+      "type_degats": "piercing",
+      "jets": [{ "name": "Poison (Con. save DC 13)", "expression": "2d6" }],
+      "botte": "Nick",
+      "proprietes": "Finesse, Light, Thrown",
+      "notes": "Range 20/60 ft.\n\n- Magical and silvered\n- Three doses of poison in the pommel"
+    },
+    {
+      "nom": "Hand Crossbow",
+      "caracteristique": "dexterite",
+      "maitrise": "true",
+      "degats_de": "1d6",
+      "type_degats": "piercing",
+      "munition": "Crossbow bolts",
+      "botte": "Vex",
+      "proprietes": "Ammunition, Light, Loading",
+      "notes": "Range 30/120 ft."
+    },
+    {
+      "nom": "Lute to the head",
+      "caracteristique": "force",
+      "maitrise": "false",
+      "degats_de": "1d4",
+      "type_degats": "bludgeoning",
+      "notes": "An improvised weapon, when all else fails. Left out of the combat summary.",
+      "combat": "false",
+      "replie": "true"
+    }
+  ],
+  "classFeatures": [
+    {
+      "titre": "Bardic Inspiration",
+      "description": "Bonus action. A creature within 60 ft. that can hear you gains a d8 to add to one check, attack or saving throw in the next 10 minutes.",
+      "usages_max": "4",
+      "usages_depenses": "1",
+      "recup_court": "all",
+      "recup_long": "all",
+      "jets": [{ "name": "Inspiration die", "expression": "1d8" }]
+    },
+    {
+      "titre": "Cutting Words",
+      "description": "Reaction. Spend a Bardic Inspiration to take its die away from an attack, a check or the damage of a creature within 60 ft.",
+      "innee": "true",
+      "jets": ["1d8"]
+    },
+    {
+      "titre": "Song of Rest",
+      "description": "During a short rest, allies who spend a hit die regain 1d6 more HP.",
+      "innee": "true",
+      "jets": [{ "name": "Extra HP", "expression": "1d6" }]
+    },
+    {
+      "titre": "Countercharm",
+      "description": "Action. Until the end of your next turn, allies within 30 ft. have advantage on saves against being frightened or charmed.",
+      "innee": "true"
+    },
+    {
+      "titre": "Jack of All Trades",
+      "description": "Add half your proficiency bonus (+1) to checks you are not proficient in. The initiative of the sheet already counts it.",
+      "innee": "true",
+      "combat": "false"
+    },
+    {
+      "titre": "Hellish Rebuke",
+      "description": "Infernal legacy. The spell at level 2, once per long rest. Dexterity save DC 15.",
+      "usages_max": "1",
+      "usages_depenses": "0",
+      "recup_court": "none",
+      "recup_long": "all",
+      "jets": [{ "name": "Fire", "expression": "3d10" }]
+    },
+    {
+      "titre": "Darkness",
+      "description": "Infernal legacy. Once per long rest, 15 ft. radius sphere, concentration.",
+      "usages_max": "1",
+      "usages_depenses": "1",
+      "recup_court": "none",
+      "recup_long": "all"
+    },
+    {
+      "titre": "Hellish Resistance",
+      "description": "Resistance to fire damage. Darkvision 60 ft.",
+      "innee": "true"
+    },
+    {
+      "titre": "Favor of the Muse",
+      "description": "A gift from the GM. Reroll a d20 after seeing its result. Only one favor comes back with each short rest.",
+      "usages_max": "3",
+      "usages_depenses": "2",
+      "recup_court": "partial",
+      "recup_court_quantite": "1",
+      "recup_long": "all",
+      "jets": [{ "name": "Reroll", "expression": "1d20" }]
+    }
+  ],
+  "spells": {
+    "casting": { "ability": "charisme" },
+    "known": [
+      {
+        "nom": "Vicious Mockery",
+        "niveau": "0",
+        "cantrip": "true",
+        "temps": "1 action",
+        "portee": "60 ft.",
+        "verbale": "true",
+        "jets": [{ "name": "Psychic", "expression": "2d4" }],
+        "notes": "Wisdom save. On a failure, damage and disadvantage on the target’s next attack."
+      },
+      {
+        "nom": "Minor Illusion",
+        "niveau": "0",
+        "cantrip": "true",
+        "temps": "1 action",
+        "portee": "30 ft.",
+        "somatique": "true",
+        "materiel": "true",
+        "notes": "A sound or a still image for 1 minute."
+      },
+      {
+        "nom": "Mage Hand",
+        "niveau": "0",
+        "cantrip": "true",
+        "temps": "1 action",
+        "portee": "30 ft.",
+        "verbale": "true",
+        "somatique": "true",
+        "notes": "Handles an object of up to 10 lb."
+      },
+      {
+        "nom": "Thaumaturgy",
+        "niveau": "0",
+        "cantrip": "true",
+        "temps": "1 action",
+        "portee": "30 ft.",
+        "verbale": "true",
+        "notes": "Infernal legacy. Booming voice, flickering flames, slamming doors.",
+        "combat": "false"
+      },
+      {
+        "nom": "Healing Word",
+        "niveau": "1",
+        "temps": "Bonus action",
+        "portee": "60 ft.",
+        "verbale": "true",
+        "jets": [{ "name": "Healing", "expression": "1d4+{{cha}}" }],
+        "notes": "A creature you can see regains HP. **+1d4** for each slot level above the first."
+      },
+      {
+        "nom": "Dissonant Whispers",
+        "niveau": "1",
+        "temps": "1 action",
+        "portee": "60 ft.",
+        "verbale": "true",
+        "jets": [{ "name": "Psychic", "expression": "3d6" }],
+        "notes": "Wisdom save for half. On a failure, the target uses its reaction to flee at once."
+      },
+      {
+        "nom": "Faerie Fire",
+        "niveau": "1",
+        "temps": "1 action",
+        "portee": "60 ft.",
+        "verbale": "true",
+        "concentration": "true",
+        "notes": "Dexterity save in a 20 ft. cube. Attacks against outlined targets have advantage."
+      },
+      {
+        "nom": "Detect Magic",
+        "niveau": "1",
+        "temps": "1 action",
+        "portee": "Self",
+        "verbale": "true",
+        "somatique": "true",
+        "concentration": "true",
+        "rituel": "true",
+        "notes": "Senses magic within 30 ft., and its school.",
+        "replie": "true"
+      },
+      {
+        "nom": "Invisibility",
+        "niveau": "2",
+        "temps": "1 action",
+        "portee": "Touch",
+        "verbale": "true",
+        "somatique": "true",
+        "concentration": "true",
+        "materiel": "true",
+        "notes": "Ends if the target attacks or casts a spell."
+      },
+      {
+        "nom": "Suggestion",
+        "niveau": "2",
+        "temps": "1 action",
+        "portee": "30 ft.",
+        "verbale": "true",
+        "concentration": "true",
+        "materiel": "true",
+        "notes": "Wisdom save. A reasonable course of action, for up to 8 hours."
+      },
+      {
+        "nom": "Shatter",
+        "niveau": "2",
+        "temps": "1 action",
+        "portee": "60 ft.",
+        "verbale": "true",
+        "somatique": "true",
+        "materiel": "true",
+        "jets": [{ "name": "Thunder", "expression": "3d8" }],
+        "notes": "Constitution save in a 10 ft. radius sphere, for half."
+      },
+      {
+        "nom": "Hypnotic Pattern",
+        "niveau": "3",
+        "temps": "1 action",
+        "portee": "120 ft.",
+        "somatique": "true",
+        "concentration": "true",
+        "materiel": "true",
+        "notes": "### Effect\n\n30 ft. cube, Wisdom save.\n\n- Charmed, incapacitated, speed 0\n- Ends if the target takes damage or if an ally shakes it"
+      },
+      {
+        "nom": "Dispel Magic",
+        "niveau": "3",
+        "temps": "1 action",
+        "portee": "120 ft.",
+        "verbale": "true",
+        "somatique": "true",
+        "jets": [{ "name": "Charisma check", "expression": "1d20+{{cha}}" }],
+        "notes": "Ends spells of level 3 and below. Above that, a check against DC 10 + the level of the spell."
+      },
+      {
+        "nom": "Fireball",
+        "niveau": "3",
+        "temps": "1 action",
+        "portee": "150 ft.",
+        "verbale": "true",
+        "somatique": "true",
+        "materiel": "true",
+        "jets": [
+          { "name": "Fire", "expression": "8d6" },
+          { "name": "At level 4", "expression": "9d6" }
+        ],
+        "notes": "Magical Secrets. Dexterity save in a 20 ft. radius sphere, for half."
+      },
+      {
+        "nom": "Counterspell",
+        "niveau": "3",
+        "temps": "1 reaction",
+        "portee": "60 ft.",
+        "somatique": "true",
+        "jets": [{ "name": "Charisma check", "expression": "1d20+{{cha}}" }],
+        "notes": "Magical Secrets. Stops a spell of level 3 and below. Above that, a check against DC 10 + the level of the spell."
+      },
+      {
+        "nom": "Greater Invisibility",
+        "niveau": "4",
+        "temps": "1 action",
+        "portee": "Touch",
+        "verbale": "true",
+        "somatique": "true",
+        "concentration": "true",
+        "notes": "1 minute, and it does not end when the target attacks or casts a spell."
+      }
+    ]
+  },
+  "spellSlots": {
+    "pactMagic": "false",
+    "levels": [
+      { "level": 1, "slots": [{ "number": 1, "used": "true" }, { "number": 2, "used": "true" }] },
+      { "level": 3, "slots": [{ "number": 1, "used": "true" }] }
+    ]
+  },
+  "proficiencies": {
+    "armor": { "light": "true", "medium": "false", "heavy": "false", "shields": "false" },
+    "weapons": "Simple weapons, hand crossbows, shortswords, longswords, rapiers",
+    "tools": "Lute, flute, viol, disguise kit, forgery kit",
+    "languages": "Common, Infernal"
+  },
+  "equipment": {
+    "currency": { "copper": "34", "silver": "18", "electrum": "0", "gold": "212", "platinum": "3" },
+    "inventory": [
+      { "nom": "Potion of Healing", "quantite": "3", "jets": [{ "name": "Healing", "expression": "2d4+2" }] },
+      { "nom": "Alchemist’s Fire", "quantite": "2", "jets": [{ "name": "Fire, each turn", "expression": "1d4" }] },
+      { "nom": "Torch", "quantite": "4", "combat": "true" },
+      { "nom": "Crossbow bolts", "quantite": "20" },
+      { "nom": "Studded leather armor", "quantite": "1" },
+      { "nom": "Silk rope (50 ft.)", "quantite": "1" },
+      { "nom": "Loaded dice", "quantite": "2" },
+      { "nom": "Bag of Holding", "quantite": "1" },
+      { "nom": "Rations", "quantite": "5" },
+      { "nom": "Flask of holy water", "quantite": "0" }
+    ],
+    "magicItems": ["Lute of the Muse: focus, +1 to charm save DCs"],
+    "notes": "Backpack, tent and lantern with the innkeeper of the **Limping Cat**.\n\nCountess costume in the false bottom of the chest."
+  },
+  "other": {
+    "avatar_mood": "smile",
+    "avatar_over": "pendant",
+    "avatar_over_color": "teal",
+    "avatar_weapon_color": "default",
+    "avatar_second_item": "mug",
+    "avatar_second_item_color": "sand"
+  },
+  "companions": [
+    {
+      "nom": "Brok Threebarrels",
+      "classe": "Fighter",
+      "niveau": "7",
+      "espece": "Dwarf",
+      "avatar_gender": "male",
+      "avatar_race": "dwarf",
+      "avatar_beard_style": "braided",
+      "avatar_hair_color": "copper",
+      "avatar_shirt_color": "steel",
+      "avatar_shirt_style": "mail",
+      "avatar_weapon": "axe",
+      "avatar_hat_color": "steel",
+      "avatar_hat_style": "helmet",
+      "avatar_glasses": "sun"
+    },
+    {
+      "nom": "Lady Hesper",
+      "classe": "Wizard",
+      "niveau": "7",
+      "espece": "Elf",
+      "avatar_gender": "female",
+      "avatar_race": "elf",
+      "avatar_hair_style": "long",
+      "avatar_hair_color": "ice",
+      "avatar_shirt_color": "navy",
+      "avatar_shirt_style": "robe",
+      "avatar_weapon": "staff",
+      "avatar_hat_color": "navy",
+      "avatar_hat_style": "wizard"
+    },
+    {
+      "nom": "Sylve Redbramble",
+      "classe": "Ranger",
+      "niveau": "6",
+      "espece": "Halfling",
+      "avatar_gender": "female",
+      "avatar_race": "halfling",
+      "avatar_hair_style": "braids",
+      "avatar_hair_color": "chestnut",
+      "avatar_shirt_color": "moss",
+      "avatar_shirt_style": "cape",
+      "avatar_weapon": "bow",
+      "avatar_hat_color": "moss",
+      "avatar_hat_style": "hood"
+    }
+  ],
+  "quests": [
+    {
+      "titre": "Maraline’s Lute",
+      "statut": "en_cours",
+      "pnj": "Master Orval, luthier",
+      "lieu": "Ropemakers’ Quarter, Valombre",
+      "recompense": "The truth about her mother, and 150 gp",
+      "description": "Find out who sold Maraline Brumefer’s lute three days **before** the inn burned down.",
+      "notes": "- A page is torn out of Orval’s ledger\n- A raven seal on the receipt"
+    },
+    {
+      "titre": "A Song for the Baron",
+      "statut": "proposee",
+      "pnj": "Lady Hesper",
+      "lieu": "Rochecendre Castle",
+      "recompense": "80 gp and a standing invitation",
+      "description": "Keep the ballroom busy for an hour, and do not ask why."
+    },
+    {
+      "titre": "The Distillery Rats",
+      "statut": "terminee",
+      "pnj": "Brok Threebarrels",
+      "lieu": "Valombre",
+      "recompense": "40 gp and a keg",
+      "description": "There were no rats. There was an alchemist.",
+      "replie": "true"
+    },
+    {
+      "titre": "Escort the Salt Caravan",
+      "statut": "echouee",
+      "pnj": "Old Tavin",
+      "lieu": "Hanged Man’s Pass",
+      "description": "Ambush at the pass. Tavin survived, the salt did not.",
+      "replie": "true"
+    },
+    {
+      "titre": "The Duel on Cats’ Bridge",
+      "statut": "abandonnee",
+      "pnj": "Sir Aldric de Vaux",
+      "description": "He apologized. Almost.",
+      "replie": "true"
+    }
+  ],
+  "notes": {
+    "notes": "## Session 14\n\nThe seal leads to the **Raven Company**.\n\n1. Question the town crier\n2. Get the countess costume back\n3. Do *not* bet with Brok\n\n> “A story without a witness is only a lie.” — Maraline"
+  },
+  "favoriteRolls": [
+    { "name": "Dice game with Brok", "expression": "2d6" },
+    { "name": "Group check with Guidance", "expression": "1d20+1d4+{{cha}}" },
+    { "name": "Ability score", "expression": "4d6kh3" }
+  ],
+  "settings": {
+    "theme": "bard",
+    "combatSummaryLayout": { "coins": true }
+  }
+}

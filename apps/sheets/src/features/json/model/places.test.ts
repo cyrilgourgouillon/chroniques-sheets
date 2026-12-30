@@ -21,5 +21,7 @@ test('a value that only a window changes leads to the button of that window', ()
 test('every part of a sheet has a place, but what the page does not show', () => {
   const sheet = JSON.parse(readFileSync('docs/exemple-personnage.json', 'utf8')) as Record<string, unknown>;
   const nowhere = Object.keys(sheet).filter((key) => !placesOf([key, '0', 'x']).length);
-  assert.deepEqual(nowhere.sort(), ['favoriteRolls', 'settings']);
+  assert.deepEqual(nowhere.sort(), ['favoriteRolls', 'other', 'settings']);
+  // The fields of the portrait that are in there lead to it, as the others do.
+  assert.ok(Object.keys(sheet.other as object).every((key) => placesOf(['other', key]).join() === placesOf(['character', 'appearance', 'avatar', 'race']).join()));
 });

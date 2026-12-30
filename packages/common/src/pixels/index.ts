@@ -4,3 +4,6 @@ export * from './rows';
 export * from './dog';
 export * from './bush';
 export * from './ink';
+export * from './showPixels';
+export * from './drawPixels';
+export * from './pngOf';

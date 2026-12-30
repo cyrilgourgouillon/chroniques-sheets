@@ -1,19 +1,8 @@
+import { downloadBlob } from '@chroniques/common';
 import type { SheetData } from '@/shared/sheet/types';
 import { serializeSheet, sheetFileName } from './sheetSerializer';
 
 const JSON_MIME_TYPE = 'application/json;charset=utf-8';
-
-export const downloadBlob = (contents: Blob, fileName: string) => {
-  const url = URL.createObjectURL(contents);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  return fileName;
-};
 
 const download = (contents: string, fileName: string) => downloadBlob(new Blob([contents], { type: JSON_MIME_TYPE }), fileName);
 

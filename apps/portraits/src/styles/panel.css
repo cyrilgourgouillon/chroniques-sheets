@@ -1,0 +1,54 @@
+/* The side of the choices, on parchment. */
+.panel { grid-area: panel; z-index: 1; display: flex; min-height: 0; flex-direction: column; background: var(--section-bg) linear-gradient(165deg, var(--parch), var(--section-bg)); box-shadow: 4px 0 18px #0009; }
+.bar { display: flex; flex: none; align-items: center; gap: 6px; height: 56px; padding: 0 9px 0 max(16px, env(safe-area-inset-left)); }
+.bar:has(.bar-button:first-child:not(nav *)) { padding-left: max(7px, env(safe-area-inset-left)); }
+.bar-actions { margin-left: auto; }
+.bar-button { min-width: 42px; min-height: 42px; }
+.full { padding: 10px 16px; }
+
+.panel-body { display: grid; flex: 1; align-content: start; gap: 12px; min-height: 0; padding: 14px 14px max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); overflow: auto; overscroll-behavior: contain; }
+.panel-body > .framed { width: 100%; }
+.launch { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 12px 14px max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-top: 1px solid var(--border); background: var(--parch); }
+.launch > * { min-height: 48px; }
+.launch .primary { flex-direction: column; gap: 0; padding-inline: 8px; font-size: clamp(15px, 4.6vw, 17px); line-height: 1.2; }
+.launch .primary small { display: none; font-size: 13px; font-weight: 500; }
+.tabs { display: none; }
+
+.folder { display: grid; gap: 8px; }
+.folder + .folder { padding-top: 12px; border-top: 1px solid var(--border); }
+.folder header { display: flex; min-height: max(30px, var(--finger)); align-items: center; gap: 4px; }
+.folder h4 { overflow: hidden; margin-right: auto; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.folder h4[data-only] { color: var(--ink-light); font-weight: 400; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 10px 8px; }
+.shelf button { flex-direction: column; justify-content: start; gap: 4px; border-radius: 6px; font-size: 13px; line-height: 1.2; }
+.shelf .person-picture { max-width: 70px; }
+.shelf b { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; }
+@media (hover: hover) { .shelf button:hover b { color: var(--accent); } }
+.unsaved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+.identity { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 12px 14px 6px max(14px, env(safe-area-inset-left)); }
+.identity .typed { font-size: 16px; font-weight: 600; }
+.identity .typed::placeholder { color: var(--faint); font-weight: 400; }
+.keep { padding-inline: 10px 13px; }
+.keep[aria-pressed='true'] { border-color: var(--gold); color: var(--gold-text); }
+.keep[aria-pressed='true'] path { fill: currentColor; }
+.folder-choice { display: grid; grid-column: 1 / -1; justify-items: start; gap: 8px; }
+.folder-choice form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; padding-bottom: 6px; }
+
+/* The parts of the editor stay in sight. */
+.panel-body:has(.portrait-editor) { padding-top: 0; }
+.portrait-editor-parts { position: sticky; z-index: 2; top: 0; margin: 0 -14px 12px; padding: 6px 14px 10px; background: color-mix(in oklab, var(--parch) 60%, var(--section-bg)); box-shadow: 0 1px var(--border); }
+.portrait-editor-parts .segments span { padding: 0 3px; font-size: clamp(12.5px, 3.5vw, 14px); }
+.portrait-editor-body > .framed { width: 100%; }
+
+@media (orientation: portrait), (max-width: 640px) {
+  .panel { box-shadow: 0 -4px 18px #0008; }
+  .bar { height: 50px; }
+}
+/* On a phone the wall takes the screen. What it hangs there is chosen from the bar at the bottom, as in Dice. */
+@media (max-width: 640px) {
+  .workshop:not([data-alone]) :is(.bar, .panel-body) { display: none; }
+  .launch { padding: 10px 12px; }
+  .launch .primary small { display: block; }
+  .tabs { display: flex; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); }
+}

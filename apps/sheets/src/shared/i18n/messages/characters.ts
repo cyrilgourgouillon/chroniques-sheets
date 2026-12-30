@@ -12,9 +12,10 @@ export const characters = {
   deleteCharacterPrompt: { fr: 'Supprimer définitivement « {name} » de ce navigateur ?', en: 'Permanently delete “{name}” from this browser?' },
   emptyCharacters: { fr: 'Aucun personnage', en: 'No characters' },
   emptyRosterHelp: {
-    fr: 'Commencez avec une fiche vierge, importez un fichier ou collez le JSON d’une fiche individuelle.',
-    en: 'Start with a blank sheet, import a file, or paste the JSON for an individual character.',
+    fr: 'Commencez avec une fiche vierge, ou ouvrez celle d’Isolde, barde de niveau 7, pour voir une fiche bien remplie.',
+    en: 'Start with a blank sheet, or open that of Isolde, a level 7 bard, to see one that is well filled in.',
   },
+  tryExampleCharacter: { fr: 'Essayer avec un exemple', en: 'Try with an example' },
   pasteCharacterJson: { fr: 'Coller un JSON', en: 'Paste JSON' },
   pasteCharacterJsonShort: { fr: 'Coller JSON', en: 'Paste JSON' },
   pasteCharacterJsonTitle: { fr: 'Ajouter depuis un JSON', en: 'Add from JSON' },

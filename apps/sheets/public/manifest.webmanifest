@@ -3,10 +3,10 @@
   "short_name": "Chroniques",
   "description": "Fiche de personnage de jeu de rôle, utilisable hors ligne.",
   "lang": "fr",
+  "id": "/chroniques-sheets/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#241620",
   "theme_color": "#241620",
   "icons": [

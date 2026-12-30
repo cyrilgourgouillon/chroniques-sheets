@@ -1,0 +1,19 @@
+{
+  "name": "@chroniques/portrait",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./crowd": "./src/crowd.ts",
+    "./editor": "./src/editor/index.ts",
+    "./editor.css": "./src/editor/editor.css"
+  },
+  "dependencies": {
+    "@chroniques/common": "*",
+    "@chroniques/ui": "*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

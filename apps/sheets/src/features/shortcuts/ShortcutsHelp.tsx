@@ -3,6 +3,7 @@ import { TourGuides, type TourId } from '@/features/navigation';
 import { PALETTE_EXAMPLE_GROUPS } from '@/features/search';
 import { t, useLanguage } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
+import { Family } from '@chroniques/ui/controls';
 import Modal from '@/shared/ui/common/Modal';
 import ShortcutKeys from '@/shared/ui/common/ShortcutKeys';
 import { GROUPS_WITHOUT_SINGLE_KEYS, SHORTCUT_GROUPS } from './shortcuts';
@@ -72,6 +73,11 @@ export default function ShortcutsHelp({
           ))}
           <p className="shortcuts-note">{t(keyShortcuts ? 'keyboardShortcutsHelp' : 'keyShortcutsOff')}</p>
         </div>
+        {/* Dice is left out: whoever has a sheet has dice, and that box shows all of those that a sheet hides. */}
+        <section className="shortcuts-family" aria-labelledby="shortcuts-family-title">
+          <h3 id="shortcuts-family-title">{t('family')}</h3>
+          <Family language={language} root={import.meta.env.BASE_URL} members={['portraits']} />
+        </section>
       </div>
     </Modal>
   );

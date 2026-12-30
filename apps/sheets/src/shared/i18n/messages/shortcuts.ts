@@ -1,4 +1,5 @@
 export const shortcuts = {
+  family: { fr: 'De la même famille', en: 'From the same family' },
   closeShortcuts: { fr: 'Fermer les raccourcis', en: 'Close shortcuts' },
   keyboardShortcuts: { fr: 'Aide et raccourcis', en: 'Help and shortcuts' },
   keyboardShortcutsHelp: { fr: 'Les touches seules sont inactives pendant la saisie.', en: 'Single keys are disabled while typing.' },

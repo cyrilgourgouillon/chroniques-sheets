@@ -35,15 +35,14 @@ jobs:
 
       - run: npm test
 
-      - run: npm run build
-
-      - run: npm run build:dice
+      # Sheets at the root, Dice and Portraits each in its own folder.
+      - run: npm run build:site
 
       - run: npm run build:obsidian
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/sheets/dist
+          path: dist/site
 
   e2e:
     uses: ./.github/workflows/e2e.yml

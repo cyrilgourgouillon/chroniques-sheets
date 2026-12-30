@@ -7,7 +7,7 @@ import {
   type CharacterDraft,
 } from '@/shared/sheet/model';
 import { adoptSheetPreferences } from '@/shared/preferences';
-import { protectStorage } from '@/shared/utils/persist';
+import { protectStorage } from '@chroniques/common';
 
 const asError = (failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure)));
 

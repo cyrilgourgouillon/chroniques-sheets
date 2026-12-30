@@ -1,0 +1,11 @@
+{
+  "name": "portraits-e2e",
+  "projectType": "application",
+  "implicitDependencies": ["portraits"],
+  "targets": {
+    "e2e": {
+      "command": "npm run test:e2e:portraits",
+      "cache": false
+    }
+  }
+}

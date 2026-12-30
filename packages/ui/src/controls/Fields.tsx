@@ -55,3 +55,24 @@ export function Switch({
     </label>
   );
 }
+
+/** A button that opens a file, and hands over what is written in it. */
+export function FileButton({ label, onRead }: { label: string; onRead: (text: string) => void }) {
+  return (
+    <label className="framed file">
+      {label}
+      <input
+        type="file"
+        accept=".json,application/json"
+        onChange={async (event) => {
+          const { target } = event;
+          const [file] = target.files ?? [];
+          if (!file) return;
+          onRead(await file.text());
+          // The same file can be chosen again.
+          target.value = '';
+        }}
+      />
+    </label>
+  );
+}

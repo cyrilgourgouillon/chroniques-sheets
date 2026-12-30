@@ -362,13 +362,18 @@ test('takes the dice in the hand, throws them in one gesture, and remembers the 
   const isHeld = () => expect(die).toHaveAttribute('data-grabbed', 'true');
 
   if (isMobile) {
+    // No die is chosen for a finger: that one would stay marked, whichever is taken.
+    await expect(waiting.and(page.locator(':focus'))).toHaveCount(0);
     const touch = await page.context().newCDPSession(page);
     const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
     await send('touchStart', [point]);
     await isHeld();
+    await expect(waiting.and(page.locator(':focus-visible'))).toHaveCount(0);
     await send('touchMove', [{ x: point.x - 65, y: point.y + 55 }]);
     await send('touchEnd', []);
   } else {
+    // The keyboard is on the first one, ready to throw.
+    await expect(waiting.first()).toBeFocused();
     // A click without a gesture puts them back.
     await die.click();
     await expect(waiting).toHaveText(['', '', '']);

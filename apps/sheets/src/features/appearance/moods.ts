@@ -1,6 +1,6 @@
 import { range } from '@/shared/utils/range';
-import { AT_REST, type Pose } from './pixels/portrait';
-import { PACE_MS } from './showPixels';
+import { AT_REST, type Pose } from '@chroniques/portrait';
+import { PACE_MS } from '@chroniques/common/pixels';
 
 /** A pose, and for how many milliseconds it is held. */
 export type Beat = readonly [pose: Pose, duration: number];

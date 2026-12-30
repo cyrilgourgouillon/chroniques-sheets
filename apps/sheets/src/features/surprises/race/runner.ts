@@ -1,8 +1,6 @@
 import { rgb, PixelGrid } from '@chroniques/common/pixels';
-import { lightSprite } from '@/features/appearance/pixels/light';
-import { weaponLayers } from '@/features/appearance/pixels/outfit';
-import { AT_REST, drawCharacter, type Look } from '@/features/appearance/pixels/portrait';
-import { drawSprite } from '@/features/appearance/pixels/sprite';
+import { lightSprite, heldLayers, drawSprite } from '@chroniques/portrait';
+import { AT_REST, drawCharacter, type Look } from '@chroniques/portrait';
 
 /** The drawing of the portrait, as it is. Its feet are on the last row. */
 export const RUNNER = { width: 48, height: 54 };
@@ -61,7 +59,7 @@ export function drawRunner(look: Look): RunnerPictures {
   // Whatever happens on the sheet, they run in good health.
   const healthy = { ...look, health: 'well', conditions: [] } as const;
   const draw = (eyes: 'open' | 'wincing') => turned(drawCharacter(healthy, { pose: { ...AT_REST, eyes }, isArmed: false, light: GLOW }));
-  const weapon = lightSprite(drawSprite(weaponLayers(look.weapon, look.shirt.color)), rgb(GLOW));
+  const weapon = lightSprite(drawSprite(heldLayers(look.held, look.shirt.color)), rgb(GLOW));
   const [body, wincing] = [draw('open'), draw('wincing')];
   const hurt = step(wincing, weapon, null);
   return {

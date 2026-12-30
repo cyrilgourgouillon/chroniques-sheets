@@ -13,7 +13,8 @@ test('a portrait goes from one player to another, short and without anything pri
   const code = portraitCode(isolde);
   assert.equal(code.includes('\n'), false);
   assert.ok(code.length < 700, `${code.length} characters`);
-  assert.deepEqual(Object.keys(JSON.parse(code)).sort(), ['character', 'life']);
+  assert.deepEqual(Object.keys(JSON.parse(code)).sort(), ['character', 'life', 'other']);
+  assert.ok(Object.keys(JSON.parse(code).other).every((field) => field.startsWith('avatar_')));
   assert.equal(JSON.parse(code).character.appearance.avatar.glasses, 'clear');
   assert.deepEqual(readInvitation(code, kresk).guest, introduced(isolde));
 });

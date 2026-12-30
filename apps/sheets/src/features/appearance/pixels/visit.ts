@@ -1,9 +1,8 @@
-import { PixelGrid } from '@chroniques/common/pixels';
+import { PixelGrid, INK } from '@chroniques/common/pixels';
+import { heart } from '@chroniques/portrait';
 import {
   catWalking, curledCat, purringCat, satCat, type CatLook,
 } from './cat';
-import { INK } from './layers';
-import { heart } from './portrait';
 
 /** Room for the cat, and for the hearts above it. */
 export const VISIT = { width: 24, height: 34 };

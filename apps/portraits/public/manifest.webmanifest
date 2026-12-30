@@ -1,0 +1,17 @@
+{
+  "name": "Chroniques Portraits",
+  "short_name": "Portraits",
+  "description": "Des portraits et des jetons en pixels pour les personnages d’un jeu de rôle, utilisable hors ligne.",
+  "lang": "fr",
+  "id": "/chroniques-sheets/portraits/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3a5148",
+  "theme_color": "#18231f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -5,7 +5,7 @@ export const session = {
     fr: 'Rien à raconter pour l’instant. Lancez les dés, encaissez quelques coups, puis revenez ici : la séance se compte toute seule.',
     en: 'Nothing to tell yet. Roll the dice, take a few hits, then come back: the session counts itself.',
   },
-  sessionHint: { fr: 'Compté sur cet appareil seulement. Après cinq heures sans jouer, une nouvelle séance commence.', en: 'Counted on this device only. After five hours without playing, a new session begins.' },
+  sessionHint: { fr: 'Compté sur cet appareil seulement. Après cinq heures sans jouer, la séance rejoint l’album.', en: 'Counted on this device only. After five hours without playing, the session joins the album.' },
   sessionOf: { fr: 'Séance du {date}', en: 'Session of {date}' },
   sessionHours: { fr: '{hours} h {minutes}', en: '{hours} h {minutes}' },
   sessionMinutes: { fr: '{minutes} min', en: '{minutes} min' },
@@ -17,6 +17,18 @@ export const session = {
   downloadImage: { fr: 'Télécharger', en: 'Download' },
   restartSession: { fr: 'Repartir de zéro', en: 'Start over' },
   confirmRestartSession: { fr: 'Effacer ce bilan ?', en: 'Erase this recap?' },
+
+  // The sessions of the past
+  sessionAlbum: { fr: 'Album des séances', en: 'Session album' },
+  openAlbum: { fr: 'Album ({count})', en: 'Album ({count})' },
+  albumParty: { fr: '{count} à la table', en: '{count} at the table' },
+  albumHint: { fr: 'Les {most} dernières séances, sur cet appareil seulement. Téléchargez les images de celles que vous voulez garder pour toujours.', en: 'The last {most} sessions, on this device only. Download the pictures of those that you want to keep forever.' },
+  albumView: { fr: 'Ce qu’on regarde', en: 'What to look at' },
+  albumCard: { fr: 'Bilan', en: 'Recap' },
+  backToAlbum: { fr: 'Retour à l’album', en: 'Back to the album' },
+  backToSession: { fr: 'Dernière séance', en: 'Latest session' },
+  removeFromAlbum: { fr: 'Retirer de l’album', en: 'Remove from the album' },
+  confirmRemoveFromAlbum: { fr: 'Retirer cette séance ?', en: 'Remove this session?' },
 
   // What was counted
   naturalTwenties: { fr: '20 naturels', en: 'natural 20s' },

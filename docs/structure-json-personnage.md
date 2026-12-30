@@ -10,7 +10,7 @@ Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importen
 
 Une fiche peut commencer avec seulement `{"character":{"identity":{"characterName":"Iris"}}}`. Gardez au moins un bloc reconnu à la racine (`character`, `life`, `characteristics`, `spellSlots`, `equipment`, `proficiencies` ou `settings`). Ainsi, les tableaux comme `weapons` et `classFeatures` sont lus comme faisant partie d’une fiche groupée.
 
-Pour partir d’une fiche complète, importez [exemple-personnage.json](exemple-personnage.json) : Isolde Brumefer, tieffeline barde de niveau 7, avec ses armes, capacités, sorts, objets, quêtes et trois compagnons de table.
+Pour partir d’une fiche complète, importez [exemple-personnage.json](exemple-personnage.json) : Isolde Brumefer, tieffeline barde de niveau 7, avec ses armes, capacités, sorts, objets, quêtes et trois compagnons de table. La même existe en anglais : [exemple-personnage.en.json](exemple-personnage.en.json).
 
 ### Exemple à copier
 
@@ -141,14 +141,14 @@ L’atelier comporte quatre onglets :
 
 | Onglet | Personnalisation disponible |
 | --- | --- |
-| **Portrait** | Modèle d’espèce, genre, couleur de peau (17 teintes), couleur des cheveux (16 teintes), coiffure (8 coupes) et barbe (8 choix), chacun avec un choix automatique. |
-| **Tenue** | 9 styles de hauts, 9 styles de bas et une palette de 18 couleurs pour chaque pièce. |
-| **Accessoires** | 7 types de couvre-chefs et 18 couleurs, lunettes de vue ou de soleil et 7 représentations d’armes. Chaque accessoire est facultatif. |
+| **Portrait** | Émotion (3 visages), modèle d’espèce, genre, couleur de peau (17 teintes), coiffure (8 coupes), couleur des cheveux (16 teintes) et barbe (8 choix), chacun avec un choix automatique. |
+| **Tenue** | 12 styles de hauts, 10 styles de bas, 6 pièces à porter par-dessus et une palette de 18 couleurs pour chacune. |
+| **Accessoires** | 20 objets pour une main ou pour les deux, un second objet dans la main libre, 11 couvre-chefs et 5 accessoires de visage. Chaque accessoire est facultatif. |
 | **Décor** | 6 lieux, ou celui de la classe. |
 
 #### Structure JSON et valeurs par défaut
 
-Tous les réglages visuels se trouvent dans `character.appearance.avatar`. Les valeurs sont des **chaînes de caractères** : utilisez les codes JSON indiqués dans les tableaux, et non les libellés français ou les valeurs hexadécimales. Respectez leur casse.
+Les réglages visuels se trouvent dans `character.appearance.avatar`, sauf six d’entre eux, arrivés avec la 6.5.0, qui sont dans `other`. Les valeurs sont des **chaînes de caractères** : utilisez les codes JSON indiqués dans les tableaux, et non les libellés français ou les valeurs hexadécimales. Respectez leur casse.
 
 | Clé dans `avatar` | Rôle | Valeur par défaut |
 | --- | --- | --- |
@@ -167,6 +167,17 @@ Tous les réglages visuels se trouvent dans `character.appearance.avatar`. Les v
 | `glasses` | Lunettes | `none` |
 | `weapon` | Arme représentée sur le sprite | `none` |
 | `scene` | Lieu où se tient le personnage (depuis la 6.0.0) | `auto` |
+
+Les six réglages de la 6.5.0 sont à écrire dans `other`, à la racine de la fiche. Une version antérieure efface ce qu’elle ne connaît pas dans `avatar` quand elle enregistre la fiche, et garde tout ce qui est dans `other`.
+
+| Clé dans `other` | Rôle | Valeur par défaut |
+| --- | --- | --- |
+| `avatar_mood` | Émotion | `default` |
+| `avatar_over` | Pièce portée par-dessus la tenue | `none` |
+| `avatar_over_color` | Couleur de cette pièce | `default` |
+| `avatar_weapon_color` | Couleur de l’objet de `weapon` | `default` |
+| `avatar_second_item` | Objet dans l’autre main | `none` |
+| `avatar_second_item_color` | Couleur de cet objet | `default` |
 
 Toutes les clés sont facultatives. Il est possible de ne personnaliser qu’une partie du portrait : les autres réglages retrouvent leurs valeurs par défaut lorsqu’ils sont omis. À l’export, les choix enregistrés figurent dans ce bloc ; à l’import, l’application redessine le sprite à partir de ces valeurs.
 
@@ -190,6 +201,17 @@ Toutes les clés sont facultatives. Il est possible de ne personnaliser qu’une
 | `gender` | Masculin | `male` |
 | `gender` | Féminin | `female` |
 
+**Émotion — `other.avatar_mood`** (depuis la 6.5.0)
+
+| Libellé | Code JSON |
+| --- | --- |
+| Habituelle | `default` |
+| Souriant | `smile` |
+| Neutre | `neutral` |
+| Tire la tronche | `sulk` |
+
+Avec `default`, chaque espèce garde le visage qu’elle a toujours eu.
+
 **Couleurs de peau — `skinColor`**
 
 | Libellé | Code JSON | Libellé | Code JSON |
@@ -211,7 +233,7 @@ Chaque teinte convient à toutes les espèces. Pour un drakéide, elle colore le
 
 | Libellé | Code JSON | Libellé | Code JSON |
 | --- | --- | --- | --- |
-| Selon le modèle | `default` | Chignon | `bun` |
+| Selon l’espèce | `default` | Chignon | `bun` |
 | Courts | `short` | Queue-de-cheval | `ponytail` |
 | Longs | `long` | Crête | `mohawk` |
 | Bouclés | `curly` | Crâne rasé | `shaved` |
@@ -223,7 +245,7 @@ Avec `default`, les cheveux sont courts, ou longs pour le genre féminin. Un cha
 
 | Libellé | Code JSON | Libellé | Code JSON |
 | --- | --- | --- | --- |
-| Selon le modèle | `default` | Courte | `short` |
+| Selon l’espèce | `default` | Courte | `short` |
 | Sans barbe | `none` | Fournie | `full` |
 | De trois jours | `stubble` | Longue | `long` |
 | Moustache | `mustache` | Tressée | `braided` |
@@ -237,7 +259,7 @@ Les cheveux disposent d’une palette propre, distincte de celle des vêtements.
 
 | Libellé | Code JSON |
 | --- | --- |
-| Selon le modèle | `default` |
+| Selon l’espèce | `default` |
 | Noir | `black` |
 | Marron | `brown` |
 | Blond | `blond` |
@@ -259,7 +281,7 @@ Les cheveux disposent d’une palette propre, distincte de celle des vêtements.
 
 #### 2. Tenue
 
-Le haut et le bas sont réglables indépendamment, tant pour leur forme que pour leur couleur. Le champ nommé **Pantalon** dans l’interface comprend également les jupes, les kilts et les bottes hautes.
+Le haut et le bas sont réglables indépendamment, tant pour leur forme que pour leur couleur. La question **Jambes** de l’atelier comprend également les jupes, les kilts et les bottes hautes.
 
 | Haut (`shirtStyle`) | Code JSON | Bas (`trousersStyle`) | Code JSON |
 | --- | --- | --- | --- |
@@ -272,6 +294,9 @@ Le haut et le bas sont réglables indépendamment, tant pour leur forme que pour
 | Manteau | `coat` | Jupe | `skirt` |
 | Gilet | `vest` | Kilt | `kilt` |
 | Cotte de mailles | `mail` | Bottes hautes | `riding` |
+| Corsage (depuis la 6.5.0) | `corset` | Jupe longue (depuis la 6.5.0) | `longskirt` |
+| Soutane (depuis la 6.5.0) | `cassock` | | |
+| Gambison (depuis la 6.5.0) | `gambeson` | | |
 
 Utilisez `shirtColor` pour le haut et `trousersColor` pour le bas. Les deux champs acceptent les 18 codes de la palette commune détaillée plus bas. Ils peuvent être identiques ou différents.
 
@@ -288,13 +313,24 @@ Exemple de tenue avec une cotte de mailles vert mousse et des bottes hautes coul
 
 Ce fragment est à placer **dans** `character.appearance.avatar`.
 
+**Par-dessus — `other.avatar_over`** (depuis la 6.5.0)
+
+| Libellé | Code JSON | Libellé | Code JSON |
+| --- | --- | --- | --- |
+| Rien | `none` | Pendentif | `pendant` |
+| Tablier | `apron` | Baudrier | `bandolier` |
+| Écharpe | `scarf` | Besace | `satchel` |
+| Étole | `stole` | | |
+
+`other.avatar_over_color` prend un code de la palette commune, ou `default` pour la couleur d’origine. Sur un pendentif, elle colore la pierre.
+
 #### 3. Accessoires
 
 **Couvre-chefs — `hatStyle`**
 
 | Libellé | Code JSON |
 | --- | --- |
-| Sans chapeau | `none` |
+| Tête nue | `none` |
 | Bonnet | `cap` |
 | Capuche | `hood` |
 | Chapeau de mage | `wizard` |
@@ -302,22 +338,29 @@ Ce fragment est à placer **dans** `character.appearance.avatar`.
 | Béret | `beret` |
 | Casque | `helmet` |
 | Diadème | `circlet` |
+| Chapeau de paille (depuis la 6.5.0) | `straw` |
+| Chapeau à plume (depuis la 6.5.0) | `feather` |
+| Fichu (depuis la 6.5.0) | `kerchief` |
+| Calotte (depuis la 6.5.0) | `skullcap` |
 
 `hatColor` utilise la même palette de 18 couleurs que les vêtements. Ce réglage est affiché dans l’atelier lorsqu’un couvre-chef est sélectionné. Avec `hatStyle: "none"`, aucune couleur de chapeau n’est visible.
 
-**Lunettes — `glasses`**
+**Sur le visage — `glasses`**
 
 | Libellé | Code JSON |
 | --- | --- |
-| Sans lunettes | `none` |
+| Rien | `none` |
 | Lunettes de vue | `clear` |
 | Lunettes de soleil | `sun` |
+| Monocle (depuis la 6.5.0) | `monocle` |
+| Cache-œil (depuis la 6.5.0) | `patch` |
+| Foulard (depuis la 6.5.0) | `mask` |
 
-**Armes et accessoires de combat — `weapon`**
+**Dans une main — `weapon`**
 
 | Libellé | Code JSON |
 | --- | --- |
-| Aucune | `none` |
+| Rien | `none` |
 | Hache | `axe` |
 | Épée à une main | `sword_one` |
 | Épée à deux mains | `sword_two` |
@@ -325,6 +368,34 @@ Ce fragment est à placer **dans** `character.appearance.avatar`.
 | Épée et bouclier | `sword_shield` |
 | Boxe (gants) | `boxing` |
 | Bâton de mage (depuis la 6.0.0) | `staff` |
+
+La 6.5.0 ajoute des armes, des outils et de quoi tenir une auberge :
+
+| Libellé | Code JSON | Libellé | Code JSON |
+| --- | --- | --- | --- |
+| Dague | `dagger` | Panier | `basket` |
+| Bouclier | `shield` | Livre | `book` |
+| Marteau | `hammer` | Parchemin | `scroll` |
+| Fourche | `fork` | Potion | `potion` |
+| Torche | `torch` | Bourse | `purse` |
+| Lanterne | `lantern` | Luth | `lute` |
+| Chope | `mug` | | |
+
+`other.avatar_weapon_color` recolore les objets qui s’y prêtent : bouclier, torche, lanterne, chope, panier, livre, parchemin, potion, bourse et luth. Avec `default`, l’objet a sa couleur d’origine, et un bouclier celle du haut.
+
+**Dans l’autre main — `other.avatar_second_item`** (depuis la 6.5.0)
+
+Les codes sont ceux de `weapon`, sauf ceux qui prennent les deux mains : `sword_shield`, `bow`, `boxing` et `lute`. L’objet va dans la main que le premier laisse libre. Si le premier prend les deux mains, le second reste dans la fiche sans être dessiné. Sa couleur est dans `other.avatar_second_item_color`.
+
+```json
+{
+  "other": { "avatar_mood": "smile", "avatar_over": "apron", "avatar_second_item": "purse", "avatar_second_item_color": "crimson" }
+}
+```
+
+Ce fragment est à placer à la racine de la fiche.
+
+Une version antérieure à la 6.5.0 garde tous ces codes sans les dessiner : les mains sont vides et la tête est nue.
 
 **Décor — `scene`**
 
@@ -356,7 +427,7 @@ Ce fragment est également à placer dans `character.appearance.avatar`.
 
 #### 4. Palette commune des vêtements et couvre-chefs
 
-Cette palette est partagée par `shirtColor`, `trousersColor` et `hatColor`. Chaque pièce conserve sa propre couleur. Dans l’atelier, une coche et le nom de la teinte indiquent la sélection actuelle.
+Cette palette est partagée par `shirtColor`, `trousersColor`, `hatColor` et les trois couleurs de `other`. Chaque pièce conserve sa propre couleur. Dans l’atelier, une coche et le nom de la teinte indiquent la sélection actuelle.
 
 Les couleurs sont présentées ci-dessous dans l’ordre visuel de la grille (de gauche à droite, puis de haut en bas). Les valeurs hexadécimales représentent les pastilles de l’interface à titre de référence ; elles ne doivent pas être utilisées à la place des codes JSON. Le rendu du sprite, notamment celui du pantalon, peut employer des nuances propres à chaque pièce.
 
@@ -472,7 +543,7 @@ Pour construire un avatar cohérent à partir d’une description ou d’un ques
 1. Choisissez le modèle à partir de l’espèce. Conservez `auto` si la correspondance automatique convient, ou choisissez explicitement le sprite pour une espèce personnalisée.
 2. Sélectionnez le genre, la couleur de peau, la coiffure, la barbe et la couleur des cheveux conformément aux informations fournies. N’inventez pas de choix imposé par la classe ; si une préférence n’est pas renseignée, utilisez une valeur par défaut ou proposez un choix esthétique.
 3. Composez une tenue adaptée au style du personnage, avec un haut, un bas et leurs couleurs respectives. Les vêtements peuvent refléter son historique, son environnement et sa personnalité, sans modifier ses statistiques.
-4. Choisissez les lunettes, le couvre-chef et l’arme décorative si ces accessoires correspondent au personnage. Utilisez `none` pour chaque accessoire à omettre. Pour le décor, gardez `auto` sauf si le personnage a un lieu à lui.
+4. Choisissez l’émotion, ce qui se porte sur le visage et sur la tête, et les objets tenus, si ces accessoires correspondent au personnage. Utilisez `none` pour chaque accessoire à omettre. Pour le décor, gardez `auto` sauf si le personnage a un lieu à lui.
 5. Vérifiez chaque code dans les tableaux de cette section. Ne remplacez pas les codes par des libellés traduits, des couleurs hexadécimales ou des valeurs inventées. Si un détail n’est pas configurable (par exemple une cicatrice ou une couleur d’yeux), écrivez-le dans `character.appearance.description`.
 6. Conservez les valeurs existantes lors d’une modification partielle d’un avatar. Pour une fiche neuve, les clés non nécessaires peuvent être omises.
 7. Vérifiez séparément la cohérence de l’équipement réel et des statistiques de combat avec les règles de la table.
@@ -737,11 +808,15 @@ Un compagnon ne porte que ce qui se voit à table : ni points de vie, ni équipe
 | `avatar_shirt_style`, `avatar_shirt_color` | `avatar.shirtStyle`, `avatar.shirtColor` | Haut et sa couleur. |
 | `avatar_trousers_style`, `avatar_trousers_color` | `avatar.trousersStyle`, `avatar.trousersColor` | Bas et sa couleur. |
 | `avatar_hat_style`, `avatar_hat_color` | `avatar.hatStyle`, `avatar.hatColor` | Couvre-chef et sa couleur. |
-| `avatar_glasses` | `avatar.glasses` | Lunettes. |
-| `avatar_weapon` | `avatar.weapon` | Arme décorative. |
+| `avatar_glasses` | `avatar.glasses` | Ce qui se porte sur le visage. |
+| `avatar_weapon` | `avatar.weapon` | Objet tenu dans une main ou dans les deux. |
 | `avatar_scene` | `avatar.scene` | Décor du portrait. |
+| `avatar_mood` | `other.avatar_mood` | Émotion (depuis la 6.5.0). |
+| `avatar_over`, `avatar_over_color` | mêmes clés dans `other` | Pièce portée par-dessus et sa couleur (depuis la 6.5.0). |
+| `avatar_weapon_color` | même clé dans `other` | Couleur de l’objet (depuis la 6.5.0). |
+| `avatar_second_item`, `avatar_second_item_color` | mêmes clés dans `other` | Objet dans l’autre main et sa couleur (depuis la 6.5.0). |
 
-Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configurer-lavatar), avec les mêmes valeurs par défaut. Ce fragment est à placer à la racine de la fiche.
+Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configurer-lavatar), avec les mêmes valeurs par défaut. Une version antérieure à la 6.5.0 ne garde pas, chez un compagnon, les clés arrivées avec elle. Ce fragment est à placer à la racine de la fiche.
 
 ```json
 {

@@ -34,7 +34,8 @@ import type { EditTarget } from '@/shared/sheet/editing';
 import type { Chapter } from '@/shared/sheet/sections';
 import type { SheetData } from '@/shared/sheet/types';
 import SheetProvider from '@/shared/sheet/SheetProvider';
-import { t } from '@/shared/i18n';
+import { addressOf } from '@chroniques/ui/controls';
+import { getLanguage, t } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
 import { openThemes } from '@/shared/theme';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
@@ -54,6 +55,7 @@ import { useEditPanel } from './hooks/useEditPanel';
 import { useReveal } from './hooks/useReveal';
 import { useSheetTools, type SheetTool } from './hooks/useSheetTools';
 import { confirmAction } from './lib/confirmAction';
+import { loadExample } from './lib/exampleCharacter';
 import { rememberOpeningColors } from './lib/opening';
 
 /** The tools that lead to the settings, and the page of each. */
@@ -191,6 +193,13 @@ export default function CharacterWorkspace({
     .map(({ id, data: other }) => ({ id, label: characterName(other), detail: characterDetail(other) })), [activeId, collection.characters]);
   const otherSheets = useMemo(() => Object.values(collection.characters).filter(({ id }) => id !== activeId).map(({ data: other }) => other), [activeId, collection.characters]);
   const createCharacter = () => { add({}); };
+  const tryExampleCharacter = async () => {
+    try {
+      add(await loadExample(getLanguage()));
+    } catch {
+      notify(t('collectionOperationFailed'), 'error');
+    }
+  };
   const pasteCharacter = () => setPasteCharacterOpen(true);
 
   useImperativeHandle(rosterActionsRef, () => ({
@@ -246,6 +255,7 @@ export default function CharacterWorkspace({
       case 'new-character': createCharacter(); break;
       case 'roster': openRoster(); break;
       case 'json': openJson(); break;
+      case 'portraits': window.location.assign(addressOf('portraits', import.meta.env.BASE_URL)); break;
       case 'guide': if (value in TOURS) openTour(value as TourId); break;
       default: operations.select(value);
     }
@@ -353,7 +363,7 @@ export default function CharacterWorkspace({
             />
             {jsonDrawerOpen && <JsonDrawer data={data} onApply={replace} onLookAt={glanceAt} closeRef={closeDrawer} onClose={() => setJsonDrawerOpen(false)} />}
             {emptyRoster && (
-              <EmptyRoster onCreate={createCharacter} onImport={() => files.openPicker('character')} onPaste={pasteCharacter} />
+              <EmptyRoster onCreate={createCharacter} onTryExample={tryExampleCharacter} onImport={() => files.openPicker('character')} onPaste={pasteCharacter} />
             )}
             {activeId && (
               <>

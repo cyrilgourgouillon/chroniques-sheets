@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
+import { downloadBlob } from '@chroniques/common';
 import { t } from '@/shared/i18n';
-import { downloadBlob } from '@/shared/sheet/model';
 import type { NotifyStatus } from '@/shared/types/status';
 
 const IMAGE_TYPE = 'image/png';

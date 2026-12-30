@@ -7,7 +7,7 @@ const WITH_PACKAGE = [...APPS, ...projectsOf('packages')].filter((project) => ex
 module.exports = {
   root: true,
   // Ambient class signatures have no bodies for ESLint 8 to walk. Checked by tsc.
-  ignorePatterns: ['apps/obsidian-dice/src/obsidian.d.ts'],
+  ignorePatterns: ['apps/obsidian-*/src/obsidian.d.ts'],
   env: {
     browser: true,
     es2022: true,
@@ -51,11 +51,17 @@ module.exports = {
         { target: './packages', from: './apps' },
         // Read from the folder: a new application is kept apart from the others at once.
         ...APPS.map((app) => ({ target: `./${app}`, from: APPS.filter((other) => other !== app).map((other) => `./${other}`) })),
+        // The plugins go without React.
         { target: './apps/obsidian-dice', from: './packages/dice-react' },
-        { target: './packages/common', from: ['./packages/ui', './packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
-        { target: './packages/ui', from: ['./packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
-        { target: './packages/dice-core', from: ['./packages/ui', './packages/dice-3d', './packages/dice-react'] },
-        { target: './packages/dice-3d', from: ['./packages/ui', './packages/dice-react'] },
+        { target: './apps/obsidian-portraits', from: './packages/portrait/src/editor' },
+        { target: './packages/common', from: ['./packages/ui', './packages/portrait', './packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/ui', from: ['./packages/portrait', './packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
+        // Portraits and dice know nothing of each other. The drawing has no React: only the editor does.
+        { target: './packages/portrait', from: ['./packages/dice-core', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/portrait/src/!(editor)/**', from: './packages/portrait/src/editor' },
+        { target: './packages/dice-core', from: ['./packages/ui', './packages/portrait', './packages/dice-3d', './packages/dice-react'] },
+        { target: './packages/dice-3d', from: ['./packages/ui', './packages/portrait', './packages/dice-react'] },
+        { target: './packages/dice-react', from: './packages/portrait' },
       ],
     }],
     'import/extensions': ['error', 'ignorePackages', {
@@ -89,7 +95,7 @@ module.exports = {
   overrides: [
     {
       // Obsidian supplies this module at runtime.
-      files: ['apps/obsidian-dice/src/*.ts'],
+      files: ['apps/obsidian-*/src/*.ts'],
       rules: { 'import/no-unresolved': ['error', { ignore: ['^obsidian$'] }] },
     },
     {

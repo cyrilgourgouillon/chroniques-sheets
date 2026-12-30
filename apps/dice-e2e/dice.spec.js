@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
@@ -391,4 +392,36 @@ test('opens and rolls without a network once it has been seen', async ({ page, c
   await expect(page.locator('.preview canvas')).toBeVisible();
   await page.locator('.launch').click();
   await expect(card(page)).toBeVisible();
+});
+
+test('the favourites go to another browser in a file', async ({ browser, page, baseURL }) => {
+  await page.goto('./');
+  await formulaOf(page).fill('2d6 + 3');
+  await page.locator('.star').click();
+  await page.locator('.favorites .typed').fill('Hache');
+  await page.keyboard.press('Enter');
+  await closeDrawer(page);
+  await openPanel(page, 'Réglages');
+  const waiting = page.waitForEvent('download');
+  await page.getByRole('dialog').getByRole('button', { name: 'Sauvegarder' }).click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toMatch(/^chroniques-dice-\d{4}-\d\d-\d\d\.json$/);
+  const buffer = await readFile(await download.path());
+
+  const elsewhere = await browser.newPage({ viewport: page.viewportSize(), locale: 'en-US' });
+  await elsewhere.goto(baseURL);
+  // A first visit is in the language of the browser.
+  await openPanel(elsewhere, 'Settings');
+  const settings = elsewhere.getByRole('dialog', { name: 'Settings' });
+  await expect(settings.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await settings.getByLabel('Restore').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await expect(settings.getByRole('status')).toHaveText('This file is not a backup of Dice.');
+  const file = { name: 'dice.json', mimeType: 'application/json', buffer };
+  await settings.getByLabel('Restore').setInputFiles(file);
+  await expect(settings.getByRole('status')).toHaveText('Favourites back: 1.');
+  await settings.getByLabel('Restore').setInputFiles(file);
+  await expect(settings.getByRole('status')).toHaveText('All of these favourites are here already.');
+  await closeDrawer(elsewhere);
+  await expect((await openList(elsewhere, 'Favourites', 'favorites')).getByRole('button', { name: /^Hache/ })).toBeVisible();
+  await elsewhere.close();
 });

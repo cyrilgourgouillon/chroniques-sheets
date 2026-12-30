@@ -3,7 +3,7 @@
   "short_name": "Dés",
   "description": "Une boîte à dés pour le jeu de rôle, utilisable hors ligne.",
   "lang": "fr",
-  "id": "./",
+  "id": "/chroniques-sheets/dice/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

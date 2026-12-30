@@ -34,6 +34,43 @@ test('tells the session on a card, without what was undone, and starts over', as
   await expect(page.getByRole('dialog', { name: 'Bilan de séance' })).toContainText('Rien à raconter pour l’instant');
 });
 
+test('a session that is over joins the album, with those who were at the table', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await nextRolls(page, [[20, 20], [7, 8]]);
+  await rollNormally(page.getByRole('button', { name: 'Lancer ensemble l’attaque et les dégâts de Épée longue' }));
+  await page.keyboard.press('Enter');
+  await runCommand(page, '-9');
+  await runCommand(page, 'combat');
+  // Six hours go by, and a friend was there.
+  await page.evaluate(() => {
+    const [key] = Object.keys(localStorage).filter((name) => name.startsWith('chroniques-seance:'));
+    const session = JSON.parse(localStorage.getItem(key));
+    Object.assign(session, { startedAt: session.startedAt - 9 * 36e5, updatedAt: session.updatedAt - 6 * 36e5, party: [{ nom_personnage: 'Brok', avatar_race: 'dwarf' }] });
+    localStorage.setItem(key, JSON.stringify(session));
+  });
+  await page.reload();
+  await runCommand(page, '-1');
+  await clickToolbarAction(page, 'Bilan de séance');
+  await expect(card(page)).toHaveAccessibleName(/20 naturel : 0.*dégâts encaissés : 1/);
+  await page.getByRole('button', { name: 'Album (1)' }).click();
+  const album = page.getByRole('dialog', { name: 'Album des séances' });
+  await album.getByRole('listitem').getByRole('button').click();
+  await expect(album.getByRole('img')).toHaveAccessibleName(/^Bilan de Kaela\..*20 naturel.*dégâts encaissés/);
+  const download = page.waitForEvent('download');
+  await album.getByRole('radio', { name: 'Photo de groupe' }).check({ force: true });
+  await expect(album.getByRole('img')).toHaveAccessibleName(/Brok/);
+  await album.getByRole('button', { name: 'Télécharger', exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/Kaela-\d{4}-\d\d-\d\d\.png$/);
+  await album.getByRole('button', { name: 'Retour à l’album' }).click();
+  await album.getByRole('listitem').getByRole('button').click();
+  await album.getByRole('button', { name: 'Retirer de l’album' }).click();
+  await album.getByRole('button', { name: 'Retirer cette séance ?' }).click();
+  // Nothing is left in it: back to the session of today.
+  await expect(card(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Album/ })).toHaveCount(0);
+});
+
 test('tells everything since the first roll, what an advantage saved included', ANY_SCREEN, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);

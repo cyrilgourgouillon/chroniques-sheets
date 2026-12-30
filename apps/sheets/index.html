@@ -44,7 +44,9 @@
         const page = document.documentElement;
         const colors = JSON.parse(localStorage.getItem('chroniques-opening') || '{}');
         Object.keys(colors).forEach((name) => { if (/^#[0-9a-f]{3,8}$/i.test(colors[name])) page.style.setProperty('--opening-' + name, colors[name]); });
-        if (localStorage.getItem('chroniques-language') === 'en') page.lang = 'en';
+        // The first time, that of the browser. See src/shared/i18n/index.ts.
+        const guess = localStorage.getItem('perso_characters') || /^fr/i.test(navigator.language) ? 'fr' : 'en';
+        page.lang = localStorage.getItem('chroniques-language') || guess;
         if (JSON.parse(localStorage.getItem('perso_preferences') || '{}').reduceMotion) page.dataset.still = '';
       } catch (error) { /* It opens in the colours of the first day. */ }
     </script>

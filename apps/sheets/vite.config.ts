@@ -19,7 +19,7 @@ const openFirst = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [react(), openFirst(), offline({ name: 'chroniques-sheets', neighbours: ['./dice/'] })],
+  plugins: [react(), openFirst(), offline({ name: 'chroniques-sheets', neighbours: ['./dice/', './portraits/'] })],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

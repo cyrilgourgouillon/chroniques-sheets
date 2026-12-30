@@ -1,0 +1,7 @@
+/* The other applications, each with its own logo. */
+.family { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.family a { display: flex; min-height: 54px; align-items: center; gap: 12px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); text-align: left; text-decoration: none; }
+.family svg { width: 32px; height: 32px; flex: none; }
+.family b { display: block; font: 400 17px/1.25 var(--display-font); }
+.family small { display: block; color: var(--ink-light); font-size: 13.5px; }
+@media (hover: hover) { .family a:hover { border-color: var(--accent); } }

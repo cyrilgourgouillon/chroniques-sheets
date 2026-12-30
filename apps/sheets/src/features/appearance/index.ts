@@ -15,13 +15,13 @@ export {
 export {
   drawVisit, FLIGHT, PURRS_FOR, sitting, STROLL, type Doing,
 } from './pixels/visit';
-export { PACE_MS, showPixels } from './showPixels';
+export { PACE_MS, showPixels } from '@chroniques/common/pixels';
 export {
   bedOf, DAY_SIGHTS, friendOf, NIGHT_SIGHTS, PARTY_SIGHTS, scramble, sightOf, type DaySight, type NightSight, type PartySight,
 } from './pixels/sights';
 export { stillOf } from './stillOf';
-export { FROG_LASTS } from './pixels/frog';
-export { AT_REST, type Pose } from './pixels/portrait';
+export { FROG_LASTS, spellAt } from './pixels/frog';
+export { AT_REST, type Pose } from '@chroniques/portrait';
 export { fameOf, readLook } from './avatarLook';
 export { default as MovingPicture } from './MovingPicture';
 export { default as PartyScene, describeParty, type Toast } from './PartyScene';

@@ -1,7 +1,7 @@
 import { catWalking, satCat, type CatLook } from '@/features/appearance/pixels/cat';
 import { rgb, PixelGrid, drawRows } from '@chroniques/common/pixels';
-import { drawFrame, drawGem } from '@/features/appearance/pixels/frame';
-import type { Look } from '@/features/appearance/pixels/portrait';
+import { drawFrame, drawGem } from '@chroniques/portrait';
+import type { Look } from '@chroniques/portrait';
 import {
   diceSetNamed, gemOfDie, type D20Color, type DiceSetId,
 } from '@/features/dice/model';

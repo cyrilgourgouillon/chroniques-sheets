@@ -151,6 +151,11 @@ export default function App() {
     wasRosterOpen.current = rosterOpen;
   }, [roster.loading, activeId, error, journal, rosterOpen]);
 
+  const closeRoster = () => {
+    setRosterOpen(false);
+    setRosterDraft(null);
+  };
+
   const recover = async () => {
     if (raw === null || !confirmAction(t('resetCollectionPrompt'))) return;
     try {
@@ -203,9 +208,13 @@ export default function App() {
         activeId={activeId && Object.hasOwn(roster.collection.characters, activeId) ? activeId : null}
         draft={rosterDraft}
         isOpen={rosterOpen}
-        onClose={() => { setRosterOpen(false); setRosterDraft(null); }}
+        onClose={closeRoster}
         onSelect={(id) => rosterActions.current?.select(id)}
-        onCreate={() => rosterActions.current?.create()}
+        onCreate={() => {
+          // Whoever is chosen from the list is looked at behind it. A blank sheet is there to be filled in.
+          closeRoster();
+          rosterActions.current?.create();
+        }}
         onImport={() => rosterActions.current?.import()}
         onPaste={() => rosterActions.current?.paste()}
         onDuplicate={() => rosterActions.current?.duplicate()}

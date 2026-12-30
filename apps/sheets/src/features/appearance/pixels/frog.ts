@@ -1,5 +1,5 @@
-import { PixelGrid, drawRows } from '@chroniques/common/pixels';
-import { INK } from './layers';
+import type { Pose } from '@chroniques/portrait';
+import { PixelGrid, drawRows, INK } from '@chroniques/common/pixels';
 
 const COLORS = {
   o: INK, g: '#63b04a', d: '#3f8a3c', l: '#d5eb9a', w: '#fffdf0', k: '#1c1a24', m: '#2f6b34', y: '#ffd451',
@@ -38,10 +38,10 @@ const SMOKE_CLEARS = 6;
 const APPEARS = 3;
 
 /** Whether somebody else stands in the place of the character. */
-export const isFrog = (at: number) => at >= APPEARS && at < FROG_LASTS - APPEARS;
+const isFrog = (at: number) => at >= APPEARS && at < FROG_LASTS - APPEARS;
 
 /** It croaks from time to time, and jumps on the spot. */
-export function drawFrog(at: number) {
+function drawFrog(at: number) {
   const picture = new PixelGrid(48, 56);
   const jump = [0, 3, 5, 5, 3][at % 26] ?? 0;
   picture.stamp(at % 17 === 9 ? BLINKING : AWAKE, 12, 38 - jump);
@@ -52,7 +52,7 @@ export function drawFrog(at: number) {
 const PUFFS = [[24, 40, 9], [15, 44, 7], [33, 43, 7], [19, 31, 6], [30, 30, 6], [24, 22, 5]] as const;
 
 /** Around the change, at the beginning and at the end. */
-export function drawPuff(picture: PixelGrid, at: number) {
+function drawPuff(picture: PixelGrid, at: number) {
   const age = Math.min(at, Math.max(0, FROG_LASTS - 1 - at));
   if (age >= SMOKE_CLEARS || at >= FROG_LASTS) return;
   const size = [0.7, 1.1, 1.3, 1.2, 0.9, 0.5][age];
@@ -67,3 +67,6 @@ export function drawPuff(picture: PixelGrid, at: number) {
     });
   }
 }
+
+/** The spell at this moment: who stands there, and the smoke around them. */
+export const spellAt = (at: number): NonNullable<Pose['disguise']> => ({ instead: isFrog(at) ? drawFrog(at) : null, cover: (picture) => drawPuff(picture, at) });

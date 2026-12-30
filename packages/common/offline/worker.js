@@ -27,6 +27,8 @@ const ASSETS_URL = new URL('./assets/', self.location).href;
 const MANIFEST_URL = new URL('./asset-manifest.json', self.location).href;
 /** The other applications of the site, inside the scope of this worker. */
 const NEIGHBOURS = APP.neighbours.map((folder) => new URL(folder, self.location).href);
+/** An address may come without its last slash: the site then sends to the one that has it. */
+const isNeighbour = ({ origin, pathname }) => NEIGHBOURS.some((folder) => `${origin}${pathname}/`.startsWith(folder));
 /** How long a page that is already there waits for a newer one. */
 const PATIENCE_MS = 1000;
 
@@ -125,7 +127,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || NEIGHBOURS.some((folder) => url.href.startsWith(folder))) return;
+  if (url.origin !== self.location.origin || isNeighbour(url)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigation(event));

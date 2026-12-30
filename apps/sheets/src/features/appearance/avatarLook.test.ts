@@ -1,16 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { avatarSceneFor, readLook } from './avatarLook';
-
-test('the scene follows the class, in French or in English, until the player chooses one', () => {
-  assert.deepEqual(
-    ['Magicienne', 'Rôdeur', 'Fighter 3 / Wizard 2', 'Barde', 'Moine', 'Clerc', ''].map((classe) => avatarSceneFor({ classe })),
-    ['tower', 'forest', 'forge', 'tavern', 'steppe', 'road', 'road'],
-  );
-  assert.equal(avatarSceneFor({ classe: 'Barde', avatar_scene: 'forge' }), 'forge');
-  assert.equal(avatarSceneFor({ classe: 'Barde', avatar_scene: 'auto' }), 'tavern');
-  assert.equal(avatarSceneFor({ classe: 'Barde', avatar_scene: 'constructor' }), 'tavern');
-});
+import { updatePreferences } from '@/shared/preferences';
+import { AT_REST, drawPortrait } from '@chroniques/portrait';
+import { fameOf, readLook } from './avatarLook';
+import { FROG_LASTS, spellAt } from './pixels/frog';
 
 test('the portrait shows how the character is doing', () => {
   const health = (current?: string, maximum = '20') => readLook({ points_vie_actuel: current, points_vie_max: maximum }).health;
@@ -20,17 +13,24 @@ test('the portrait shows how the character is doing', () => {
   assert.equal(readLook({ inspiration: 'true' }).inspired, true);
 });
 
-test('a dragonborn has a head of its own, and keeps the colour of its scales', () => {
-  assert.equal(readLook({ espece: 'Drakéide' }).shape, 'dragonborn');
-  assert.equal(readLook({ espece: 'Drakéide', avatar_race: 'tiefling' }).shape, 'tiefling');
-  const plain = readLook({ espece: 'Dragonborn' });
-  const red = readLook({ espece: 'Dragonborn', avatar_skin_color: 'crimson' });
-  assert.notEqual(red.skin, plain.skin);
-  assert.notEqual(red.shade, plain.shade);
-  assert.deepEqual(readLook({ espece: 'Dragonborn', avatar_skin_color: 'constructor' }), plain);
-});
-
 test('the frame changes with each tier of play', () => {
   const metals = ['1', '4', '5', '10', '11', '16', '17', '20', 'beaucoup'].map((niveau) => readLook({ niveau }).metal);
   assert.deepEqual(metals, ['bronze', 'bronze', 'silver', 'silver', 'gold', 'gold', 'legend', 'legend', 'bronze']);
+});
+
+test('two famous names have something of their legend, and only as whole words', () => {
+  assert.deepEqual(['Minsc', 'Vecna l’Archiliche', 'Minscarade', ''].map(fameOf), ['hamster', 'lostEye', null, null]);
+  updatePreferences({ plainSheet: true });
+  assert.equal(readLook({ nom_personnage: 'Minsc' }).keepsake, null);
+  updatePreferences({ plainSheet: false });
+  const drawn = (name: string) => drawPortrait(readLook({ nom_personnage: name })).pixels.map(String).join();
+  assert.equal(new Set(['Minsc', 'Vecna', 'Isolde'].map(drawn)).size, 3);
+});
+
+test('a spell gone wrong leaves a frog in the place of the character, who then comes back', () => {
+  const look = readLook({ avatar_race: 'elf' });
+  const at = (moment?: number) => drawPortrait(look, { pose: { ...AT_REST, disguise: moment === undefined ? undefined : spellAt(moment) } });
+  const [plain, frog, back] = [at(), at(20), at(FROG_LASTS)];
+  assert.ok(frog.pixels.filter((pixel, index) => String(pixel) !== String(plain.pixels[index])).length > 400);
+  assert.deepEqual(back.pixels, plain.pixels);
 });

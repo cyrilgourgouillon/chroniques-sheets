@@ -1,12 +1,14 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { t } from '@/shared/i18n';
+import { t, useLanguage } from '@/shared/i18n';
 import { usePreferences } from '@/shared/preferences';
 import type { SheetData } from '@/shared/sheet/types';
-import { avatarRaceName, readLook } from './avatarLook';
+import {
+  AT_REST, drawPortrait, nameIn, raceOf, type Pose,
+} from '@chroniques/portrait';
+import { showPixels } from '@chroniques/common/pixels';
+import { readLook } from './avatarLook';
 import { drawNap } from './pixels/camp';
 import type { CatLook } from './pixels/cat';
-import { AT_REST, drawPortrait, type Pose } from './pixels/portrait';
-import { showPixels } from './showPixels';
 
 /** The portrait on its own, to be painted elsewhere. */
 export const drawAvatar = (data: SheetData) => drawPortrait(readLook(data));
@@ -23,6 +25,7 @@ export default function PixelAvatar({
   cat?: CatLook | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const language = useLanguage();
   // The plain sheet leaves some of it out.
   usePreferences();
   const read = readLook(data);
@@ -40,7 +43,7 @@ export default function PixelAvatar({
   }, [picture]);
 
   return (
-    <span className="pixel-avatar" data-bust={bust || undefined} role="img" aria-label={t('avatarDescription', { race: t(avatarRaceName(data)) })}>
+    <span className="pixel-avatar" data-bust={bust || undefined} role="img" aria-label={t('avatarDescription', { race: nameIn(language, raceOf(data)) })}>
       <canvas ref={canvas} />
     </span>
   );

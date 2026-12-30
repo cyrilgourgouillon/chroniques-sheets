@@ -1,0 +1,13 @@
+{
+  "name": "chroniques-portraits-obsidian",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@chroniques/common": "*",
+    "@chroniques/portrait": "*"
+  }
+}

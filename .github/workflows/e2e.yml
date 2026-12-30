@@ -7,7 +7,7 @@ on:
       projects:
         description: The suites to run, as a JSON list of Nx projects.
         type: string
-        default: '["sheets-e2e", "dice-e2e"]'
+        default: '["sheets-e2e", "dice-e2e", "portraits-e2e"]'
 
 permissions:
   contents: read
@@ -74,4 +74,32 @@ jobs:
         with:
           name: playwright-report-dice
           path: apps/dice-e2e/playwright-report/
+          retention-days: 7
+
+  portraits:
+    name: Portraits
+
+    if: contains(fromJSON(inputs.projects), 'portraits-e2e')
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps --only-shell chromium
+
+      - run: npm run test:e2e:portraits
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-portraits
+          path: apps/portraits-e2e/playwright-report/
           retention-days: 7

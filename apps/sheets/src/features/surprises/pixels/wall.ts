@@ -2,7 +2,7 @@ import {
   catWalking, curledCat, purringCat, satCat, type CatLook,
 } from '@/features/appearance/pixels/cat';
 import type { PixelGrid } from '@chroniques/common/pixels';
-import { heart } from '@/features/appearance/pixels/portrait';
+import { heart } from '@chroniques/portrait';
 import { painted, STRIP } from './strip';
 
 const TOP = 34;

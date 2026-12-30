@@ -3,6 +3,7 @@ import {
 } from './fixtures.js';
 import { runCommand, searchQuery } from './helpers/commands.js';
 import { nextRolls, rollNormally } from './helpers/dice.js';
+import { openWorkshop } from './helpers/workshop.js';
 
 /* Everything that is found by playing, with the very gesture that finds it, then read again after a reload. */
 
@@ -296,32 +297,28 @@ test('opal: comes with the tenth of the others', ANY_SCREEN, async ({ page }) =>
 
 test('pixels: every choice of the workshop is a touch, and quick ones all count', async ({ page }) => {
   await start(page, {});
-  await page.locator('.who-portrait').click();
-  const workshop = page.getByRole('region', { name: 'Atelier d’avatar' });
-  const open = (name) => workshop.getByRole('button', { name, exact: true }).click();
-  const color = (group, index) => workshop.locator('.avatar-color-group').nth(group).getByRole('button').nth(index).click();
-  const look = (group, index) => workshop.locator('.avatar-portraits').nth(group).getByRole('radio').nth(index).check({ force: true });
-  const style = (index, value) => workshop.getByRole('combobox').nth(index).selectOption(value);
-  const glasses = workshop.getByRole('combobox', { name: 'Lunettes' });
+  const {
+    part, ask, pick, paint,
+  } = await openWorkshop(page);
   const touches = [
-    () => style(0, 'elf'), () => workshop.getByRole('button', { name: 'Féminin' }).click(), () => color(0, 3), () => color(1, 2), () => look(0, 2), () => look(1, 3),
-    () => open('Tenue').then(() => style(0, 'robe')), () => color(0, 3), () => style(1, 'kilt'), () => color(1, 4),
-    () => open('Accessoires').then(() => style(0, 'wizard')), () => color(0, 2),
-    () => glasses.selectOption({ label: 'Lunettes de vue' }), () => glasses.selectOption({ label: 'Lunettes de soleil' }),
-    () => workshop.getByRole('combobox', { name: 'Arme', exact: true }).selectOption('staff'),
-    () => open('Décor').then(() => look(0, 2)),
+    () => pick('Émotion', 'Souriant'), () => ask(/^Espèce/).then(() => pick('Espèce', 'Elfe')), () => pick('Genre', 'Féminin'), () => paint(/^Peau/, 'Hâlé'),
+    () => ask(/^Coiffure/).then(() => pick('Coiffure', 'Bouclés')), () => paint(/^Couleur/, 'Marron'), () => ask(/^Barbe/).then(() => pick('Barbe', 'Bouc')),
+    () => part('Tenue').then(() => pick('Haut', 'Robe')), () => paint(/^Couleur/, 'Améthyste'), () => ask(/^Jambes/).then(() => pick('Jambes', 'Kilt')), () => paint(/^Couleur/, 'Violet'),
+    () => part('Accessoires').then(() => pick('Dans une main', 'Bâton de mage')), () => ask(/^Dans l’autre main/).then(() => pick('Dans l’autre main', 'Lanterne')),
+    () => ask(/^Sur la tête/).then(() => pick('Sur la tête', 'Chapeau de mage')), () => ask(/^Sur le visage/).then(() => pick('Sur le visage', 'Lunettes de soleil')),
+    () => part('Décor').then(() => pick('Lieu', 'Forêt, la nuit')),
   ];
   for (const [index, touch] of touches.entries()) {
     await touch();
     await expect.poll(async () => (await stored(page)).deeds?.touches, `touch ${index + 1}`).toBe(index + 1);
   }
-  await expectSaved(page, { avatar_glasses: 'sun' });
+  await expectSaved(page, { avatar_glasses: 'sun', avatar_mood: 'smile', avatar_second_item: 'lantern' });
   // The same choice once more is not a touch. Four colours in a row are four of them.
-  await open('Tenue');
-  await color(0, 3);
+  await part('Tenue');
+  await paint(/^Couleur/, 'Améthyste');
   expect((await stored(page)).deeds.touches).toBe(16);
   await expect(page.getByRole('region', { name: 'Pixels' })).toHaveCount(0);
-  for (const index of [4, 5, 6, 7]) await color(0, index);
+  for (const color of ['Violet', 'Bleu nuit', 'Azur', 'Bleu glacier']) await paint(/^Couleur/, color);
   await expectFound(page, 'Pixels', 'pixels');
 });
 

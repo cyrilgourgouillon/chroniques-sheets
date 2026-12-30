@@ -1,8 +1,8 @@
 import {
   mix, rgb, shaded, type PixelGrid,
 } from '@chroniques/common/pixels';
-import { INK } from '../layers';
-import type { Look } from '../portrait';
+import { INK } from '@chroniques/common/pixels';
+import type { Look } from '@chroniques/portrait';
 import { MUG } from './tableware';
 
 /** How long a toast lasts, and when the mugs meet. */

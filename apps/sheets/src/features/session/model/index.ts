@@ -1,3 +1,4 @@
+export * from './album';
 export * from './followHistory';
 export * from './sessionStats';
 export * from './sessionStore';

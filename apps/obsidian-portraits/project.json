@@ -1,0 +1,17 @@
+{
+  "name": "obsidian-portraits",
+  "projectType": "application",
+  "targets": {
+    "lint": {},
+    "typecheck": {},
+    "build": {
+      "command": "vite build apps/obsidian-portraits",
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
+    },
+    "test": {
+      "command": "node --import tsx --test \"apps/obsidian-portraits/src/**/*.test.ts\""
+    }
+  }
+}

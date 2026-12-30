@@ -1,10 +1,10 @@
 import { isWoven } from '@chroniques/common';
 import {
   mix, rgb, PixelGrid, drawRows,
+  INK,
 } from '@chroniques/common/pixels';
-import { INK } from '../layers';
-import type { Look } from '../portrait';
-import { pine } from '../scenes';
+import type { Look } from '@chroniques/portrait';
+import { pine } from '@chroniques/portrait';
 import { shine } from './light';
 import {
   PARTY, SEATS, WAIST, type Place,
