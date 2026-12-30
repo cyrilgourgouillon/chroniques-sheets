@@ -203,7 +203,7 @@ export function commandEntries({
       titleKey: 'paletteHistory', words: 'historique modifications changes', shortcut: ['H'], effect: shell('open-tool', 'history'),
     }),
     command('session', 'session', {
-      titleKey: 'sessionSummary', words: 'nouvelle repartir zero new start over bilan seance statistiques stats resume chance partager image recap share luck', shortcut: ['S'], effect: shell('open-tool', 'session'),
+      titleKey: 'sessionSummary', words: 'nouvelle repartir zero new start over bilan seance statistiques stats resume chance partager image album passees precedentes recap share luck past', shortcut: ['S'], effect: shell('open-tool', 'session'),
     }),
     command('statistics', 'die', {
       titleKey: 'statistics', words: 'stats chance moyenne des depuis toujours total record average luck lifetime all time', effect: shell('open-tool', 'statistics'),
@@ -227,6 +227,9 @@ export function commandEntries({
     command('file', 'file', { titleKey: 'paletteFile', words: 'fichier lier synchroniser sauvegarde file link sync', effect: shell('open-tool', 'file') }),
     command('json', 'file', {
       titleKey: 'openJsonEditor', words: 'json brut donnees raw data', effect: shell('json'), aliases: ['json'],
+    }),
+    command('portraits', 'companions', {
+      titleKey: 'palettePortraits', words: 'application atelier pnj personnage non joueur jeton visage npc non player character token face app', detail: t('palettePortraitsDetail'), effect: shell('portraits'),
     }),
     command('language', 'tour', { titleKey: 'paletteLanguage', words: 'langue francais anglais english french language', effect: { type: 'language', language: nextLanguage } }),
     ...panelEntries(data),

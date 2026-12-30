@@ -43,7 +43,8 @@ export function sessionLength({ startedAt, updatedAt }: SessionStats) {
   return minutes < HOUR ? t('sessionMinutes', { minutes }) : t('sessionHours', { hours: Math.floor(minutes / HOUR), minutes: String(minutes % HOUR).padStart(2, '0') });
 }
 
-export const sessionDate = ({ startedAt }: SessionStats) => t('sessionOf', { date: new Date(startedAt).toLocaleDateString(getLanguage() === 'fr' ? 'fr' : 'en', { day: 'numeric', month: 'long', year: 'numeric' }) });
+export const sessionDay = ({ startedAt }: SessionStats) => new Date(startedAt).toLocaleDateString(getLanguage() === 'fr' ? 'fr' : 'en', { day: 'numeric', month: 'long', year: 'numeric' });
+export const sessionDate = (stats: SessionStats) => t('sessionOf', { date: sessionDay(stats) });
 
 /** The title and what earned it, in words. */
 export function sessionHonor(stats: SessionStats, data: SheetData) {

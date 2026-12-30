@@ -1,0 +1,19 @@
+/* The sessions of the past, one line each. */
+.app-modal--album { width: min(560px, calc(100vw - 28px)); }
+.album { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.album button { display: flex; width: 100%; min-height: 62px; align-items: center; gap: 12px; padding: 6px 14px 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); text-align: left; }
+@media (hover: hover) { .album button:hover { border-color: var(--accent); } }
+.album .pixel-avatar { width: 52px; flex: none; }
+.album-day { flex: 1; min-width: 0; }
+.album-day strong { display: block; font: 400 18px/1.25 var(--display-font); }
+.album-day small { display: block; color: var(--ink-light); font-size: 14px; }
+.album-dice { display: grid; flex: none; gap: 2px; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; }
+.album-dice b { font-weight: 700; white-space: nowrap; }
+.album-dice [data-kind='triumph'] { color: var(--gold-text); }
+.album-dice [data-kind='failure'] { color: var(--ink-light); }
+.album-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.album-foot button { flex: none; white-space: nowrap; }
+@media (max-width: 480px) { .album-foot { display: grid; } }
+
+/* A photograph lies down where the card stands. */
+.session-card[data-view='photo'] { height: auto; aspect-ratio: 1296 / 870; }

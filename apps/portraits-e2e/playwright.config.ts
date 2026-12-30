@@ -11,7 +11,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   outputDir: 'test-results',
-  use: { baseURL, trace: 'retain-on-failure' },
+  // The journeys are told in French, which an English browser would not open in.
+  use: { baseURL, locale: 'fr-FR', trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: devices['Desktop Chrome'] },
     // A finger and a small screen: only what they change.

@@ -32,7 +32,13 @@
 .photo { width: min(118px, 100%); aspect-ratio: 210 / 76; background: var(--dice-photos) 0 var(--row) / 100% auto no-repeat; }
 
 .options { display: grid; gap: 14px; }
-.options .switch { padding-top: 12px; border-top: 1px solid var(--border); }
+.options > :is(.switch, section) { padding-top: 12px; border-top: 1px solid var(--border); }
+.options section { display: grid; gap: 8px; }
+.options h3 { font-size: 15.5px; font-weight: 700; }
+.options section > p { color: var(--ink-light); font-size: 14px; }
+.options section > p:empty { display: none; }
+.options section > p[data-error='true'] { color: var(--alarm); }
+.backup { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 @media (orientation: portrait), (max-width: 560px) {
   .drawer[data-side] { inset: auto 0 0; width: 100%; height: min(58svh, 640px); border-radius: 0; box-shadow: 0 -4px 26px #0009; animation-name: drawer-rises; }

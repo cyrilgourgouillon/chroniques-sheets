@@ -2,11 +2,14 @@ import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties,
 } from 'react';
 import { performRoll, withReroll } from '@chroniques/dice-core';
-import { prefersStillness, VELVET_LOGO_COLORS } from '@chroniques/common';
+import {
+  downloadBlob, fileDate, prefersStillness, protectStorage, VELVET_LOGO_COLORS,
+} from '@chroniques/common';
 import type { ThrowGesture } from '@chroniques/dice-3d/interactive';
 import type { DiceTable } from '@chroniques/dice-react';
 import Logo from '@chroniques/ui/logo';
 import { Drawer, Icon, type CommonIconName } from '@chroniques/ui/controls';
+import { readBackup, restore, writeBackup } from './backup';
 import { Controls } from './Controls';
 import { Favorites, History } from './Lists';
 import { Appearance, Options } from './Panels';
@@ -147,10 +150,23 @@ export default function App() {
     const next = toggleFavorite(favorites, formula, id);
     setFavorites(next);
     if (next.length <= favorites.length) return;
+    protectStorage();
     setFresh(id);
     setEditing(true);
     // The lists have no room of their own on a phone.
     if (!lists.current?.offsetParent) setPanel('favorites');
+  };
+  const saveBackup = () => {
+    const now = new Date();
+    downloadBlob(new Blob([writeBackup(favorites, now)], { type: 'application/json' }), `chroniques-dice-${fileDate(now)}.json`);
+  };
+  const restoreBackup = (text: string) => {
+    const kept = readBackup(text);
+    if (!kept) return null;
+    const { favorites: next, added } = restore(favorites, kept);
+    setFavorites(next);
+    if (added) protectStorage();
+    return added;
   };
   const closePanel = () => {
     setPanel(null);
@@ -240,7 +256,7 @@ export default function App() {
           {panel === 'favorites' && favoriteList}
           {panel === 'history' && historyList}
           {panel === 'look' && <Appearance t={t} settings={settings} change={change} />}
-          {panel === 'settings' && <Options t={t} settings={settings} change={change} />}
+          {panel === 'settings' && <Options t={t} settings={settings} change={change} hasFavorites={favorites.length > 0} saveBackup={saveBackup} restoreBackup={restoreBackup} />}
         </Drawer>
       )}
     </main>

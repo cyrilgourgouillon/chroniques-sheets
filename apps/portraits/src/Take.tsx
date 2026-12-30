@@ -2,14 +2,19 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Choice, Drawer, Section, Switch,
 } from '@chroniques/ui/controls';
-import { portraitFile, SPRITE, TOKEN_SIZE } from '@chroniques/portrait';
+import { downloadBlob } from '@chroniques/common';
+import { PNG_SCALE } from '@chroniques/common/pixels';
+import {
+  portraitFile, SPRITE, TOKEN_SIZE, type Language,
+} from '@chroniques/portrait';
 import { Picture } from '@chroniques/portrait/editor';
 import {
-  download, imageOf, namesFor, SCALE, zipOf, type ImageKind,
+  imageOf, namesFor, zipOf, type ImageKind,
 } from './images';
 import {
-  calledBy, describe, hasNamesakes, numbered, type Somebody,
+  calledBy, describe, hasNamesakes, numbered, type PosterChoice, type Somebody,
 } from './people';
+import { PosterForm } from './PosterForm';
 import type { Translate } from './words';
 
 type Kinds = ImageKind | 'both';
@@ -17,11 +22,21 @@ const KINDS: Record<Kinds, readonly ImageKind[]> = { token: ['token'], portrait:
 
 interface TakeProps {
   t: Translate;
+  language: Language;
   people: readonly Somebody[];
+  /** What was written on the poster of somebody. */
+  writePoster: (one: Somebody, poster: PosterChoice) => void;
   onClose: () => void;
 }
 
-function TakeOne({ t, one, say }: { t: Translate; one: Somebody; say: (words: string) => void }) {
+interface TakeOneProps extends Pick<TakeProps, 't' | 'language' | 'writePoster'> {
+  one: Somebody;
+  say: (words: string) => void;
+}
+
+function TakeOne({
+  t, language, one, writePoster, say,
+}: TakeOneProps) {
   const [images, setImages] = useState<Record<ImageKind, { url: string; blob: Blob }> | null>(null);
   const [code, setCode] = useState<string | null>(null);
   useEffect(() => {
@@ -49,7 +64,7 @@ function TakeOne({ t, one, say }: { t: Translate; one: Somebody; say: (words: st
     }
   };
   const sizes: Record<ImageKind, string> = {
-    portrait: `${SPRITE.width * SCALE} × ${SPRITE.height * SCALE} px`, token: `${TOKEN_SIZE * SCALE} × ${TOKEN_SIZE * SCALE} px, ${t('fond transparent', 'transparent background')}`,
+    portrait: `${SPRITE.width * PNG_SCALE} × ${SPRITE.height * PNG_SCALE} px`, token: `${TOKEN_SIZE * PNG_SCALE} × ${TOKEN_SIZE * PNG_SCALE} px, ${t('fond transparent', 'transparent background')}`,
   };
   const titles: Record<ImageKind, string> = { portrait: t('Portrait', 'Portrait'), token: t('Jeton', 'Token') };
   return (
@@ -62,10 +77,11 @@ function TakeOne({ t, one, say }: { t: Translate; one: Somebody; say: (words: st
               <b>{titles[kind]}</b>
               <small>{sizes[kind]}</small>
             </figcaption>
-            <button type="button" className="framed" disabled={!images} aria-label={`${t('Enregistrer', 'Save')} : ${titles[kind]}`} onClick={() => images && download(images[kind].blob, namesFor([one], kind, t('jeton', 'token'))[0])}>{t('Enregistrer', 'Save')}</button>
+            <button type="button" className="framed" disabled={!images} aria-label={`${t('Enregistrer', 'Save')} : ${titles[kind]}`} onClick={() => images && downloadBlob(images[kind].blob, namesFor([one], kind, t('jeton', 'token'))[0])}>{t('Enregistrer', 'Save')}</button>
           </figure>
         ))}
       </div>
+      <PosterForm t={t} language={language} one={one} write={(poster) => writePoster(one, poster)} say={say} />
       <Section title={t('Pour Chroniques Sheets', 'For Chroniques Sheets')}>
         <p className="aside">
           {name ? t(`${name} peut s’asseoir à la table d’un personnage, comme n’importe quel compagnon.`, `${name} can sit at the table of a character, like any companion.`)
@@ -87,7 +103,7 @@ function TakeMany({ t, people, say }: { t: Translate; people: readonly Somebody[
   const saveAll = async () => {
     setBusy(true);
     try {
-      download(await zipOf(ready, KINDS[kinds], t('jeton', 'token')), `${t('portraits', 'portraits')}-${people.length}.zip`);
+      downloadBlob(await zipOf(ready, KINDS[kinds], t('jeton', 'token')), `${t('portraits', 'portraits')}-${people.length}.zip`);
       say(t('Le fichier est prêt.', 'The file is ready.'));
     } catch {
       say(t('Le fichier n’a pas pu être préparé.', 'The file could not be prepared.'));
@@ -115,11 +131,13 @@ function TakeMany({ t, people, say }: { t: Translate; people: readonly Somebody[
 }
 
 /** Out of the application: images for a map or for notes, and a portrait for a sheet. */
-export function Take({ t, people, onClose }: TakeProps) {
+export function Take({
+  t, language, people, writePoster, onClose,
+}: TakeProps) {
   const [said, say] = useState('');
   return (
     <Drawer side="left" title={t('Emporter', 'Take')} closeLabel={t('Fermer', 'Close')} onClose={onClose}>
-      {people.length === 1 ? <TakeOne t={t} one={people[0]} say={say} /> : <TakeMany t={t} people={people} say={say} />}
+      {people.length === 1 ? <TakeOne t={t} language={language} one={people[0]} writePoster={writePoster} say={say} /> : <TakeMany t={t} people={people} say={say} />}
       <p className="hint" role="status">{said}</p>
     </Drawer>
   );

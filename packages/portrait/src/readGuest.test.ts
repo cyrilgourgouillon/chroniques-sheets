@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { portraitFile } from '@chroniques/portrait';
-import { drawGuest } from '@chroniques/portrait/crowd';
-import { readGuest } from './reading';
+import { drawGuest, readGuest } from './crowd';
+import { portraitFile } from './format';
 
 test('a portrait comes back from Sheets as it left, whatever a chat puts around it', () => {
   const { trade, fields } = drawGuest({ trade: 'smith', language: 'fr' });

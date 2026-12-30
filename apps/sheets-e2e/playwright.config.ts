@@ -18,6 +18,8 @@ export default defineConfig({
   outputDir: '../../test-results',
   use: {
     baseURL: 'http://127.0.0.1:4174/chroniques-sheets/',
+    // The journeys are told in French, which an English browser would not open in.
+    locale: 'fr-FR',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // The dice need WebGL, which machines without a graphics card draw in software.

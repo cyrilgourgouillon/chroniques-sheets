@@ -7,7 +7,7 @@ Des outils de jeu de rôle qui vivent dans le navigateur. Ni compte, ni serveur 
 | **[Chroniques Sheets](#chroniques-sheets)** | La fiche de personnage, avec ses jets, ses repos et sa table de compagnons. |
 | **[Chroniques Dice](#chroniques-dice)** | Une boîte à dés 3D, sans fiche, pour lancer tout de suite. |
 | **[Chroniques Portraits](#chroniques-portraits)** | Des portraits et des jetons en pixels, pour tous ceux qu’on croise en chemin. |
-| **[Le plugin Obsidian](#dans-obsidian)** | Les mêmes dés, dans les notes et avec Dice Roller. |
+| **[Les plugins Obsidian](#dans-obsidian)** | Les mêmes dés et les mêmes visages, dans les notes. |
 
 ## Chroniques Sheets
 
@@ -21,7 +21,7 @@ Toute la fiche tient sur une page : points de vie, défenses, caractéristiques,
 - **Rien ne se perd** : l’historique garde les 100 dernières modifications, dit chacune en clair (« Dégâts −7 », « Bourse +10 po »), et ce qu’on annule peut se rétablir.
 - **Un tour rapide** avec le premier personnage, puis un guide pour chaque moment : faire un jet, se battre, lancer un sort, se reposer, monter de niveau.
 
-Les fichiers JSON de toutes les versions précédentes s’ouvrent tels quels. Pour essayer avec une fiche remplie, importez [docs/exemple-personnage.json](docs/exemple-personnage.json).
+Les fichiers JSON de toutes les versions précédentes s’ouvrent tels quels. Pour voir une fiche remplie, choisissez « Essayer avec un exemple » à la première visite.
 
 ### Sur téléphone
 
@@ -34,7 +34,7 @@ La fiche se lit par chapitres, avec les PV et la CA toujours en vue et le d20 au
 - La recherche (`Ctrl`/`⌘` + `K` ou `/`) trouve et agit. Elle comprend ce qui se dit en jeu : `-12/2`, `rapière x3`, `athlétisme dd 15`, `+empoisonné 3`, `20 po en pp`, `note Brok nous a trahis`. Elle répond aussi aux questions rapides (`ca`, `perception passive`, `xp`), ouvre chaque réglage, et change le thème ou les dés avec un aperçu.
 - Le bouton « Combat » (`T`) compte les tours, les actions qu’il reste et la durée des effets.
 - Les états, la concentration, les munitions, les repos et la montée de niveau proposent le bon jet et montrent ce qui change avant de valider.
-- Le bilan de séance (`S`) retient les 20, les 1, les dégâts, les soins et l’or, et tient sur une image à partager. Les statistiques complètes comptent tout depuis le premier lancer, comme un bloc du bestiaire. La créature, c’est vous.
+- Le bilan de séance (`S`) retient les 20, les 1, les dégâts, les soins et l’or, et tient sur une image à partager. Les séances passées restent dans un album, avec la photo de groupe. Les statistiques complètes comptent tout depuis le premier lancer, comme un bloc du bestiaire. La créature, c’est vous.
 - « Garder l’écran allumé » évite qu’une tablette s’endorme entre deux tours.
 
 ![Quatre recherches, le suivi d’un tour, un bilan de séance et le haut des statistiques complètes](docs/images/a-la-table.webp)
@@ -86,9 +86,11 @@ La boîte prend tout un côté de l’écran, et le jet se prépare de l’autre
 - **Garder** : l’étoile met une formule dans les favoris, avec un nom. Les 30 derniers jets restent là, et un clic les relance.
 - **Habiller** : le thème du panneau, le velours, les dés, leur couleur et leur taille se choisissent sans quitter la boîte des yeux.
 
-Elle s’installe comme une application et marche hors ligne. Les réglages coupent les effets des critiques ou l’animation, pour voir le résultat aussitôt.
+Elle s’installe comme une application et marche hors ligne. Les réglages coupent les effets des critiques ou l’animation, pour voir le résultat aussitôt, et mettent les favoris dans un fichier.
 
 ## Chroniques Portraits
+
+![Huit personnes au mur sur ordinateur, un avis de recherche, et le même mur sur téléphone](docs/images/portraits.webp)
 
 Un aubergiste, trois gardes et un bandit de grand chemin, avec un visage chacun.
 
@@ -96,14 +98,18 @@ Un aubergiste, trois gardes et un bandit de grand chemin, avec un visage chacun.
 - **Retoucher** : l’éditeur est celui de Sheets, avec les mêmes émotions, tenues et objets.
 - **Dans le même genre** : toute une patrouille en uniforme à partir d’un seul garde.
 - **Emporter** : un portrait, ou un jeton rond pour une carte de combat, avec un anneau allié, neutre ou ennemi, un numéro et un état. Un groupe entier tient dans un seul fichier.
+- **Afficher** : un avis de recherche, avec la raison et la prime, à montrer à la table.
 - **Ranger** : ceux qu’on garde vont dans des dossiers, et une sauvegarde les ramène dans n’importe quel navigateur.
-- **D’une application à l’autre** : un personnage de Sheets s’importe pour avoir son jeton, et un portrait s’invite à la table d’une fiche.
+- **D’une application à l’autre** : un personnage de Sheets vient d’un clic pour avoir son jeton, et un portrait s’invite à la table d’une fiche.
 
 Elle s’installe comme une application et marche hors ligne.
 
 ## Dans Obsidian
 
-Un plugin local donne ces dés à [Dice Roller](https://github.com/Obsidian-TTRPG-Community/dice-roller), qui garde la main sur les formules et les résultats. Le [mode d’emploi](apps/obsidian-dice/README.md) dit comment le fabriquer et l’installer.
+Deux plugins locaux, à fabriquer et à copier dans son coffre.
+
+- **Les dés** : ceux de Chroniques à la place de ceux de [Dice Roller](https://github.com/Obsidian-TTRPG-Community/dice-roller), qui garde la main sur les formules et les résultats. Le [mode d’emploi](apps/obsidian-dice/README.md) dit tout.
+- **Les portraits** : tirer un PNJ sans quitter la note, le nommer, et y mettre son portrait. Son jeton va dans le coffre, pour une carte de combat. Le [mode d’emploi](apps/obsidian-portraits/README.md) aussi.
 
 ## Développer
 
@@ -114,7 +120,7 @@ npm run dev:dice      # Dice, sur http://localhost:5174/chroniques-sheets/dice/
 npm run dev:portraits # Portraits, sur http://localhost:5175/chroniques-sheets/portraits/
 ```
 
-Le dépôt est un espace de travail Nx : quatre applications en TypeScript, et six paquets qu’elles partagent. Il demande Node.js 26.14.0 (voir `.nvmrc`).
+Le dépôt est un espace de travail Nx : cinq applications en TypeScript, et six paquets qu’elles partagent. Il demande Node.js 26.14.0 (voir `.nvmrc`).
 
 | Pour… | Lire |
 | --- | --- |

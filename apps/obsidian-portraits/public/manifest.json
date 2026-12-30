@@ -1,0 +1,9 @@
+{
+  "id": "chroniques-portraits",
+  "name": "Chroniques : portraits",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.7",
+  "description": "Des visages et des jetons en pixels pour les personnages non joueurs, tirés sans quitter la note.",
+  "author": "Cyril",
+  "isDesktopOnly": false
+}

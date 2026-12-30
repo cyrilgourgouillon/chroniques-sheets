@@ -10,7 +10,7 @@ Ce guide décrit la **fiche individuelle au format 2.0**, telle que l’importen
 
 Une fiche peut commencer avec seulement `{"character":{"identity":{"characterName":"Iris"}}}`. Gardez au moins un bloc reconnu à la racine (`character`, `life`, `characteristics`, `spellSlots`, `equipment`, `proficiencies` ou `settings`). Ainsi, les tableaux comme `weapons` et `classFeatures` sont lus comme faisant partie d’une fiche groupée.
 
-Pour partir d’une fiche complète, importez [exemple-personnage.json](exemple-personnage.json) : Isolde Brumefer, tieffeline barde de niveau 7, avec ses armes, capacités, sorts, objets, quêtes et trois compagnons de table.
+Pour partir d’une fiche complète, importez [exemple-personnage.json](exemple-personnage.json) : Isolde Brumefer, tieffeline barde de niveau 7, avec ses armes, capacités, sorts, objets, quêtes et trois compagnons de table. La même existe en anglais : [exemple-personnage.en.json](exemple-personnage.en.json).
 
 ### Exemple à copier
 

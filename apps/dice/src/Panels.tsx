@@ -1,9 +1,11 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   DICE_SETS, hasOneColor, keepsItsD20, swatchOf,
 } from '@chroniques/dice-3d';
 import { gemNames, setNames } from '@chroniques/dice-3d/names';
-import { Choice, Switch, ThemePicker } from '@chroniques/ui/controls';
+import {
+  Choice, Family, FileButton, Switch, ThemePicker,
+} from '@chroniques/ui/controls';
 import { DICE_COLORS, type Settings } from './storage';
 import { SIZE } from './tray';
 import { VELVET_NAMES, VELVETS } from './velvets';
@@ -61,19 +63,39 @@ export function Appearance({ t, settings, change }: PanelProps) {
 }
 
 interface OptionsProps extends PanelProps {
-  /** Not every browser gives the whole screen. */
-  toggleFullscreen?: () => void;
+  hasFavorites: boolean;
+  saveBackup: () => void;
+  /** Says how many favourites came back, or null when the file is not a backup. */
+  restoreBackup: (text: string) => number | null;
 }
 
 export function Options({
-  t, settings: { language, instant, effects }, change, toggleFullscreen,
+  t, settings: { language, instant, effects }, change, hasFavorites, saveBackup, restoreBackup,
 }: OptionsProps) {
+  const [said, say] = useState<{ words: string; isError?: boolean }>({ words: '' });
+  const bringBack = (text: string) => {
+    const added = restoreBackup(text);
+    if (added === null) say({ words: t('Ce fichier n’est pas une sauvegarde de Dice.', 'This file is not a backup of Dice.'), isError: true });
+    else say({ words: added ? t(`Favoris de retour : ${added}.`, `Favourites back: ${added}.`) : t('Tous ces favoris sont déjà là.', 'All of these favourites are here already.') });
+  };
   return (
     <div className="options">
       <Choice label={t('Langue', 'Language')} value={language} options={[{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]} onPick={(next) => change({ language: next === 'en' ? 'en' : 'fr' })} />
       <Switch label={t('Résultats immédiats', 'Instant results')} hint={t('Sans voir rouler les dés.', 'Without watching the dice roll.')} checked={instant} onChange={(isOn) => change({ instant: isOn })} />
       <Switch label={t('Effets sur les critiques', 'Critical effects')} hint={t('Pour un 20 ou un 1 naturel.', 'For a natural 20 or a natural 1.')} checked={effects} disabled={instant} onChange={(isOn) => change({ effects: isOn })} />
-      {toggleFullscreen && <button type="button" className="framed" onClick={toggleFullscreen}>{t('Plein écran', 'Fullscreen')}</button>}
+      <section>
+        <h3>{t('Sauvegarde des favoris', 'Backup of the favourites')}</h3>
+        <p>{t('Ils ne sont que dans ce navigateur. Un fichier les ramène tous.', 'They are only in this browser. A file brings them all back.')}</p>
+        <div className="backup">
+          <button type="button" className="framed" disabled={!hasFavorites} onClick={saveBackup}>{t('Sauvegarder', 'Save')}</button>
+          <FileButton label={t('Restaurer', 'Restore')} onRead={bringBack} />
+        </div>
+        <p className="hint" role="status" data-error={said.isError}>{said.words}</p>
+      </section>
+      <section>
+        <h3>{t('Les autres applications', 'The other applications')}</h3>
+        <Family language={language} root={`${import.meta.env.BASE_URL}../`} members={['sheets', 'portraits']} />
+      </section>
     </div>
   );
 }

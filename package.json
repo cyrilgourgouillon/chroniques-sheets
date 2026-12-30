@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "npm run dev -w apps/sheets --",
     "build": "nx build sheets",
-    "build:obsidian": "nx build obsidian-dice",
+    "build:obsidian": "nx run-many -t build -p obsidian-dice obsidian-portraits",
     "build:site": "nx run-many -t build -p sheets dice portraits && node scripts/gatherSite.mjs",
     "preview:site": "vite preview --outDir dist/site --base /chroniques-sheets/ --port 4173",
     "preview": "npm run preview -w apps/sheets --",
@@ -53,6 +53,13 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "8.3.7"
+  },
+  "overrides": {
+    "nx": {
+      "minimatch": "11.0.31",
+      "semver": "7.8.6",
+      "undici": "7.30.5"
+    }
   },
   "workspaces": [
     "apps/*",

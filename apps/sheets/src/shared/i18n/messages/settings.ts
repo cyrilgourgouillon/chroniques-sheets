@@ -17,7 +17,7 @@ export const settings = {
   done: { fr: 'Terminé', en: 'Done' },
   edit: { fr: 'Édition', en: 'Edit' },
   english: { fr: 'English', en: 'English' },
-  french: { fr: 'Français', en: 'French' },
+  french: { fr: 'Français', en: 'Français' },
   hidePanel: { fr: 'Masquer {panel}', en: 'Hide {panel}' },
   language: { fr: 'Langue', en: 'Language' },
   leftColumn: { fr: 'Colonne gauche', en: 'Left column' },

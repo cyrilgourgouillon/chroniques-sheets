@@ -2,6 +2,7 @@ import {
   raceOf, sceneFor, textOf, usualOf, type Fields,
 } from './appearance';
 import { HAIRSTYLES, RACES } from './choices';
+import { readPortrait } from './format';
 import {
   nameIn, say, type Answer, type Language,
 } from './names';
@@ -395,4 +396,15 @@ export function settledGuest(fields: Fields, language: Language): Guest {
     avatar_scene: sceneFor(fields),
   };
   return introduced({ trade: TRADES.find((trade) => says(trade, texts.classe))?.value ?? null, fields: settled }, language);
+}
+
+/** A chat adds its own marks around what is sent: only the sheet counts. */
+const withoutWrapping = (text: string) => text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+
+/** Somebody from what was copied in an application, or from the file of a sheet. Null when there is nobody in it. */
+export function readGuest(text: string, language: Language): Guest | null {
+  try {
+    const fields = readPortrait(JSON.parse(withoutWrapping(text)));
+    return fields && settledGuest(fields, language);
+  } catch { return null; }
 }

@@ -21,3 +21,6 @@ button:disabled { cursor: default; }
 @media (orientation: portrait), (max-width: 640px) {
   .workshop { --panel: 100%; grid-template: 'wall' auto 'panel' minmax(0, 1fr) / minmax(0, 1fr); }
 }
+@media (max-width: 640px) {
+  .workshop:not([data-alone]) { grid-template: 'wall' minmax(0, 1fr) 'panel' auto / minmax(0, 1fr); }
+}

@@ -3,21 +3,16 @@ import {
   Choice, Icon, Section,
 } from '@chroniques/ui/controls';
 import {
-  HIGHEST_NUMBER, nameIn, RINGS, STATES, type Language, type Ring,
+  HIGHEST_NUMBER, nameIn, RING_NAMES, RINGS, STATES, type Language,
 } from '@chroniques/portrait';
 import { Picture, PortraitEditor, type Part } from '@chroniques/portrait/editor';
 import { LONGEST_FOLDER, type Somebody, type TokenChoice } from './people';
 import type { Translate } from './words';
 
-const ringNames = (t: Translate): Record<Ring, string> => ({
-  metal: t('Du cadre', 'Of the frame'), ally: t('Allié', 'Ally'), neutral: t('Neutre', 'Neutral'), foe: t('Ennemi', 'Foe'), none: t('Sans anneau', 'No ring'),
-});
-
 function TokenPart({
   t, language, one, change,
 }: { t: Translate; language: Language; one: Somebody; change: (more: Partial<TokenChoice>) => void }) {
   const { token, fields } = one;
-  const names = ringNames(t);
   const isFeminine = fields.avatar_gender === 'female';
   const faces = <Value extends string>(label: string, value: Value, answers: readonly { value: Value; label: string }[], tokenWith: (value: Value) => TokenChoice, pick: (value: Value) => void) => (
     <div className="answer-faces" role="radiogroup" aria-label={label}>
@@ -34,7 +29,7 @@ function TokenPart({
   return (
     <>
       <Section title={t('Anneau', 'Ring')}>
-        {faces(t('Anneau', 'Ring'), token.ring, RINGS.map((value) => ({ value, label: names[value] })), (ring) => ({ ...token, ring }), (ring) => change({ ring }))}
+        {faces(t('Anneau', 'Ring'), token.ring, RINGS.map((value) => ({ value, label: RING_NAMES[value][language] })), (ring) => ({ ...token, ring }), (ring) => change({ ring }))}
       </Section>
       <Section title={t('Numéro', 'Number')}>
         <div className="stepper">

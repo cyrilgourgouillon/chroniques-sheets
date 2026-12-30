@@ -84,12 +84,10 @@ test('switches independent sheets from the header, persists the selection, and c
   const legacy = await page.evaluate(() => localStorage.getItem('perso_sheet'));
   await rename(page, 'Kaela avant transition');
   await openRoster(page);
-  const createDialog = await roster.elementHandle();
+  // Whoever is chosen is looked at behind the list. A new sheet is there to be filled in: the list makes room.
   await roster.getByRole('button', { name: 'Créer un personnage' }).click();
-  await expect(roster.getByRole('button', { name: /Sans nom.*Personnage actif/ })).toHaveAttribute('aria-current', 'true');
-  expect(await createDialog.evaluate((element) => element.isConnected && element.open)).toBe(true);
-  await roster.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(characterName(page)).toHaveText('Sans nom');
+  await expect(roster).toBeHidden();
   await rename(page, 'Mira');
   await expect(page.locator('#sheet-band')).toContainText('Niveau 1');
   await expect(page.locator('#section-armes .card')).toHaveCount(0);
@@ -342,4 +340,24 @@ test('folds the commands of the top bar into a menu on a small phone', async ({ 
   await clickToolbarAction(page, 'Paramètres');
   await page.getByRole('dialog', { name: 'Paramètres de la fiche' }).getByRole('button', { name: 'Terminé', exact: true }).click();
   await expect(menu).toBeFocused();
+});
+
+test('a first visit speaks the language of the browser, and shows what a sheet can hold', async ({ browser, page }) => {
+  const context = await browser.newContext({ locale: 'en-US', viewport: page.viewportSize() });
+  const visitor = await context.newPage();
+  await visitor.goto(test.info().project.use.baseURL);
+  const welcome = visitor.locator('#empty-roster');
+  await expect(welcome.getByRole('heading')).toHaveText('No characters');
+  await welcome.getByRole('radio', { name: 'Français' }).check({ force: true });
+  await expect(welcome.getByRole('heading')).toHaveText('Aucun personnage');
+  await expect(welcome.getByRole('link', { name: /^Chroniques Portraits/ })).toHaveAttribute('href', '/chroniques-sheets/portraits/');
+  await welcome.getByRole('radio', { name: 'English' }).check({ force: true });
+  await welcome.getByRole('button', { name: 'Try with an example' }).click();
+  await expect(characterName(visitor)).toHaveText('Isolde Brumefer');
+  await visitor.getByRole('button', { name: 'No, thanks' }).click();
+  await expect(visitor.locator('#sheet-band')).toContainText('Level 7 Bard');
+  // It stays that way, now that there is a sheet.
+  await visitor.reload();
+  await expect(visitor.locator('#sheet-band')).toContainText('Level 7 Bard');
+  await context.close();
 });

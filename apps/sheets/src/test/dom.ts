@@ -32,6 +32,8 @@ export function installDom(url = 'http://localhost/') {
   Object.entries(globals).forEach(([key, value]) => {
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   });
+  // jsdom speaks English, and the tests read French.
+  window.localStorage.setItem('chroniques-language', 'fr');
   // jsdom ships without the popover API used by the status toast.
   if (!window.HTMLElement.prototype.showPopover) {
     window.HTMLElement.prototype.showPopover = function showPopover() { this.dataset.popoverOpen = 'true'; };

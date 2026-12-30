@@ -33,6 +33,11 @@
 
 /* What is typed, on a line of its own. */
 .typed { width: 100%; min-height: max(40px, var(--finger)); padding: 6px 12px; border: 1px solid color-mix(in oklab, var(--ink-light) 55%, var(--paper)); border-radius: 9px; background: var(--paper); }
+/* A button that opens a file. */
+.file { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+.file:hover { border-color: var(--accent); }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* A number, with the next one and the one before at hand. */
 .stepper { display: inline-flex; flex: none; align-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--parch); }
 .stepper button { width: max(38px, var(--finger)); height: max(36px, var(--finger)); color: var(--accent); font-size: 20px; font-weight: 700; line-height: 1; }

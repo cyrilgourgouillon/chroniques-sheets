@@ -12,6 +12,8 @@ export default defineConfig({
   outputDir: 'test-results',
   use: {
     baseURL,
+    // The journeys are told in French, which an English browser would not open in.
+    locale: 'fr-FR',
     trace: 'retain-on-failure',
     launchOptions: { args: ['--enable-unsafe-swiftshader'] },
   },

@@ -1,3 +1,4 @@
+import { firstLanguage, type Language } from '@chroniques/common';
 import {
   criticalOf, type RolledDice, type RolledDie, type RollMode,
 } from '@chroniques/dice-core';
@@ -11,7 +12,7 @@ import { VELVET_NAMES, type Velvet } from './velvets';
 /** What to roll, as it was typed. */
 export interface Formula { text: string; mode: RollMode }
 
-export type Language = 'fr' | 'en';
+export type { Language };
 /** One of the six gems, or the colours that a set comes with. */
 export type DiceColor = GemName | 'own';
 export const DICE_COLORS: readonly DiceColor[] = ['own', ...GEM_NAMES];
@@ -65,7 +66,7 @@ export function readSettings(stored: unknown, prefersStillness = false): Setting
     velvet: VELVET_NAMES.find((name) => name === source.velvet) ?? 'emerald',
     set: DICE_SETS.find(({ id }) => id === source.set)?.id ?? 'gems',
     color: DICE_COLORS.find((color) => color === source.color) ?? 'own',
-    language: source.language === 'en' ? 'en' : 'fr',
+    language: source.language === 'en' || source.language === 'fr' ? source.language : firstLanguage(),
     size: readSize(source.size),
     instant: typeof source.instant === 'boolean' ? source.instant : prefersStillness,
     effects: source.effects !== false,

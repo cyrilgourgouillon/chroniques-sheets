@@ -3,7 +3,7 @@
   "short_name": "Portraits",
   "description": "Des portraits et des jetons en pixels pour les personnages d’un jeu de rôle, utilisable hors ligne.",
   "lang": "fr",
-  "id": "./",
+  "id": "/chroniques-sheets/portraits/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

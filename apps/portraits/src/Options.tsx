@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Choice, Drawer, Section, ThemePicker,
+  Choice, Drawer, Family, FileButton, Section, ThemePicker,
 } from '@chroniques/ui/controls';
 import type { Shelf } from './shelf';
 import type { Settings } from './storage';
@@ -37,22 +37,11 @@ export function Options({
         <p className="aside">{t('Ceux que vous gardez ne sont que dans ce navigateur. Un fichier les ramène tous, avec leurs dossiers.', 'Those you keep are only in this browser. A file brings them all back, with their folders.')}</p>
         {date && <p className="aside">{t(`Dernière sauvegarde : ${date}.`, `Last backup: ${date}.`)}</p>}
         <button type="button" className="framed" disabled={!shelf.people.length} onClick={saveBackup}>{t('Sauvegarder dans un fichier', 'Save to a file')}</button>
-        <label className="framed file">
-          {t('Restaurer un fichier', 'Restore a file')}
-          <input
-            type="file"
-            accept=".json,application/json"
-            onChange={async (event) => {
-              const { target } = event;
-              const [file] = target.files ?? [];
-              if (!file) return;
-              bringBack(await file.text());
-              // The same file can be chosen again.
-              target.value = '';
-            }}
-          />
-        </label>
+        <FileButton label={t('Restaurer un fichier', 'Restore a file')} onRead={bringBack} />
         <p className="hint" role="status" data-error={said.isError}>{said.words}</p>
+      </Section>
+      <Section title={t('Les autres applications', 'The other applications')}>
+        <Family language={language} root={`${import.meta.env.BASE_URL}../`} members={['sheets', 'dice']} />
       </Section>
     </Drawer>
   );

@@ -41,7 +41,7 @@ body[data-color='amethyst'] { --d20: #8c35e0; --d8: #d01f45; --dice-dye: amethys
 [data-sides='100'] { --die: var(--d10); }
 
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--border) #0000; }
-h1, h2, p, ul, ol, fieldset, legend { margin: 0; padding: 0; border: 0; list-style: none; font: inherit; }
+h1, h2, h3, p, ul, ol, fieldset, legend { margin: 0; padding: 0; border: 0; list-style: none; font: inherit; }
 fieldset { min-width: 0; }
 button, input, select { min-width: 0; border: 0; background: none; color: inherit; font: inherit; }
 button {

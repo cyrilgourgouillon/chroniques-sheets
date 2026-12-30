@@ -19,7 +19,8 @@
 .session-everything { display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 8px 14px; border: 1px solid var(--band-line); border-radius: 11px; background: var(--band); color: var(--on-band); font-size: 16px; font-weight: 600; }
 .session-everything:hover { filter: brightness(1.14); }
 .session-everything .line-icon { width: 21px; height: 21px; flex: none; }
-.session-acts .session-everything { margin-block: 14px; }
+.session-more { display: grid; gap: 9px; }
+.session-acts .session-more { margin-block: 14px; }
 .session-empty { padding: 8px 0 18px; font: 400 17px/1.55 var(--body-font); }
 
 /* On a phone that lies down, there is more room beside the card than under it. */
@@ -29,10 +30,14 @@
   .session-acts { display: grid; width: auto; flex: 1; align-content: start; grid-template-columns: 1fr 1fr; }
   .session-acts button { min-height: 42px; }
   .session-acts .session-restart { margin: 0; }
-  .session-acts .session-everything { grid-column: 1 / -1; order: 1; margin-block: 0; }
+  .session-acts :is(.session-more, .segments) { grid-column: 1 / -1; order: 1; margin-block: 0; }
+  .session-acts .segments { order: -1; }
+  .session-more { display: flex; gap: 8px; }
+  .session-more > * { flex: 1; }
+  .session-more > :first-child:not(:only-child) { flex: 1.9; }
   .session-acts .hint { grid-column: 1 / -1; order: 2; }
   /* Left alone on its line, the main one takes all of it. */
-  .session-acts .primary:nth-last-of-type(4) { grid-column: 1 / -1; }
+  .session-acts .primary:nth-last-of-type(3) { grid-column: 1 / -1; }
 }
 
 /* Upright, the card is over the buttons, as large as they let it be. */
@@ -42,13 +47,19 @@
   .session-card { width: min(var(--room) * .8, 100%, 480px); }
   .session-acts { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 8px; }
   .session-acts .session-restart { margin: 0; }
-  .session-acts .session-everything { grid-column: 1 / -1; order: 1; margin-block: 0; }
+  .session-acts :is(.session-more, .segments) { grid-column: 1 / -1; order: 1; margin-block: 0; }
+  .session-acts .segments { order: -1; }
+  .session-more { display: flex; gap: 8px; }
+  .session-more > * { flex: 1; }
+  .session-more > :first-child:not(:only-child) { flex: 1.9; }
   .session-acts .hint { grid-column: 1 / -1; order: 2; margin-top: 2px; text-align: center; }
-  .session-acts .primary:nth-last-of-type(4) { grid-column: 1 / -1; }
+  .session-acts .primary:nth-last-of-type(3) { grid-column: 1 / -1; }
 }
 /* Too short for words: the card comes first. */
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 720px) {
   .session-view { --room: calc(92dvh - 268px - env(safe-area-inset-bottom)); }
   .session-acts .hint { display: none; }
 }
+/* Side by side, the words come first. */
+@media (max-width: 420px) { .session-more:has(> :nth-child(2)) .line-icon { display: none; } }
 @media (max-width: 350px) { .session-acts button { padding-inline: 6px; font-size: 15px; } }

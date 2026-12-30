@@ -5,6 +5,11 @@
     "lint": {},
     "typecheck": {},
     "build": {
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/docs/exemple-personnage*.json"
+      ],
       "command": "vite build apps/sheets",
       "outputs": [
         "{projectRoot}/dist"

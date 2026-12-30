@@ -1,6 +1,8 @@
+import { balanced, wrap } from '@chroniques/common';
+import { drawPixels } from '@chroniques/common/pixels';
 import { photoOf, type CatLook, type PlaceName } from '@/features/appearance';
 import {
-  balanced, DISPLAY, drawPixels, drawSignature, paintCard, PALE, TEXT, wrap, type Context,
+  DISPLAY, drawSignature, paintCard, PALE, TEXT, type Context,
 } from '@/features/session/cardParts';
 import { getLanguage, t } from '@/shared/i18n';
 import { nameOf } from '@/shared/sheet/companions';
@@ -32,9 +34,13 @@ export interface Sitting {
   people: readonly SheetData[];
   place: PlaceName;
   cat: CatLook | null;
+  /** The day it was taken: today, unless it is an old one. */
+  date?: Date;
 }
 
-function drawSitting(context: Context, { people, place, cat }: Sitting) {
+function drawSitting(context: Context, {
+  people, place, cat, date = new Date(),
+}: Sitting) {
   context.save();
   context.beginPath();
   context.roundRect(MARGIN, MARGIN, SCENE.width, SCENE.height, 14);
@@ -52,7 +58,7 @@ function drawSitting(context: Context, { people, place, cat }: Sitting) {
   context.textAlign = 'left';
   context.fillStyle = PALE;
   context.font = `400 28px ${TEXT}`;
-  context.fillText(new Date().toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' }), MARGIN + 14, PHOTO.height - 62);
+  context.fillText(date.toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' }), MARGIN + 14, PHOTO.height - 62);
   drawSignature(context, PHOTO, PHOTO.width - MARGIN - 14);
 }
 

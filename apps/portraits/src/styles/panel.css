@@ -10,7 +10,9 @@
 .panel-body > .framed { width: 100%; }
 .launch { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 12px 14px max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-top: 1px solid var(--border); background: var(--parch); }
 .launch > * { min-height: 48px; }
-.launch .primary { font-size: 17px; }
+.launch .primary { flex-direction: column; gap: 0; padding-inline: 8px; font-size: clamp(15px, 4.6vw, 17px); line-height: 1.2; }
+.launch .primary small { display: none; font-size: 13px; font-weight: 500; }
+.tabs { display: none; }
 
 .folder { display: grid; gap: 8px; }
 .folder + .folder { padding-top: 12px; border-top: 1px solid var(--border); }
@@ -42,4 +44,11 @@
 @media (orientation: portrait), (max-width: 640px) {
   .panel { box-shadow: 0 -4px 18px #0008; }
   .bar { height: 50px; }
+}
+/* On a phone the wall takes the screen. What it hangs there is chosen from the bar at the bottom, as in Dice. */
+@media (max-width: 640px) {
+  .workshop:not([data-alone]) :is(.bar, .panel-body) { display: none; }
+  .launch { padding: 10px 12px; }
+  .launch .primary small { display: block; }
+  .tabs { display: flex; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); }
 }

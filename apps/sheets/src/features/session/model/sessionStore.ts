@@ -1,6 +1,8 @@
 import { emptySession, type SessionStats } from './sessionStats';
 
 const PREFIX = 'chroniques-seance:';
+/** Those that are over, one after the other: see `album.ts`. */
+export const ALBUM_PREFIX = 'chroniques-album:';
 /** Longer than a supper, shorter than a night: past it, the next roll opens another session. */
 const SESSION_GAP_MS = 5 * 60 * 60 * 1000;
 
@@ -17,23 +19,27 @@ export function normalizeSession(stored: unknown): SessionStats | null {
   return { ...blank, ...counters, bestHit: hit && isNumber(hit.total) && typeof hit.source === 'string' ? { total: hit.total, source: hit.source } : null };
 }
 
-/** The session of a character on this device. It is a memory of the table, not a part of the sheet. */
-export function readSession(characterId: string): SessionStats | null {
+/** As it was written, with who was there. */
+export function readStoredSession(characterId: string): unknown {
   try {
-    return normalizeSession(JSON.parse(localStorage.getItem(PREFIX + characterId) ?? 'null'));
+    return JSON.parse(localStorage.getItem(PREFIX + characterId) ?? 'null');
   } catch {
     return null;
   }
 }
+
+/** The session of a character on this device. It is a memory of the table, not a part of the sheet. */
+export const readSession = (characterId: string): SessionStats | null => normalizeSession(readStoredSession(characterId));
 
 /** The session in progress, or a new one when the last is over. */
 export function currentSession(stored: SessionStats | null, now: number): SessionStats {
   return stored && now - stored.updatedAt < SESSION_GAP_MS ? stored : emptySession(now);
 }
 
-export function writeSession(characterId: string, stats: SessionStats | null) {
+/** `keepsake` tells who was there, for the day when the session is over. */
+export function writeSession(characterId: string, stats: SessionStats | null, keepsake?: object) {
   try {
-    if (stats) localStorage.setItem(PREFIX + characterId, JSON.stringify(stats));
+    if (stats) localStorage.setItem(PREFIX + characterId, JSON.stringify({ ...stats, ...keepsake }));
     else localStorage.removeItem(PREFIX + characterId);
   } catch {
     // The count goes on for as long as the page stays open.
@@ -43,9 +49,9 @@ export function writeSession(characterId: string, stats: SessionStats | null) {
 /** Those of characters that are gone leave with them. */
 export function forgetSessions(kept: readonly string[]) {
   try {
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith(PREFIX) && !kept.includes(key.slice(PREFIX.length)))
-      .forEach((key) => localStorage.removeItem(key));
+    [PREFIX, ALBUM_PREFIX].forEach((prefix) => Object.keys(localStorage)
+      .filter((key) => key.startsWith(prefix) && !kept.includes(key.slice(prefix.length)))
+      .forEach((key) => localStorage.removeItem(key)));
   } catch {
     // Nothing to tidy up without a storage.
   }

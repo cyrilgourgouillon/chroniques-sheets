@@ -20,6 +20,7 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 | 6.3.1 | 25 décembre 2026 | Avantage au doigt sur iPhone et iPad, réglages de confort, fiche sobre. |
 | 6.4.0 | 25 décembre 2026 | Un dé arrêté se relance d’un clic. L’historique se lit d’un coup d’œil, et ce qu’on annule se rétablit. |
 | 6.5.0 | 30 décembre 2026 | Émotions, objets et tenues de plus dans l’atelier, partagé avec la nouvelle application Portraits. |
+| 6.6.0 | 30 décembre 2026 | Album des séances, fiche d’exemple et langue du navigateur dès la première visite. |
 
 ## Les données d’abord
 
@@ -32,11 +33,13 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 - **Un avantage oublié s’ajoute, il ne relance pas.** Le premier d20 garde sa valeur, et le jet n’est compté qu’une fois. Rien n’est proposé quand le résultat a déjà changé la fiche, comme une sauvegarde contre la mort.
 - **Un dé relancé ne remplace que lui-même.** On clique dessus, sur la table ou dans le résultat, et l’application ne demande pas pourquoi : la table le sait. Les autres dés gardent leur valeur, le jet n’est compté qu’une fois, et ce que le dé montrait avant reste affiché, estompé, pour que personne ne s’y perde. Une attaque qui touche enfin apporte ses dégâts, une attaque qui rate les perd. Même limite que pour l’avantage : rien ne se relance quand la fiche a déjà changé.
 - **Le confort appartient au navigateur, pas à la fiche.** Langue, animations et taille des dés ne voyagent pas avec un personnage.
+- **L’album des séances reste sur l’appareil.** Comme le bilan, c’est un souvenir de la table, pas une partie de la fiche. Il garde de quoi redessiner chaque carte (qui était là, à quoi ils ressemblaient), au lieu des images, trop lourdes. Quelques dés lancés chez soi ne font pas une séance, et la plus ancienne laisse sa place après la soixantième. La photo se passe toujours à l’auberge : un autre lieu se mérite sur le moment.
 - **Rien d’inventé.** Un compagnon n’affiche ni points de vie ni état : sans synchronisation, ce serait faux au bout d’un tour.
 
 ## L’application
 
 - **Elle marche hors ligne.** Polices embarquées, service worker, aucun appel réseau.
+- **La première visite parle la langue du navigateur.** Ensuite, c’est celle qu’on a choisie. Qui avait déjà une fiche avant la 6.6.0 reste en français : c’était la seule langue tant qu’on n’en changeait pas.
 - **Un réseau lent ne retient pas la fiche.** Passé une seconde, on ouvre la version déjà là. Une nouvelle version sert alors à l’ouverture d’après, et seulement si tous ses fichiers sont arrivés.
 - **Peu de dépendances.** React, three.js et cannon-es pour les dés, et le CSS écrit à la main. Une bibliothèque de plus doit rendre un service qu’on ne peut pas écrire simplement.
 - **Le téléphone compte autant que l’ordinateur.** Une fenêtre doit tenir à l’écran sans défiler quand c’est possible.
@@ -65,10 +68,10 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 
 ## Les applications et les dés
 
-- Les quatre applications et les six paquets partagent un dépôt Nx et des versions indépendantes. Les paquets privés sont consommés directement par les applications. Chaque build Vite contient ses dépendances.
-- `packages/common/` porte ce qui ne parle pas de dés : de quoi dessiner en pixels, la trame, les pauses, la préférence de mouvement et le tracé du logo. Une application sans dés n’a pas à dépendre du moteur 3D.
+- Les cinq applications et les six paquets partagent un dépôt Nx et des versions indépendantes. Les paquets privés sont consommés directement par les applications. Chaque build Vite contient ses dépendances.
+- `packages/common/` porte ce qui ne parle pas de dés : de quoi dessiner en pixels, la trame, les pauses, la préférence de mouvement, la langue du navigateur, les fichiers et le tracé du logo. Une application sans dés n’a pas à dépendre du moteur 3D.
 - `packages/ui/` est le système de design commun. Il porte l’apparence (couleurs, thèmes, polices, logo) et les contrôles que deux applications au moins utilisent : barre, onglets, sélecteur, choix, interrupteur, boutons, champs, fenêtre, volet. Un contrôle n’y entre pas en prévision, il y entre quand il sert deux fois. Il reçoit ses textes en propriétés, parce que chaque application traduit à sa façon. Les blocs et les cartes de la fiche n’y entrent pas, les puces de dés non plus : elles sont dans `packages/dice-react/`. Ce que tout écran respecte tient sur une page, [regles-interface.md](regles-interface.md).
-- `packages/portrait/` dessine un personnage et porte son éditeur. Il reçoit les champs d’une fiche et ne sait rien d’elle : les blessures, l’inspiration et le niveau, c’est Sheets qui les lit. Les scènes de repos, le chat et ce qui ne s’annonce pas y restent aussi. Le dessin n’a pas besoin de React, pour servir un jour dans des notes.
+- `packages/portrait/` dessine un personnage et porte son éditeur. Il reçoit les champs d’une fiche et ne sait rien d’elle : les blessures, l’inspiration et le niveau, c’est Sheets qui les lit. Les scènes de repos, le chat et ce qui ne s’annonce pas y restent aussi. Le dessin n’a pas besoin de React : le plugin Obsidian s’en sert dans les notes.
 - **C’est le doigt qui compte, pas la largeur de l’écran.** Une tablette est aussi large qu’une fenêtre, et recevait donc des boutons faits pour une souris. Les tailles suivent `pointer: coarse`, et une fenêtre étroite garde celles du téléphone. Sous une souris, rien ne grandit.
 - Dice et Portraits offrent les 24 thèmes classiques. Ceux qui se découvrent avec des dés restent à Sheets. Le thème habille le panneau, jamais la boîte ni le mur : leur bois et leur velours sont un autre choix, et un dé rouge se perdrait sur un velours rouge.
 - Sur une demande de fusion, la CI ne contrôle que les projets touchés, directement ou par un paquet. Avant une mise en ligne, elle contrôle tout.
@@ -76,12 +79,16 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 - Chroniques Dice utilise les mêmes trois paquets que Sheets. La boîte à dés occupe tout un côté de l’écran, bord à bord, et l’autre côté porte les réglages : à gauche sur ordinateur et tablette couchée, en bas sur ce qui se tient debout. Ce panneau reprend le style de Sheets (barre, parchemin, sélecteur de mode, puces), pour que les deux applications aient un air de famille. Le résultat se pose sur le velours, et rien ne s’ouvre par-dessus les dés.
 - **Dans Dice, les dés n’ont qu’un état.** Ils sont toujours saisissables, avant un jet comme après, et chacun part de là où il est : un geste les lance tous, une touche avant le jet aussi, une touche après n’en relance qu’un. Il n’y a donc pas de mode « à la main ». Sheets garde le sien, parce que ses dés n’attendent pas sur la page.
 - **La carte du résultat ne dit rien deux fois.** Un dé seul, sans bonus, est déjà sur la table : elle ne le répète pas. Au-delà de dix dés, elle ne donne que le total. L’ancienne préférence de forme est ignorée à la lecture.
+- **Sheets ne mène pas à Dice.** Les applications se relient entre elles, sauf là : Dice montre d’emblée tous les jeux de dés, y compris ceux que Sheets fait découvrir. Qui a une fiche a déjà ses dés.
 - Dice est un outil, pas une collection : tous les jeux de dés y sont dès le départ, et rien ne s’y gagne. La documentation et les images ne montrent pas ceux que Sheets fait découvrir.
 - **Portraits sert à ceux qu’on ne joue pas.** On choisit quelqu’un dans un groupe au lieu de régler un hasard : c’est plus rapide, et les surprises viennent toutes seules. Un métier resserre le hasard sur des tenues et des outils, sans quoi tout le monde a l’air déguisé.
 - **Portraits ne fait ni noms, ni caractères, ni statistiques.** D’autres outils le font bien, et ses images y entrent. Pas de monstres non plus : chacun serait un dessin à part entière.
+- **Portraits lit les personnages de Sheets, et n’y écrit jamais.** En ligne, les applications ont la même adresse, donc le même stockage : un clic suffit pour faire un jeton. Installées chacune de leur côté, elles peuvent être séparées par le système, donc coller un portrait marche toujours.
+- **Un avis de recherche n’est pas un nouveau dessin.** C’est le portrait, vieilli, et les mots de la personne qui joue. Les cartes d’objets et de sorts restent aux outils qui les font bien.
+- **Le plugin de portraits tire et range, il ne retouche pas.** L’éditeur demande React et une grande fenêtre. On copie, on retouche dans Portraits, on recolle.
 - **L’état d’un jeton reste dans Portraits.** Dans Sheets, il vient de la fiche. L’envoyer avec un portrait serait faux au premier soin.
 - **Un jeton est rond, et un chapeau en dépasse.** « Sans anneau » laisse la place à l’outil qui ajoute le sien.
 - Chaque application possède ses données. Le calcul des expressions reste indépendant du navigateur. Le rendu accepte un résultat déjà tiré afin que Dice Roller garde la maîtrise des nombres.
 - Le chemin de GitHub Pages, les clés de stockage, le format JSON et la portée du service worker restent stables pendant la migration. Seule la version de Sheets accompagne les exports.
-- Dice et Portraits sont publiées dans un sous-dossier de Sheets, `/chroniques-sheets/dice/` et `/chroniques-sheets/portraits/`, donc dans la portée de son service worker. Il les laisse passer : sans cela, il servirait la fiche à leur place hors ligne. La liste est dans `apps/sheets/vite.config.ts`. Les trois applications partagent le même service worker, `packages/common/offline/worker.js`, chacune avec son cache.
+- Dice et Portraits sont publiées dans un sous-dossier de Sheets, `/chroniques-sheets/dice/` et `/chroniques-sheets/portraits/`, donc dans la portée de son service worker. Il les laisse passer : sans cela, il servirait la fiche à leur place hors ligne. La liste est dans `apps/sheets/vite.config.ts`. Les trois applications partagent le même service worker, `packages/common/offline/worker.js`, chacune avec son cache. Dans leurs manifestes, `id` est une adresse complète : `./` se lit depuis l’origine du site, et les ferait passer pour une seule application.
 - Le cache reste local. Pour revenir en arrière après fusion, annuler la migration par un commit de réversion et laisser le workflow Pages republier la version précédente. Conserver les données du navigateur.

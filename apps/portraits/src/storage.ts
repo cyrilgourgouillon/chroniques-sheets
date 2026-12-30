@@ -1,3 +1,4 @@
+import { firstLanguage } from '@chroniques/common';
 import { CLASSIC_THEMES, DEFAULT_THEME, type ClassicTheme } from '@chroniques/ui';
 import { RACES, type Language } from '@chroniques/portrait';
 import { tradeOf } from '@chroniques/portrait/crowd';
@@ -33,7 +34,7 @@ const fieldsOf = (stored: unknown) => (stored && typeof stored === 'object' ? st
 
 export function readSettings(stored: unknown): Settings {
   const { theme, language } = fieldsOf(stored);
-  return { theme: CLASSIC_THEMES.find(({ value }) => value === theme)?.value ?? DEFAULT_THEME, language: language === 'en' ? 'en' : 'fr' };
+  return { theme: CLASSIC_THEMES.find(({ value }) => value === theme)?.value ?? DEFAULT_THEME, language: language === 'en' || language === 'fr' ? language : firstLanguage() };
 }
 
 export function readDraws(stored: unknown): Draws {

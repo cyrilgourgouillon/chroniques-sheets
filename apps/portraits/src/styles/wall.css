@@ -61,3 +61,12 @@
   .wall:has(.group) .wall-action { position: static; justify-self: end; min-height: 34px; padding: 4px 12px; font-size: 14px; }
   .wall:has(.alone) .wall-action { top: max(10px, env(safe-area-inset-top)); right: auto; left: 10px; max-width: 27vw; padding: 5px 10px; font-size: 13px; line-height: 1.25; }
 }
+/* Two by two, as large as a phone lets them be: the wall scrolls behind its paint. */
+@media (max-width: 640px) {
+  .wall:has(.group) { place-items: start center; align-content: start; gap: 16px; padding: max(20px, env(safe-area-inset-top)) 18px 20px; overflow: hidden auto; overscroll-behavior: contain; background: radial-gradient(ellipse 90% 60% at 50% 30%, #ffe9b52e, #0000 74%), #3a5148; }
+  .group { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; }
+  .group button { gap: 8px; }
+  .plate { padding: 3px 11px 4px; font-size: 14px; }
+  .plate small { display: block; }
+  .wall:has(.group) .wall-action { justify-self: center; min-height: var(--finger); padding: 6px 18px; font-size: 15px; }
+}

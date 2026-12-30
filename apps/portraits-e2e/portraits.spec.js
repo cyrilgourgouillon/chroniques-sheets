@@ -19,6 +19,18 @@ const people = (page) => page.locator('.group [data-person]');
 const pick = (page, question, answer) => page.getByRole('radiogroup', { name: question, exact: true }).getByRole('radio', { name: answer, exact: true }).check({ force: true });
 const part = (page, name) => pick(page, 'Partie du personnage', name);
 const drawer = (page, name) => page.getByRole('dialog', { name });
+/** What a phone keeps behind the bar at the bottom. Elsewhere it is beside the wall. */
+const behindTab = async (page, name) => {
+  const tab = page.locator('.tabs').getByRole('button', { name, exact: true });
+  if (await tab.isVisible()) await tab.click();
+};
+const drawAll = async (page, trade) => {
+  await behindTab(page, 'Chercher');
+  await pick(page, 'Métier', trade);
+  const search = drawer(page, 'Chercher');
+  await (await search.isVisible() ? search : page).getByRole('button', { name: 'Tirer huit personnes', exact: true }).click();
+  await expect(search).toHaveCount(0);
+};
 const downloaded = async (page, act) => {
   const [download] = await Promise.all([page.waitForEvent('download'), act()]);
   return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) };
@@ -28,8 +40,7 @@ const isPng = ({ bytes }) => bytes.subarray(1, 4).toString() === 'PNG';
 test('draws smiths, picks one, dresses them, and finds them again after a reload', async ({ page }) => {
   await page.goto('./');
   await expect(people(page)).toHaveCount(8);
-  await pick(page, 'Métier', 'Forgeron');
-  await button(page, 'Tirer huit personnes').click();
+  await drawAll(page, 'Forgeron');
   await expect(people(page).filter({ hasText: /Forgeron/ })).toHaveCount(8);
 
   await people(page).nth(2).click();
@@ -51,6 +62,7 @@ test('draws smiths, picks one, dresses them, and finds them again after a reload
 
   await page.reload();
   await expect(people(page).filter({ hasText: 'Maude' })).toHaveCount(1);
+  await behindTab(page, 'Gardés');
   await page.getByRole('region', { name: 'Sans dossier' }).getByRole('button', { name: 'Maude' }).click();
   await expect(page.getByRole('button', { name: /^Émotion Tire la tronche/ })).toBeVisible();
   await part(page, 'Accessoires');
@@ -80,8 +92,7 @@ test('goes back to a group that went by too fast, and draws others of the same k
 
 test('takes a token and a portrait, then a numbered group in one file', async ({ page }) => {
   await page.goto('./');
-  await pick(page, 'Métier', 'Garde');
-  await button(page, 'Tirer huit personnes').click();
+  await drawAll(page, 'Garde');
   await people(page).first().click();
   await part(page, 'Jeton');
   await pick(page, 'Anneau', 'Ennemi');
@@ -140,6 +151,7 @@ test('puts people in folders, saves them, and brings them back in another browse
     await expect(button(page, 'Dossier : Le port')).toBeVisible();
     await button(page, 'Revenir au groupe').click();
   }
+  await behindTab(page, 'Gardés');
   const port = page.getByRole('region', { name: 'Le port' });
   await expect(port.locator('[data-person]')).toHaveText(['Brok', 'Lys']);
   await port.getByRole('button', { name: 'Renommer' }).click();
@@ -151,7 +163,7 @@ test('puts people in folders, saves them, and brings them back in another browse
   expect(backup.name).toMatch(/^chroniques-portraits-\d{4}-\d\d-\d\d\.json$/);
   await expect(page.getByText('Ils ne sont que dans ce navigateur.')).toHaveCount(0);
 
-  const elsewhere = await browser.newPage({ viewport: page.viewportSize() });
+  const elsewhere = await browser.newPage({ viewport: page.viewportSize(), locale: 'fr-FR' });
   try {
     await elsewhere.goto(page.url());
     await button(elsewhere, 'Réglages').click();
@@ -161,6 +173,7 @@ test('puts people in folders, saves them, and brings them back in another browse
     await drawer(elsewhere, 'Réglages').getByLabel('Restaurer un fichier').setInputFiles(file);
     await expect(drawer(elsewhere, 'Réglages').getByRole('status')).toHaveText('0 de retour, 2 déjà là.');
     await elsewhere.keyboard.press('Escape');
+    await behindTab(elsewhere, 'Gardés');
     await expect(elsewhere.getByRole('region', { name: 'Les docks' }).locator('[data-person]')).toHaveText(['Brok', 'Lys']);
   } finally {
     await elsewhere.close();
@@ -203,4 +216,57 @@ test('a finger finds everything on a small screen, and nothing sticks out', asyn
   }
   await button(page, 'Emporter').click();
   await expect(drawer(page, 'Emporter').getByRole('img')).toHaveCount(2);
+  await drawer(page, 'Emporter').getByRole('button', { name: 'Préparer l’avis' }).click();
+  await expect(drawer(page, 'Emporter').getByRole('img')).toHaveCount(3);
+  expect(await width()).toBe(320);
+});
+
+test('puts a price on somebody, and finds the poster as it was left', async ({ page }) => {
+  await page.goto('./');
+  await people(page).first().click();
+  await page.getByLabel('Son nom').fill('Berthe');
+  await button(page, 'Garder').click();
+  await button(page, 'Emporter').click();
+  const take = drawer(page, 'Emporter');
+  await take.getByRole('button', { name: 'Préparer l’avis' }).click();
+  await pick(page, 'Avis', 'Disparu');
+  await take.getByLabel('Pourquoi').fill('Partie chercher du sel');
+  await take.getByLabel('Récompense').fill('10 po');
+  const poster = take.getByRole('img', { name: /^Disparue?\. .* Berthe\. Partie chercher du sel\. Récompense : 10 po$/ });
+  await expect(poster).toBeVisible();
+  const file = await downloaded(page, () => take.getByRole('button', { name: 'Enregistrer l’avis' }).click());
+  expect([file.name, isPng(file)]).toEqual(['avis-berthe.png', true]);
+  await page.reload();
+  await people(page).first().click();
+  await button(page, 'Emporter').click();
+  await expect(poster).toBeVisible();
+});
+
+test('finds the characters of Sheets in the same browser, and leaves their sheet alone', ANY_SCREEN, async ({ page }) => {
+  const sheets = JSON.stringify({
+    schemaVersion: 1,
+    characters: { a: { id: 'a', data: { nom_personnage: 'Kaela', classe: 'Guerrière', avatar_race: 'elf', avatar_gender: 'female', notes: 'Un secret.' } } },
+  });
+  await page.goto('./');
+  await button(page, 'Importer un personnage').click();
+  await expect(drawer(page, 'Importer').getByText('Vos personnages')).toHaveCount(0);
+  await page.evaluate((stored) => localStorage.setItem('perso_characters', stored), sheets);
+  await page.reload();
+  await button(page, 'Importer un personnage').click();
+  await drawer(page, 'Importer').getByRole('button', { name: 'Kaela' }).click();
+  await expect(page.getByLabel('Son nom')).toHaveValue('Kaela');
+  await part(page, 'Jeton');
+  await pick(page, 'Anneau', 'Allié');
+  expect(await page.evaluate(() => localStorage.getItem('perso_characters'))).toBe(sheets);
+});
+
+test('opens in the language of the browser, and leads to the others of the family', ANY_SCREEN, async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ locale: 'en-GB' });
+  const page = await context.newPage();
+  await page.goto(baseURL);
+  await button(page, 'Settings').click();
+  const links = drawer(page, 'Settings').getByRole('link');
+  await expect(links).toHaveText([/^Chroniques Sheets/, /^Chroniques Dice/]);
+  expect(await links.evaluateAll((all) => all.map(({ pathname }) => pathname))).toEqual(['/chroniques-sheets/', '/chroniques-sheets/dice/']);
+  await context.close();
 });

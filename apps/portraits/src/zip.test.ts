@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { crc32 } from 'node:zlib';
-import { fileNameOf, namesFor } from './images';
+import { fileNameOf } from '@chroniques/common';
+import { namesFor } from './images';
 import type { Somebody } from './people';
 import { zipped } from './zip';
 
@@ -32,5 +33,5 @@ test('two people never share the name of a file', () => {
   const guard = (number: number) => ({ fields: { classe: 'Garde' }, token: { number } }) as unknown as Somebody;
   assert.deepEqual(namesFor([guard(1), guard(2), guard(0), guard(0)], 'token', 'jeton'), ['garde-1-jeton.png', 'garde-2-jeton.png', 'garde-jeton.png', 'garde-jeton-2.png']);
   assert.deepEqual(namesFor([guard(1)], 'portrait', 'jeton'), ['garde-1.png']);
-  assert.deepEqual(['Élodie d’Aubépine', '  ', '../..', 'Vol\\:*?'].map(fileNameOf), ['elodie-d-aubepine', 'portrait', 'portrait', 'vol']);
+  assert.deepEqual(['Élodie d’Aubépine', '  ', '../..', 'Vol\\:*?'].map((name) => fileNameOf(name, 'portrait')), ['elodie-d-aubepine', 'portrait', 'portrait', 'vol']);
 });

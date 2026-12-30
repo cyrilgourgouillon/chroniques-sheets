@@ -13,7 +13,8 @@ Toutes se lancent depuis la racine, avec Node.js 26.14.0 (voir `.nvmrc`).
 | `npm run dev:portraits` | Portraits en développement, sur <http://localhost:5175/chroniques-sheets/portraits/>. Les trois peuvent tourner ensemble. |
 | `npm run lint`, `npm run typecheck`, `npm test` | Les contrôles de tous les projets |
 | `npm run test:e2e`, `npm run test:e2e:dice`, `npm run test:e2e:portraits` | Les parcours dans un vrai navigateur |
-| `npm run build`, `npm run build:dice`, `npm run build:portraits`, `npm run build:obsidian` | Un build par application |
+| `npm run build`, `npm run build:dice`, `npm run build:portraits` | Un build par application web |
+| `npm run build:obsidian` | Les deux plugins Obsidian |
 | `npm run preview`, `npm run preview:dice`, `npm run preview:portraits` | Le build, servi comme en ligne |
 | `npm run build:site`, `npm run preview:site` | Les trois applications web ensemble, comme GitHub Pages les sert, sur <http://localhost:4173/chroniques-sheets/> |
 | `npm run photos` | Refait les images des jeux de dés, après un changement de leur matière |
@@ -25,7 +26,7 @@ et React, et `npm run typecheck` vérifie les types avec `tsc` (la CI lance les 
 utilisent le runner natif de Node.js. Les polices sont embarquées via Fontsource, sans appel
 réseau, pour que l’application fonctionne hors ligne dès le premier lancement.
 
-Les tests E2E utilisent Playwright sur Chromium bureau, et sur mobile émulé pour ce qui dépend de l’écran. Ils se limitent à ce que les tests
+Les tests E2E s’ouvrent dans un navigateur en français, sauf ceux qui vérifient la première visite. Ils utilisent Playwright sur Chromium bureau, et sur mobile émulé pour ce qui dépend de l’écran. Ils se limitent à ce que les tests
 unitaires ne peuvent pas prouver : parcours complets, gestes, téléphone et sécurité des données. Un nouveau test suit
 un parcours. Il ne mesure ni pixels, ni couleurs, ni durées : ces valeurs changent avec la machine. `npm run test:e2e`
 construit l’application et la sert en local pour vérifier aussi le chemin de production et le mode hors ligne.
@@ -35,7 +36,8 @@ Installez le navigateur une fois avec `npx playwright install chromium`.
 
 Lancez les commandes depuis la racine. npm relie les applications et les paquets avec un seul fichier de verrouillage.
 Nx 24.0.0 orchestre les scripts avec son cache local. Le dépôt utilise TypeScript 7. Vérifiez la compatibilité
-des dépendances avant toute mise à niveau de Nx. Les paquets sont privés et leurs versions sont indépendantes.
+des dépendances avant toute mise à niveau de Nx : à partir de la 24.1, il demande TypeScript 6 au plus. En attendant,
+`overrides`, dans `package.json`, corrige les failles connues de trois de ses dépendances. À retirer avec la mise à niveau. Les paquets sont privés et leurs versions sont indépendantes.
 
 | Projet Nx | Rôle | Commande ciblée |
 | --- | --- | --- |
@@ -46,6 +48,7 @@ des dépendances avant toute mise à niveau de Nx. Les paquets sont privés et l
 | `dice-e2e` | Parcours Playwright de Dice | `npx nx e2e dice-e2e` |
 | `portraits-e2e` | Parcours Playwright de Portraits | `npx nx e2e portraits-e2e` |
 | `obsidian-dice` | Intégration à Dice Roller | `npx nx build obsidian-dice` |
+| `obsidian-portraits` | Portraits et jetons dans les notes d’Obsidian | `npx nx build obsidian-portraits` |
 | `common` | Pixel art et petits outils du navigateur, sans rien sur les dés | `npx nx typecheck common` |
 | `ui` | Couleurs, thèmes, polices, logo et contrôles de toutes les applications | `npx nx typecheck ui` |
 | `portrait` | Dessin d’un personnage, jetons, tirage par métier et éditeur | `npx nx test portrait` |
@@ -60,7 +63,7 @@ d’entrée déclarés dans chaque manifeste. Les imports dynamiques du rendu pr
 Sur une demande de fusion, la CI fait de même : une modification de Dice ne relance pas les parcours de Sheets.
 Avant une mise en ligne, elle contrôle tout. GitHub Pages sert le contenu de `dist/site/`
 sous `/chroniques-sheets/` : Sheets à la racine, Dice dans `dice/` et Portraits dans `portraits/`. `scripts/gatherSite.mjs`
-les y rassemble, et refuse un build fait pour une autre adresse. Le dossier installable du plugin reste distinct.
+les y rassemble, et refuse un build fait pour une autre adresse. Les dossiers installables des plugins restent distincts.
 
 ## L’organisation de Sheets
 

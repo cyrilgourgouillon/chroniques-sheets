@@ -4,6 +4,7 @@ export * from './choices';
 export * from './appearance';
 export * from './format';
 export * from './state';
+export * from './person';
 export {
   drawFrame, drawGem, metalOf, type Metal,
 } from './pixels/frame';

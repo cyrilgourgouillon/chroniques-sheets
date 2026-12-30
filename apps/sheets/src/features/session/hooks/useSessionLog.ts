@@ -4,7 +4,7 @@ import {
 import { useDice } from '@/features/dice';
 import { useSheet } from '@/shared/sheet/SheetContext';
 import {
-  changeTally, currentSession, followHistory, readSession, rollContribution, withContribution, withRoll, writeSession, type CountedChange, type SessionStats, type Tally,
+  changeTally, currentSession, followHistory, keepInAlbum, keepsakeOf, readKeepsake, readSession, readStoredSession, rollContribution, withContribution, withRoll, writeSession, type CountedChange, type SessionStats, type Tally,
 } from '../model';
 
 /**
@@ -13,11 +13,13 @@ import {
  */
 export function useSessionLog(characterId: string, revision: number) {
   const { log } = useDice();
-  const { actionHistory } = useSheet();
+  const { data, actionHistory } = useSheet();
   const [stats, setStats] = useState<SessionStats | null>(() => readSession(characterId));
   const lastRoll = useRef(0);
   const counted = useRef<{ revision: number; changes: CountedChange[] }>({ revision, changes: [] });
   const latest = useRef(stats);
+  const sheet = useRef(data);
+  sheet.current = data;
 
   /** The session, then everything since the first day, which outlives it. */
   const record = useCallback((change: (session: SessionStats) => SessionStats, changeAll: (tally: Tally, now: number) => Tally) => {
@@ -25,10 +27,12 @@ export function useSessionLog(characterId: string, revision: number) {
     // Another tab may have played too.
     const before = readSession(characterId) ?? latest.current;
     const session = currentSession(before, now);
+    // It is over now that another one begins. One that was counted before 6.6.0 does not say who was there.
+    if (before && session !== before) keepInAlbum(characterId, { stats: before, ...(readKeepsake(readStoredSession(characterId)) ?? keepsakeOf(sheet.current)) });
     const next = { ...change(session), updatedAt: now };
     changeTally((tally) => changeAll(session === before ? tally : { ...tally, sessions: tally.sessions + 1 }, now), now);
     latest.current = next;
-    writeSession(characterId, next);
+    writeSession(characterId, next, keepsakeOf(sheet.current));
     setStats(next);
   }, [characterId]);
 

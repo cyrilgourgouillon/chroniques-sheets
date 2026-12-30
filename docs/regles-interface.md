@@ -7,6 +7,7 @@ Ce que chaque application Chroniques respecte, pour qu’on passe de l’une à 
 - **L’essentiel prend la place.** La fiche, la boîte à dés ou le mur de portraits occupe la page. Ce qui la modifie s’ouvre sur un côté (`.drawer`), et on voit le résultat pendant qu’on choisit. Une fenêtre (`.app-modal`) arrête tout : elle sert à ce qui se consulte à part, comme les paramètres ou un bilan, et aux décisions.
 - **Bandeau sombre pour la structure, parchemin pour le contenu.** La barre, les onglets et les titres sont taillés dans `--band`. Ce qu’on lit est sur `--parch` ou `--section-bg`, et ce qu’on remplit sur `--paper`.
 - **Sur téléphone, la navigation est en bas** (`.tabs`), sous le pouce, et ce qui s’ouvre monte du bas. À partir de 320 px de large, rien ne dépasse.
+- **On passe d’une application à l’autre.** Les réglages de Dice et de Portraits, et l’aide de Sheets, mènent aux voisines (`Family`). Installée, une application n’a ni barre d’adresse ni retour : ce lien est le seul chemin.
 - **On peut toujours sortir.** Échap ferme ce qui est ouvert. Une fenêtre a aussi une croix et se ferme d’un clic à côté, sauf quand une réponse est indispensable.
 
 ## Les actions
@@ -28,4 +29,4 @@ Ce que chaque application Chroniques respecte, pour qu’on passe de l’une à 
 - **Ce qui se touche fait au moins 42 px**, sur tablette comme sur téléphone. `--finger` donne cette taille au doigt et vaut zéro sous une souris : on écrit `max(30px, var(--finger))`. Un nom qu’on peut toucher garde sa taille et répond un peu autour de lui (`.reach`). Il y a deux exceptions. Les points d’une réserve ne sont grands qu’en hauteur, puisqu’ils font tous la même chose. Dans Dice, la pastille qui retire un dé partage le coin de ce dé, et les plus petits téléphones serrent un peu les dés et les signes de la formule.
 - **On voit où est le clavier**, et une icône seule porte un nom (`aria-label`).
 - **Qui demande moins d’animations en a moins**, que ce soit au système ou à l’application. `packages/ui/src/helpers.css` arrête celles des styles, et `prefersStillness` de `packages/common/src/stillness.ts` répond à celles du code.
-- **Chaque texte existe en français et en anglais.**
+- **Chaque texte existe en français et en anglais.** La première visite suit le navigateur, et une langue s’écrit dans sa propre langue.

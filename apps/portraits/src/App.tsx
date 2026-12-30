@@ -1,16 +1,19 @@
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
-import { PORTRAIT_LOGO_COLORS } from '@chroniques/common';
-import { Icon } from '@chroniques/ui/controls';
+import {
+  downloadBlob, fileDate, PORTRAIT_LOGO_COLORS, protectStorage,
+} from '@chroniques/common';
+import { Drawer, Icon } from '@chroniques/ui/controls';
 import Logo from '@chroniques/ui/logo';
 import {
   drawAlike, drawGroup, drawGuest, GROUP, introduced, type Guest,
 } from '@chroniques/portrait/crowd';
 import { PART_FIELDS, type Part } from '@chroniques/portrait/editor';
 import { Bring } from './Bring';
-import { Crowd } from './Crowd';
-import { download } from './images';
+import {
+  asideTitles, Crowd, Filters, Kept, type Aside,
+} from './Crowd';
 import { Options } from './Options';
 import {
   calledBy, settle, type Id, type Somebody,
@@ -34,7 +37,7 @@ function readFirstDraws(settings: Settings): Draws {
   return draws.groups.length ? draws : hang(draws, drawGroup({ language: settings.language }).map(settle));
 }
 
-type Window = { kind: 'take'; people: readonly Somebody[] } | { kind: 'bring' } | { kind: 'options' };
+type Window = { kind: 'take'; people: readonly Somebody[] } | { kind: Aside };
 
 export default function App() {
   const [settings, configure] = useState(() => readSettings(load('settings')));
@@ -138,6 +141,7 @@ export default function App() {
     if (!one) return;
     if (!isKept(shelf, one.id)) {
       setShelf(keep(shelf, one));
+      protectStorage();
       return;
     }
     // Whoever is let go stays on the wall: a second thought finds them there.
@@ -146,7 +150,7 @@ export default function App() {
   };
   const saveBackup = useCallback(() => {
     const now = new Date();
-    download(new Blob([writeBackup(shelf, now)], { type: 'application/json' }), `chroniques-portraits-${now.toLocaleDateString('sv')}.json`);
+    downloadBlob(new Blob([writeBackup(shelf, now)], { type: 'application/json' }), `chroniques-portraits-${fileDate(now)}.json`);
     setShelf((before) => ({ ...before, savedAt: now.getTime(), isChanged: false }));
   }, [shelf]);
   const bringBack = (text: string) => {
@@ -155,7 +159,26 @@ export default function App() {
     if (!people) return null;
     const { shelf: next, added, known } = restore(shelf, people);
     setShelf(next as Shelf);
+    if (added) protectStorage();
     return { added, known };
+  };
+
+  const close = () => open(null);
+  const drawAgain = () => show(drawGroup({ trade: draws.trade, race: draws.race, language }).map(settle));
+  const looking = {
+    t, language, draws, ask: (wanted: Partial<Pick<Draws, 'trade' | 'race'>>) => setDraws({ ...draws, ...wanted }),
+  };
+  const kept = {
+    t,
+    language,
+    shelf,
+    saveBackup,
+    show: (id: Id) => {
+      close();
+      turn(id);
+    },
+    take: (people: readonly Somebody[]) => open({ kind: 'take', people }),
+    renameFolder: (from: string, to: string) => setShelf(renameFolder(shelf, from, to)),
   };
 
   return (
@@ -198,18 +221,12 @@ export default function App() {
           />
         ) : (
           <Crowd
-            t={t}
-            language={language}
-            draws={draws}
-            shelf={shelf}
-            ask={(wanted) => setDraws({ ...draws, ...wanted })}
-            drawAgain={() => show(drawGroup({ trade: draws.trade, race: draws.race, language }).map(settle))}
+            {...looking}
+            {...kept}
+            drawAgain={drawAgain}
             turnTo={(at) => setDraws({ ...draws, at })}
-            show={turn}
-            take={(people) => open({ kind: 'take', people })}
-            renameFolder={(from, to) => setShelf(renameFolder(shelf, from, to))}
-            bring={() => open({ kind: 'bring' })}
-            saveBackup={saveBackup}
+            opened={opened?.kind ?? null}
+            openAside={(kind) => open({ kind })}
           />
         )}
       </div>
@@ -223,9 +240,29 @@ export default function App() {
         drawAlike={() => { if (one) show([one, ...drawAlike(one, GROUP - 1, language).map(settle)]); }}
         takeGroup={() => open({ kind: 'take', people: onWall })}
       />
-      {opened?.kind === 'take' && <Take t={t} people={opened.people} onClose={() => open(null)} />}
-      {opened?.kind === 'bring' && <Bring t={t} language={language} welcome={welcome} onClose={() => open(null)} />}
-      {opened?.kind === 'options' && <Options t={t} settings={settings} shelf={shelf} change={(more) => configure({ ...settings, ...more })} saveBackup={saveBackup} restore={bringBack} onClose={() => open(null)} />}
+      {opened?.kind === 'take' && <Take t={t} language={language} people={opened.people} writePoster={(who, poster) => write({ ...who, poster })} onClose={close} />}
+      {opened?.kind === 'bring' && <Bring t={t} language={language} welcome={welcome} onClose={close} />}
+      {opened?.kind === 'options' && <Options t={t} settings={settings} shelf={shelf} change={(more) => configure({ ...settings, ...more })} saveBackup={saveBackup} restore={bringBack} onClose={close} />}
+      {opened?.kind === 'filters' && (
+        <Drawer side="left" title={asideTitles(t).filters} closeLabel={t('Fermer', 'Close')} onClose={close}>
+          <Filters {...looking} />
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              close();
+              drawAgain();
+            }}
+          >
+            {t('Tirer huit personnes', 'Draw eight people')}
+          </button>
+        </Drawer>
+      )}
+      {opened?.kind === 'kept' && (
+        <Drawer side="left" title={asideTitles(t).kept} closeLabel={t('Fermer', 'Close')} onClose={close}>
+          {shelf.people.length ? <Kept {...kept} /> : <p className="hint">{t('Personne pour l’instant. « Garder » est à côté du nom de chacun.', 'Nobody yet. “Keep” is beside the name of each of them.')}</p>}
+        </Drawer>
+      )}
     </main>
   );
 }
