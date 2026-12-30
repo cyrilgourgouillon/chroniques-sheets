@@ -34,8 +34,8 @@ Le jeton est enregistré à côté, avec le même nom. Sans note ouverte, les im
 ### Retoucher
 
 « Copier pour retoucher » donne un texte à coller dans Chroniques Portraits, avec « Importer ». Une fois la personne
-changée, « Emporter », puis « Copier pour Sheets », et « Coller un portrait » dans la fenêtre du plugin. Un portrait copié
-dans Chroniques Sheets s’y colle aussi.
+changée, « Emporter », puis « Copier le compagnon », ou « Copier le style » pour quelqu’un sans nom. « Coller un portrait »,
+dans la fenêtre du plugin, prend les deux. Un portrait copié dans Chroniques Sheets s’y colle aussi.
 
 ## Avec d’autres plugins
 

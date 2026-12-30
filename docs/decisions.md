@@ -21,6 +21,7 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 | 6.4.0 | 25 décembre 2026 | Un dé arrêté se relance d’un clic. L’historique se lit d’un coup d’œil, et ce qu’on annule se rétablit. |
 | 6.5.0 | 30 décembre 2026 | Émotions, objets et tenues de plus dans l’atelier, partagé avec la nouvelle application Portraits. |
 | 6.6.0 | 30 décembre 2026 | Album des séances, fiche d’exemple et langue du navigateur dès la première visite. |
+| 6.7.0 | 30 décembre 2026 | Un style copié dans Portraits se colle sur son personnage. |
 
 ## Les données d’abord
 
@@ -84,6 +85,7 @@ Le projet commence le 3 août 2026 sous le nom de « Fiche Perso » : une fiche 
 - **Portraits sert à ceux qu’on ne joue pas.** On choisit quelqu’un dans un groupe au lieu de régler un hasard : c’est plus rapide, et les surprises viennent toutes seules. Un métier resserre le hasard sur des tenues et des outils, sans quoi tout le monde a l’air déguisé.
 - **Portraits ne fait ni noms, ni caractères, ni statistiques.** D’autres outils le font bien, et ses images y entrent. Pas de monstres non plus : chacun serait un dessin à part entière.
 - **Portraits lit les personnages de Sheets, et n’y écrit jamais.** En ligne, les applications ont la même adresse, donc le même stockage : un clic suffit pour faire un jeton. Installées chacune de leur côté, elles peuvent être séparées par le système, donc coller un portrait marche toujours.
+- **Un style ne dit pas qui on est.** « Coller un style » remplace toute l’apparence et ne touche ni au nom, ni à la classe, ni à l’espèce écrite sur la fiche. Ce que l’autre portrait laissait à son espèce ou à sa classe est fixé au passage, sinon il ne se ressemblerait plus. Un collage est un seul geste, et compte pour un.
 - **Un avis de recherche n’est pas un nouveau dessin.** C’est le portrait, vieilli, et les mots de la personne qui joue. Les cartes d’objets et de sorts restent aux outils qui les font bien.
 - **Le plugin de portraits tire et range, il ne retouche pas.** L’éditeur demande React et une grande fenêtre. On copie, on retouche dans Portraits, on recolle.
 - **L’état d’un jeton reste dans Portraits.** Dans Sheets, il vient de la fiche. L’envoyer avec un portrait serait faux au premier soin.

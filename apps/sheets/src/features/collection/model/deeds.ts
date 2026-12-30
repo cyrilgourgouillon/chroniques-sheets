@@ -213,6 +213,7 @@ export function deedsOfChange(change: Change): Deeds {
     deathSaves: Math.max(0, deathSaveMarks(after, DEATH_SAVE_SUCCESS) - deathSaveMarks(before, DEATH_SAVE_SUCCESS)),
     narrowEscapes: hasNarrowlyEscaped(change, after) ? 1 : 0,
     afflictions: afflictionsOf(after).filter((name) => !afflictionsOf(before).includes(name)).length,
-    touches: changes.filter(({ field }) => field.startsWith('avatar_')).length,
+    // A style that is pasted, or taken back, changes the whole portrait: it is still a single gesture.
+    touches: changes.some(({ field }) => field.startsWith('avatar_')) ? 1 : 0,
   };
 }

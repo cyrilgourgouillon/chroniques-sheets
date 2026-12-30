@@ -60,7 +60,7 @@ test('copies the portrait from the workshop for a friend to paste into Companion
   await ask(/^Sur le visage/);
   await pick('Sur le visage', 'Lunettes de soleil');
   await workshop.getByRole('button', { name: 'Copier mon portrait' }).click();
-  await expect(workshop.getByRole('status')).toContainText('Portrait copié.');
+  await expect(workshop.getByRole('status').filter({ hasText: 'Portrait copié.' })).toBeVisible();
   const code = await page.evaluate(() => window.copied);
   expect(JSON.parse(code)).toEqual({
     character: { identity: { characterName: 'Kaela', class: 'Guerrière' }, appearance: { avatar: { glasses: 'sun' } } },
@@ -97,6 +97,42 @@ test('the workshop shows selectable JSON if clipboard access is refused', ANY_SC
   }));
   expect(selected).toBe(value);
   expect(JSON.parse(value).character.identity.characterName).toBe('Kaela');
+});
+
+test('the character takes the look of somebody else, keeps their own sheet, and can go back', async ({ page }) => {
+  await page.addInitScript(() => { navigator.clipboard.readText = async () => window.copied ?? ''; });
+  await openApp(page);
+  const { workshop } = await openWorkshop(page);
+  const paste = workshop.getByRole('button', { name: 'Coller un style' });
+  const said = (words) => workshop.getByRole('status').filter({ hasText: words });
+  await paste.click();
+  await expect(said('Le presse-papiers ne contient aucun texte.')).toBeVisible();
+  await page.evaluate(() => { window.copied = 'Salut !'; });
+  await paste.click();
+  await expect(said('Ce texte ne contient pas de style.')).toBeVisible();
+  // As Portraits copies it: a look, and nobody in it.
+  await page.evaluate(() => { window.copied = JSON.stringify({ character: { identity: {}, appearance: { avatar: { race: 'dwarf', beardStyle: 'braided', weapon: 'mug' } } }, other: { avatar_mood: 'smile', avatar_over: 'apron' } }); });
+  await paste.click();
+  await expect(said('Style collé.')).toBeVisible();
+  await expect(workshop.getByRole('button', { name: /^Émotion Souriant/ })).toBeVisible();
+  const look = {
+    avatar_race: 'dwarf', avatar_beard_style: 'braided', avatar_weapon: 'mug', avatar_mood: 'smile', avatar_over: 'apron',
+  };
+  await expectSaved(page, { nom_personnage: 'Kaela', classe: 'Guerrière', ...look });
+  // One gesture, however much it changes: it does not count as twenty.
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('chroniques-des')).deeds.touches)).toBe(1);
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect.poll(async () => (await readActiveCharacter(page)).avatar_race).toBeUndefined();
+});
+
+test('a style can be pasted by hand where the browser keeps its clipboard to itself', ANY_SCREEN, async ({ page }) => {
+  await page.addInitScript(() => { navigator.clipboard.readText = async () => { throw new DOMException('Forbidden', 'NotAllowedError'); }; });
+  await openApp(page);
+  const { workshop } = await openWorkshop(page);
+  await workshop.getByRole('button', { name: 'Coller un style' }).click();
+  await workshop.getByRole('textbox', { name: 'Collez ici le style copié dans Chroniques Portraits.' }).fill(portrait('Brok', 'Guerrier', '9'));
+  await expect(workshop.getByRole('textbox')).toHaveCount(0);
+  await expectSaved(page, { nom_personnage: 'Kaela', niveau: '5', avatar_race: 'dwarf' });
 });
 
 test('a friend sits down, comes along to rest, changes clothes and leaves', async ({ page }) => {

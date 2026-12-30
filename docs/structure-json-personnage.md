@@ -925,6 +925,17 @@ Les codes acceptés sont ceux des tableaux de [Configurer l’avatar](#configure
 }
 ```
 
+#### Copier un style
+
+« Copier le style », dans Chroniques Portraits, fournit la même petite fiche avec une identité vide : seulement `character.appearance.avatar`, et `other` pour les six réglages de la 6.5.0. « Coller un style », dans l’atelier d’avatar, accepte ce texte, un portrait partagé ou une fiche entière. Il n’en garde que l’apparence, et remplace **toute** celle du personnage : un réglage absent reprend sa valeur par défaut.
+
+```json
+{
+  "character": { "identity": {}, "appearance": { "avatar": { "race": "dwarf", "gender": "female", "shirtStyle": "corset", "shirtColor": "moss", "weapon": "mug" } } },
+  "other": { "avatar_mood": "smile", "avatar_over": "apron" }
+}
+```
+
 #### Consignes de génération d’un compagnon (manuelle ou par IA)
 
 1. Demandez où il va servir. Pour une fiche à importer, écrivez une ligne de `companions[]`. Pour un texte à coller dans « Inviter un compagnon », écrivez une fiche réduite, une par compagnon.

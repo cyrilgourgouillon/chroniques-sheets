@@ -1,8 +1,8 @@
 import {
-  raceOf, sceneFor, textOf, usualOf, type Fields,
+  raceOf, settledLook, textOf, type Fields,
 } from './appearance';
 import { HAIRSTYLES, RACES } from './choices';
-import { readPortrait } from './format';
+import { readPasted } from './format';
 import {
   nameIn, say, type Answer, type Language,
 } from './names';
@@ -384,27 +384,12 @@ export function drawAlike(guest: Guest, count: number, language: Language): Gues
 /** Somebody who comes from a sheet: what it left to their species or to their class is told once and for all. */
 export function settledGuest(fields: Fields, language: Language): Guest {
   const texts = Object.fromEntries(Object.entries(fields).map(([field, value]) => [field, textOf(value)]).filter(([, text]) => text));
-  const usual = usualOf(fields);
-  const told = (field: string, otherwise: string) => (texts[field] && texts[field] !== 'default' ? texts[field] : otherwise);
-  const settled: Person = {
-    ...texts,
-    niveau: texts.niveau ?? '1',
-    avatar_gender: texts.avatar_gender === 'female' ? 'female' : 'male',
-    avatar_race: raceOf(fields).value,
-    avatar_hair_style: told('avatar_hair_style', usual.hairStyle),
-    avatar_beard_style: told('avatar_beard_style', usual.beardStyle),
-    avatar_scene: sceneFor(fields),
-  };
+  const settled: Person = { ...texts, niveau: texts.niveau ?? '1', ...settledLook(fields) };
   return introduced({ trade: TRADES.find((trade) => says(trade, texts.classe))?.value ?? null, fields: settled }, language);
 }
 
-/** A chat adds its own marks around what is sent: only the sheet counts. */
-const withoutWrapping = (text: string) => text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
-
 /** Somebody from what was copied in an application, or from the file of a sheet. Null when there is nobody in it. */
 export function readGuest(text: string, language: Language): Guest | null {
-  try {
-    const fields = readPortrait(JSON.parse(withoutWrapping(text)));
-    return fields && settledGuest(fields, language);
-  } catch { return null; }
+  const fields = readPasted(text);
+  return fields && settledGuest(fields, language);
 }

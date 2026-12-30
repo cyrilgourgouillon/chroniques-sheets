@@ -172,7 +172,7 @@ export function commandEntries({
       titleKey: 'openDice', words: 'lancer jet plateau roll tray', shortcut: ['D'], effect: shell('open-tool', 'dice'),
     }),
     command('appearance', 'character', {
-      titleKey: 'editAppearance', words: 'portrait avatar', shortcut: ['A'], effect: panel('portrait'),
+      titleKey: 'editAppearance', words: 'portrait avatar style coller copier paste copy look', shortcut: ['A'], effect: panel('portrait'),
     }),
     command('theme', 'star', {
       titleKey: 'paletteChangeTheme', words: 'couleurs apparence colors look', detail: wornIn(themeChoices), effect: browseEffect('theme', language),

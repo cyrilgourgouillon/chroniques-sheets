@@ -100,7 +100,7 @@ test('takes a token and a portrait, then a numbered group in one file', async ({
   await page.getByRole('radiogroup', { name: 'État' }).getByRole('radio').nth(1).check({ force: true });
   await button(page, 'Emporter').click();
   const one = drawer(page, 'Emporter');
-  await expect(one.getByRole('button', { name: 'Copier pour Sheets' })).toBeDisabled();
+  await expect(one.getByRole('button', { name: 'Copier le compagnon' })).toBeDisabled();
   const token = await downloaded(page, () => one.getByRole('button', { name: 'Enregistrer : Jeton' }).click());
   expect([token.name, isPng(token), token.bytes.readUInt32BE(16)]).toEqual(['garde-1-jeton.png', true, 512]);
   const portrait = await downloaded(page, () => one.getByRole('button', { name: 'Enregistrer : Portrait' }).click());
@@ -127,12 +127,17 @@ test('welcomes a character of Sheets, and gives them back', ANY_SCREEN, async ({
   await bring.getByLabel('Choisir un fichier').setInputFiles('docs/exemple-personnage.json');
   await expect(page.getByLabel('Son nom')).toHaveValue('Isolde Brumefer');
   await button(page, 'Emporter').click();
-  await drawer(page, 'Emporter').getByRole('button', { name: 'Copier pour Sheets' }).click();
+  await drawer(page, 'Emporter').getByRole('button', { name: 'Copier le compagnon' }).click();
   await expect(drawer(page, 'Emporter').getByRole('status')).toContainText('Copié.');
   const code = JSON.parse(await page.evaluate(() => window.copied));
   expect(Object.keys(code)).toEqual(['character', 'life', 'other']);
   expect(code.character.identity).toMatchObject({ characterName: 'Isolde Brumefer' });
   expect(code.other).toMatchObject({ avatar_mood: 'smile', avatar_second_item: 'mug' });
+  // A style is for a character who has a name already.
+  await drawer(page, 'Emporter').getByRole('button', { name: 'Copier le style' }).click();
+  await expect(drawer(page, 'Emporter').getByRole('status')).toContainText('Style copié.');
+  const style = JSON.parse(await page.evaluate(() => window.copied));
+  expect(style).toEqual({ character: { ...code.character, identity: {} }, other: code.other });
 });
 
 test('puts people in folders, saves them, and brings them back in another browser', async ({ browser, page }) => {

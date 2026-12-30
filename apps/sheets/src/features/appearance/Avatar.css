@@ -95,8 +95,9 @@
 
 .avatar-workshop-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 6px 16px;
   margin-bottom: 10px;
   padding: 8px 14px 8px 8px;
   border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--border));
@@ -116,11 +117,17 @@
 }
 
 .avatar-workshop-heading > div { min-width: 0; }
-.avatar-share { margin-top: 8px; }
-.avatar-share button { border: 1px solid var(--border); background: var(--paper); }
-.avatar-share button:hover:not(:disabled) { border-color: var(--accent); }
-.avatar-share label { display: grid; gap: 4px; margin-top: 5px; }
-.avatar-share textarea { width: 100%; min-width: 0; }
+.avatar-workshop-heading > .pixel-avatar + div { flex: 1 1 0; }
+.avatar-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.avatar-acts button { padding-inline: 12px; border: 1px solid var(--border); background: var(--paper); }
+.avatar-acts button:hover:not(:disabled) { border-color: var(--accent); }
+:is(.avatar-share, .avatar-pasted) label { display: grid; gap: 4px; margin-top: 5px; }
+:is(.avatar-share, .avatar-pasted) textarea { width: 100%; min-width: 0; }
+.avatar-pasted { flex-basis: 100%; }
+.avatar-workshop-heading .avatar-pasted p { margin: 0; }
+/* Always there for whoever listens, and without any room until it says something. */
+.avatar-pasted:not(:has(label, p:not(:empty))) { margin-top: -6px; }
+.avatar-pasted [data-problem] { color: var(--alarm); }
 
 /* The character and the parts stay in sight, up to the edge of the panel, whose padding would let the answers show above. */
 .avatar-workshop { --editor-top: 210px; }

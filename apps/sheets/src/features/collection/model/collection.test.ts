@@ -216,6 +216,8 @@ test('a turn taken back does not cost the fight, a round nobody saw does', () =>
 test('any touch to the portrait counts, and quick ones as many times as they are made', () => {
   const FIELDS = ['race', 'gender', 'skin_color', 'hair_color', 'hair_style', 'beard_style', 'shirt_style', 'shirt_color', 'trousers_style', 'trousers_color', 'hat_style', 'hat_color', 'weapon', 'scene'];
   FIELDS.forEach((field) => assert.deepEqual(changed(SHEET, (data) => ({ ...data, [`avatar_${field}`]: 'other' })), { touches: 1 }, field));
+  // A whole style at once is one gesture, and so is taking it back.
+  assert.deepEqual(changed(SHEET, (data) => ({ ...data, ...Object.fromEntries(FIELDS.map((field) => [`avatar_${field}`, 'other'])) })), { touches: 1 });
   // The history keeps quick changes of a field in one line.
   const first = entryOf(SHEET, { ...SHEET, avatar_hair_color: 'black' }, 'hair');
   const [second] = recordSheetAction([first], entryOf({ ...SHEET, avatar_hair_color: 'black' }, { ...SHEET, avatar_hair_color: 'blond' }, 'hair'), true);

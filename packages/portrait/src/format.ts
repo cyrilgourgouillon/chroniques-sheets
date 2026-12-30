@@ -74,3 +74,13 @@ export function readPortrait(file: unknown): Record<string, string> | null {
   };
   return Object.keys(fields).some((field) => field !== 'niveau') ? fields : null;
 }
+
+/** A chat adds its own marks around what is sent: only the sheet counts. */
+const withoutWrapping = (text: string) => text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+
+/** The portrait in a text that was pasted, or in the file of a sheet. Null when there is none. */
+export function readPasted(text: string) {
+  try {
+    return readPortrait(JSON.parse(withoutWrapping(text)));
+  } catch { return null; }
+}

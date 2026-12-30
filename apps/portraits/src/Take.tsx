@@ -5,7 +5,7 @@ import {
 import { downloadBlob } from '@chroniques/common';
 import { PNG_SCALE } from '@chroniques/common/pixels';
 import {
-  portraitFile, SPRITE, TOKEN_SIZE, type Language,
+  portraitFile, SPRITE, styleFile, TOKEN_SIZE, type Language,
 } from '@chroniques/portrait';
 import { Picture } from '@chroniques/portrait/editor';
 import {
@@ -53,11 +53,12 @@ function TakeOne({
     };
   }, [one, say, t]);
   const name = one.fields.nom_personnage?.trim();
-  const copy = async () => {
-    const text = JSON.stringify(portraitFile(one.fields));
+  const copy = async (file: object, done: string) => {
+    const text = JSON.stringify(file);
     try {
       await navigator.clipboard.writeText(text);
-      say(t('Copié. Dans Sheets, collez-le dans « Inviter un compagnon ».', 'Copied. In Sheets, paste it into “Invite a companion”.'));
+      setCode(null);
+      say(done);
     } catch {
       setCode(text);
       say(t('Le navigateur refuse la copie : sélectionnez le texte.', 'The browser refuses to copy: select the text.'));
@@ -66,6 +67,8 @@ function TakeOne({
   const sizes: Record<ImageKind, string> = {
     portrait: `${SPRITE.width * PNG_SCALE} × ${SPRITE.height * PNG_SCALE} px`, token: `${TOKEN_SIZE * PNG_SCALE} × ${TOKEN_SIZE * PNG_SCALE} px, ${t('fond transparent', 'transparent background')}`,
   };
+  const copyStyle = () => copy(styleFile(one.fields), t('Style copié. Dans Sheets, ouvrez le portrait de votre personnage, puis « Coller un style ».', 'Style copied. In Sheets, open the portrait of your character, then “Paste a style”.'));
+  const copyCompanion = () => copy(portraitFile(one.fields), t('Copié. Dans Sheets, collez-le dans « Inviter un compagnon ».', 'Copied. In Sheets, paste it into “Invite a companion”.'));
   const titles: Record<ImageKind, string> = { portrait: t('Portrait', 'Portrait'), token: t('Jeton', 'Token') };
   return (
     <>
@@ -81,15 +84,17 @@ function TakeOne({
           </figure>
         ))}
       </div>
-      <PosterForm t={t} language={language} one={one} write={(poster) => writePoster(one, poster)} say={say} />
       <Section title={t('Pour Chroniques Sheets', 'For Chroniques Sheets')}>
+        <p className="aside">{t('Votre personnage peut prendre ce visage et cette tenue. Son nom et sa fiche ne changent pas.', 'Your character can take this face and these clothes. Their name and their sheet do not change.')}</p>
+        <button type="button" className="primary" onClick={copyStyle}>{t('Copier le style', 'Copy the style')}</button>
         <p className="aside">
-          {name ? t(`${name} peut s’asseoir à la table d’un personnage, comme n’importe quel compagnon.`, `${name} can sit at the table of a character, like any companion.`)
-            : t('Donnez-lui d’abord un nom : Sheets en demande un.', 'Give them a name first: Sheets asks for one.')}
+          {name ? t(`${name} peut aussi s’asseoir à la table d’un personnage, comme n’importe quel compagnon.`, `${name} can also sit at the table of a character, like any companion.`)
+            : t('Avec un nom, cette personne peut aussi s’asseoir à la table d’un personnage.', 'With a name, this person can also sit at the table of a character.')}
         </p>
-        <button type="button" className="primary" disabled={!name} onClick={copy}>{t('Copier pour Sheets', 'Copy for Sheets')}</button>
-        {code && <textarea className="typed" readOnly rows={3} value={code} aria-label={t('Portrait à copier', 'Portrait to copy')} onFocus={(event) => event.currentTarget.select()} />}
+        <button type="button" className="framed" disabled={!name} onClick={copyCompanion}>{t('Copier le compagnon', 'Copy the companion')}</button>
+        {code && <textarea className="typed" readOnly rows={3} value={code} aria-label={t('Texte à copier', 'Text to copy')} onFocus={(event) => event.currentTarget.select()} />}
       </Section>
+      <PosterForm t={t} language={language} one={one} write={(poster) => writePoster(one, poster)} say={say} />
     </>
   );
 }

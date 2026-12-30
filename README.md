@@ -54,6 +54,7 @@ La fiche se lit par chapitres, avec les PV et la CA toujours en vue et le d20 au
 
 - Le portrait, toujours en pixels, vit ce que la fiche raconte. L’atelier (`A`) a des émotions, des coiffures, des tenues, des décors, et de quoi remplir les deux mains : une épée et une chope, par exemple.
 - Un repos long se passe au coin du feu, un repos court à l’ombre d’un chêne. Un sur cinq a quelque chose à montrer.
+- « Coller un style », dans l’atelier, donne au personnage un visage trouvé dans Portraits, sans toucher au reste de sa fiche.
 - « Copier mon portrait » donne un texte à envoyer à ses amis. Coller le leur, ou leur fiche entière, les fait asseoir à sa table (`C`), à huit au plus. Rien ne se synchronise tout seul : recoller un portrait le met à jour.
 - À chaque repos, l’un d’eux dort de l’autre côté du feu ou partage le repas, et « Photo de groupe » met toute la tablée sur une image.
 
@@ -100,7 +101,7 @@ Un aubergiste, trois gardes et un bandit de grand chemin, avec un visage chacun.
 - **Emporter** : un portrait, ou un jeton rond pour une carte de combat, avec un anneau allié, neutre ou ennemi, un numéro et un état. Un groupe entier tient dans un seul fichier.
 - **Afficher** : un avis de recherche, avec la raison et la prime, à montrer à la table.
 - **Ranger** : ceux qu’on garde vont dans des dossiers, et une sauvegarde les ramène dans n’importe quel navigateur.
-- **D’une application à l’autre** : dans le même navigateur, un personnage de Sheets vient d’un clic pour avoir son jeton. Copié, un portrait s’invite à la table d’une fiche.
+- **D’une application à l’autre** : dans le même navigateur, un personnage de Sheets vient d’un clic pour avoir son jeton. Dans l’autre sens, « Copier le style » habille votre personnage, et un portrait nommé s’invite à sa table.
 
 Elle s’installe comme une application et marche hors ligne.
 

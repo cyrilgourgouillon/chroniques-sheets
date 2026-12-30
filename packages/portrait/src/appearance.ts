@@ -137,3 +137,19 @@ export function usualOf(fields: Fields) {
   const beards: Partial<Record<FaceShape, string>> = { dwarf: 'full', gnome: 'short' };
   return { hairStyle: isFeminine ? 'long' : 'short', beardStyle: (!isFeminine && beards[race]) || 'none' };
 }
+
+/** What a sheet leaves to the species or to the class, told once and for all: elsewhere, it would become something else. */
+export function settledLook(fields: Fields) {
+  const { hairStyle, beardStyle } = usualOf(fields);
+  const told = (field: string, otherwise: string) => {
+    const text = textOf(fields[field]);
+    return text && text !== 'default' ? text : otherwise;
+  };
+  return {
+    avatar_gender: fields.avatar_gender === 'female' ? 'female' : 'male',
+    avatar_race: raceOf(fields).value,
+    avatar_hair_style: told('avatar_hair_style', hairStyle),
+    avatar_beard_style: told('avatar_beard_style', beardStyle),
+    avatar_scene: sceneFor(fields),
+  };
+}
